@@ -9,7 +9,9 @@ import {
   MONEDAS_PERMITIDAS,
   cuitEsValido,
   esCantidadEnteraSiEsBulto,
+  mensajeDeEscala,
   tieneComoMuchoDosDecimales,
+  DIGITOS_ENTEROS_DE_DINERO,
 } from '@forward/reglas'
 import { z } from 'zod'
 
@@ -22,11 +24,13 @@ import {
   CreateProductoCommandSchema,
   CreateSocioCommandSchema,
   CreateVentaCommandSchema,
+  RegistrarGastoCommandSchema,
+  RegistrarMovimientoEntreCuentasCommandSchema,
   RegistrarPagoCommandSchema,
 } from '../generated/esquemas'
 
 // Las reglas puras (CUIT, escala de dinero, monedas, bulto) viven en @forward/reglas (C-022).
-export { MONEDAS_PERMITIDAS, esCantidadEnteraSiEsBulto }
+export { MONEDAS_PERMITIDAS, esCantidadEnteraSiEsBulto, DIGITOS_ENTEROS_DE_DINERO }
 
 /** autorizar-venta/razon-no-blanca y autorizar-venta/descuento-adicional-dos-decimales */
 export const AutorizarVentaConReglasSchema = AutorizarVentaCommandSchema.superRefine((v, ctx) => {
@@ -58,8 +62,16 @@ export const AutorizarVentaConReglasSchema = AutorizarVentaCommandSchema.superRe
 /** compra/detalle-cantidad-entera-por-bulto: la cantidad confirmada es mayor a 0. */
 export const CantidadDeCompraSchema = z.number().gt(0, 'La cantidad debe ser mayor a 0')
 
-/** compra/detalle-costo-positivo: el contrato publica min 0 (el borrador admite 0); el alta pide mayor a 0. */
-export const CostoUnitarioDeCompraSchema = z.number().gt(0, 'El costo unitario debe ser mayor a 0')
+/**
+ * compra/detalle-costo-positivo: el contrato publica min 0 (el borrador admite 0); el alta pide mayor a 0.
+ * QA M1: admite hasta 4 decimales (el servidor rechaza más con `CostScale`); los totales siguen en 2.
+ * Un número con a lo sumo 4 decimales, multiplicado por 100, tiene a lo sumo 2: se reusa la misma
+ * tolerancia de punto flotante de `tieneComoMuchoDosDecimales`.
+ */
+export const CostoUnitarioDeCompraSchema = z
+  .number()
+  .gt(0, 'El costo unitario debe ser mayor a 0')
+  .refine((n) => tieneComoMuchoDosDecimales(n * 100), 'El costo unitario admite hasta 4 decimales')
 
 /** caja/abrir-moneda-ars-usd y caja/cerrar-moneda-ars-usd: ARS o USD, en mayúsculas. */
 export const MonedaPermitidaSchema = z.enum(MONEDAS_PERMITIDAS, {
@@ -70,25 +82,6 @@ export const MonedaPermitidaSchema = z.enum(MONEDAS_PERMITIDAS, {
 export const MonedaDeCompraSchema = z
   .string()
   .refine((m): boolean => m === 'ARS', 'La compra se carga en pesos (ARS).')
-
-/** La base guarda numeric(18,2): lo mismo que `Money.PrecisionPersistida` y `EscalaPersistida` del backend. */
-const PRECISION_DE_DINERO = 18
-const ESCALA_DE_DINERO = 2
-/** Dígitos enteros que admite la columna (16): `Money.DigitosEnterosPersistidos`. */
-export const DIGITOS_ENTEROS_DE_DINERO = PRECISION_DE_DINERO - ESCALA_DE_DINERO
-
-/**
- * pago/monto-dos-decimales: lo mismo que `Money.CabeEnLaEscala`. El mensaje del primer incumplimiento
- * (decimales o, si no, dígitos enteros), o `null` si el monto entra en numeric(18,2). Un `number`
- * no representa 9999999999999999,99 (es 1e16): el techo es `abs(n) < 10^16`.
- */
-const mensajeDeEscala = (valor: number, nombre: string): string | null => {
-  if (!tieneComoMuchoDosDecimales(valor))
-    return `${nombre} admite hasta ${ESCALA_DE_DINERO} decimales`
-  if (Math.abs(valor) >= 10 ** DIGITOS_ENTEROS_DE_DINERO)
-    return `${nombre} admite hasta ${DIGITOS_ENTEROS_DE_DINERO} dígitos enteros`
-  return null
-}
 
 export const conEscalaDeDinero = (esquema: z.ZodNumber, campo = 'El monto') =>
   esquema.superRefine((valor, ctx) => {
@@ -127,6 +120,17 @@ export const CerrarCajaConReglasSchema = ArquearCajaQuerySchema.superRefine((v, 
 export const RegistrarPagoConReglasSchema = RegistrarPagoCommandSchema.superRefine((v, ctx) =>
   escalaDe('monto', v.monto, ctx, 'El monto'),
 )
+
+/** gasto/monto-dos-decimales */
+export const RegistrarGastoConReglasSchema = RegistrarGastoCommandSchema.superRefine((v, ctx) =>
+  escalaDe('monto', v.monto, ctx, 'El monto'),
+)
+
+/** movimiento-entre-cuentas/monto-dos-decimales */
+export const RegistrarMovimientoEntreCuentasConReglasSchema =
+  RegistrarMovimientoEntreCuentasCommandSchema.superRefine((v, ctx) =>
+    escalaDe('monto', v.monto, ctx, 'El monto'),
+  )
 
 /** producto/stock-inicial-no-negativo: el contrato publica el mínimo 0 y el esquema generado ya lo dice. */
 export const CreateProductoConReglasSchema = CreateProductoCommandSchema
@@ -211,5 +215,7 @@ export const ESQUEMAS_POR_VALIDADOR: Record<string, z.ZodTypeAny> = {
   CreateProductoValidator: CreateProductoConReglasSchema,
   CreateSocioCommandValidator: CreateSocioConReglasSchema,
   CreateVentaCommandValidator: CreateVentaConReglasSchema,
+  RegistrarGastoCommandValidator: RegistrarGastoConReglasSchema,
+  RegistrarMovimientoEntreCuentasCommandValidator: RegistrarMovimientoEntreCuentasConReglasSchema,
   RegistrarPagoCommandValidator: RegistrarPagoConReglasSchema,
 }

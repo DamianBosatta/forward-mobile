@@ -12,6 +12,25 @@ export const tieneComoMuchoDosDecimales = (n: number): boolean => {
   const tolerancia = Math.min(Math.max(1e-9, Math.abs(centavos) * Number.EPSILON * 2), 0.25)
   return Math.abs(centavos - Math.round(centavos)) <= tolerancia
 }
+
+/** La base guarda numeric(18,2): lo mismo que `Money.PrecisionPersistida` y `EscalaPersistida` del backend. */
+const PRECISION_DE_DINERO = 18
+const ESCALA_DE_DINERO = 2
+/** Dígitos enteros que admite la columna (16): `Money.DigitosEnterosPersistidos`. */
+export const DIGITOS_ENTEROS_DE_DINERO = PRECISION_DE_DINERO - ESCALA_DE_DINERO
+
+/**
+ * pago/monto-dos-decimales: lo mismo que `Money.CabeEnLaEscala`. El mensaje del primer incumplimiento
+ * (decimales o, si no, dígitos enteros), o `null` si el monto entra en numeric(18,2). Un `number`
+ * no representa 9999999999999999,99 (es 1e16): el techo es `abs(n) < 10^16`.
+ */
+export const mensajeDeEscala = (valor: number, nombre: string): string | null => {
+  if (!tieneComoMuchoDosDecimales(valor))
+    return `${nombre} admite hasta ${ESCALA_DE_DINERO} decimales`
+  if (Math.abs(valor) >= 10 ** DIGITOS_ENTEROS_DE_DINERO)
+    return `${nombre} admite hasta ${DIGITOS_ENTEROS_DE_DINERO} dígitos enteros`
+  return null
+}
 /**
  * Redondeo a 2 decimales con desempate al par: el MISMO criterio que
  * `Math.Round(x, 2, MidpointRounding.ToEven)` del backend, que redondea ANTES de validar porque
@@ -170,5 +189,20 @@ export function formatearMonto(valor: number, moneda?: string): string {
   const [enteros, centavos] = Math.abs(redondeado).toFixed(2).split('.')
   const conMiles = enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   const texto = `${redondeado < 0 ? '-' : ''}${conMiles},${centavos}`
+  return moneda === undefined ? texto : `${SIMBOLOS_DE_MONEDA[moneda] ?? moneda} ${texto}`
+}
+
+/**
+ * El costo unitario de una compra con formato argentino: el servidor lo guarda con hasta 4
+ * decimales, así que lleva dos como mínimo y cuatro como máximo (`0,1235`, `1.250,50`). Mismo
+ * símbolo de moneda que `formatearMonto`. Un valor no finito se muestra como cero.
+ */
+export function formatearCostoUnitario(valor: number, moneda?: string): string {
+  const v = Number.isFinite(valor) ? valor : 0
+  const [enteros, decimales] = Math.abs(v).toFixed(4).split('.')
+  const conMiles = enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  const sinCeros = decimales.replace(/0+$/, '').padEnd(2, '0')
+  const negativo = v < 0 && Number(`${enteros}.${decimales}`) !== 0
+  const texto = `${negativo ? '-' : ''}${conMiles},${sinCeros}`
   return moneda === undefined ? texto : `${SIMBOLOS_DE_MONEDA[moneda] ?? moneda} ${texto}`
 }

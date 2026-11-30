@@ -66,7 +66,7 @@ export const ActualizarOfertaCommandSchema = z.object({
   desde: z.string().optional(),
   hasta: z.string().nullable().optional(),
   id: z.string().optional(),
-  nota: z.string().nullable().optional(),
+  nota: z.string().max(280).nullable().optional(),
   tipo: TipoOfertaSchema.optional(),
   valor: z.number().optional(),
 })
@@ -132,7 +132,7 @@ export const AdjustStockCommandSchema = z.object({
   cantidadNueva: z.number().nullable().optional(),
   claveIdempotencia: z.string().nullable().optional(),
   depositoId: z.string().optional(),
-  observacion: z.string().min(3).nullable().optional(),
+  observacion: z.string().min(3).max(500).nullable().optional(),
   productoId: z.string().optional(),
   tipoMovimiento: TipoMovimientoStockSchema.optional(),
 })
@@ -169,6 +169,12 @@ export const AnularFacturaCommandSchema = z.object({
   motivo: z.string().min(1).max(500).nullable().optional(),
 })
 
+export const AnularGastoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  gastoId: z.string().optional(),
+  motivo: z.string().nullable().optional(),
+})
+
 export const AnularMovimientoInternoCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   motivo: z.string().min(1).max(500).nullable().optional(),
@@ -203,7 +209,7 @@ export const AnularTransaccionCommandSchema = z.object({
 })
 
 export const AnularVentaCommandSchema = z.object({
-  motivoAnulacion: z.string().min(1).nullable().optional(),
+  motivoAnulacion: z.string().min(1).max(500).nullable().optional(),
   usuarioModificadorId: z.string().optional(),
   ventaId: z.string().optional(),
   version: z.number().int().optional(),
@@ -326,7 +332,7 @@ export const CambiarEstadoVarianteRequestSchema = z.object({ activo: z.boolean()
 export const CancelCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
-  motivoAnulacion: z.string().min(1).nullable().optional(),
+  motivoAnulacion: z.string().min(1).max(500).nullable().optional(),
 })
 
 export const CancelarFacturaCommandSchema = z.object({
@@ -531,7 +537,7 @@ export const ConfirmarYRecibirCompraCommandSchema = z.object({
 
 export const ConvertirPresupuestoCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
-  motivoVentaSinStock: z.string().nullable().optional(),
+  motivoVentaSinStock: z.string().max(500).nullable().optional(),
   usuarioGeneradorId: z.string().optional(),
   ventaId: z.string().optional(),
   version: z.number().int().optional(),
@@ -652,7 +658,7 @@ export const CrearNotaCreditoDescuentoCommandSchema = z.object({
 export const CrearOfertaCommandSchema = z.object({
   desde: z.string().optional(),
   hasta: z.string().nullable().optional(),
-  nota: z.string().nullable().optional(),
+  nota: z.string().max(280).nullable().optional(),
   productoId: z.string().optional(),
   tipo: TipoOfertaSchema.optional(),
   valor: z.number().optional(),
@@ -992,7 +998,7 @@ export const CreateVentaCommandSchema = z.object({
   fechaEntrega: z.string().nullable().optional(),
   items: z.array(CreateVentaCommandItemDtoSchema).min(1).nullable().optional(),
   metodoEntrega: MetodoEntregaSchema.optional(),
-  motivoVentaSinStock: z.string().nullable().optional(),
+  motivoVentaSinStock: z.string().max(500).nullable().optional(),
   observaciones: z.string().max(500).nullable().optional(),
   porcentajeComisionCedido: z.number().nullable().optional(),
   tipoOperacion: TipoOperacionVentaSchema.optional(),
@@ -1266,6 +1272,7 @@ export const TipoCuentaSocioSchema = z.enum(['Tst', 'Normal'])
 export const PagarComisionVendedorCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   comprobanteUrl: z.string().nullable().optional(),
+  cuentaOrigenId: z.string().nullable().optional(),
   depositoId: z.string().nullable().optional(),
   medioPagoId: z.string().optional(),
   moneda: z.string().nullable().optional(),
@@ -1304,7 +1311,7 @@ export const RechazarAutorizacionVentaCommandSchema = z.object({
 export const RechazarChequeCommandSchema = z.object({
   chequeId: z.string().optional(),
   claveIdempotencia: z.string().nullable().optional(),
-  motivo: z.string().min(1).nullable().optional(),
+  motivo: z.string().min(1).max(500).nullable().optional(),
 })
 
 export const RechazarDevolucionRequestSchema = z.object({
@@ -1314,7 +1321,7 @@ export const RechazarDevolucionRequestSchema = z.object({
 
 export const RechazarPedidoTransferenciaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
-  motivo: z.string().nullable().optional(),
+  motivo: z.string().max(280).nullable().optional(),
   pedidoId: z.string().optional(),
 })
 
@@ -1407,7 +1414,7 @@ export const RegistrarGastoCommandSchema = z.object({
   medioPagoId: z.string().optional(),
   moneda: z.string().nullable().optional(),
   monto: z.number().gt(0).optional(),
-  observaciones: z.string().nullable().optional(),
+  observaciones: z.string().max(2000).nullable().optional(),
   tipoCuenta: TipoCuentaSocioSchema.optional(),
   tipoGastoId: z.string().optional(),
   usuarioId: z.string().optional(),
@@ -1439,7 +1446,7 @@ export const RegistrarMovimientoEntreCuentasCommandSchema = z.object({
   cuentaOrigenId: z.string().optional(),
   moneda: z.string().nullable().optional(),
   monto: z.number().gt(0).optional(),
-  observaciones: z.string().nullable().optional(),
+  observaciones: z.string().max(2000).nullable().optional(),
   retiradoPorNombre: z.string().nullable().optional(),
   retiradoPorUsuarioId: z.string().nullable().optional(),
   tipoMovimientoInternoId: z.string().optional(),
@@ -1472,7 +1479,7 @@ export const RegistrarPagoCommandSchema = z.object({
   medioPagoId: z.string().nullable().optional(),
   moneda: z.string().nullable().optional(),
   monto: z.number().gt(0).optional(),
-  referencia: z.string().nullable().optional(),
+  referencia: z.string().max(500).nullable().optional(),
   socioComercialId: z.string().optional(),
   tipoCuenta: TipoCuentaSocioSchema.optional(),
   usuarioId: z.string().optional(),
@@ -1498,7 +1505,7 @@ export const RegistrarPagoMultilineaCommandSchema = z.object({
   imputaciones: z.array(ImputacionManualItemSchema).nullable().optional(),
   lineas: z.array(PagoLineaInputSchema).min(1).nullable().optional(),
   moneda: z.string().nullable().optional(),
-  referencia: z.string().nullable().optional(),
+  referencia: z.string().max(500).nullable().optional(),
   socioComercialId: z.string().optional(),
   tipoCuenta: TipoCuentaSocioSchema.optional(),
 })
@@ -1939,7 +1946,7 @@ export const UpdateVentaCommandSchema = z.object({
   id: z.string().optional(),
   items: z.array(UpdateVentaCommandItemDtoSchema).nullable().optional(),
   metodoEntrega: MetodoEntregaSchema.optional(),
-  motivoVentaSinStock: z.string().nullable().optional(),
+  motivoVentaSinStock: z.string().max(500).nullable().optional(),
   observaciones: z.string().max(500).nullable().optional(),
   porcentajeComisionCedido: z.number().nullable().optional(),
   tipoOperacion: TipoOperacionVentaSchema.optional(),
