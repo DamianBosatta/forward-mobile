@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react-native";
 import { DrawerHeader } from "../DrawerHeader";
 
 describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
-  it("lets the role use two lines and keeps the name on one", () => {
+  it("lets the name and the role use two lines", () => {
     render(
       <DrawerHeader
         iniciales="AP"
@@ -17,6 +17,22 @@ describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
       screen.getByText("Administrador de sistemas · Gerencia").props
         .numberOfLines,
     ).toBe(2);
-    expect(screen.getByText("Ana Paz").props.numberOfLines).toBe(1);
+    expect(screen.getByText("Ana Paz").props.numberOfLines).toBe(2);
+  });
+
+  it("does not cut a long name at one line and keeps 'rol · depósito' under it (F720)", () => {
+    render(
+      <DrawerHeader
+        iniciales="CC"
+        nombre="Carlos Chofer Central del Depósito"
+        rol="Chofer · Depósito Central"
+        oscuro={oscuro}
+      />,
+    );
+    expect(
+      screen.getByText("Carlos Chofer Central del Depósito").props
+        .numberOfLines,
+    ).toBe(2);
+    expect(screen.getByText("Chofer · Depósito Central")).toBeTruthy();
   });
 });
