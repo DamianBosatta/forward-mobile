@@ -64,7 +64,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const columna = useColumnaDeFormulario()
   const c = useColors()
   const router = useRouter()
-  const { canUpdate } = usePermissions()
+  const { canUpdate, canDo } = usePermissions()
   const puedeCobrarPagos = usePuedeCobrar()
   const venderA = useVenderA()
   const [pidiendoCambio, setPidiendoCambio] = useState(false)
@@ -106,6 +106,8 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const whatsapp = urlWhatsApp(telefono)
   const ultimas = ventas.data?.items ?? []
   const puedeEditar = cliente.puedeEditar && canUpdate('MOD_CLIENTES')
+  // El vendedor con Clientes:Create sobre un cliente propio solo pide el cambio (el servidor lo acepta con Create); editar directo sigue pidiendo Update.
+  const puedeSolicitar = cliente.puedeEditar && (canUpdate('MOD_CLIENTES') || canDo('MOD_CLIENTES', 'create'))
   const estado = cuenta.data
   const vencido = estado?.tieneDeudaVencida === true && typeof estado.deudaVencida === 'number' ? estado.deudaVencida : null
   const disponible = typeof estado?.creditoDisponible === 'number' ? estado.creditoDisponible : null
@@ -249,7 +251,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             {/* Solo con el servidor nuevo (forward-system #896): uno anterior no manda el nombre y no se muestra nada. */}
             <Dato etiquetaChica etiqueta="Vendedor" valor={cliente.vendedorResponsableNombre} />
             {/* La dirección, la razón social y el CUIT solo los cambia un administrador (regla de la web); el resto los pide. */}
-            {puedePedirCambio(esAdmin, puedeEditar) ? (
+            {puedePedirCambio(esAdmin, puedeSolicitar) ? (
               <Button label="Pedir cambio" variant="secundario" icon={FilePen} onPress={() => setPidiendoCambio(true)} />
             ) : null}
             <View style={{ height: space[2] }} />
