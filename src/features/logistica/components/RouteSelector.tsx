@@ -6,7 +6,7 @@ import { ChevronRight, MapPin, Truck } from 'lucide-react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useColors, BRAND, radii, space, typeScale } from '@/libs/theme'
 import type { HojaRutaListItemDto } from '@/libs/api-client/types'
-import type { EstadoHojaRutaNombre } from '@/core/constants/estados'
+import { esEstadoHojaRuta, type EstadoHojaRutaNombre } from '@/core/constants/estados'
 import { resolverEstadoHojaRuta } from '@/libs/reglas/estados'
 
 const FlashListCast = FlashList as any
@@ -36,6 +36,12 @@ export function estatoLabel(estado: number | undefined): string {
 export function estadoColor(estado: number | undefined, primary: string): string {
   const r = resolverEstadoHojaRuta(estado)
   return r ? ESTADO_SELECTOR[r.nombre].color(primary) : BRAND.orange
+}
+
+/** "Por hacer" = las que todavía no se cerraron: las finalizadas, rendidas y canceladas se ven en la lista pero no cuentan. */
+export function textoDeRutasPorHacer(cantidad: number): string {
+  if (cantidad === 0) return 'No tenés rutas por hacer'
+  return cantidad === 1 ? 'Tenés 1 ruta por hacer' : `Tenés ${cantidad} rutas por hacer`
 }
 
 type Colores = ReturnType<typeof useColors>
@@ -101,6 +107,7 @@ const FilaRuta = React.memo(function FilaRuta({ item, index, colors, onSelect }:
  */
 export function RouteSelector({ routes, onSelect }: RouteSelectorProps) {
   const colors = useColors()
+  const porHacer = routes.filter((r) => !esEstadoHojaRuta(r.estado, 'Finalizada', 'Rendida', 'Cancelada')).length
 
   const renderItem = useCallback(({ item, index }: { item: HojaRutaListItemDto; index: number }) => (
     <FilaRuta item={item} index={index} colors={colors} onSelect={onSelect} />
@@ -114,13 +121,13 @@ export function RouteSelector({ routes, onSelect }: RouteSelectorProps) {
         style={{ paddingHorizontal: 20, paddingBottom: 12 }}
       >
         <Text style={{ ...typeScale.etiqueta, color: colors.primary, letterSpacing: 2 }}>
-          DRIVER CONSOLE
+          CONSOLA DEL CHOFER
         </Text>
         <Text style={{ ...typeScale.titulo, color: colors.text }}>
           Seleccioná tu viaje
         </Text>
         <Text style={{ ...typeScale.secundario, color: colors.textSecondary, marginTop: 4 }}>
-          Tenés {routes.length} rutas para hoy
+          {textoDeRutasPorHacer(porHacer)}
         </Text>
       </MotiView>
 
