@@ -6,7 +6,7 @@ import { Button, formatImporte, Field, Notice, OptionCard } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { MedioCobroChofer } from '@/libs/api-client/logistica'
 import { FotoEntrega } from './FotoEntrega'
-import { mediosDelChofer, nombreDelMedio, type LineaCobroForm } from './entrega'
+import { mediosDelChofer, montoValidoDeLinea, nombreDelMedio, type LineaCobroForm } from './entrega'
 import { redondear2 } from '@/libs/reglas/dinero'
 
 interface Props {
@@ -70,7 +70,7 @@ export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubien
               </View>
               <BotonQuitar etiqueta={`Quitar cobro ${n}`} onPress={() => onLineas(lineas.filter((_, j) => j !== i))} />
             </View>
-            <Field label={`Monto del cobro ${n}`} value={l.monto} onChangeText={(v) => cambiar(i, { monto: v })} keyboardType="decimal-pad" alignRight />
+            <Field label={`Monto del cobro ${n}`} value={l.monto} onChangeText={(v) => cambiar(i, { monto: v })} keyboardType="decimal-pad" alignRight help={montoValidoDeLinea(l) != null ? formatImporte(montoValidoDeLinea(l) as number) : undefined} />
             {l.medio && l.medio.tipo !== 'Efectivo' ? (
               <FotoEntrega
                 que={l.medio.tipo === 'Cheque' ? 'del cheque' : 'del comprobante'}
@@ -85,7 +85,12 @@ export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubien
           </View>
         )
       })}
-      {aviso ? <Text style={{ ...typeScale.cuerpoDestacado, color: c.danger, textAlign: 'right' }}>{aviso}</Text> : null}
+      {aviso ? (
+        <View style={{ gap: space[1] }}>
+          <Text style={{ ...typeScale.cuerpoDestacado, color: c.danger, textAlign: 'right' }}>{aviso}</Text>
+          <Text style={{ ...typeScale.secundario, color: c.textSecondary, textAlign: 'right' }}>Lo que sobra queda a favor del cliente en su cuenta.</Text>
+        </View>
+      ) : null}
       {faltaACuenta ? <Notice tone="info">{`Los ${formatImporte(faltaACuenta)} que faltan quedan en su cuenta corriente.`}</Notice> : null}
       {elegirMedio ? (
         <View accessibilityLabel={hayPagos ? 'Sumar otro pago' : '¿Cómo paga?'} style={{ gap: space[2] }}>
@@ -127,7 +132,7 @@ function CuentaDelCliente({ deudaAnterior, factura, codigoFactura }: { deudaAnte
       ) : null}
       {deuda != null && factura != null ? (
         <View accessibilityLabel="Total" style={{ ...dato, flexBasis: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', backgroundColor: c.surfaceAlt }}>
-          <Text style={rotulo}>Total</Text>
+          <Text style={rotulo}>Total con la deuda anterior</Text>
           <Text style={{ ...typeScale.seccion, ...importe, color: c.text }}>{formatImporte(redondear2(deuda + factura))}</Text>
         </View>
       ) : null}

@@ -54,10 +54,22 @@ const CONTEOS = { columnas: [
 ] }
 
 let pedidos: unknown[] = PEDIDOS
+// F505: el tablero pide cada columna por separado a la ruta paginada (la tanda sale de `pageSize`).
+let totalesDelServidor: Record<string, number> = {}
+function paginaDe(url: string) {
+  const q = new URLSearchParams(url.split('?')[1])
+  const estado = Number(q.get('estado'))
+  const pagina = Number(q.get('pageNumber'))
+  const tanda = Number(q.get('pageSize'))
+  const delEstado = pedidos.filter((p) => (p as { estado: number }).estado === estado)
+  const totalCount = totalesDelServidor[String(estado)] ?? delEstado.length
+  const items = delEstado.slice((pagina - 1) * tanda, pagina * tanda)
+  return { items, page: pagina, pageSize: tanda, totalCount, totalPages: Math.max(1, Math.ceil(totalCount / tanda)), hasNextPage: pagina * tanda < totalCount }
+}
 function servidor() {
   mockGet.mockImplementation((url: string) =>
     url.includes('preparacion/conteos') ? Promise.resolve(CONTEOS)
-      : url.includes('ventas-para-preparacion') ? Promise.resolve(pedidos)
+      : url.includes('ventas-para-preparacion/paginado') ? Promise.resolve(paginaDe(url))
       : url.includes('dias-entrega') ? Promise.resolve({ lunes: true, martes: true, miercoles: true, jueves: true, viernes: true })
       : url.includes('feriados') ? Promise.resolve([{ id: 'f', fecha: '2026-10-12', descripcion: 'Diversidad cultural' }])
       : url.endsWith('/api/v1/Depositos') ? Promise.resolve([{ id: 'd1', nombre: 'Depósito Central' }, { id: 'd2', nombre: 'Zona Norte' }, { id: SESION, nombre: 'Zona Sur' }])
@@ -85,6 +97,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   limpiarDepositoDeSesion()
   pedidos = PEDIDOS
+  totalesDelServidor = {}
   mockAncho.mockReturnValue(390)
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-10T01:30:00Z'))
   permisos({ module: 'MOD_VIAJES', canRead: true }, { module: 'CAP_OPERAR_DEPOSITO', canRead: true }, { module: 'MOD_VENTAS', canRead: true })
@@ -216,6 +229,19 @@ describe.each(['light', 'dark'] as const)('Preparación de pedidos (%s)', (esque
     expect(ultimaLista()).toContain('FechaDesde=2026-10-09&FechaHasta=2026-10-15')
     expect(screen.getByLabelText('mar 13').props.accessibilityState.checked).toBe(false)
     expect(screen.getByRole('button', { name: 'Esta semana' }).props.accessibilityState.selected).toBe(true)
+  })
+
+  it('F505: el encabezado de la columna cuenta el total del servidor y "Ver más" suma la tanda siguiente', async () => {
+    pedidos = Array.from({ length: 60 }, (_, i) => pedido({ id: `a${i}`, codigoPedido: `A${i}`, direccion: `Calle ${i}`, clienteNombre: `Cliente ${i}`, estado: 2, unidadesCount: 1 }))
+    pintar()
+    const cabecera = await screen.findByTestId('cabecera-aPreparar')
+    expect(within(cabecera).getByLabelText('60 pedidos')).toBeTruthy()
+    expect(screen.queryByTestId('tarjeta-a50')).toBeNull()
+    expect(screen.getByTestId('tarjeta-a49')).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: 'Ver más' }))
+    expect(await screen.findByTestId('tarjeta-a59')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull()
+    expect(urls().some((u) => u.includes('estado=2') && u.includes('pageNumber=2'))).toBe(true)
   })
 
   it('el total de la cabecera cuenta pedidos y productos del día, sin los no entregados', async () => {

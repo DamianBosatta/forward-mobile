@@ -21,7 +21,7 @@ export function DrawerHeader({ iniciales, nombre, rol, oscuro = false, insetSupe
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.onPrimary }}>{iniciales}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: oscuro ? c.onPanelOscuroStrong : c.text }}>
+        <Text numberOfLines={2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: oscuro ? c.onPanelOscuroStrong : c.text }}>
           {nombre}
         </Text>
         {rol ? (

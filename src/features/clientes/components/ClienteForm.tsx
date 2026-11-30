@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Crosshair } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
@@ -11,7 +11,7 @@ import { InterruptorDeSocio } from '@/features/socios/components/InterruptorDeSo
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
 import { PieDeFormulario } from '@/features/socios/components/PieDeFormulario'
-import { useClienteForm } from '../hooks/useClienteForm'
+import { useClienteForm, type PuntoConError } from '../hooks/useClienteForm'
 import { ERROR_UBICACION, direccionDeMiUbicacion } from '../lib/ubicacion'
 import { HorarioEntregaEditor } from './HorarioEntregaEditor'
 import { Esqueletos, FORMULARIO_CARGANDO } from './Esqueletos'
@@ -30,10 +30,10 @@ export const AVISO_ALTA = 'Queda en tu cartera. El tope de crédito lo define qu
 export const AVISO_EDICION = 'Solo podés editar clientes de tu cartera. El tope de crédito y las condiciones de pago los cambia quien autoriza ventas. No se dan de baja desde la app.'
 
 /** Un grupo de campos (Entrega, Datos fiscales, Contacto, Cómo paga) en una tarjeta sin borde (propuesta, frames 15-17). */
-function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Grupo({ titulo, children, onLayout }: { titulo: string; children: React.ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {
   const c = useColors()
   return (
-    <View testID={`grupo-${titulo}`} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[4] }}>
+    <View testID={`grupo-${titulo}`} onLayout={onLayout} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[4] }}>
       <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{titulo}</Text>
       {children}
     </View>
@@ -45,6 +45,19 @@ export function ClienteForm({ id }: { id?: string }) {
   const c = useColors()
   const router = useRouter()
   const soltarRef = useRef<() => void>(() => undefined)
+  // Dónde está cada campo (en su tarjeta) y cada tarjeta (en el formulario): "Guardar" lleva la vista al primero con error.
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  const yDeGrupo = useRef<Record<string, number>>({})
+  const yDeCampo = useRef<Record<string, { grupo: string; y: number }>>({})
+  const grupoAl = (grupo: string) => (e: LayoutChangeEvent) => { yDeGrupo.current[grupo] = e.nativeEvent.layout.y }
+  const campoAl = (grupo: string, campo: string) => (e: LayoutChangeEvent) => { yDeCampo.current[campo] = { grupo, y: e.nativeEvent.layout.y } }
+  const irAlError = (punto: PuntoConError | undefined) => {
+    if (!punto) return
+    const grupo = punto === 'horario' ? 'Horario de atención' : punto === 'condiciones' || punto === 'tope' ? 'Cómo paga' : undefined
+    const campo = yDeCampo.current[punto]
+    const y = grupo ? yDeGrupo.current[grupo] : campo ? (yDeGrupo.current[campo.grupo] ?? 0) + campo.y : undefined
+    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space[2]), animated: true })
+  }
   // "Guardar y vender" sigue de largo a la venta nueva con el cliente recién creado (la pantalla lee `clienteId`).
   const alGuardar = (nuevoId: string, destino: 'ficha' | 'vender') => {
     soltarRef.current()
@@ -52,7 +65,8 @@ export function ClienteForm({ id }: { id?: string }) {
       ? router.replace({ pathname: '/(tabs)/ventas/nueva', params: { clienteId: nuevoId } })
       : router.replace({ pathname: '/(tabs)/socios/[id]', params: { id: nuevoId } })
   }
-  const { datos, cambiar, guardar, error, errores, erroresCondiciones, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado } = useClienteForm(id, alGuardar)
+  const { datos, cambiar, guardar: guardarYa, error, errores, erroresCondiciones, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado } = useClienteForm(id, alGuardar)
+  const guardar = async (destino?: 'ficha' | 'vender') => { irAlError(await guardarYa(destino)) }
   const { soltar } = useCambiosSinGuardar(datos, { listo: !cargando })
   soltarRef.current = soltar
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false)
@@ -92,7 +106,7 @@ export function ClienteForm({ id }: { id?: string }) {
         </FormContainer>
       ) : (
         <View style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ paddingVertical: space[4] }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scrollRef} contentContainerStyle={{ paddingVertical: space[4] }} keyboardShouldPersistTaps="handled">
             <FormContainer style={{ paddingHorizontal: space[4], gap: space[4] }}>
               {hayBloqueo ? (
                 // Lo que este usuario no cambia: filas bloqueadas en una tarjeta propia con el aviso (frame 19).
@@ -103,9 +117,9 @@ export function ClienteForm({ id }: { id?: string }) {
                   {bloqueo.razonSocial ? <FilaBloqueada etiqueta="Razón social" valor={datos.razonSocial.trim() || '—'} /> : null}
                 </View>
               ) : null}
-              <Grupo titulo="Entrega">
+              <Grupo titulo="Entrega" onLayout={grupoAl('Entrega')}>
                 {!bloqueo.direccion ? (
-                  <View>
+                  <View testID="campo-direccion" onLayout={campoAl('Entrega', 'direccion')}>
                     <CampoDeSocio label="Dirección de entrega" labelSuffix={marcaObligatorio} value={datos.direccion} onChangeText={v => cambiar('direccion', v)} help="Es como lo van a encontrar los vendedores y el chofer." error={errores.direccion} />
                     {/* La mira va dentro del campo (lámina clientes-nuevo): a la altura de la caja, sin la etiqueta. */}
                     <Pressable
@@ -120,20 +134,22 @@ export function ClienteForm({ id }: { id?: string }) {
                   </View>
                 ) : null}
                 {errorUbicacion ? <Notice tone="advertencia">{ERROR_UBICACION}</Notice> : null}
-                <CampoDeSocio label="Nombre del local" labelSuffix={marcaObligatorio} value={datos.nombreFantasia} onChangeText={v => cambiar('nombreFantasia', v)} error={errores.nombreFantasia} />
-                <CampoDeSocio label="Localidad (para armar el recorrido)" value={datos.localidad} onChangeText={v => cambiar('localidad', v)} placeholder="Barrio o localidad" />
+                <View testID="campo-nombreFantasia" onLayout={campoAl('Entrega', 'nombreFantasia')}>
+                  <CampoDeSocio label="Nombre del local" maxLength={160} labelSuffix={marcaObligatorio} value={datos.nombreFantasia} onChangeText={v => cambiar('nombreFantasia', v)} error={errores.nombreFantasia} />
+                </View>
+                <CampoDeSocio label="Localidad (para armar el recorrido)" maxLength={100} value={datos.localidad} onChangeText={v => cambiar('localidad', v)} placeholder="Barrio o localidad" />
               </Grupo>
 
-              <Grupo titulo="Horario de atención">
+              <Grupo titulo="Horario de atención" onLayout={grupoAl('Horario de atención')}>
                 <HorarioEntregaEditor filas={datos.horario} onChange={v => cambiar('horario', v)} mostrarErrores={intentoGuardar} />
               </Grupo>
 
-              <Grupo titulo="Datos fiscales">
+              <Grupo titulo="Datos fiscales" onLayout={grupoAl('Datos fiscales')}>
                 {!editando ? (
                   <InterruptorDeSocio label="Alta provisoria" ayuda={AYUDA_PROVISORIA} valor={datos.altaProvisoria} onChange={v => cambiar('altaProvisoria', v)} />
                 ) : null}
                 {!bloqueo.cuit ? (
-                <View style={{ gap: space[1] }}>
+                <View style={{ gap: space[1] }} testID="campo-cuit" onLayout={campoAl('Datos fiscales', 'cuit')}>
                   <CampoDeSocio
                     label="CUIT" labelSuffix={marcaObligatorio}
                     value={datos.cuit}
@@ -154,17 +170,25 @@ export function ClienteForm({ id }: { id?: string }) {
                   onChange={v => cambiar('condicionIva', v)}
                 />
                 {!bloqueo.razonSocial ? (
-                  <CampoDeSocio label="Razón social" value={datos.razonSocial} onChangeText={v => cambiar('razonSocial', v)} placeholder="Como figura en ARCA" />
+                  <View testID="campo-razonSocial" onLayout={campoAl('Datos fiscales', 'razonSocial')}>
+                    <CampoDeSocio label="Razón social" labelSuffix="obligatorio" value={datos.razonSocial} onChangeText={v => cambiar('razonSocial', v)} placeholder="Como figura en ARCA" error={errores.razonSocial} />
+                  </View>
                 ) : null}
               </Grupo>
 
-              <Grupo titulo="Datos de contacto">
-                <CampoDeSocio label="Contacto" labelSuffix={marcaObligatorio} value={datos.nombreContacto} onChangeText={v => cambiar('nombreContacto', v)} help="A quién preguntar al llegar." error={errores.nombreContacto} />
-                <CampoDeSocio label="Teléfono" labelSuffix={marcaObligatorio} value={datos.telefono} onChangeText={v => cambiar('telefono', v)} keyboardType="phone-pad" placeholder="221 555-0123" error={errores.telefono} />
-                <CampoDeSocio label="Email" value={datos.email} onChangeText={v => cambiar('email', v)} keyboardType="email-address" autoCapitalize="none" placeholder="opcional" error={errores.email} />
+              <Grupo titulo="Datos de contacto" onLayout={grupoAl('Datos de contacto')}>
+                <View testID="campo-nombreContacto" onLayout={campoAl('Datos de contacto', 'nombreContacto')}>
+                  <CampoDeSocio label="Contacto" maxLength={160} labelSuffix={marcaObligatorio} value={datos.nombreContacto} onChangeText={v => cambiar('nombreContacto', v)} help="A quién preguntar al llegar." error={errores.nombreContacto} />
+                </View>
+                <View testID="campo-telefono" onLayout={campoAl('Datos de contacto', 'telefono')}>
+                  <CampoDeSocio label="Teléfono" labelSuffix={marcaObligatorio} value={datos.telefono} onChangeText={v => cambiar('telefono', v)} keyboardType="phone-pad" placeholder="221 555-0123" error={errores.telefono} />
+                </View>
+                <View testID="campo-email" onLayout={campoAl('Datos de contacto', 'email')}>
+                  <CampoDeSocio label="Email" value={datos.email} onChangeText={v => cambiar('email', v)} keyboardType="email-address" autoCapitalize="none" placeholder="opcional" error={errores.email} />
+                </View>
               </Grupo>
 
-              <Grupo titulo="Cómo paga">
+              <Grupo titulo="Cómo paga" onLayout={grupoAl('Cómo paga')}>
                 <CondicionesPagoClienteEditor
                   filas={datos.condiciones}
                   onChange={v => cambiar('condiciones', v)}
@@ -175,7 +199,7 @@ export function ClienteForm({ id }: { id?: string }) {
                   <CampoDeSocio label="Tope de crédito" value={datos.tope} onChangeText={v => cambiar('tope', v)} keyboardType="decimal-pad" help="En pesos. Vacío: sin tope." />
                 ) : null}
                 {!editando && puedeSaldoInicial ? (
-                  <CampoDeSocio label="Saldo inicial" value={datos.saldoInicial} onChangeText={v => cambiar('saldoInicial', v)} keyboardType="decimal-pad" help="Lo que ya debía antes de entrar al sistema, en pesos. Vacío: sin deuda." error={errores.saldoInicial} />
+                  <View testID="campo-saldoInicial" onLayout={campoAl('Cómo paga', 'saldoInicial')}><CampoDeSocio label="Saldo inicial" value={datos.saldoInicial} onChangeText={v => cambiar('saldoInicial', v)} keyboardType="decimal-pad" help="Lo que ya debía antes de entrar al sistema, en pesos. Vacío: sin deuda." error={errores.saldoInicial} /></View>
                 ) : null}
               </Grupo>
 

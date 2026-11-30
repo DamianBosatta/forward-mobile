@@ -28,7 +28,7 @@ import { ReportarParada, type Resultado, type ReporteParada } from '@/features/l
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
-import { claveDeParada, ColaConsola, encolarAccion, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
+import { claveDeParada, ColaConsola, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
@@ -69,7 +69,7 @@ export default function ConsolaChoferScreen() {
   // viajes (CAP_ARMAR_VIAJES) también abre una hoja (GET hojas-ruta/{id}).
   const puedeVerViajes = canDo('MOD_VIAJES', 'read') || hasCapability('CAP_ARMAR_VIAJES')
   // El inicio del chofer es esta misma pantalla; el resto vuelve a los pedidos de logística.
-  const volverA = esChofer(canDo) ? '/(tabs)' : '/(tabs)/logistica/picking'
+  const volverA = esChofer(canDo, hasCapability) ? '/(tabs)' : '/(tabs)/logistica/picking'
   const { activeTripId, setActiveTripId, clearActiveTrip } = useLogisticaStore()
   // The open trip kept on the phone (its own persistence): it serves offline after any restart or OTA.
   const activeTrip = useHojaRutaGuardada((s) => s.hoja)
@@ -90,14 +90,14 @@ export default function ConsolaChoferScreen() {
   )
   const [revisadoA, setRevisadoA] = useState(() => Date.now())
   /** Lámina chofer-06: la entrega que acaba de quedar registrada. */
-  const [lista, setLista] = useState<{ parada: ParadaDto; cobrado: number; piezas: number; guardada: boolean } | null>(null)
+  const [lista, setLista] = useState<{ parada: ParadaDto; cobrado: number; piezas: number; claveCola: string | null } | null>(null)
   const [errorReporte, setErrorReporte] = useState<string | null>(null)
   const [finalizando, setFinalizando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   /** chofer-07-estados, "Guardado sin señal": lo último que se reportó quedó en el teléfono. */
   const [guardado, setGuardado] = useState(false)
-  /** Cierre de "No pude entregar": `guardado` si quedó en el teléfono por falta de señal. */
-  const [avisado, setAvisado] = useState<{ guardado: boolean } | null>(null)
+  /** Cierre de "No pude entregar": `claveCola` es la de la cola si quedó en el teléfono por falta de señal. */
+  const [avisado, setAvisado] = useState<{ claveCola: string | null } | null>(null)
   const [notaCargando, setNotaCargando] = useState(false)
 
   // Sin id de navegación, un viaje cerrado que quedó guardado no secuestra la consola.
@@ -293,7 +293,9 @@ export default function ConsolaChoferScreen() {
         const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
         const piezas = piezasDeParada(parada).total
         // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
-        const guardada = !onlineManager.isOnline()
+        // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
+        // adelantaría a las anteriores (la cola sale en orden, una por vez).
+        const guardada = !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
         if (guardada) guardarEntrega(parada, cuerpo, cobrado)
         else {
           await entregar.mutateAsync({ hojaDeRutaId: viaje.id, paradaId: parada.id, cuerpo })
@@ -302,15 +304,16 @@ export default function ConsolaChoferScreen() {
           olvidarRevisarDeParada(usuarioId, { tipo: 'entrega', hojaDeRutaId: viaje.id, paradaId: parada.id })
         }
         updateStopStatus(parada.id, { delivered: true, observations: r.entrega.observaciones ?? undefined })
-        setLista({ parada, cobrado, piezas, guardada })
+        setLista({ parada, cobrado, piezas, claveCola: guardada ? cuerpo.claveIdempotencia : null })
         setReportando(null)
       } catch (e) {
         if (esSinRespuesta(e)) {
           // Sin respuesta (no llegó, o se cortó por plazo y pudo grabarse): igual que sin señal; la misma clave evita duplicar.
           const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
-          guardarEntrega(parada, { ...r.entrega, claveIdempotencia: claveDe(parada.id) }, cobrado)
+          const cuerpo = { ...r.entrega, claveIdempotencia: claveDe(parada.id) }
+          guardarEntrega(parada, cuerpo, cobrado)
           updateStopStatus(parada.id, { delivered: true, observations: r.entrega.observaciones ?? undefined })
-          setLista({ parada, cobrado, piezas: piezasDeParada(parada).total, guardada: true })
+          setLista({ parada, cobrado, piezas: piezasDeParada(parada).total, claveCola: cuerpo.claveIdempotencia })
           setReportando(null)
           reportandoYa.current = false
           return
@@ -341,7 +344,7 @@ export default function ConsolaChoferScreen() {
       })
       updateStopStatus(parada.id, { delivered: false, observations: r.observaciones, reason: r.motivoRechazo })
       setGuardado(true)
-      setAvisado({ guardado: true })
+      setAvisado({ claveCola: c.claveIdempotencia })
       setReportando(null)
     }
     try {
@@ -355,7 +358,7 @@ export default function ConsolaChoferScreen() {
       olvidarRevisarDeParada(usuarioId, { tipo: 'noEntrega', hojaDeRutaId: viaje.id, paradaId: parada.id })
       updateStopStatus(parada.id, { delivered: false, observations: r.observaciones, reason: r.motivoRechazo })
       setGuardado(false)
-      setAvisado({ guardado: false })
+      setAvisado({ claveCola: null })
       setReportando(null)
     } catch (e) {
       if (cuerpo && esSinRespuesta(e)) guardarNoEntrega(cuerpo)
@@ -531,7 +534,7 @@ export default function ConsolaChoferScreen() {
             total={resumen.total}
             siguiente={resumen.proxima}
             onSiguiente={() => setLista(null)}
-            sinSenal={lista.guardada}
+            claveCola={lista.claveCola}
             onTermine={() => {
               setLista(null)
               // Con acciones sin mandar el servidor rechazaría el cierre: el pie muestra cuántas faltan.
@@ -539,7 +542,7 @@ export default function ConsolaChoferScreen() {
             }}
           />
         ) : null}
-        {avisado ? <AvisadoVentas guardado={avisado.guardado} onVolver={() => setAvisado(null)} /> : null}
+        {avisado ? <AvisadoVentas claveCola={avisado.claveCola} onVolver={() => setAvisado(null)} /> : null}
         <BottomSheet visible={finalizando} onClose={() => setFinalizando(false)} accessibilityLabel="Cerrar viaje">
           <Text style={{ ...typeScale.seccion, color: c.text }}>¿Cerrar el viaje?</Text>
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Todas las paradas están reportadas. El viaje queda cerrado.</Text>

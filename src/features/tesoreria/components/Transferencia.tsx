@@ -155,7 +155,7 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
           <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{AVISO_SOLO_CUENTAS_PROPIAS}</Text>
           <View style={{ ...tarjeta, padding: space[5], gap: space[3] }}>
             <Field label="N.º de operación (opcional)" value={operacion} onChangeText={setOperacion} />
-            <Field label="Observaciones (opcional)" value={observaciones} onChangeText={setObservaciones} />
+            <Field label="Observaciones (opcional)" value={observaciones} onChangeText={setObservaciones} maxLength={280} />
           </View>
           <Notice tone="info">{AVISO_COBRO_DE_CLIENTE}</Notice>
         </FormContainer>

@@ -10,6 +10,8 @@ import { PressableFx } from './PressableFx'
 const ALTO_PASTILLA = 66
 const AIRE_BARRA = 10
 const AIRE_CON_CENTRO = 12
+/** Raya del activo: un trazo corto centrado, no el borde de toda la pastilla (con un solo ítem se leía como una franja de lado a lado). */
+const RAYA_ANCHO = 24
 
 export interface BottomBarItem {
   key: string
@@ -27,7 +29,7 @@ interface BottomBarProps {
 
 /**
  * Barra inferior FWD flotante: pastilla `surface` de 66 sin borde ni sombra sobre el fondo `bg`, ícono 22 y etiqueta 12/800. El activo: etiqueta en `text`,
- * ícono y raya de 3 px arriba en `accentText` (petróleo en claro, lime en oscuro); la raya hace que no dependa solo del color.
+ * ícono y raya corta de 3 px arriba en `accentText` (petróleo en claro, lime en oscuro); la raya hace que no dependa solo del color.
  */
 export function BottomBar({ items, activeKey, center }: BottomBarProps) {
   const colors = useColors()
@@ -52,10 +54,9 @@ export function BottomBar({ items, activeKey, center }: BottomBarProps) {
           alignItems: 'center',
           justifyContent: 'center',
           gap: space[1],
-          borderTopWidth: 3,
-          borderTopColor: activo ? colors.accentText : 'transparent',
         }}
       >
+        {activo ? <View testID="barra-raya-activa" pointerEvents="none" style={{ position: 'absolute', top: 0, alignSelf: 'center', width: RAYA_ANCHO, height: 3, borderRadius: 2, backgroundColor: colors.accentText }} /> : null}
         <Icono size={22} color={color} strokeWidth={2} />
         <Text numberOfLines={1} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: activo ? colors.text : colors.textMuted }}>
           {label}

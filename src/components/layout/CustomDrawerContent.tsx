@@ -13,6 +13,7 @@ import { safeHaptics } from '@/core/utils/haptics'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
 import { MENU, MI_CUENTA, esRutaActiva, menuVisible, type MenuItem } from './menuModules'
@@ -48,6 +49,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
   const { canDo } = usePermissions()
   const { refreshPermissions } = useAuth()
   const { isAuthenticated, user } = useAuthStore()
+  const deposito = useDepositoPropioNombre()
   const { cerrarSesion } = useCerrarSesion()
   const isDrawerOpen = useDrawerStatus() === 'open'
   const reducido = useReducedMotion()
@@ -137,7 +139,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
         estiloEntrada,
       ]}
     >
-      <DrawerHeader iniciales={inicialesDeUsuario(user?.nombre, user?.apellido)} nombre={nombre} rol={etiquetasDeRoles(user?.roles)} oscuro={isTablet} insetSuperior={insets.top} />
+      <DrawerHeader iniciales={inicialesDeUsuario(user?.nombre, user?.apellido)} nombre={nombre} rol={[etiquetasDeRoles(user?.roles), deposito].filter(Boolean).join(' · ')} oscuro={isTablet} insetSuperior={insets.top} />
 
       <ScrollView
         ref={lista}

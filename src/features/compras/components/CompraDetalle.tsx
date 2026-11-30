@@ -296,7 +296,7 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
       <BottomSheet visible={hoja === 'anularRecepcion'} onClose={cerrarHoja} accessibilityLabel="Anular la recepción">
         <Text style={[typeScale.titulo, { color: c.text }]}>Anular la recepción</Text>
         <Text style={secundario}>{CONSECUENCIA.anularRecepcion}</Text>
-        <Field label="Motivo" value={motivo} onChangeText={setMotivo} placeholder="Por qué se anula" />
+        <Field label="Motivo" maxLength={500} value={motivo} onChangeText={setMotivo} placeholder="Por qué se anula" />
         {error ? <Notice tone="peligro">{error}</Notice> : null}
         <Button label="Anular recepción" variant="peligro" loading={anularRecepcion.isPending} disabled={!motivo.trim()}
           onPress={() => { void correr(() => anularRecepcion.mutateAsync({ id: compra.id, motivo: motivo.trim(), version: versionVista }), 'No se anuló la recepción') }} />
@@ -306,7 +306,7 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
       <BottomSheet visible={hoja === 'cancelar'} onClose={cerrarHoja} accessibilityLabel="Cancelar la compra">
         <Text style={[typeScale.titulo, { color: c.text }]}>Cancelar la compra</Text>
         <Text style={secundario}>{esEstadoCompra(estado, 'Confirmado') ? CONSECUENCIA.cancelarConfirmada : CONSECUENCIA.cancelarNotaPedido}</Text>
-        <Field label="Motivo" value={motivo} onChangeText={setMotivo} placeholder="Por qué se cancela" />
+        <Field label="Motivo" maxLength={500} value={motivo} onChangeText={setMotivo} placeholder="Por qué se cancela" />
         {error ? <Notice tone="peligro">{error}</Notice> : null}
         <Button label="Cancelar compra" variant="peligro" loading={cancelar.isPending} disabled={!motivo.trim()}
           onPress={() => { void correr(() => cancelar.mutateAsync({ id: compra.id, motivo: motivo.trim() }), 'No se canceló la compra') }} />

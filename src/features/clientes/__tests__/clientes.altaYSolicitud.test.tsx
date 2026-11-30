@@ -31,6 +31,7 @@ async function completarAlta() {
   fireEvent.changeText(screen.getByLabelText('Contacto'), 'Chela')
   fireEvent.changeText(screen.getByLabelText('Teléfono'), '1146582291')
   fireEvent.changeText(screen.getByLabelText('CUIT'), '30-71234567-1')
+  fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
 }
 const cuerpoAlta = () => post.mock.calls[0][1]
 
@@ -48,6 +49,7 @@ describe('alta provisoria', () => {
     renderConQuery(<ClienteFormScreen />)
     fireEvent.changeText(screen.getByLabelText('Dirección de entrega'), 'Av. del Valle 89')
     await userEvent.press(screen.getByRole('switch', { name: 'Alta provisoria' }))
+    fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
     await userEvent.press(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(post).toHaveBeenCalled())
@@ -172,6 +174,15 @@ describe('solicitud de cambio desde la ficha', () => {
 
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
     expect(await screen.findByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
+  })
+
+  it('un vendedor con solo Crear sobre su cliente puede pedir el cambio, y no ve Editar (F11)', async () => {
+    conPermisos([{ module: 'MOD_CLIENTES', canRead: true, canCreate: true, canUpdate: false }])
+    renderConQuery(<FichaCliente id="c1" />)
+
+    await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
+    expect(await screen.findByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
+    expect(screen.queryByLabelText('Editar')).toBeNull()
   })
 
   it('sin poder editar el cliente (otro dueño) tampoco puede pedir cambios', async () => {

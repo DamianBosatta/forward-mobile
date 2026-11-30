@@ -8,7 +8,7 @@ import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
 import {
   filasCambiaron, filasDesdeDto, filasHaciaDto, hayErrores, validarFilas as validarCondiciones, type CondicionPagoClienteDto, type CondicionPagoDto, type FilaCondicion,
 } from '../lib/condicionesPago'
-import { validarCliente, type ErroresDelCliente } from '../lib/validarCliente'
+import { validarCliente, type CampoConError, type ErroresDelCliente } from '../lib/validarCliente'
 
 export interface DatosCliente {
   direccion: string
@@ -67,6 +67,13 @@ function cambioDeTope(texto: string, actual: number | null | undefined): { topeC
  */
 export type DestinoAlGuardar = 'ficha' | 'vender'
 
+/** Dónde hay que llevar la vista cuando el guardado no sale: un campo o una de las secciones con filas. */
+export type PuntoConError = CampoConError | 'horario' | 'condiciones' | 'tope'
+
+/** Los campos en el orden en que se ven en el formulario: el primero con error es adonde va la vista. */
+const ORDEN_DE_CAMPOS: readonly CampoConError[] = ['direccion', 'nombreFantasia', 'cuit', 'razonSocial', 'nombreContacto', 'telefono', 'email', 'saldoInicial']
+const primerCampoConError = (e: ErroresDelCliente) => ORDEN_DE_CAMPOS.find(campo => e[campo])
+
 export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void) {
   const editando = !!id
   const puedeCambiarPago = useAuthStore(s => s.hasCapability('CAP_AUTORIZAR_VENTA'))
@@ -116,22 +123,26 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
   const puedeEditarCondiciones = editando ? actual?.puedeEditarCondicionesPago === true : true
   const erroresDelCliente = (saldoInvalido: boolean): ErroresDelCliente =>
-    validarCliente({ ...datos, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit })
+    validarCliente({ ...datos, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial })
 
   /** `destino` solo cambia a dónde se va después de guardar: el pedido es el mismo. */
-  const guardar = async (destino: DestinoAlGuardar = 'ficha') => {
+  /** Devuelve el primer punto con error si no se pudo ni intentar guardar (la pantalla lleva la vista hasta ahí). */
+  const guardar = async (destino: DestinoAlGuardar = 'ficha'): Promise<PuntoConError | undefined> => {
     if (editando && !cargado) return
+    const punto = (p: PuntoConError, mensaje: string) => { setError(mensaje); return p }
     setError(null)
     setIntentoGuardar(true)
-    if (validarFilas(datos.horario).some(e => e)) return setError(HORARIO_INVALIDO)
+    if (validarFilas(datos.horario).some(e => e)) return punto('horario', HORARIO_INVALIDO)
     // Alta: cualquiera que puede crear define las condiciones. Edición: solo con `puedeEditarCondicionesPago` y si cambiaron.
     const mandaCondiciones = puedeEditarCondiciones && (!editando || filasCambiaron(condicionesCargadas.current, datos.condiciones))
-    if (mandaCondiciones && hayErrores(validarCondiciones(datos.condiciones))) return setError(CONDICIONES_INVALIDAS)
+    if (mandaCondiciones && hayErrores(validarCondiciones(datos.condiciones))) return punto('condiciones', CONDICIONES_INVALIDAS)
     const saldo = !editando && puedeSaldoInicial ? (datos.saldoInicial.trim() === '' ? 0 : leerNumero(datos.saldoInicial)) : 0
-    if (Object.keys(erroresDelCliente(saldo === null)).length > 0) return setError(DATOS_INVALIDOS)
+    const erroresActuales = erroresDelCliente(saldo === null)
+    const primero = primerCampoConError(erroresActuales)
+    if (primero) return punto(primero, DATOS_INVALIDOS)
     // El tope lo fija solo quien autoriza ventas (el servidor lo exige): sin la capacidad no se manda.
     const tope = puedeCambiarPago ? cambioDeTope(datos.tope, actual?.topeCredito) : {}
-    if ('error' in tope) return setError(tope.error)
+    if ('error' in tope) return punto('tope', tope.error)
     const franjas = expandirFilas(datos.horario.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
     const comun = {
       direccion: datos.direccion.trim(),

@@ -122,6 +122,12 @@ describe('detalle de compra', () => {
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('/api/v1/Compras/aaaa1111-0000/anular', { motivoAnulacion: 'El proveedor no tiene stock' }))
   })
 
+  it('el motivo de la cancelación no pasa de 500 caracteres, como en el servidor (Q101)', async () => {
+    abrir({})
+    await userEvent.press(await screen.findByRole('button', { name: 'Cancelar compra' }))
+    expect(screen.getByLabelText('Motivo').props.maxLength).toBe(500)
+  })
+
   it.each(['NotaPedido', 'Confirmado'])('en %s se puede editar con el formulario nuevo', async (estado) => {
     abrir({ estado })
     await userEvent.press(await screen.findByRole('button', { name: 'Editar compra' }))

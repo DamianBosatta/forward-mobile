@@ -4,14 +4,15 @@ import { OBLIGATORIOS_CLIENTE, type CampoObligatorioCliente } from '@/libs/regla
 
 export const ERROR_CUIT_REQUERIDO = 'El CUIT es requerido'
 export const ERROR_CUIT_INVALIDO = 'Revisá el CUIT: no es válido.'
+export const ERROR_RAZON_SOCIAL = 'La razón social es requerida.'
 export const ERROR_EMAIL = 'Email inválido'
 export const ERROR_SALDO_INICIAL = 'Revisá el saldo inicial: va en pesos, sin signo.'
 
-export type CampoConError = CampoObligatorioCliente | 'cuit' | 'email' | 'saldoInicial'
+export type CampoConError = CampoObligatorioCliente | 'cuit' | 'razonSocial' | 'email' | 'saldoInicial'
 export type ErroresDelCliente = Partial<Record<CampoConError, string>>
 
 interface Entrada {
-  telefono: string; direccion: string; nombreFantasia: string; nombreContacto: string; cuit: string; email: string
+  telefono: string; direccion: string; razonSocial: string; nombreFantasia: string; nombreContacto: string; cuit: string; email: string
   /** Lo tipeado en saldo inicial no es un monto (vacío sí: es 0). */
   saldoInicialInvalido: boolean
 }
@@ -21,7 +22,7 @@ interface Entrada {
  * fantasía, contacto y CUIT; el dígito verificador del CUIT y el formato del email SIEMPRE que haya algo escrito.
  * `cuitEditable` en falso (bloqueado por ser edición de no administrador) lo saca de la cuenta.
  */
-export function validarCliente(d: Entrada, { esAltaNueva, altaProvisoria, cuitEditable }: { esAltaNueva: boolean; altaProvisoria: boolean; cuitEditable: boolean }): ErroresDelCliente {
+export function validarCliente(d: Entrada, { esAltaNueva, altaProvisoria, cuitEditable, razonSocialEditable = true }: { esAltaNueva: boolean; altaProvisoria: boolean; cuitEditable: boolean; razonSocialEditable?: boolean }): ErroresDelCliente {
   const e: ErroresDelCliente = {}
   if (esAltaNueva && !altaProvisoria) {
     for (const [campo, mensaje] of OBLIGATORIOS_CLIENTE) if (!d[campo].trim()) e[campo] = mensaje
@@ -30,6 +31,8 @@ export function validarCliente(d: Entrada, { esAltaNueva, altaProvisoria, cuitEd
     if (d.cuit.trim()) { if (!cuitEsValido(d.cuit)) e.cuit = ERROR_CUIT_INVALIDO }
     else if (esAltaNueva && !altaProvisoria) e.cuit = ERROR_CUIT_REQUERIDO
   }
+  // El servidor la exige siempre (también en el alta provisoria): CreateSocioCommandValidator / UpdateSocioCommandValidator.
+  if (razonSocialEditable && !d.razonSocial.trim()) e.razonSocial = ERROR_RAZON_SOCIAL
   if (d.email.trim() && !EmailDeSocioSchema.safeParse(d.email.trim()).success) e.email = ERROR_EMAIL
   if (d.saldoInicialInvalido) e.saldoInicial = ERROR_SALDO_INICIAL
   return e

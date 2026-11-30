@@ -17,6 +17,11 @@ describe('invalidarPorEntidad: un tipo del backend refresca lo que lo muestra', 
     ['caja', [['caja']]],
     ['tesoreria', [['tesoreria', 'x']]],
     ['cheque', [['tesoreria', 'x']]],
+    // Tipos nuevos del backend (contrato PR-4, "Tipos nuevos"): mobile los suma a la regla central.
+    ['rendicion', [['logistica', 'hojas-ruta'], ['tesoreria', 'x'], ['cuentas-corrientes', 'list']]],
+    ['transferencia', [['stock', 'x'], ['stock-consulta', 'x']]],
+    ['pedidoTransferencia', [['stock', 'x'], ['stock-consulta', 'x']]],
+    ['listaPrecios', [['catalogo', 'listas-precios'], ['productos', 'list'], ['stock', 'x']]],
   ]
   it.each(casos)('%s', async (tipo, claves) => {
     const qc = nuevo()

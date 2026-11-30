@@ -222,7 +222,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
           disabled={registrar.isPending || subiendo}
         />
 
-        <Field label="Referencia (opcional)" value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />
+        <Field label="Referencia (opcional)" maxLength={500} value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />
     </>
   )
 

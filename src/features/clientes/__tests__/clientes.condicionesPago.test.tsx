@@ -33,6 +33,7 @@ async function completarAlta() {
   fireEvent.changeText(screen.getByLabelText('Nombre del local'), 'Kiosco Chela')
   fireEvent.changeText(screen.getByLabelText('Contacto'), 'Chela')
   fireEvent.changeText(screen.getByLabelText('Teléfono'), '1146582291')
+  fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
   fireEvent.changeText(screen.getByLabelText('CUIT'), '30-71234567-1')
 }
 const guardar = () => userEvent.press(screen.getByRole('button', { name: 'Guardar' }))
@@ -135,6 +136,7 @@ describe.each([['light', 390], ['dark', 390], ['light', 820], ['dark', 820]] as 
     it('el alta provisoria se salta los obligatorios y el CUIT', async () => {
       renderConQuery(<ClienteFormScreen />)
       await userEvent.press(screen.getByRole('switch', { name: 'Alta provisoria' }))
+      fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
       await guardar()
       await waitFor(() => expect(post).toHaveBeenCalled())
       expect(cuerpo().altaProvisoria).toBe(true)

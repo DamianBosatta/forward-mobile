@@ -7,6 +7,15 @@ import { Button, Progress, formatImporte, useColumnaDeFormulario } from '@/core/
 import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { textoPiezas } from './piezasParada'
+import { useEntregaGuardada, type EstadoEntregaGuardada } from '../hooks/useEntregaGuardada'
+
+/** F702: qué dice el aviso según dónde está la entrega guardada (cola de la consola). */
+const AVISO_GUARDADA: Record<EstadoEntregaGuardada, string> = {
+  enElTelefono: 'Entrega guardada en el teléfono. Se manda sola cuando haya señal.',
+  enviada: 'Entrega enviada.',
+  paraRevisar: 'El servidor no la aceptó. Revisala en las acciones sin mandar.',
+  descartada: 'Entrega descartada: no se mandó.',
+}
 
 interface Props {
   parada: ParadaDto
@@ -19,18 +28,19 @@ interface Props {
   siguiente: { parada: ParadaDto; numero: number } | null
   onSiguiente: () => void
   onTermine: () => void
-  /** La entrega quedó guardada en el teléfono (sin señal) y sale sola cuando vuelva (chofer-07-estados). */
-  sinSenal?: boolean
+  /** Clave de cola de la entrega guardada en el teléfono (sin señal); el aviso sigue su estado. `null`: se mandó con señal. */
+  claveCola?: string | null
 }
 
 /**
  * Lámina chofer-06: la entrega quedó registrada. Muestra lo que se llevó la parada, el avance del
  * viaje y la próxima parada, con un solo botón grande. Vibra una vez al aparecer (éxito).
  */
-export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente, onSiguiente, onTermine, sinSenal = false }: Props) {
+export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente, onSiguiente, onTermine, claveCola = null }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
+  const guardada = useEntregaGuardada(claveCola)
   useEffect(() => {
     safeHaptics.notification('success')
   }, [])
@@ -48,10 +58,8 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink, textAlign: 'center' }}>
               {`${textoPiezas(piezas)} · cobrado ${formatImporte(cobrado)}`}
             </Text>
-            {sinSenal ? (
-              <Text style={{ ...typeScale.cuerpo, color: c.ink, textAlign: 'center' }}>
-                Entrega guardada en el teléfono. Se manda sola cuando haya señal.
-              </Text>
+            {guardada ? (
+              <Text style={{ ...typeScale.cuerpo, color: c.ink, textAlign: 'center' }}>{AVISO_GUARDADA[guardada]}</Text>
             ) : null}
           </View>
           <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}>

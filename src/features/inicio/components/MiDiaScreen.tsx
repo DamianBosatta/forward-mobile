@@ -93,7 +93,10 @@ export function MiDiaScreen() {
 
   const ir = (ruta: string) => () => router.push(ruta as never)
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra y va en el hero.
-  const nuevaVentaEnTablet = isTablet && puedeVender ? <Button label="Nueva venta" icon={Plus} onPress={ir('/(tabs)/ventas/nueva')} /> : null
+  // Dentro del hero (lima en claro y en oscuro) el botón va "secundario": el primario también es lima y desaparece (F720).
+  const nuevaVenta = (variant: 'primario' | 'secundario') =>
+    isTablet && puedeVender ? <Button label="Nueva venta" variant={variant} icon={Plus} onPress={ir('/(tabs)/ventas/nueva')} /> : null
+  const nuevaVentaEnTablet = nuevaVenta('primario')
 
   // ── Para resolver hoy: las filas de siempre, cada una con su punto de color ──
   const filas: Pendiente[] = []
@@ -139,7 +142,7 @@ export function MiDiaScreen() {
       cifra={formatImporte(ventasHoy.data?.salesToday ?? null)}
       meta={cantidadHoy == null ? null : plural(cantidadHoy, 'venta', 'ventas')}
     >
-      {nuevaVentaEnTablet}
+      {nuevaVenta('secundario')}
     </HeroDeInicio>
   )
   const deudores = (

@@ -10,9 +10,12 @@ export { CLAVE_LARGO_MINIMO, evaluarClave, mensajesDeClave } from './clave'
 export type { CodigoRequisitoClave, RequisitoClave } from './clave'
 export {
   tieneComoMuchoDosDecimales,
+  mensajeDeEscala,
+  DIGITOS_ENTEROS_DE_DINERO,
   redondearDosDecimales,
   redondear2,
   formatearMonto,
+  formatearCostoUnitario,
   aDecimal,
   aNumero,
   sumarDecimales,

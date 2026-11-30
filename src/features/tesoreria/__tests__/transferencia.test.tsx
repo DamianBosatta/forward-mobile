@@ -101,6 +101,11 @@ describe('cuentas y saldo que queda', () => {
     expect(screen.getByText('Si un cliente te transfirió, cargalo con "Cobrar" desde su ficha.')).toBeTruthy()
   })
 
+  it('las observaciones tienen el tope del servidor: 280 caracteres (Q101)', async () => {
+    renderConQuery(<Transferencia onListo={jest.fn()} />)
+    expect((await screen.findByLabelText('Observaciones (opcional)', {}, ESPERA)).props.maxLength).toBe(280)
+  })
+
   it('si el monto deja la cuenta en negativo, lo avisa', async () => {
     servidorNuevo()
     renderConQuery(<Transferencia onListo={jest.fn()} />)

@@ -16,6 +16,8 @@ interface UserProfile {
   nombre?:                  string
   apellido?:                string
   depositoId?:              string
+  /** Nombre del depósito propio (viene de GET /Users/me); el perfil lo muestra. */
+  depositoNombre?:          string | null
   vendedorId?:              string
   maxDescuentoPorcentaje?:  number
   /** De GET /Users/me: comisión configurada del vendedor (0 sin perfil) y si está activa. */

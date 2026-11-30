@@ -6,9 +6,9 @@
  * Only hooks used by the app live here; unused ones were removed (history in git).
  */
 
-import { useQuery, useMutation, useQueryClient, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient, type UseQueryOptions } from '@tanstack/react-query'
 import { api, API_URL } from '@/core/api/client'
-import type { Vehiculo as VehiculoDto, VentaEmpacada, Chofer, Vehiculo, HojaDeRuta, HojaRutaListItemDto } from './types'
+import type { Vehiculo as VehiculoDto, VentaEmpacada, Chofer, Vehiculo, HojaDeRuta, HojaRutaListItemDto, PagedResult } from './types'
 import type { components } from './generated/schema'
 import { invalidarLogistica, invalidarPorCambioDeHojaDeRuta, invalidarPorCambioDeVenta } from './invalidaciones'
 
@@ -33,6 +33,7 @@ export const pickingKeys = {
   all: ['picking', 'board'] as const,
   list: (params: VentasPreparacionParams) => [...pickingKeys.all, params] as const,
   conteos: (params: VentasPreparacionParams) => [...pickingKeys.all, 'conteos', params] as const,
+  columna: (params: VentasPreparacionParams, estado: number, tanda: number) => [...pickingKeys.all, 'columna', estado, tanda, params] as const,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -186,6 +187,82 @@ export function useVentasParaPreparacion(params?: VentasPreparacionParams, opcio
     // `activa: false` (pantalla fuera de foco) pausa el sondeo.
     refetchInterval: opciones?.activa === false ? false : 30_000,
   })
+}
+
+/** Pedidos que trae cada tanda de una columna del tablero (el `pageSize` por defecto del servidor). */
+export const TAMANO_TANDA_TABLERO = 50
+
+/** Una columna del tablero: lo cargado hasta ahora, su total en el servidor y cómo pedir más. */
+export interface ColumnaDelTablero {
+  /** Los pedidos de las tandas cargadas, en el orden del servidor. */
+  items: VentaPreparacion[]
+  /** El tamaño de la columna en el servidor (el de `preparacion/conteos`), no el de lo cargado. */
+  total: number
+  hayMas: boolean
+  cargandoMas: boolean
+  verMas: () => void
+}
+
+/** Estado de cada columna (EstadoVenta: 2 Confirmada, 3 EnPreparacion, 4 Empacada, 7 NoEntregada), como la web. */
+const ESTADO_COLUMNA = { aPreparar: 2, enPreparacion: 3, empacados: 4, noEntregado: 7 } as const
+
+type OpcionesTablero = { activa?: boolean; mantenerAlFiltrar?: boolean }
+
+function useColumnaDelTablero(params: VentasPreparacionParams, estado: number, tanda: number, opciones?: OpcionesTablero) {
+  const q = useInfiniteQuery({
+    queryKey: pickingKeys.columna(params, estado, tanda),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      const searchParams = preparacionSearchParams(params)
+      searchParams.set('estado', String(estado))
+      searchParams.set('pageNumber', String(pageParam))
+      searchParams.set('pageSize', String(tanda))
+      return api.get<PagedResult<VentaPreparacion>>(`/api/v1/Logistica/ventas-para-preparacion/paginado?${searchParams}`)
+    },
+    getNextPageParam: (ultima) => (ultima.hasNextPage ? ultima.page + 1 : undefined),
+    staleTime: 15_000,
+    // Igual que la lista plana: al cambiar logística o vendedor siguen a la vista los pedidos de antes; de otro día, no.
+    placeholderData: (anterior, consulta) => {
+      const p = consulta?.queryKey[5] as VentasPreparacionParams | undefined
+      return opciones?.mantenerAlFiltrar && p?.fechaDesde === params.fechaDesde && p?.fechaHasta === params.fechaHasta ? anterior : undefined
+    },
+    // `activa: false` (pantalla fuera de foco) pausa el sondeo.
+    refetchInterval: opciones?.activa === false ? false : 30_000,
+  })
+  const paginas = q.data?.pages ?? []
+  const columna: ColumnaDelTablero = {
+    items: paginas.flatMap((p) => p.items),
+    total: paginas.length > 0 ? paginas[paginas.length - 1].totalCount : 0,
+    hayMas: q.hasNextPage,
+    cargandoMas: q.isFetchingNextPage,
+    verMas: () => { if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage() },
+  }
+  return { columna, q }
+}
+
+/**
+ * El tablero de preparación por tandas (QA F505), como `useTableroPreparacion` de la web: cada columna pide su primera
+ * tanda a `ventas-para-preparacion/paginado?estado=…` y "ver más" suma la siguiente, en vez de traer todos los pedidos
+ * de una vez. Mismos filtros y opciones que `useVentasParaPreparacion`.
+ */
+export function useTableroPreparacion(params: VentasPreparacionParams = {}, opciones?: OpcionesTablero, tanda = TAMANO_TANDA_TABLERO) {
+  const aPreparar = useColumnaDelTablero(params, ESTADO_COLUMNA.aPreparar, tanda, opciones)
+  const enPreparacion = useColumnaDelTablero(params, ESTADO_COLUMNA.enPreparacion, tanda, opciones)
+  const empacados = useColumnaDelTablero(params, ESTADO_COLUMNA.empacados, tanda, opciones)
+  const noEntregado = useColumnaDelTablero(params, ESTADO_COLUMNA.noEntregado, tanda, opciones)
+  const todas = [aPreparar.q, enPreparacion.q, empacados.q, noEntregado.q]
+  return {
+    columnas: { aPreparar: aPreparar.columna, enPreparacion: enPreparacion.columna, empacados: empacados.columna, noEntregado: noEntregado.columna },
+    isLoading: todas.some((c) => c.isLoading),
+    isError: todas.some((c) => c.isError),
+    /** El primer error de las columnas (para distinguir una falla de red). */
+    error: todas.find((c) => c.isError)?.error ?? null,
+    /** Hay datos de las cuatro columnas. */
+    hayDatos: todas.every((c) => !!c.data),
+    /** Cuándo llegaron los datos más viejos de las cuatro columnas (0 si falta alguna). */
+    dataUpdatedAt: Math.min(...todas.map((c) => c.dataUpdatedAt)),
+    refetch: () => Promise.all(todas.map((c) => c.refetch())),
+  }
 }
 
 /** Cantidad de pedidos de cada columna del tablero (`clave` = nombre del EstadoVenta). */

@@ -3,6 +3,7 @@ export { DepositoDelTablero, ElegirDepositoSheet } from './components/ElegirDepo
 export {
   useDepositoParaRegistrar,
   useDepositoPropio,
+  useDepositoPropioNombre,
   useDepositoSesionEfectivo,
   usePuedeElegirDeposito,
 } from './hooks/useDepositoDeSesion'
