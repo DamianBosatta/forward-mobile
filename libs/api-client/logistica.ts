@@ -259,6 +259,8 @@ export function useTableroPreparacion(params: VentasPreparacionParams = {}, opci
     error: todas.find((c) => c.isError)?.error ?? null,
     /** Hay datos de las cuatro columnas. */
     hayDatos: todas.every((c) => !!c.data),
+    /** Cuándo llegaron los datos más viejos de las cuatro columnas (0 si falta alguna). */
+    dataUpdatedAt: Math.min(...todas.map((c) => c.dataUpdatedAt)),
     refetch: () => Promise.all(todas.map((c) => c.refetch())),
   }
 }

@@ -1,6 +1,6 @@
 import { Inbox, PackageCheck, PackageOpen, RotateCcw, type LucideIcon } from 'lucide-react-native'
 import type { ChipEstado } from '@/libs/theme'
-import type { ConteosPreparacion, VentaPreparacion } from '@/libs/api-client/logistica'
+import type { ColumnaDelTablero, ConteosPreparacion, VentaPreparacion } from '@/libs/api-client/logistica'
 import type { components } from '@/libs/api-client/generated/schema'
 import { resolverEstadoVenta } from '@/libs/reglas/estados'
 import { diaArgentina, fechaCorta, formatToLocalTime, partesArgentina } from '@/core/utils/fecha'
@@ -26,18 +26,8 @@ export const COLUMNAS: ReadonlyArray<{ id: ColumnaId; titulo: string; icono: Luc
   { id: 'noEntregado', titulo: 'No entregado', icono: RotateCcw, tono: 'anulado', estado: 'NoEntregada', vacia: 'No hay entregas fallidas. Buen trabajo.' },
 ]
 
-export type Columnas = Record<ColumnaId, VentaTablero[]>
-
-/** Reparte los pedidos en las cuatro columnas por el nombre del estado; los de otro estado no se muestran (como la web). */
-export function repartirEnColumnas(ventas: readonly VentaTablero[]): Columnas {
-  const r: Columnas = { aPreparar: [], enPreparacion: [], empacados: [], noEntregado: [] }
-  for (const v of ventas) {
-    const nombre = resolverEstadoVenta(v.estado)?.nombre
-    const col = COLUMNAS.find((c) => c.estado === nombre)
-    if (col) r[col.id].push(v)
-  }
-  return r
-}
+/** Las cuatro columnas del tablero tal como las trae el hook por tandas (items, total del servidor y "ver más"). */
+export type Columnas = Record<ColumnaId, ColumnaDelTablero>
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
@@ -51,15 +41,23 @@ export function subtotalDeColumna(id: ColumnaId, items: readonly VentaTablero[])
   return `${items.reduce((s, v) => s + (v.unidadesCount ?? 0), 0)} unidades`
 }
 
-/** Pedidos y productos del día: las tres columnas de trabajo; los no entregados tienen su columna y no suman. */
-export function totalDelDia(columnas: Columnas): { pedidos: number; productos: number } {
-  const delDia = [...columnas.aPreparar, ...columnas.enPreparacion, ...columnas.empacados]
-  return { pedidos: delDia.length, productos: delDia.reduce((s, v) => s + v.itemsCount, 0) }
+/**
+ * Pedidos y productos del día: las tres columnas de trabajo; los no entregados tienen su columna y no suman. Los
+ * pedidos son los del servidor (`total`); los productos se suman de lo cargado, así que con tandas por traer
+ * (`hayMas`) no se sabe el total y van en `null`.
+ */
+export function totalDelDia(columnas: Columnas): { pedidos: number; productos: number | null } {
+  const delDia = [columnas.aPreparar, columnas.enPreparacion, columnas.empacados]
+  return {
+    pedidos: delDia.reduce((s, c) => s + c.total, 0),
+    productos: delDia.some((c) => c.hayMas) ? null : delDia.reduce((s, c) => s + c.items.reduce((t, v) => t + v.itemsCount, 0), 0),
+  }
 }
 
 /** "Hoy · 2 pedidos · 8 productos": el total de lo que muestra el tablero para el día o rango elegido. */
-export function textoTotalDelDia(etiqueta: string, t: { pedidos: number; productos: number }): string {
-  return `${etiqueta} · ${plural(t.pedidos, 'pedido', 'pedidos')} · ${plural(t.productos, 'producto', 'productos')}`
+export function textoTotalDelDia(etiqueta: string, t: { pedidos: number; productos: number | null }): string {
+  const pedidos = `${etiqueta} · ${plural(t.pedidos, 'pedido', 'pedidos')}`
+  return t.productos === null ? pedidos : `${pedidos} · ${plural(t.productos, 'producto', 'productos')}`
 }
 
 /**

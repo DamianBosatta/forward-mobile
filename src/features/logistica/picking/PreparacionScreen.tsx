@@ -9,7 +9,7 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { esFallaDeRed } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
-import { useConteosPreparacion, useVentasParaPreparacion } from '@/libs/api-client/logistica'
+import { useConteosPreparacion, useTableroPreparacion } from '@/libs/api-client/logistica'
 import { useDepositos } from '@/libs/api-client/depositos'
 import { useVendedores } from '@/libs/api-client/ventas'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -19,7 +19,7 @@ import { useDiasEntrega, useFeriados } from '@/libs/api-client/configuracion'
 import { diaArgentina } from '@/core/utils/fecha'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { PedidoPorPrepararDetalle } from '@/features/logistica/porPreparar/PedidoPorPrepararDetalle'
-import { ATAJOS_ENTREGA, COLUMNAS, atajoDeRango, conteosDeColumnas, rangoDeAtajo, repartirEnColumnas, textoTotalDelDia, totalDelDia, type ColumnaId, type VentaTablero } from './tablero'
+import { ATAJOS_ENTREGA, COLUMNAS, atajoDeRango, conteosDeColumnas, rangoDeAtajo, textoTotalDelDia, totalDelDia, type ColumnaId, type VentaTablero } from './tablero'
 import { nombreDelDia, proximosDiasDeEntrega } from './dias'
 import { TiraDeDias } from './TiraDeDias'
 import { ColumnaTablero } from './ColumnaTablero'
@@ -109,10 +109,10 @@ function Tablero() {
     vendedorId: filtros.vendedor?.id,
     depositoId: depositoParaServidor,
   }
-  const q = useVentasParaPreparacion(params, { activa, mantenerAlFiltrar: true })
+  const q = useTableroPreparacion(params, { activa, mantenerAlFiltrar: true })
   const conteosQ = useConteosPreparacion(params, { activa })
   const conteos = conteosQ.isError ? null : conteosDeColumnas(conteosQ.data)
-  const columnas = useMemo(() => repartirEnColumnas((q.data ?? []) as VentaTablero[]), [q.data])
+  const columnas = q.columnas
   const atajo = filtros.exacto || filtros.dia ? null : atajoDeRango(filtros.rango, hoy)
   const deApertura = !filtros.exacto && !filtros.dia && atajo === 'hoy' && filtros.metodo === null && !filtros.vendedor
   const diaElegido = dias.find((d) => d.fecha === filtros.dia)
@@ -128,8 +128,8 @@ function Tablero() {
   }
 
   const sinRed = q.isError && esFallaDeRed(q.error)
-  const hayDatos = !!q.data
-  const sinPedidos = hayDatos && COLUMNAS.every((col) => columnas[col.id].length === 0)
+  const hayDatos = q.hayDatos
+  const sinPedidos = hayDatos && COLUMNAS.every((col) => columnas[col.id].total === 0)
 
   const cabeza = (
     <View style={{ gap: space[3] }}>
@@ -179,7 +179,7 @@ function Tablero() {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
         {COLUMNAS.map((col) => (
           <View key={col.id} style={{ flex: 1, minWidth: 0 }}>
-            <ColumnaTablero id={col.id} items={columnas[col.id]} hoy={hoy} onAbrir={abrir} />
+            <ColumnaTablero id={col.id} columna={columnas[col.id]} hoy={hoy} onAbrir={abrir} />
           </View>
         ))}
       </View>
@@ -188,7 +188,7 @@ function Tablero() {
     cuerpo = (
       <View style={{ gap: space[3] }}>
         <PestanasEstado activa={pestana} conteos={conteos} onCambiar={setPestana} />
-        <ColumnaTablero id={pestana} items={columnas[pestana]} hoy={hoy} onAbrir={abrir} />
+        <ColumnaTablero id={pestana} columna={columnas[pestana]} hoy={hoy} onAbrir={abrir} />
       </View>
     )
   }
