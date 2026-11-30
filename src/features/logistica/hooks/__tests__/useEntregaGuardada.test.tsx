@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../../cola/colaConsola'
+import { descartarAccion, encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../../cola/colaConsola'
 import { enviarPendientesConsola } from '../../cola/enviarConsola'
 import { useEntregaGuardada } from '../useEntregaGuardada'
 
@@ -41,6 +41,17 @@ describe('useEntregaGuardada (F702)', () => {
     mockPost.mockRejectedValue(new ApiError(409, 'La parada ya no admite cambios.', []))
     await act(async () => { await enviarPendientesConsola(USUARIO) })
     expect(result.current).toBe('paraRevisar')
+  })
+
+  it('rechazada y después descartada por el chofer no se muestra como enviada', async () => {
+    encolarAccion(USUARIO, entrega('k-1', 'p1'), 1000)
+    const { result } = renderHook(() => useEntregaGuardada('k-1'))
+    mockPost.mockRejectedValue(new ApiError(409, 'La parada ya no admite cambios.', []))
+    await act(async () => { await enviarPendientesConsola(USUARIO) })
+    expect(result.current).toBe('paraRevisar')
+    act(() => { descartarAccion(USUARIO, 'k-1') })
+    expect(leerCola(USUARIO)).toEqual([])
+    expect(result.current).toBe('descartada')
   })
 
   it('sigue en el teléfono mientras otra de la cola se manda antes; cambia recién cuando sale la suya', async () => {
