@@ -28,7 +28,7 @@ import { ReportarParada, type Resultado, type ReporteParada } from '@/features/l
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
-import { claveDeParada, ColaConsola, encolarAccion, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
+import { claveDeParada, ColaConsola, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
@@ -293,7 +293,9 @@ export default function ConsolaChoferScreen() {
         const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
         const piezas = piezasDeParada(parada).total
         // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
-        const guardada = !onlineManager.isOnline()
+        // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
+        // adelantaría a las anteriores (la cola sale en orden, una por vez).
+        const guardada = !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
         if (guardada) guardarEntrega(parada, cuerpo, cobrado)
         else {
           await entregar.mutateAsync({ hojaDeRutaId: viaje.id, paradaId: parada.id, cuerpo })

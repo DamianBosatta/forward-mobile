@@ -218,6 +218,20 @@ describe('Consola del chofer sin señal', () => {
     expect(screen.queryByLabelText(/esperando señal/)).toBeNull()
   })
 
+  it('F503: con señal pero con entregas esperando en la cola, la entrega se encola detrás y no se manda adelante', async () => {
+    encolarAccion('u1', {
+      tipo: 'entrega', clave: 'k-anterior', hojaDeRutaId: 'h1', paradaId: 'p0', clienteNombre: 'Previa',
+      cuerpo: { claveIdempotencia: 'k-anterior' }, cobrado: 0, conDevolucion: false,
+    })
+    await pintar(HOJA, false)
+    await abrirEntrega()
+    await alResumen('Abel', false)
+    await confirmarEntrega()
+    await screen.findByLabelText('Entrega lista')
+    expect(llamadasA(ENTREGAR)).toHaveLength(0)
+    expect(leerCola('u1').map((a) => a.paradaId)).toEqual(['p0', 'p1'])
+  })
+
   it('si el pedido no llega aunque el teléfono crea tener señal, la entrega también queda guardada', async () => {
     mockPost.mockRejectedValueOnce(new TypeError('Network request failed'))
     await pintar(HOJA, false)
