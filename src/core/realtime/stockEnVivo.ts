@@ -133,6 +133,9 @@ export function crearGestorStock(
   }
 
   async function conectado(c: ConexionStock, mia: number) {
+    // Una conexión nueva o reconectada vale por lo que el servidor responde ahora: si le sacaron la capacidad o el
+    // depósito (F300 corta el hub al cambiar la autoridad), no se arrastran las cantidades de antes.
+    cantidades = false
     await unirse(c, depositos())
     if (mia !== ronda) return
     poner(true)
