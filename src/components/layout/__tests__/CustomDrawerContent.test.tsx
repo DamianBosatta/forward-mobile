@@ -137,7 +137,7 @@ describe('CustomDrawerContent — recorte al alcance aprobado', () => {
     expect(titulos).toEqual(SECCIONES)
     const texto = JSON.stringify(screen.toJSON())
     const posicion = (t: string) => texto.indexOf(JSON.stringify(t))
-    const orden = ['Inicio', 'VENDER', 'Ventas', 'Clientes', 'Catálogo', 'Stock', 'COMPRAR', 'Compras', 'Proveedores', 'GESTIÓN', 'Cuentas corrientes', 'Tesorería', 'Calendario', 'Logística', 'Reportes']
+    const orden = ['Inicio', 'VENDER', 'Ventas', 'Clientes', 'Catálogo', 'COMPRAR', 'Compras', 'Proveedores', 'GESTIÓN', 'Stock', 'Cuentas corrientes', 'Tesorería', 'Calendario', 'Logística', 'Reportes']
     const posiciones = orden.map(posicion)
     expect(orden.filter((t, i) => posiciones[i] < 0)).toEqual([])
     expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
@@ -246,6 +246,15 @@ describe('CustomDrawerContent — filtrado por permisos (usuario sin rol de admi
     // Un grupo sin entradas visibles no deja su título colgado.
     expect(screen.queryByText('COMPRAR')).toBeNull()
     expect(screen.queryByText('Logística')).toBeNull()
+  })
+
+  it('un usuario que solo consulta stock lo ve en GESTIÓN y no bajo VENDER (F718)', () => {
+    conPermisos('MOD_STOCK:read')
+    render(<CustomDrawerContent {...props()} />)
+
+    expect(screen.getByText('Stock')).toBeTruthy()
+    expect(screen.queryByText('VENDER')).toBeNull()
+    expect(screen.getByText('GESTIÓN')).toBeTruthy()
   })
 
   it('Proveedores sale con MOD_PROVEEDORES:read, junto a Compras, y no depende de Clientes ni de Compras', async () => {
