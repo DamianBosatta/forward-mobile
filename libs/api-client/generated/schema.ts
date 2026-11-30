@@ -817,6 +817,17 @@ export interface paths {
                         "text/json": components["schemas"]["MovimientoCajaDto"][];
                     };
                 };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -6533,6 +6544,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cuentas-corrientes/clientes/paginado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    activo?: boolean;
+                    searchTerm?: string;
+                    pageNumber?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CuentaCorrienteResumenDtoPaginatedResponse"];
+                        "application/json": components["schemas"]["CuentaCorrienteResumenDtoPaginatedResponse"];
+                        "text/json": components["schemas"]["CuentaCorrienteResumenDtoPaginatedResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cuentas-corrientes/proveedores": {
         parameters: {
             query?: never;
@@ -10999,6 +11052,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/ventas-para-preparacion/paginado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    FechaDesde?: string;
+                    FechaHasta?: string;
+                    TicketId?: string;
+                    MetodoEntrega?: components["schemas"]["MetodoEntrega"];
+                    VendedorId?: string;
+                    DepositoId?: string;
+                    estado?: number;
+                    pageNumber?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VentaPreparacionDtoPaginatedResponse"];
+                        "application/json": components["schemas"]["VentaPreparacionDtoPaginatedResponse"];
+                        "text/json": components["schemas"]["VentaPreparacionDtoPaginatedResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/preparacion/conteos": {
         parameters: {
             query?: never;
@@ -11144,6 +11244,49 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/paginado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    choferId?: string;
+                    estado?: number;
+                    fecha?: string;
+                    pageNumber?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HojaRutaListItemDtoPaginatedResponse"];
+                        "application/json": components["schemas"]["HojaRutaListItemDtoPaginatedResponse"];
+                        "text/json": components["schemas"]["HojaRutaListItemDtoPaginatedResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15943,9 +16086,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["PuestoDto"][];
-                        "application/json": components["schemas"]["PuestoDto"][];
-                        "text/json": components["schemas"]["PuestoDto"][];
+                        "text/plain": components["schemas"]["PuestoDtoListResponse"];
+                        "application/json": components["schemas"]["PuestoDtoListResponse"];
+                        "text/json": components["schemas"]["PuestoDtoListResponse"];
                     };
                 };
             };
@@ -18955,9 +19098,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": boolean;
-                        "application/json": boolean;
-                        "text/json": boolean;
+                        "text/plain": components["schemas"]["RespuestaAjusteStock"];
+                        "application/json": components["schemas"]["RespuestaAjusteStock"];
+                        "text/json": components["schemas"]["RespuestaAjusteStock"];
                     };
                 };
             };
@@ -23571,6 +23714,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             nombreCompleto: string;
+            esChofer: boolean;
+            viajeEnCurso?: string | null;
         };
         /** @enum {string} */
         ClaseAbc: "A" | "B" | "C";
@@ -24899,6 +25044,18 @@ export interface components {
             esCuentaCajaEfectivo: boolean;
             esCuentaCarteraCheques: boolean;
             puedeVerMovimientos: boolean;
+        };
+        CuentaCorrienteResumenDtoPaginatedResponse: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            readonly hasNextPage?: boolean;
+            items?: components["schemas"]["CuentaCorrienteResumenDto"][] | null;
         };
         CuentaPropiaOpcionDto: {
             /** Format: uuid */
@@ -26308,6 +26465,7 @@ export interface components {
             totalMontoCobrar?: number | null;
             exigeFotoRemitoAlEntregar: boolean;
             telefonoEmpresa?: string | null;
+            advertenciaDeCarga?: string | null;
         };
         HojaRutaListItemDto: {
             /** Format: uuid */
@@ -26325,6 +26483,18 @@ export interface components {
             distanciaTotalMetros: number;
             rutaCalculada: boolean;
             creadoPorNombre?: string | null;
+        };
+        HojaRutaListItemDtoPaginatedResponse: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            readonly hasNextPage?: boolean;
+            items?: components["schemas"]["HojaRutaListItemDto"][] | null;
         };
         HorarioDelDiaDto: {
             franjas: components["schemas"]["FranjaHorariaDto"][];
@@ -26635,6 +26805,9 @@ export interface components {
             /** Format: double */
             porcentajeCrecimiento: number;
             mensajeCrecimiento: string;
+            depositoDestacado?: string | null;
+            /** Format: double */
+            disponibleDelDepositoDestacado?: number | null;
         };
         ListaPrecioDto: {
             /** Format: uuid */
@@ -27197,6 +27370,8 @@ export interface components {
             /** Format: uuid */
             depositoId?: string | null;
             tipoCuenta?: components["schemas"]["TipoCuentaSocio"];
+            /** Format: uuid */
+            cuentaOrigenId?: string | null;
         };
         PagedFilasPreviewDto: {
             items?: components["schemas"]["FilaPreviewDto"][] | null;
@@ -28112,6 +28287,16 @@ export interface components {
             /** Format: int32 */
             titularesCount?: number;
         };
+        PuestoDtoListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["PuestoDto"][] | null;
+            codigo?: string | null;
+        };
         PuntoDescuentoDto: {
             /** Format: date */
             inicio?: string;
@@ -28979,6 +29164,17 @@ export interface components {
             solicitudId?: string;
             aprobar?: boolean;
             comentario?: string | null;
+        };
+        RespuestaAjusteStock: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: boolean;
+            codigo?: string | null;
+            avisoVentasSinStock?: string | null;
         };
         RespuestaCompra: {
             /** Format: int32 */
@@ -30752,6 +30948,7 @@ export interface components {
             capacidadCargaKg: number;
             transportistaRazonSocial?: string | null;
             transportistaCuit?: string | null;
+            viajeEnCurso?: string | null;
         };
         VendedorComisionDto: {
             /** Format: uuid */
@@ -30959,6 +31156,9 @@ export interface components {
             cantidadBultos: number;
             /** Format: date-time */
             fechaEntrega?: string | null;
+            /** Format: uuid */
+            depositoId: string;
+            depositoNombre: string;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
         };
         VentaEnAlertaDto: {
@@ -31169,6 +31369,18 @@ export interface components {
             /** Format: uuid */
             hojaRutaId?: string | null;
             readonly hojaRutaCodigo?: string | null;
+        };
+        VentaPreparacionDtoPaginatedResponse: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            readonly hasNextPage?: boolean;
+            items?: components["schemas"]["VentaPreparacionDto"][] | null;
         };
         VentaRecorridoDto: {
             /** Format: uuid */

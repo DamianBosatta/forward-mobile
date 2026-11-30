@@ -423,6 +423,36 @@ describe('F303: la conexión no se rinde mientras la app esté en primer plano',
     expect(g.enVivo()).toBe(true)
   })
 
+  // F300: el servidor corta la conexión cuando cambian los permisos o el depósito del usuario; al reabrir vale lo de ahora.
+  it('F300: tras un corte del servidor, la reapertura recalcula si hay cantidades (no arrastra las de antes)', async () => {
+    const { c, h } = conexionFalsa()
+    const g = crearGestorStock(() => c, () => () => undefined)
+    g.suscribir(['d1'], oyente())
+    await jest.advanceTimersByTimeAsync(0)
+    expect(g.veCantidades()).toBe(true)
+    c.invoke.mockResolvedValue(false)
+    h.cerrada!()
+    await jest.advanceTimersByTimeAsync(2_000)
+    expect(c.start).toHaveBeenCalledTimes(2)
+    expect(g.veCantidades()).toBe(false)
+  })
+
+  it('F300: tras un corte, la reapertura se une a los depósitos que se piden ahora (el depósito nuevo, no el viejo)', async () => {
+    const { c, h } = conexionFalsa()
+    const g = crearGestorStock(() => c, () => () => undefined)
+    const o = oyente()
+    const baja = g.suscribir(['d-viejo'], o)
+    await jest.advanceTimersByTimeAsync(0)
+    h.cerrada!()
+    c.invoke.mockClear()
+    baja()
+    g.suscribir(['d-nuevo'], o)
+    await jest.advanceTimersByTimeAsync(2_000)
+    expect(c.invoke).toHaveBeenCalledWith('UnirseAlDeposito', 'd-nuevo')
+    expect(c.invoke).not.toHaveBeenCalledWith('UnirseAlDeposito', 'd-viejo')
+    expect(g.enVivo()).toBe(true)
+  })
+
   it('si la reapertura falla sigue reintentando cada 30 s como mucho', async () => {
     const { c, h } = conexionFalsa()
     const g = crearGestorStock(() => c, () => () => undefined)

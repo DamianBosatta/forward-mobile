@@ -80,11 +80,11 @@ describe('gestor: avisos EntidadCambio', () => {
 })
 
 describe('useAvisosEnVivo', () => {
-  const montar = (activo: boolean, gestor: any) => {
+  const montar = (activo: boolean, gestor: any, refrescarSesion?: () => void) => {
     const qc = new QueryClient()
     qc.setQueryData(['ventas', 'list'], 1)
     const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    renderHook(() => useAvisosEnVivo(activo, gestor), { wrapper })
+    renderHook(() => useAvisosEnVivo(activo, gestor, refrescarSesion), { wrapper })
     return qc
   }
   const vieja = (qc: QueryClient) => qc.getQueryCache().find({ queryKey: ['ventas', 'list'] })!.state.isInvalidated
@@ -104,6 +104,21 @@ describe('useAvisosEnVivo', () => {
     oyente.alReconectar()
     await flush()
     expect(vieja(qc)).toBe(true)
+  })
+
+  // F300: el servidor corta el hub cuando cambian los permisos o el depósito propio; al volver se piden de nuevo para que
+  // las pantallas se unan a los grupos de ahora.
+  it('al reconectar vuelve a pedir el perfil y los permisos; un aviso suelto no', async () => {
+    let oyente: any
+    const gestor = { suscribirAvisos: jest.fn((o) => { oyente = o; return jest.fn() }) }
+    const refrescarSesion = jest.fn()
+    montar(true, gestor, refrescarSesion)
+    oyente.alAvisos([{ tipo: 'venta', id: 'v1' }])
+    await flush()
+    expect(refrescarSesion).not.toHaveBeenCalled()
+    oyente.alReconectar()
+    await flush()
+    expect(refrescarSesion).toHaveBeenCalledTimes(1)
   })
 
   it('sin sesión no se suscribe', () => {
