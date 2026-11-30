@@ -1,4 +1,5 @@
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
+import { UserPlus } from 'lucide-react-native'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, SectionList, Text, View } from 'react-native'
@@ -148,7 +149,7 @@ function ClientesScreen() {
         }
       />
       {canCreate('MOD_CLIENTES') ? (
-        <Fab label="Nuevo cliente" accessibilityLabel="Nuevo cliente" onPress={() => router.push('/(tabs)/socios/nuevo')} />
+        <Fab icon={UserPlus} accessibilityLabel="Nuevo cliente" onPress={() => router.push('/(tabs)/socios/nuevo')} />
       ) : null}
     </View>
   )
