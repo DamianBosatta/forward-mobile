@@ -1,7 +1,7 @@
 import { formatImporte } from '@/core/ui/fw/formatImporte'
 import { leerNumero } from '@/core/utils/numero'
 import { redondear2 } from '@/libs/reglas/dinero'
-import { armarLinea, montoDeLinea, type LineaCobroForm } from './entrega'
+import { armarLinea, montoDeLinea, montoValidoDeLinea, type LineaCobroForm } from './entrega'
 
 /**
  * Los pasos de la entrega del chofer (lienzo de entrega, láminas chofer-03 a chofer-05): devolución,
@@ -60,8 +60,8 @@ export function sinCobroDeDinero(lineas: LineaCobroForm[]): boolean {
 /** Suma de las líneas con monto válido. */
 export function totalRepartido(lineas: LineaCobroForm[]): number {
   return lineas.reduce((t, l) => {
-    const m = montoDeLinea(l)
-    return m != null && m > 0 ? t + m : t
+    const m = montoValidoDeLinea(l)
+    return m != null ? t + m : t
   }, 0)
 }
 
@@ -92,6 +92,15 @@ export function comparacionDeCobro(c: ContextoCobro): { total: number; resto: nu
 export function avisoDeCobro(c: ContextoCobro): string | null {
   const cmp = comparacionDeCobro(c)
   return cmp?.avisaSobra ? `Sobran ${formatImporte(-cmp.resto)}` : null
+}
+
+/**
+ * Cobrar más del doble de lo que hay que cobrar casi siempre es un dedo de más (150000 en vez de 1500): antes de seguir
+ * se pide confirmar. Solo si el servidor manda el importe; el aviso "Sobran" no cambia (F700).
+ */
+export function cobroMuyDeMas(c: ContextoCobro): boolean {
+  if (c.aCobrar == null || c.aCobrar <= 0 || c.hayDevolucion) return false
+  return centavos(totalRepartido(c.lineas)) > 2 * centavos(c.aCobrar)
 }
 
 /** Lo que falta cobrar y queda como deuda en la cuenta corriente (chofer-04--mixto); `null` si no falta o no se compara. */

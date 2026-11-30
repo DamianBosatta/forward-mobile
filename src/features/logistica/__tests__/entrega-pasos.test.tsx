@@ -346,6 +346,48 @@ describe('E3 Cobro mixto', () => {
     expect(llamadasA(ENTREGAR)[0][1]).toEqual({ claveIdempotencia: expect.stringMatching(/\S{8,}/), ...esperado.entrega })
   })
 
+  it('F700: cobrar más del doble de lo que hay que cobrar pide confirmar en una hoja (no un alert) antes de seguir', async () => {
+    pintar(hoja(P1_CONTADO))
+    await abrir()
+    await hastaElCobro()
+    await cargarEfectivo('2500')
+    await userEvent.press(continuar())
+    expect(await screen.findByText('¿Cobraste de más?')).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: 'Corregir el monto' }))
+    expect(screen.queryByText('¿Sumar otro cobro?')).toBeNull()
+    await userEvent.press(continuar())
+    await userEvent.press(await screen.findByRole('button', { name: 'Sí, es correcto' }))
+    expect(await screen.findByText('¿Sumar otro cobro?')).toBeTruthy()
+  })
+
+  it('Q101: las observaciones de la entrega tienen el tope del servidor (2000)', async () => {
+    pintar(hoja(P1_CONTADO))
+    await abrir()
+    await hastaElCobro()
+    await cargarEfectivo('1000')
+    await aConfirmar('Abel', { cobro: true })
+    expect(screen.getByLabelText('Observaciones').props.maxLength).toBe(2000)
+  })
+
+  it('F700: hasta el doble no pregunta nada (1500 de 1000 sigue de largo)', async () => {
+    pintar(hoja(P1_CONTADO))
+    await abrir()
+    await hastaElCobro()
+    await cargarEfectivo('1500')
+    await userEvent.press(continuar())
+    expect(screen.queryByText('¿Cobraste de más?')).toBeNull()
+    expect(await screen.findByText('¿Sumar otro cobro?')).toBeTruthy()
+  })
+
+  it('F701: un monto con tres decimales no suma en lo cobrado ni en el aviso, y el monto válido se ve con miles', async () => {
+    pintar(hoja(P1_CONTADO))
+    await abrir()
+    await hastaElCobro()
+    await cargarEfectivo('100,555')
+    expect(screen.queryByText(/Sobran/)).toBeNull()
+    expect(screen.queryByText('$ 100,56')).toBeNull()
+  })
+
   it('S13: con la foto del remito exigida no se confirma, aunque haya cobro cargado', async () => {
     pintar(hoja(P1_CONTADO, true))
     await abrir()

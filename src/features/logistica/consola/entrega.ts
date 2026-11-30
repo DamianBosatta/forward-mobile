@@ -19,6 +19,13 @@ export function montoDeLinea(l: LineaCobroForm): number | null {
   return leerNumero(l.monto)
 }
 
+/** El monto de la línea solo si es plata de verdad (mayor a cero y con a lo sumo 2 decimales, como el servidor): 100,555 no es un monto (F701). */
+export function montoValidoDeLinea(l: LineaCobroForm): number | null {
+  const monto = montoDeLinea(l)
+  if (monto == null || monto <= 0) return null
+  return conEscalaDeDinero(z.number(), 'El monto').safeParse(monto).success ? monto : null
+}
+
 /** Solo observaciones del chofer y, si devuelve, el motivo de la devolución (TODO API: sin campo propio, viaja acá). */
 export function observacionesDeEntrega(observaciones: string, motivoDevolucion?: string | null): string | undefined {
   return [motivoDevolucion ? `Devolución: ${motivoDevolucion}` : null, observaciones.trim()].filter(Boolean).join(' · ') || undefined

@@ -94,12 +94,13 @@ export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntrega
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
           <View style={{ gap: space[3], ...columna }}>
             <Button size="xl" variant="listo" icon={Check} label="Entregué todo" onPress={entregueTodo} />
-            <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <View style={{ flex: 1 }}>
+            {/* En columna: en un teléfono angosto "No pude entregar" partía en dos líneas y quedaba desalineado de "Llamar cliente" (F706). */}
+            <View style={{ gap: space[3] }}>
+              <View>
                 <Button size="lg" variant="secundario" label="No pude entregar" onPress={onNoPudeEntregar} />
               </View>
               {onLlamarCliente ? (
-                <View style={{ flex: 1 }}>
+                <View>
                   <Button size="lg" variant="secundario" icon={Phone} label="Llamar cliente" disabled={!puedeLlamar} onPress={onLlamarCliente} />
                 </View>
               ) : null}

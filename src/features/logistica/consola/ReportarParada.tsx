@@ -13,7 +13,7 @@ import { redondear2 } from '@/libs/reglas/dinero'
 import { DETALLE_MOTIVO_NO_ENTREGA, MOTIVOS_NO_ENTREGA } from './hojaDeRuta'
 import { etiquetaNota, importeParada } from './cobroParada'
 import { armarEntrega, montoDeLinea, razonPendiente, type EntregaArmada, type FormEntrega } from './entrega'
-import { razonCobro, razonDevolucionPaso, razonConfirmar, avisoDeCobro, comparacionDeCobro, faltaACuenta, posicionDePaso, sinCobroDeDinero, totalRepartido, type ContextoCobro, type Paso } from './pasosEntrega'
+import { razonCobro, razonDevolucionPaso, razonConfirmar, avisoDeCobro, cobroMuyDeMas, comparacionDeCobro, faltaACuenta, posicionDePaso, sinCobroDeDinero, totalRepartido, type ContextoCobro, type Paso } from './pasosEntrega'
 import { FotoEntrega } from './FotoEntrega'
 import { FirmarRemito } from './FirmarRemito'
 import { CobroEnEntrega } from './CobroEnEntrega'
@@ -67,6 +67,8 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   const [devEnviada, setDevEnviada] = useState(false)
   /** Hoja "¿Cerrás la entrega?": la entrega no se manda hasta el "Sí, cerrar". */
   const [confirmando, setConfirmando] = useState(false)
+  /** Hoja "¿Cobraste de más?": el cobro pasa del doble de lo que hay que cobrar y se pide confirmar antes de seguir (F700). */
+  const [confirmandoDeMas, setConfirmandoDeMas] = useState(false)
   const [motivo, setMotivo] = useState<string | null>(null)
   /** Lámina ChoferNoEntrega (C5): foto del lugar, opcional, ya subida. */
   const [lugarUrl, setLugarUrl] = useState<string | null>(null)
@@ -123,12 +125,13 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
     if (hayDevolucion === true) return setHayDevolucion(null)
     return onCerrar()
   }
-  const seguir = () => {
+  const seguir = (deMasConfirmado = false) => {
     if (!listo) return
     setErrorForm(null)
     // Marcó una devolución: se le dice que quedó enviada y de ahí sigue con el cobro.
     if (paso === 'devolucion') return setDevEnviada(true)
     // Ya cargó un cobro: se pregunta si suma otro antes de pasar a cerrar.
+    if (paso === 'cobro' && cobroMuyDeMas(ctxCobro) && !deMasConfirmado) return setConfirmandoDeMas(true)
     if (paso === 'cobro' && lineas.length > 0) return setPreguntandoOtro(true)
     setPaso('confirmar')
   }
@@ -212,7 +215,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 onSubiendo={alSubir}
               />
               {motivo === 'Otro' ? (
-                <Field label="Observaciones" value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
+                <Field label="Observaciones" maxLength={2000} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
               ) : null}
             </>
           ) : null}
@@ -279,7 +282,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 onSubiendo={alSubir}
               />
               <Field label="Quién recibió" value={f.receptor} onChangeText={(v) => cambiar({ receptor: v })} placeholder="Opcional: nombre de quien recibe" />
-              <Field label="Observaciones" value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
+              <Field label="Observaciones" maxLength={2000} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
               <ResumenEntrega
                 d={{
                   receptor: f.receptor.trim(),
@@ -304,12 +307,18 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 label={!entregado ? 'Avisar a Ventas' : ultimo ? 'Cerrar entrega' : 'Continuar'}
                 disabled={!listo}
                 loading={ultimo && enviando}
-                onPress={!ultimo ? seguir : entregado ? () => setConfirmando(true) : confirmar}
+                onPress={!ultimo ? () => seguir() : entregado ? () => setConfirmando(true) : confirmar}
               />
             </View>
           </PieFijo>
         )}
       </View>
+      <BottomSheet visible={confirmandoDeMas} onClose={() => setConfirmandoDeMas(false)} accessibilityLabel="Cobro de más">
+        <Text style={{ ...typeScale.seccion, color: c.text }}>¿Cobraste de más?</Text>
+        <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{`Había que cobrar ${formatImporte(aCobrarHoy ?? 0)} y cargaste ${formatImporte(cobrado)}. Lo que sobra queda a favor del cliente en su cuenta.`}</Text>
+        <Button label="Sí, es correcto" onPress={() => { setConfirmandoDeMas(false); seguir(true) }} />
+        <Button label="Corregir el monto" variant="secundario" onPress={() => setConfirmandoDeMas(false)} />
+      </BottomSheet>
       <BottomSheet visible={confirmando} onClose={() => setConfirmando(false)} accessibilityLabel="Cerrar la entrega">
         <Text style={{ ...typeScale.seccion, color: c.text }}>¿Cerrás la entrega?</Text>
         <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{`Después no se puede deshacer.${resumenDeConfirmacion}`}</Text>
