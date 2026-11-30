@@ -52,6 +52,7 @@ it('"Alta provisoria" es un interruptor: prendido, el alta va como provisoria y 
   expect(screen.getByRole('switch', { name: 'Alta provisoria' }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }))
   // El título del interruptor y el subtítulo de la barra.
   expect(screen.getAllByText('Alta provisoria')).toHaveLength(2)
+  fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
   await userEvent.press(screen.getByRole('button', { name: 'Guardar' }))
 
   await waitFor(() => expect(post).toHaveBeenCalled())

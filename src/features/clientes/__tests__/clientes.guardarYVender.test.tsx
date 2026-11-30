@@ -37,6 +37,7 @@ describe('alta de cliente según el diseño (ModNuevoCliente)', () => {
     fireEvent.changeText(screen.getByLabelText('Nombre del local'), 'Kiosco Chela')
     fireEvent.changeText(screen.getByLabelText('Contacto'), 'Chela')
     fireEvent.changeText(screen.getByLabelText('Teléfono'), '1146582291')
+    fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
     fireEvent.changeText(screen.getByLabelText('CUIT'), '30-71234567-1')
     await userEvent.press(screen.getByRole('button', { name: 'Guardar y vender' }))
 
@@ -51,6 +52,7 @@ describe('alta de cliente según el diseño (ModNuevoCliente)', () => {
     fireEvent.changeText(screen.getByLabelText('Nombre del local'), 'Kiosco Chela')
     fireEvent.changeText(screen.getByLabelText('Contacto'), 'Chela')
     fireEvent.changeText(screen.getByLabelText('Teléfono'), '1146582291')
+    fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
     fireEvent.changeText(screen.getByLabelText('CUIT'), '30-71234567-1')
     await userEvent.press(screen.getByRole('button', { name: 'Guardar' }))
 

@@ -28,6 +28,7 @@ async function completarAlta() {
   fireEvent.changeText(screen.getByLabelText('Nombre del local'), 'Kiosco Chela')
   fireEvent.changeText(screen.getByLabelText('Contacto'), 'Chela')
   fireEvent.changeText(screen.getByLabelText('Teléfono'), '1146582291')
+  fireEvent.changeText(screen.getByLabelText(/Razón social/), 'Graciela Ruiz')
   fireEvent.changeText(screen.getByLabelText('CUIT'), '30-71234567-1')
 }
 
@@ -264,16 +265,16 @@ describe('alta de cliente: ejemplo de CUIT y marca de obligatorio (MC-18)', () =
     expect(screen.getByLabelText('CUIT').props.placeholder).toBe('20-12345678-9')
   })
 
-  it('en un alta no provisoria los cinco campos que la web exige llevan "obligatorio"; el email no', () => {
+  it('en un alta no provisoria los cinco campos que la web exige y la razón social (la exige el servidor) llevan "obligatorio"; el email no', () => {
     conPermisos(SIN_CAP)
     renderConQuery(<ClienteFormScreen />)
-    expect(screen.getAllByText(/obligatorio/)).toHaveLength(5)
+    expect(screen.getAllByText(/obligatorio/)).toHaveLength(6)
   })
 
-  it('en alta provisoria ya no se marcan', async () => {
+  it('en alta provisoria solo queda marcada la razón social: el servidor la pide igual', async () => {
     conPermisos(SIN_CAP)
     renderConQuery(<ClienteFormScreen />)
     await userEvent.press(screen.getByRole('switch', { name: /Alta provisoria/ }))
-    expect(screen.queryByText(/obligatorio/)).toBeNull()
+    expect(screen.getAllByText(/obligatorio/)).toHaveLength(1)
   })
 })
