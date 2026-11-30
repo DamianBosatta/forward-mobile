@@ -1,4 +1,5 @@
 import React from 'react'
+import { ALTO_FAB } from '@/core/ui/fw/espacioDelFab'
 import { SectionList, Linking, StyleSheet } from 'react-native'
 import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import ClientesScreen from '../../../../app/(tabs)/socios/index'
@@ -286,6 +287,17 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(within(cabecera).getByText('1 de 142 clientes')).toBeTruthy()
     expect(within(cabecera).queryByRole('button', { name: 'Nuevo cliente' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
+  })
+
+  it('el botón flotante es solo un ícono de persona (no un segundo "+") y la lista deja su espacio al final (F705)', async () => {
+    renderConQuery(<ClientesScreen />)
+
+    await screen.findByText('1 de 142 clientes')
+    expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
+    // Sin texto visible: no tapa vendedor ni saldo de la tarjeta.
+    expect(screen.queryByText('Nuevo cliente')).toBeNull()
+    const lista = screen.UNSAFE_getByType(SectionList)
+    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(ALTO_FAB + 24)
   })
 
   it('sin permiso de alta el contador sigue y no hay botón', async () => {

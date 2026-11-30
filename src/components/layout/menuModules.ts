@@ -93,7 +93,6 @@ export const MENU: MenuGroup[] = [
       { id: 'ventas', label: 'Ventas', icon: Tag, href: '/(tabs)/ventas', routeName: 'ventas/index', visibleSi: veEntradaDeVentas },
       { id: 'clientes', label: 'Clientes', icon: CircleUser, href: '/(tabs)/socios', routeName: 'socios/index', appModule: 'MOD_CLIENTES' },
       { id: 'catalogo', label: 'Catálogo', hint: 'Solo ver', icon: BookOpen, href: '/(tabs)/inventario', routeName: 'inventario/index', appModule: 'MOD_CATALOGO' },
-      { id: 'stock', label: 'Stock', hint: 'Solo ver', icon: Boxes, href: '/(tabs)/inventario/stock', routeName: 'inventario/stock', appModule: 'MOD_STOCK' },
     ],
   },
   {
@@ -106,6 +105,8 @@ export const MENU: MenuGroup[] = [
   {
     title: 'GESTIÓN',
     items: [
+      // Stock vive en GESTIÓN y no en VENDER: el depósito solo lo consulta (F718) y no vende.
+      { id: 'stock', label: 'Stock', hint: 'Solo ver', icon: Boxes, href: '/(tabs)/inventario/stock', routeName: 'inventario/stock', appModule: 'MOD_STOCK' },
       // Igual que la web (sidebar.tsx, "Autorizaciones pendientes"): se muestra solo por CAP_AUTORIZAR_VENTA.
       { id: 'autorizaciones', label: 'Autorizaciones', icon: ShieldCheck, href: '/(tabs)/autorizaciones', routeName: 'autorizaciones/index', capacidad: 'CAP_AUTORIZAR_VENTA' },
       { id: 'cuentas', label: 'Cuentas corrientes', icon: Landmark, href: '/(tabs)/cuentas', routeName: 'cuentas/index', appModule: 'MOD_CC' },
