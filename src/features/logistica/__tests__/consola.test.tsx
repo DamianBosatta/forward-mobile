@@ -297,6 +297,31 @@ describe('Consola del chofer: hoja de ruta', () => {
     expect(estilo(proxima).backgroundColor).toBe(themeColors.dark.lime)
   })
 
+  describe.each(['light', 'dark'] as const)('tarjeta teal de progreso, tema %s (F720)', (tema) => {
+    const luminancia = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contraste = (a: string, b: string) => {
+      const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m)
+      return (x + 0.05) / (y + 0.05)
+    }
+
+    it('"A cobrar hoy", el importe y "Recorrido" llevan el color de texto sobre teal con contraste de 4,5:1 o más, y la barra se ve', async () => {
+      conTema(tema)
+      const c = themeColors[tema]
+      pintar({ ...HOJA, totalMontoCobrar: 130000, rutaCalculada: true, distanciaTotalMetros: 12500 })
+      const tarjeta = await screen.findByTestId('consola-progreso')
+      expect(estilo(tarjeta).backgroundColor).toBe(c.teal)
+      for (const texto of [/A cobrar hoy/, /Recorrido/, /entregadas/]) {
+        const color = estilo(within(tarjeta).getByText(texto)).color as string
+        expect(color).toBe(c.ink)
+        expect(contraste(color, c.teal)).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(estilo(within(tarjeta).getByLabelText('Entregas hechas')).backgroundColor).toBe(c.veilInk20)
+    })
+  })
+
   it('si la app vuelve del segundo plano pasada la medianoche, pide las rutas del día nuevo', async () => {
     const dia1 = Date.parse('2026-10-10T01:30:00Z') // viernes 9 en Argentina
     jest.spyOn(Date, 'now').mockReturnValue(dia1)
