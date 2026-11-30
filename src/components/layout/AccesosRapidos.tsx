@@ -18,7 +18,7 @@ type Activa = 'inicio' | 'ventas' | 'compras' | 'clientes' | 'cobros'
  */
 function AccesosRapidos({ activa }: { activa: Activa }) {
   const router = useRouter()
-  const { canDo } = usePermissions()
+  const { canDo, hasCapability } = usePermissions()
 
   const ir = (ruta: string) => () => {
     safeHaptics.impact('light')
@@ -26,7 +26,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
   }
 
   // El chofer (D12, maqueta A): "Mi ruta" y "Cobros"; sin ventas ni clientes. El resto: Mi día, Ventas, Clientes y Cobros.
-  const chofer = esChofer(canDo)
+  const chofer = esChofer(canDo, hasCapability)
   const puedeVender = veEntradaDeVentas(canDo)
   const items: BottomBarItem[] = [
     chofer

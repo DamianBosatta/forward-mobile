@@ -58,7 +58,9 @@ type CanDo = (module: AppModule, action: Accion) => boolean
  * capacidad de "chofer" en el servidor (su alcance es la hoja propia, `AlcanceDeLaHoja`), así que
  * mobile lo reconoce por sus permisos, nunca por su rol.
  */
-export function esChofer(canDo: CanDo): boolean {
+export function esChofer(canDo: CanDo, hasCapability?: (c: 'CAP_OPERAR_DEPOSITO' | 'CAP_ARMAR_VIAJES') => boolean): boolean {
+  // El depósito y la oficina de logística también leen viajes (picking, armar viajes): no son el chofer.
+  if (hasCapability?.('CAP_OPERAR_DEPOSITO') || hasCapability?.('CAP_ARMAR_VIAJES')) return false
   return canDo('MOD_VIAJES', 'read') && !canDo('MOD_VENTAS', 'create')
 }
 

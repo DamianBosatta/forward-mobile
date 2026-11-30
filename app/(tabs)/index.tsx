@@ -17,7 +17,7 @@ export default function InicioRoute() {
   // su ruta del día (la consola), sin duplicarla. El resto, un tablero por perfil: CAP_VER_COSTOS → administración,
   // depósito por sus permisos y, si no, Mi día del vendedor.
   const variante = varianteDeInicio({
-    esChofer: esChofer(canDo),
+    esChofer: esChofer(canDo, hasCapability),
     veCostos: hasCapability('CAP_VER_COSTOS'),
     esDeposito: esDepositoPorPermisos(canDo),
   })

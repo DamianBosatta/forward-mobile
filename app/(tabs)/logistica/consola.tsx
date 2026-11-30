@@ -69,7 +69,7 @@ export default function ConsolaChoferScreen() {
   // viajes (CAP_ARMAR_VIAJES) también abre una hoja (GET hojas-ruta/{id}).
   const puedeVerViajes = canDo('MOD_VIAJES', 'read') || hasCapability('CAP_ARMAR_VIAJES')
   // El inicio del chofer es esta misma pantalla; el resto vuelve a los pedidos de logística.
-  const volverA = esChofer(canDo) ? '/(tabs)' : '/(tabs)/logistica/picking'
+  const volverA = esChofer(canDo, hasCapability) ? '/(tabs)' : '/(tabs)/logistica/picking'
   const { activeTripId, setActiveTripId, clearActiveTrip } = useLogisticaStore()
   // The open trip kept on the phone (its own persistence): it serves offline after any restart or OTA.
   const activeTrip = useHojaRutaGuardada((s) => s.hoja)
