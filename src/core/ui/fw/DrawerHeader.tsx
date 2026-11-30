@@ -20,8 +20,9 @@ export function DrawerHeader({ iniciales, nombre, rol, oscuro = false, insetSupe
       <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.onPrimary }}>{iniciales}</Text>
       </View>
+      {/* Tablet (oscuro): a 42-character name needs three lines in the wider type; the phone drawer keeps two. */}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: oscuro ? c.onPanelOscuroStrong : c.text }}>
+        <Text numberOfLines={oscuro ? 3 : 2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: oscuro ? c.onPanelOscuroStrong : c.text }}>
           {nombre}
         </Text>
         {rol ? (

@@ -17,7 +17,7 @@ describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
       screen.getByText("Administrador de sistemas · Gerencia").props
         .numberOfLines,
     ).toBe(2);
-    expect(screen.getByText("Ana Paz").props.numberOfLines).toBe(2);
+    expect(screen.getByText("Ana Paz").props.numberOfLines).toBe(oscuro ? 3 : 2);
   });
 
   it("does not cut a long name at one line and keeps 'rol · depósito' under it (F720)", () => {
@@ -32,7 +32,14 @@ describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
     expect(
       screen.getByText("Carlos Chofer Central del Depósito").props
         .numberOfLines,
-    ).toBe(2);
+    ).toBe(oscuro ? 3 : 2);
     expect(screen.getByText("Chofer · Depósito Central")).toBeTruthy();
+  });
+
+  it("shows a 42-character name in full on the tablet drawer and keeps the phone limit (F840)", () => {
+    const nombre = "Ana Guadalupe Fernandez de Lopez Ruiz Paez";
+    render(<DrawerHeader iniciales="MF" nombre={nombre} rol="Administrador · Depósito Central" oscuro={oscuro} />);
+    expect(screen.getByText(nombre).props.numberOfLines).toBe(oscuro ? 3 : 2);
+    expect(screen.getByText("Administrador · Depósito Central").props.numberOfLines).toBe(2);
   });
 });
