@@ -31,10 +31,13 @@ jest.mock("@/features/auth/hooks/useAuth", () => ({
   useAuth: () => ({ refreshPermissions: jest.fn() }),
 }));
 jest.mock("@/features/auth/store/auth.store", () => ({
-  useAuthStore: () => ({
-    isAuthenticated: true,
-    user: { nombre: "Ana", apellido: "Paz", roles: mockRoles, permissions: [] },
-  }),
+  useAuthStore: (seleccion?: (s: unknown) => unknown) => {
+    const estado = {
+      isAuthenticated: true,
+      user: { nombre: "Ana", apellido: "Paz", roles: mockRoles, permissions: [] },
+    };
+    return seleccion ? seleccion(estado) : estado;
+  },
 }));
 
 const props = (ruta: string) =>

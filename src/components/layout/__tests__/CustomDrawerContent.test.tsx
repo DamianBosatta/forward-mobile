@@ -36,7 +36,10 @@ jest.mock('@/features/auth/hooks/useAuth', () => ({
   useAuth: () => ({ refreshPermissions: jest.fn(), logout: jest.fn() }),
 }))
 jest.mock('@/features/auth/store/auth.store', () => ({
-  useAuthStore: () => ({ isAuthenticated: true, user: { nombre: 'Emanuel', apellido: 'Parraquini', roles: mockRoles, permissions: mockPermisos } }),
+  useAuthStore: (seleccion?: (s: unknown) => unknown) => {
+    const estado = { isAuthenticated: true, user: { nombre: 'Emanuel', apellido: 'Parraquini', roles: mockRoles, permissions: mockPermisos, depositoNombre: 'Depósito Haedo' } }
+    return seleccion ? seleccion(estado) : estado
+  },
 }))
 
 const props = (ruta = 'index') => ({ state: { routeNames: [ruta], index: 0 } }) as any
@@ -84,6 +87,13 @@ describe('CustomDrawerContent — recorte al alcance aprobado', () => {
   beforeEach(() => {
     mockPush.mockClear()
     comoAdmin()
+  })
+
+  it('el encabezado muestra el depósito del usuario junto a su rol', () => {
+    comoAdmin()
+    mockRoles = ['Empleado']
+    render(<CustomDrawerContent {...props()} />)
+    expect(screen.getByText(/Depósito Haedo/)).toBeTruthy()
   })
 
   it('no ofrece ningún módulo fuera de alcance ni sin pantalla, ni siquiera a un administrador', () => {

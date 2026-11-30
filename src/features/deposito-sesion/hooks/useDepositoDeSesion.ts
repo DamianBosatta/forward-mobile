@@ -19,6 +19,11 @@ export function useDepositoPropio(): string {
   return depositoPropioODefecto(useAuthStore((s) => s.user?.depositoId))
 }
 
+/** El nombre del depósito del usuario conectado, para mostrarlo; `null` si el perfil no lo trae. */
+export function useDepositoPropioNombre(): string | null {
+  return useAuthStore((s) => s.user?.depositoNombre) ?? null
+}
+
 function useEntradas() {
   const usuarioId = useAuthStore((s) => s.user?.id ?? null)
   const propioId = useAuthStore((s) => s.user?.depositoId)
