@@ -370,7 +370,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
   } else {
     cuerpo = (
       <>
-        <Field label="Referencia (opcional)" value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />
+        <Field label="Referencia (opcional)" maxLength={500} value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />
         <View style={tarjeta}>
           <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Resumen</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[3] }}>
