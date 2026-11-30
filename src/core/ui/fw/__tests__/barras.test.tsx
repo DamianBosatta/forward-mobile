@@ -83,7 +83,18 @@ describe('BottomBar', () => {
     render(<BottomBar items={items()} activeKey="pedido" />)
     expect(estilo(screen.getByText('Pedido')).color).toBe(c.text)
     expect(estilo(screen.getByText('Presupuesto')).color).toBe(c.textMuted)
-    expect(estilo(screen.getByRole('button', { name: 'Pedido' })).borderTopColor).toBe(c.accentText)
+    expect(estilo(screen.getByTestId('barra-raya-activa')).backgroundColor).toBe(c.accentText)
+  })
+
+  it.each(TEMAS)('tema %s: la raya es un trazo corto en el activo; ni un solo ítem ni los inactivos llevan franja de borde (F720)', (tema) => {
+    conTema(tema)
+    const { rerender } = render(<BottomBar items={items().slice(0, 1)} activeKey="presupuesto" />)
+    const boton = estilo(screen.getByRole('button', { name: 'Presupuesto' }))
+    expect(boton.borderTopWidth).toBeUndefined()
+    const raya = estilo(screen.getByTestId('barra-raya-activa'))
+    expect(raya).toMatchObject({ width: 24, height: 3, alignSelf: 'center', position: 'absolute', top: 0 })
+    rerender(<BottomBar items={items()} activeKey="pedido" />)
+    expect(screen.getAllByTestId('barra-raya-activa')).toHaveLength(1)
   })
 })
 
