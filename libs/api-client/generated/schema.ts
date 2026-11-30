@@ -10074,6 +10074,7 @@ export interface paths {
                     FechaHasta?: string;
                     PageNumber?: number;
                     PageSize?: number;
+                    IncluirAnulados?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -10119,6 +10120,95 @@ export interface paths {
                         "text/plain": components["schemas"]["RespuestaGasto"];
                         "application/json": components["schemas"]["RespuestaGasto"];
                         "text/json": components["schemas"]["RespuestaGasto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gastos/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AnularGastoCommand"];
+                    "text/json": components["schemas"]["AnularGastoCommand"];
+                    "application/*+json": components["schemas"]["AnularGastoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -22774,6 +22864,12 @@ export interface components {
             id?: string;
             motivo?: string | null;
         };
+        AnularGastoCommand: {
+            claveIdempotencia?: string | null;
+            /** Format: uuid */
+            gastoId?: string;
+            motivo?: string | null;
+        };
         AnularMovimientoInternoCommand: {
             claveIdempotencia?: string | null;
             /** Format: uuid */
@@ -26307,6 +26403,11 @@ export interface components {
             /** Format: int64 */
             comprobanteNumero?: number | null;
             creadoPorNombre?: string | null;
+            anulado?: boolean | null;
+            /** Format: date-time */
+            fechaAnulacion?: string | null;
+            anuladoPorNombre?: string | null;
+            motivoAnulacion?: string | null;
         };
         GastoListDtoPaginatedResponse: {
             /** Format: int32 */
