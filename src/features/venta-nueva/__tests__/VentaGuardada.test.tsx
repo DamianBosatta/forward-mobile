@@ -125,6 +125,12 @@ describe('venta guardada (PR 2.9)', () => {
     expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull()
   })
 
+  it('el motivo de la anulación tiene el tope del servidor: 500 caracteres (Q101)', async () => {
+    pantalla()
+    await userEvent.press(await screen.findByRole('button', { name: 'Anular' }))
+    expect(screen.getByLabelText('Motivo').props.maxLength).toBe(500)
+  })
+
   it('anular pide el motivo, lo manda con la versión y muestra el rechazo del servidor', async () => {
     mockDelete.mockRejectedValue(new ApiError(400, 'No se puede anular una venta en ruta.'))
     pantalla()

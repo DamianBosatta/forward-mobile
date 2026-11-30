@@ -34,7 +34,7 @@ function useSolicitud(cliente: Sensibles) {
       <Field label="Nueva dirección de entrega" value={propuesto.direccion} onChangeText={campo('direccion')} />
       <Field label="Nueva razón social" value={propuesto.razonSocial} onChangeText={campo('razonSocial')} />
       <Field label="Nuevo CUIT" value={propuesto.cuit} onChangeText={campo('cuit')} keyboardType="number-pad" />
-      <Field label="Motivo" value={motivo} onChangeText={setMotivo} help="Lo lee el administrador para decidir." />
+      <Field label="Motivo" value={motivo} onChangeText={setMotivo} maxLength={500} help="Lo lee el administrador para decidir." />
       {enviar.error ? <Notice tone="peligro">{mensajeDelServidor(enviar.error, 'No se pudo enviar la solicitud.')}</Notice> : null}
       <Button label="Enviar solicitud" loading={enviar.isPending} disabled={enviar.isPending} onPress={() => enviar.mutate(armarSolicitud(cliente, propuesto, motivo))} />
     </>

@@ -63,3 +63,8 @@ it('"Cancelar" cierra la hoja sin mandar nada', async () => {
   await waitFor(() => expect(screen.queryByLabelText('Pedir cambio de datos')).toBeNull())
   expect(post).not.toHaveBeenCalled()
 })
+
+it('el motivo del pedido de cambio tiene el tope del servidor: 500 caracteres (Q101)', async () => {
+  const hoja = await abrirHoja()
+  expect(within(hoja).getByLabelText('Motivo').props.maxLength).toBe(500)
+})

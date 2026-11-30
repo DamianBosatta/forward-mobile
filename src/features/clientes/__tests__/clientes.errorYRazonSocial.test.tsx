@@ -86,3 +86,10 @@ describe('alta de cliente: razón social obligatoria y vista al primer error (F7
     scrollTo.mockRestore()
   })
 })
+
+it('los textos del alta tienen el tope del servidor (Q101)', () => {
+  renderConQuery(<ClienteFormScreen />)
+  expect(screen.getByLabelText('Nombre del local').props.maxLength).toBe(160)
+  expect(screen.getByLabelText('Contacto').props.maxLength).toBe(160)
+  expect(screen.getByLabelText(/Localidad/).props.maxLength).toBe(100)
+})

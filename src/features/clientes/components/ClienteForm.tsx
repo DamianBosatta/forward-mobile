@@ -135,9 +135,9 @@ export function ClienteForm({ id }: { id?: string }) {
                 ) : null}
                 {errorUbicacion ? <Notice tone="advertencia">{ERROR_UBICACION}</Notice> : null}
                 <View testID="campo-nombreFantasia" onLayout={campoAl('Entrega', 'nombreFantasia')}>
-                  <CampoDeSocio label="Nombre del local" labelSuffix={marcaObligatorio} value={datos.nombreFantasia} onChangeText={v => cambiar('nombreFantasia', v)} error={errores.nombreFantasia} />
+                  <CampoDeSocio label="Nombre del local" maxLength={160} labelSuffix={marcaObligatorio} value={datos.nombreFantasia} onChangeText={v => cambiar('nombreFantasia', v)} error={errores.nombreFantasia} />
                 </View>
-                <CampoDeSocio label="Localidad (para armar el recorrido)" value={datos.localidad} onChangeText={v => cambiar('localidad', v)} placeholder="Barrio o localidad" />
+                <CampoDeSocio label="Localidad (para armar el recorrido)" maxLength={100} value={datos.localidad} onChangeText={v => cambiar('localidad', v)} placeholder="Barrio o localidad" />
               </Grupo>
 
               <Grupo titulo="Horario de atención" onLayout={grupoAl('Horario de atención')}>
@@ -178,7 +178,7 @@ export function ClienteForm({ id }: { id?: string }) {
 
               <Grupo titulo="Datos de contacto" onLayout={grupoAl('Datos de contacto')}>
                 <View testID="campo-nombreContacto" onLayout={campoAl('Datos de contacto', 'nombreContacto')}>
-                  <CampoDeSocio label="Contacto" labelSuffix={marcaObligatorio} value={datos.nombreContacto} onChangeText={v => cambiar('nombreContacto', v)} help="A quién preguntar al llegar." error={errores.nombreContacto} />
+                  <CampoDeSocio label="Contacto" maxLength={160} labelSuffix={marcaObligatorio} value={datos.nombreContacto} onChangeText={v => cambiar('nombreContacto', v)} help="A quién preguntar al llegar." error={errores.nombreContacto} />
                 </View>
                 <View testID="campo-telefono" onLayout={campoAl('Datos de contacto', 'telefono')}>
                   <CampoDeSocio label="Teléfono" labelSuffix={marcaObligatorio} value={datos.telefono} onChangeText={v => cambiar('telefono', v)} keyboardType="phone-pad" placeholder="221 555-0123" error={errores.telefono} />

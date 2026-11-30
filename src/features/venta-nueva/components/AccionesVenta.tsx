@@ -128,7 +128,7 @@ export function AccionesVenta({ venta, rotulo }: Props) {
       </View>
       <BottomSheet visible={hoja === 'anular'} onClose={() => setHoja(null)} accessibilityLabel="Anular venta">
         <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{`Anular ${tipoDeVenta(h).toLowerCase()} ${codigoDeVenta(h)}`}</Text>
-        <Field label="Motivo" value={motivo} onChangeText={setMotivo} placeholder="Ej.: el cliente lo canceló." multiline />
+        <Field label="Motivo" value={motivo} onChangeText={setMotivo} placeholder="Ej.: el cliente lo canceló." multiline maxLength={500} />
         {error ? <Notice tone="peligro">{error}</Notice> : null}
         <Button label="Anular" variant="peligro" disabled={!motivo.trim()} loading={anular.isPending} onPress={() => void confirmarAnular()} />
       </BottomSheet>
