@@ -212,6 +212,14 @@ export function invalidarLogistica(queryClient: Qc): Promise<void> {
   return refrescar(queryClient, logisticaKeys.all)
 }
 
+/**
+ * Una rendición del chofer (se rinde en la web): el viaje pasa a Rendida y el dinero entra a tesorería y a las
+ * cuentas. Como la regla `rendicion` de la web (`invalidarPorRendicion`), con lo que mobile muestra.
+ */
+function invalidarPorRendicion(queryClient: Qc): Promise<void> {
+  return juntar(invalidarLogistica(queryClient), invalidarTesoreria(queryClient), invalidarCuentasYDeudas(queryClient))
+}
+
 // ── Compras ──────────────────────────────────────────────────────────────────
 
 /** Cambió una compra (alta, edición, recepción, pago, anulación): compras, stock, cuentas e Inicio. */
@@ -272,6 +280,10 @@ export type TipoDeEntidad =
   | 'caja'
   | 'tesoreria'
   | 'cheque'
+  | 'rendicion'
+  | 'transferencia'
+  | 'pedidoTransferencia'
+  | 'listaPrecios'
 
 type Regla = (queryClient: Qc, id?: string | null) => Promise<void>
 
@@ -288,6 +300,12 @@ const REGLA_POR_ENTIDAD: Record<TipoDeEntidad, Regla> = {
   tesoreria: invalidarTesoreria,
   // Mobile no tiene cartera de cheques: un cheque mueve lo que ve la tesorería.
   cheque: invalidarTesoreria,
+  rendicion: invalidarPorRendicion,
+  // Transferencia de stock entre depósitos y su pedido (AvisoDeCambio.cs): mobile no tiene sus listas, solo el stock que mueven.
+  transferencia: invalidarStock,
+  pedidoTransferencia: invalidarStock,
+  // Las listas de precios cuelgan del catálogo (`catalogoKeys.all`) y cambian los precios de productos y stock.
+  listaPrecios: invalidarProductosYCatalogo,
 }
 
 /**
