@@ -1,13 +1,15 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { themeColors, useThemeStore } from '@/libs/theme'
 import type { VentaPreparacion } from '@/libs/api-client/logistica'
+import { ApiError } from '@/core/api/client'
 import { PedidoPorPrepararDetalle } from '../PedidoPorPrepararDetalle'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
   api: { get: (url: string) => mockGet(url) },
 }))
@@ -51,5 +53,24 @@ describe.each(Object.keys(themeColors) as Array<keyof typeof themeColors>)('Pedi
     pintar()
     await waitFor(() => expect(screen.getByText('Dejar en portería.')).toBeTruthy())
     expect(urls().filter((u) => u.endsWith('/Ventas/v1'))).toHaveLength(1)
+  })
+
+  it('offers Reintentar when the lines fail for a server or network reason, and retries the same request', async () => {
+    permisos({ module: 'MOD_VENTAS', canRead: true })
+    mockGet.mockImplementation(() => Promise.reject(new ApiError(500, 'boom')))
+    pintar()
+    const reintentar = await screen.findByText('Reintentar')
+    expect(screen.queryByText('Sin acceso')).toBeNull()
+    const antes = urls().filter((u) => u.endsWith('/Ventas/v1')).length
+    fireEvent.press(reintentar)
+    await waitFor(() => expect(urls().filter((u) => u.endsWith('/Ventas/v1')).length).toBe(antes + 1))
+  })
+
+  it('on a 403 explains the user has no access and offers no retry', async () => {
+    permisos({ module: 'MOD_VENTAS', canRead: true })
+    mockGet.mockImplementation(() => Promise.reject(new ApiError(403, 'Forbidden')))
+    pintar()
+    await waitFor(() => expect(screen.getByText(/No tenés acceso a las líneas/)).toBeTruthy())
+    expect(screen.queryByText('Reintentar')).toBeNull()
   })
 })

@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { conTema, estilo } from '@/core/ui/fw/__testing__/tema'
 import { CabeceraColumna } from '../ColumnaTablero'
+import { subtotalDeColumna, type VentaTablero } from '../tablero'
 
 describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
   beforeEach(() => conTema(tema))
@@ -20,5 +21,19 @@ describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
     expect(a.minHeight).toBeGreaterThan(0)
     expect(a.minHeight).toBe(b.minHeight)
     expect(a.gap).toBeGreaterThanOrEqual(12)
+  })
+})
+
+describe('subtotalDeColumna', () => {
+  const con = (unidadesCount: number, piezasCount = 0) => [{ unidadesCount, piezasCount }] as unknown as VentaTablero[]
+
+  it.each([[0, '0 unidades'], [1, '1 unidad'], [2, '2 unidades']])('counts %i units as "%s"', (n, texto) => {
+    expect(subtotalDeColumna('aPreparar', con(n))).toBe(texto)
+  })
+
+  it('keeps pieces and the reschedule text as before', () => {
+    expect(subtotalDeColumna('empacados', con(0, 1))).toBe('1 pieza')
+    expect(subtotalDeColumna('empacados', con(0, 3))).toBe('3 piezas')
+    expect(subtotalDeColumna('noEntregado', [])).toBe('Hay que reprogramar')
   })
 })

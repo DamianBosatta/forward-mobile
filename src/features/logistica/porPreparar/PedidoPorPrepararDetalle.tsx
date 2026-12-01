@@ -2,6 +2,9 @@ import React from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { ApiError } from '@/core/api/client'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
 import { useVenta } from '@/libs/api-client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -70,7 +73,12 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
       {!puedeLeerVenta ? null : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError ? (
-        <Notice tone="peligro">No se pudieron cargar las líneas del pedido.</Notice>
+        // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).
+        q.error instanceof ApiError && q.error.status === 403 ? (
+          <EstadoDePantalla tipo="sinPermiso" titulo="No tenés acceso a las líneas de este pedido" />
+        ) : (
+          <ErrorDeConsulta error={q.error} titulo="No pudimos cargar las líneas del pedido" onReintentar={() => { void q.refetch() }} />
+        )
       ) : (
         <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta }}>
           {lineas.map((l, i) => (
