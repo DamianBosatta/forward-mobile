@@ -341,6 +341,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Cajas/fondo-esperado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    DepositoId?: string;
+                    Moneda?: string;
+                    FondoDeclarado?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FondoEsperadoDtoResponse"];
+                        "application/json": components["schemas"]["FondoEsperadoDtoResponse"];
+                        "text/json": components["schemas"]["FondoEsperadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Cajas/{cajaId}/arqueo": {
         parameters: {
             query?: never;
@@ -2393,7 +2434,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    DepositoId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26354,6 +26397,22 @@ export interface components {
             fotoUrl?: string | null;
             marcas?: string[] | null;
             fotoRuta?: string | null;
+        };
+        FondoEsperadoDto: {
+            coincide: boolean;
+            esPrimeraApertura: boolean;
+            /** Format: double */
+            fondoEsperado?: number | null;
+        };
+        FondoEsperadoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["FondoEsperadoDto"];
+            codigo?: string | null;
         };
         /** @enum {string} */
         FormatoCatalogoPdf: "Lista" | "Tarjeta" | "Informativo";
