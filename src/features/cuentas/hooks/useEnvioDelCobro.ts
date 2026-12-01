@@ -1,8 +1,17 @@
 import { useState } from 'react'
-import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
+import { crearIntento } from '@/core/utils/idempotencia'
 import { claveDeOtroSocio, useCajaDelCobro, useRegistrarCobro, type CobroRegistrado } from '../api/cobros'
 import { armarCobro, entraACaja, type FormCobro } from '../lib/cobro'
 import type { Contraparte } from '../lib/contraparte'
+
+/**
+ * Una clave por cobro en curso de cada socio o proveedor, guardada fuera del componente (como las otras altas, ver
+ * `crearIntento`): salir de la pantalla y volver a entrar tras un corte reenvía la misma clave, así que si el
+ * servidor sí había grabado el cobro no lo carga dos veces. La huella es la contraparte, no el cuerpo: editar el
+ * formulario no cambia la clave (ver abajo). Al confirmarse el cobro, o al pedir «otro cobro», se descarta.
+ */
+const intentoCobro = crearIntento()
+const huellaDelCobro = (socioId: string, contraparte: Contraparte) => ({ socioId, contraparte })
 
 /**
  * El envío de un cobro, compartido por el formulario de siempre (`RegistrarCobro`) y el cobro en pasos
@@ -23,7 +32,6 @@ import type { Contraparte } from '../lib/contraparte'
  */
 export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = false, contraparte: Contraparte = 'cliente') {
   const registrar = useRegistrarCobro()
-  const [clave, setClave] = useState(nuevaClaveIdempotencia)
   // Con el cobro combinado, cualquiera de las líneas puede ser efectivo.
   const conCaja = entraACaja(f)
   const cajaDelCobro = useCajaDelCobro(conCaja || pedirCajas)
@@ -39,12 +47,13 @@ export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = fal
     // Con caja, sin la caja del depósito de la sesión abierta no se manda (como la web).
     if (sinCajaUtil) return
     const depositoId = conCaja ? cajaDelCobro.depositoId : null
-    const r = armarCobro(socioId, { ...f, depositoId }, clave, contraparte)
+    const huella = huellaDelCobro(socioId, contraparte)
+    const r = armarCobro(socioId, { ...f, depositoId }, intentoCobro.paraCuerpo(huella), contraparte)
     if ('error' in r) return setAviso(r.error)
     setAviso(null)
     registrar.mutate(r.payload, {
-      onSuccess: setCobro,
-      onError: e => { if (claveDeOtroSocio(e)) setClave(nuevaClaveIdempotencia()) },
+      onSuccess: respuesta => { intentoCobro.terminar(huella); setCobro(respuesta) },
+      onError: e => { if (claveDeOtroSocio(e)) intentoCobro.terminar(huella) },
     })
   }
 
@@ -52,7 +61,7 @@ export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = fal
   const reiniciar = () => {
     setCobro(null)
     setAviso(null)
-    setClave(nuevaClaveIdempotencia())
+    intentoCobro.terminar(huellaDelCobro(socioId, contraparte))
     registrar.reset()
   }
 

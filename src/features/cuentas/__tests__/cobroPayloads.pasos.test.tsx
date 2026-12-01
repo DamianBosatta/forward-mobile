@@ -147,7 +147,7 @@ describe('idempotencia del cobro en pasos', () => {
     expect(k[1]).not.toBe(k[0])
   })
 
-  it('sin cliente: volver al paso 1 tras un corte y elegir el mismo cliente arranca otro cobro, con otra clave', async () => {
+  it('sin cliente: volver al paso 1 tras un corte y elegir el mismo cliente reenvía el mismo cobro con la misma clave', async () => {
     mockParams = {}
     post.mockRejectedValueOnce(sinRed()).mockResolvedValueOnce(ok())
     renderConQuery(<CobroRoute />)
@@ -160,7 +160,7 @@ describe('idempotencia del cobro en pasos', () => {
     await screen.findByText('Paso 1 de 4', {}, ESPERA)
     await presionar(/^Av\. del Valle 89/)
     await presionar('Continuar a qué se cobra')
-    // Otro cobro: el formulario arranca vacío.
+    // El formulario arranca vacío, pero el cobro es el mismo: la clave sobrevive a la pantalla (ver `useEnvioDelCobro`).
     await presionar('Continuar a medios')
     expect(await screen.findByRole('button', { name: 'Agregar un medio' }, ESPERA)).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Volver'))
@@ -169,7 +169,7 @@ describe('idempotencia del cobro en pasos', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2), ESPERA)
 
     const k = claves()
-    expect(k[1]).not.toBe(k[0])
+    expect(k[1]).toBe(k[0])
   })
 })
 
