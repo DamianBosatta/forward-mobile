@@ -11,6 +11,7 @@ import { MOTIVO_SIN_PERMISO_DE_COBRO } from '@/core/ui/fw/MotivoDeshabilitado'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas, mov, paginaDeMovimientos } from '../__testing__/servidor'
+import { anulado } from '../__testing__/escenariosCobro'
 
 let mockParams: Record<string, string | undefined> = {}
 const mockBack = jest.fn()
@@ -188,7 +189,7 @@ describe('pasos del cobro', () => {
   })
 
   it('"Cobro registrado": un reintento que ya estaba lo avisa', async () => {
-    post.mockResolvedValue(registrado({ message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
+    post.mockResolvedValue(registrado({ repetida: true, message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
     renderConQuery(<CobroRoute />)
     await presionar('Continuar a medios')
     await cargarMedio('Agregar un medio', 'Transferencia', '10.000')
@@ -218,6 +219,21 @@ describe('pasos del cobro', () => {
     expect(screen.getByRole('header', { name: 'Cobro ya registrado' })).toBeTruthy()
     const [primera, segunda] = post.mock.calls.map(([, cuerpo]) => cuerpo.claveIdempotencia)
     expect(segunda).toBe(primera)
+  })
+
+  it('"Cobro anulado": el 409 ClaveIdempotenciaDePagoAnulado se reconoce por su código y muestra el mensaje del servidor', async () => {
+    const error = anulado()
+    post.mockRejectedValueOnce(error)
+    renderConQuery(<CobroRoute />)
+    await presionar('Continuar a medios')
+    await cargarMedio('Agregar un medio', 'Transferencia', '10.000')
+    await presionar('Agregar este medio')
+    await presionar('Continuar a confirmar')
+    await presionar(`Registrar cobro de ${$(10000)}`)
+
+    expect(await screen.findByText(error.message, {}, ESPERA)).toBeTruthy()
+    expect(screen.getAllByText('Cobro anulado').length).toBeGreaterThan(0)
+    expect(screen.queryByText(COBRO_CON_LO_DE_ANTES)).toBeNull()
   })
 
   it('"Registrar otro cobro" vuelve a "Qué se cobra" con otra clave', async () => {

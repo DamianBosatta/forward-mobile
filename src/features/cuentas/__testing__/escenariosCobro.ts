@@ -45,6 +45,8 @@ export function servidor(caja: 'abierta' | 'sin caja' | Error = 'abierta') {
 export const ok = (sobre: object = {}) => ({ data: 'p1', sobre: { statusCode: 200, succeeded: true, data: 'p1', tipoCuenta: 'Tst', ...sobre } })
 export const otroCuerpo = () => Object.assign(new ApiError(409, 'Este cobro ya se había registrado antes con otros datos.'), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: 'p9' })
 export const deOtroSocio = () => Object.assign(new ApiError(409, 'Esta clave de idempotencia ya se usó en otra operación.'), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: '00000000-0000-0000-0000-000000000000' })
+/** La clave ya grabó un cobro que después se anuló: el servidor lo dice con su código, no con el texto. */
+export const anulado = () => Object.assign(new ApiError(409, 'Ese cobro se anuló; para volver a cobrar, empezá uno nuevo.'), { codigo: 'ClaveIdempotenciaDePagoAnulado', data: 'p9' })
 export const sinRed = () => new ApiError(0, 'Sin conexión')
 /** La foto subida: `POST /Media/upload-…` devuelve su URL. */
 export const urlDeFoto = (url: string) => ({ url: `https://r2.forward/${url.split('/').pop()}/foto.jpg` })
