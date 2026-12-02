@@ -10,6 +10,7 @@ import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { esFallaDeRed } from '@/core/api/errores'
+import { useEnLinea } from '@/core/network/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useProveedores } from '@/features/proveedores/hooks/useProveedores'
 import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
@@ -39,7 +40,9 @@ export function ElegirProveedorPago({ seleccionadoId, onElegir, onContinuar, pue
   const c = useColors()
   const columna = useColumnaDeFormulario()
   const [busqueda, setBusqueda] = useState('')
-  const { proveedores, isLoading, error, refetch, cargarMas } = useProveedores(busqueda)
+  const { proveedores, isLoading, error, refetch, cargarMas, dataUpdatedAt } = useProveedores(busqueda)
+  // Sin red y sin nada guardado la consulta queda en pausa (sin error ni carga): eso es "sin conexión", no una lista vacía.
+  const sinConexion = !useEnLinea() && dataUpdatedAt === 0
   const buscando = busqueda.trim().length > 0
   const renderProveedor = useCallback(
     ({ item }: { item: (typeof proveedores)[number] }) => (
@@ -73,7 +76,7 @@ export function ElegirProveedorPago({ seleccionadoId, onElegir, onContinuar, pue
         }
         renderItem={renderProveedor}
         ListEmptyComponent={
-          isLoading ? <View style={{ paddingHorizontal: space[4] }}><Esqueletos bloques={FILAS_CARGANDO} /></View> : error ? <ErrorDeConsulta error={error} titulo="No pudimos cargar los proveedores" onReintentar={() => { void refetch() }} /> : (
+          isLoading ? <View style={{ paddingHorizontal: space[4] }}><Esqueletos bloques={FILAS_CARGANDO} /></View> : error || sinConexion ? <ErrorDeConsulta error={error} sinConexion={sinConexion} titulo="No pudimos cargar los proveedores" onReintentar={() => { void refetch() }} /> : (
             <Text style={{ ...typeScale.secundario, color: c.textSecondary, paddingHorizontal: space[4] }}>
               {buscando ? 'Ningún proveedor coincide con la búsqueda.' : 'Todavía no hay proveedores.'}
             </Text>
