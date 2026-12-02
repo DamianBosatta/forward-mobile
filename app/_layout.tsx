@@ -16,12 +16,11 @@ import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASe
 import { protegerCapturaDeLaApp } from '@/core/utils/proteccionDeCaptura'
 import { OfertaDeHuella } from '@/features/auth/components/OfertaDeHuella'
 import { View } from 'react-native'
-import { useFonts } from '@expo-google-fonts/inter'
-import {
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  Manrope_800ExtraBold,
-} from '@expo-google-fonts/manrope'
+import { useFonts } from 'expo-font'
+// Por ruta directa: el barrel del paquete hace require de los 7 pesos y Metro no lo sacude (MP-02).
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold'
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold'
 import { colorScheme } from 'nativewind'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
