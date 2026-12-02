@@ -124,6 +124,10 @@ export function configureApiClient(options: {
 
 // ── Refresh Token Flow ───────────────────────────────────────────────────────
 
+/** 4xx = el refresh token ya no sirve; 408 (timeout) y 429 (límite de pedidos) son transitorios: no cierran sesión. */
+export const esRechazoDefinitivoDelRefresh = (status: number): boolean =>
+  status >= 400 && status < 500 && status !== 408 && status !== 429
+
 export async function attemptRefresh(): Promise<boolean> {
   // Si ya hay un refresh en curso, esperar su resultado (mutex)
   if (_isRefreshing && _refreshPromise) {
@@ -160,10 +164,10 @@ export async function attemptRefresh(): Promise<boolean> {
       if (!response.ok) {
         logger.error('Refresh token failed:', response.status)
         // Solo forzar re-login si el refresh token es inválido/expirado (4xx).
-        // Ante errores transitorios (5xx, server caído) NO deslogueamos: se
+        // Ante errores transitorios (5xx, server caído, 408 y 429) NO deslogueamos: se
         // preserva la sesión para reintentar; un bajón momentáneo no debe echar
         // al usuario.
-        if (response.status >= 400 && response.status < 500) {
+        if (esRechazoDefinitivoDelRefresh(response.status)) {
           _onUnauthorized?.()
         }
         return false

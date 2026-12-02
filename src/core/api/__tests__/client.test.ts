@@ -1,4 +1,4 @@
-import { api, ApiError, configureApiClient, tokenFresco } from '@/core/api/client'
+import { api, ApiError, attemptRefresh, configureApiClient, tokenFresco } from '@/core/api/client'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 const mockLogError = jest.fn()
@@ -93,6 +93,28 @@ describe('renovación del token con varios 401 a la vez (COD-02)', () => {
     expect(refrescos).toHaveLength(1)
     for (const url of Object.keys(visto)) expect(visto[url]).toEqual(['Bearer viejo', 'Bearer nuevo'])
     expect(Object.keys(visto)).toHaveLength(3)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+})
+
+describe('el refresh con rechazo del servidor (MR-07)', () => {
+  const sesion = () => {
+    const onUnauthorized = jest.fn()
+    configureApiClient({ getToken: () => 't', getRefreshToken: () => 'r1', onTokensRefreshed: jest.fn(), onUnauthorized })
+    return onUnauthorized
+  }
+
+  it.each([400, 401, 403])('un %i (refresh token inválido o vencido) cierra la sesión', async (status) => {
+    const onUnauthorized = sesion()
+    responder(status, {})
+    expect(await attemptRefresh()).toBe(false)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([408, 429, 500, 503])('un %i es transitorio: mantiene la sesión', async (status) => {
+    const onUnauthorized = sesion()
+    responder(status, {})
+    expect(await attemptRefresh()).toBe(false)
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 })
