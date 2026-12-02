@@ -156,7 +156,7 @@ describe.each(['light', 'dark'] as const)('Preparación de pedidos (%s)', (esque
 
     await userEvent.press(screen.getByRole('tab', { name: 'En preparación: 5 pedidos' }))
     const enCurso = screen.getByTestId('tarjeta-v3')
-    expect(within(enCurso).getByText('5 ítems · 36 unidades')).toBeTruthy()
+    expect(within(enCurso).getByText('5 productos · 36 unidades')).toBeTruthy()
     expect(within(enCurso).getByText('Operario Uno · 09/10 10:42')).toBeTruthy()
 
     await userEvent.press(screen.getByRole('tab', { name: 'Empacados: 3 pedidos' }))

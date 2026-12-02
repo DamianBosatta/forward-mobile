@@ -1,5 +1,6 @@
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { sumarMontos } from '@/libs/reglas/dinero'
+import { plural } from '@/core/ui/plural'
 import { calcularSubtotalConDescuento } from '@/features/ventas/lib/descuentos'
 import { bultosExactos, multiploDe, presentacionDe, unidadesDeBulto } from './presentacion'
 
@@ -63,7 +64,7 @@ export function stockDeTarjeta(
 
 /** Resumen de la barra del carrito: productos y bultos (las líneas por unidad suman "u"). */
 export function resumenCarrito(lineas: LineaCarrito[]): string {
-  const productos = lineas.length === 1 ? '1 producto' : `${lineas.length} productos`
+  const productos = plural(lineas.length, 'producto', 'productos')
   const exactos = lineas.map((l) => bultosExactos(presentacionDe(l.producto), l.cantidad))
   const bultos = exactos.reduce<number>((a, n) => a + (n ?? 0), 0)
   const sueltas = lineas.reduce((a, l, i) => a + (exactos[i] === null ? l.cantidad : 0), 0)

@@ -85,7 +85,7 @@ describe('CatalogoVenta (agregar productos)', () => {
     expect(screen.queryByText(/37/)).toBeNull()
   })
 
-  it('el carrito flotante muestra los ítems y el total estimado (precio del servidor × cantidad)', async () => {
+  it('el carrito flotante muestra los productos y el total estimado (precio del servidor × cantidad)', async () => {
     const onVerVenta = jest.fn()
     render(<CatalogoVenta onVerVenta={onVerVenta} onAbrirOferta={abrirYAgregar} />)
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))

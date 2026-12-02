@@ -5,6 +5,7 @@ import type { components } from '@/libs/api-client/generated/schema'
 import { resolverEstadoVenta } from '@/libs/reglas/estados'
 import { diaArgentina, fechaCorta, formatToLocalTime, partesArgentina } from '@/core/utils/fecha'
 import { moverDia } from '@/features/calendario/semana'
+import { plural } from '@/core/ui/plural'
 
 /**
  * Lo que trae `ventas-para-preparacion` para una tarjeta del tablero. El tipo de mobile no tiene el último
@@ -28,8 +29,6 @@ export const COLUMNAS: ReadonlyArray<{ id: ColumnaId; titulo: string; icono: Luc
 
 /** Las cuatro columnas del tablero tal como las trae el hook por tandas (items, total del servidor y "ver más"). */
 export type Columnas = Record<ColumnaId, ColumnaDelTablero>
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /**
  * Subtotal bajo el título de la columna, como la web: unidades en A preparar y En preparación, piezas en

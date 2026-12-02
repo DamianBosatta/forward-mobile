@@ -5,6 +5,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { diaCorto, estaAtrasado, textoPaso, textoUltimoCambio, type VentaTablero } from './tablero'
 import { etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { pesoSemibold } from '@/core/ui/fw'
+import { plural } from '@/core/ui/plural'
 
 
 export interface OpcionesTarjeta {
@@ -12,7 +13,7 @@ export interface OpcionesTarjeta {
   etiquetaFecha?: string
   /** No entregado lo apaga: ahí la fecha ya es la fallida. */
   marcarAtraso?: boolean
-  /** "N ítems · M unidades", solo donde todavía se arma. */
+  /** "N productos · M unidades", solo donde todavía se arma. */
   mostrarItems?: boolean
   /** "En hoja …" cuando ya tiene camión (Empacados). */
   mostrarHoja?: boolean
@@ -122,7 +123,7 @@ export function TarjetaPedidoTablero({ venta, hoy, opciones = {}, onAbrir, child
       <View style={{ gap: space[1] }}>
         {dia ? <Dato icono={CalendarDays} hecho={hecho}>{`${etiquetaFecha} ${dia}`}</Dato> : null}
         <Dato icono={UserRound} hecho={hecho}>{venta.vendedorNombre}</Dato>
-        {mostrarItems ? <Dato icono={Package} hecho={hecho}>{`${venta.itemsCount} ítems · ${venta.unidadesCount ?? 0} unidades`}</Dato> : null}
+        {mostrarItems ? <Dato icono={Package} hecho={hecho}>{`${plural(venta.itemsCount, 'producto', 'productos')} · ${plural(venta.unidadesCount ?? 0, 'unidad', 'unidades')}`}</Dato> : null}
         {ultimoCambio ? <Dato icono={History} hecho={hecho}>{ultimoCambio}</Dato> : null}
       </View>
       {/* Lo que cada columna suma abajo (No entregado: motivo, observaciones y chofer). */}

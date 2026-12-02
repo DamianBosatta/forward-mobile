@@ -15,16 +15,16 @@ jest.mock('@/libs/api-client/socios', () => ({ ...jest.requireActual('@/libs/api
 const linea = (id: string): LineaCarrito => ({ productoId: id, producto: producto({ id }), cantidad: 1, descuentoPct: 0 })
 
 describe.each(['light', 'dark'] as const)('venta nueva: ajustes visuales (%s)', () => {
-  describe('MV-28: ítems en singular y en plural', () => {
-    it('el panel y el botón dicen "1 ítem" y "2 ítems"', () => {
+  describe('MV-06/MV-28: productos en singular y en plural', () => {
+    it('el panel y el botón dicen "1 producto" y "2 productos"', () => {
       const { rerender } = render(<CarritoPanel lineas={[linea('a')]} onVerVenta={jest.fn()} />)
-      expect(screen.getByText('Carrito · 1 ítem')).toBeTruthy()
+      expect(screen.getByText('Carrito · 1 producto')).toBeTruthy()
       rerender(<CarritoPanel lineas={[linea('a'), linea('b')]} onVerVenta={jest.fn()} />)
-      expect(screen.getByText('Carrito · 2 ítems')).toBeTruthy()
+      expect(screen.getByText('Carrito · 2 productos')).toBeTruthy()
     })
     it('MV-3: la barra del teléfono se llama "Ver carrito"', () => {
       render(<CarritoFlotante lineas={[linea('a')]} onVerVenta={jest.fn()} />)
-      expect(screen.getByRole('button', { name: /^Ver carrito: 1 ítem/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Ver carrito: 1 producto,/ })).toBeTruthy()
     })
   })
 
