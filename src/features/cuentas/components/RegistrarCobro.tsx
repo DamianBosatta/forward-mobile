@@ -12,7 +12,8 @@ import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cl
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useMediosDeCobro } from '../api/cobros'
 import type { FormCobro } from '../lib/cobro'
-import { formCobroVacio as formVacio } from '../lib/lineasCobro'
+import { faltaParaLaMeta, formCobroVacio as formVacio, totalDelCobro } from '../lib/lineasCobro'
+import { sumarMontos } from '@/libs/reglas/dinero'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { leerNumero } from '@/features/venta-nueva/lib/linea'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -69,9 +70,9 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const monto = leerNumero(f.monto)
   // Solo informativo: lo que se manda al servidor es el monto cargado, no el neto.
   const condiciones = condicionesDelMedio(medio, monto)
-  const otros = f.otrosMedios.reduce((s, o) => s + Math.max(leerNumero(o.monto) ?? 0, 0), 0)
+  const otros = sumarMontos(f.otrosMedios.map(o => Math.max(leerNumero(o.monto) ?? 0, 0)))
   // Lo que se cobra en total: el primer medio más los que se combinan.
-  const total = (monto ?? 0) + otros
+  const total = totalDelCobro(f)
   const nombreMedio = (id: string | null) => medios.data?.find(m => m.id === id)?.nombre ?? ''
 
   if (cobro) {
@@ -98,7 +99,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
 
   const saldoActual = estado.data?.saldoActual ?? 0
   const meta = objetivo === 'vencido' ? deudaVencida : objetivo === 'saldo' ? saldoActual : 0
-  const falta = Math.max(meta - total, 0)
+  const falta = faltaParaLaMeta(meta, total)
   const ocupado = registrar.isPending || subiendo
   const fijarObjetivo = (o: 'vencido' | 'saldo') => {
     setObjetivo(o)

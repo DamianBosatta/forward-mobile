@@ -16,7 +16,7 @@ import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esque
 import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
 import { ChipAntiguedadDeuda } from '@/features/cuentas/components/ChipAntiguedadDeuda'
 import { chipAntiguedadDeuda } from '@/features/cuentas/lib/antiguedadDeuda'
-import { useSinConexionSinDatos } from '@/features/ventas/lib/sinConexion'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { useDeudores, type Deudor } from '../api/queries'
 import { usePuedeExportarEstadoDeCuenta } from '../lib/permiso'
 import { HojaEstadoDeCuenta } from './HojaEstadoDeCuenta'

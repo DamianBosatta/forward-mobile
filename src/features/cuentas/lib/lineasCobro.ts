@@ -1,5 +1,6 @@
 import { diaArgentina } from '@/core/utils/fecha'
 import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { redondear2, sumarMontos } from '@/libs/reglas/dinero'
 import { armarCobro, mostrarFecha, type FormCobro, type OtroMedio } from './cobro'
 
 /** El formulario de un cobro nuevo: sin medio, sin monto y las fechas del cheque en el día de hoy. */
@@ -49,9 +50,12 @@ export function lineasDelCobro(f: FormCobro): LineaDelCobro[] {
 /** Alguna línea es un cheque: el cheque va en un cobro de un solo medio, así que no se agrega otro. */
 export const hayCheque = (f: FormCobro) => f.esCheque || f.otrosMedios.some(o => o.esCheque)
 
-/** Lo que se suma: el monto de cada línea, como lo suma el formulario de siempre. */
+/** Lo que se suma: el monto de cada línea (sin negativos), en decimal exacto: 0,1 + 0,2 da 0,3. */
 export const totalDelCobro = (f: FormCobro) =>
-  (leerNumero(f.monto) ?? 0) + f.otrosMedios.reduce((s, o) => s + Math.max(leerNumero(o.monto) ?? 0, 0), 0)
+  sumarMontos([leerNumero(f.monto) ?? 0, ...f.otrosMedios.map(o => Math.max(leerNumero(o.monto) ?? 0, 0))])
+
+/** Lo que falta para la meta del cobro (vencido o saldo), al centavo: cubierta exacta da 0, no un resto de coma flotante. */
+export const faltaParaLaMeta = (meta: number, total: number) => Math.max(redondear2(meta - total), 0)
 
 const borradorVacio = (): BorradorMedio => ({
   medioPagoId: null,

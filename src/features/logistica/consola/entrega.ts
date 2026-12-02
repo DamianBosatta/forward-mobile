@@ -4,6 +4,9 @@ import { formatearNumero, leerNumero } from '@/core/utils/numero'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { conEscalaDeDinero } from '@/libs/validations/generated/reglas'
 import { z } from 'zod'
+import { ApiError } from '@/core/api/client'
+import { esError } from '@/core/api/errores'
+import type { CodigoError } from '@/libs/api-client/generated/codigos-error'
 
 export interface LineaCobroForm {
   medio: MedioCobroChofer | null
@@ -126,9 +129,6 @@ export function armarEntrega(
   }
 }
 
-/** Código del 409 cuando la clave ya registró otra cosa (el mismo que el alta de venta y el cobro). */
-const CLAVE_CON_OTRO_CUERPO = 'ClaveIdempotenciaConOtroCuerpo'
-
 export type FalloEntrega =
   /** La clave ya se usó en otra parada: no se registró nada, hay que mandar una clave nueva. */
   | { tipo: 'claveUsada'; mensaje: string }
@@ -136,13 +136,19 @@ export type FalloEntrega =
   | { tipo: 'yaRegistrada'; mensaje: string }
   | { tipo: 'error'; mensaje: string }
 
-/** Qué hacer con un rechazo de `entregar`. El 409 de la clave lleva siempre el mismo código: el mensaje dice cuál es. */
+/**
+ * Qué hacer con un rechazo de `entregar`, decidido por el código del servidor y nunca por el texto (X4).
+ * - 409 `ParadaYaReportada`: la parada ya tenía su resultado.
+ * - 409 `ClaveIdempotenciaConOtroCuerpo`: el servidor usa el mismo código para dos casos y los distingue por `data`: con
+ *   lo que quedó grabado (el resultado de la entrega, o el id de la parada) la clave es de esta parada y ya estaba
+ *   registrada; sin `data` la clave pertenece a otra parada y no se registró nada.
+ */
 export function clasificarFalloEntrega(e: unknown): FalloEntrega {
   const mensaje = mensajeDelServidor(e, 'No se pudo registrar la entrega.')
-  const { status, codigo } = (e ?? {}) as { status?: number; codigo?: string }
-  if (status !== 409) return { tipo: 'error', mensaje }
-  if (codigo === CLAVE_CON_OTRO_CUERPO && /otra entrega/i.test(mensaje)) return { tipo: 'claveUsada', mensaje }
-  if (codigo === CLAVE_CON_OTRO_CUERPO || /ya fue reportada/i.test(mensaje)) return { tipo: 'yaRegistrada', mensaje }
+  if (!(e instanceof ApiError) || e.status !== 409) return { tipo: 'error', mensaje }
+  const es = (codigo: CodigoError): boolean => esError(e, codigo)
+  if (es('ParadaYaReportada')) return { tipo: 'yaRegistrada', mensaje }
+  if (es('ClaveIdempotenciaConOtroCuerpo')) return { tipo: e.data == null ? 'claveUsada' : 'yaRegistrada', mensaje }
   return { tipo: 'error', mensaje }
 }
 

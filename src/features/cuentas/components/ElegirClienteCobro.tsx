@@ -10,6 +10,7 @@ import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { esFallaDeRed } from '@/core/api/errores'
+import { useEnLinea } from '@/core/network/sinConexion'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
@@ -65,7 +66,9 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
   const c = useColors()
   const [busqueda, setBusqueda] = useState('')
   const [soloVencidas, setSoloVencidas] = useState(false)
-  const { clientes, isLoading, error, refetch, cargarMas } = useCartera(busqueda, soloVencidas ? { conDeudaVencida: true } : undefined)
+  const { clientes, isLoading, error, refetch, cargarMas, dataUpdatedAt } = useCartera(busqueda, soloVencidas ? { conDeudaVencida: true } : undefined)
+  // Sin red y sin nada guardado la consulta queda en pausa (sin error ni carga): eso es "sin conexión", no una lista vacía.
+  const sinConexion = !useEnLinea() && dataUpdatedAt === 0
   const buscando = busqueda.trim().length > 0
   const renderCliente = useCallback(
     ({ item }: { item: (typeof clientes)[number] }) => <FilaCliente cliente={item} seleccionado={item.id === seleccionadoId} onElegir={onElegir} />,
@@ -102,7 +105,7 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
         }
         renderItem={renderCliente}
         ListEmptyComponent={
-          isLoading ? <View style={{ paddingHorizontal: space[4] }}><Esqueletos bloques={FILAS_CARGANDO} /></View> : error ? <ErrorDeConsulta error={error} titulo="No pudimos cargar la cartera" onReintentar={() => { void refetch() }} /> : (
+          isLoading ? <View style={{ paddingHorizontal: space[4] }}><Esqueletos bloques={FILAS_CARGANDO} /></View> : error || sinConexion ? <ErrorDeConsulta error={error} sinConexion={sinConexion} titulo="No pudimos cargar la cartera" onReintentar={() => { void refetch() }} /> : (
             <Text style={{ ...typeScale.secundario, color: c.textSecondary, paddingHorizontal: space[4] }}>
               {buscando ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes en tu cartera.'}
             </Text>

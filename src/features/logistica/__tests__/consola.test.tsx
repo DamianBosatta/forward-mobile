@@ -16,6 +16,7 @@ jest.mock('expo-camera', () => require('@/features/logistica/__testing__/camara'
 const mockGet = jest.fn()
 const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
   api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => mockPost(url, body) },
 }))

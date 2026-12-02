@@ -120,7 +120,7 @@ describe('idempotencia del cobro en pasos', () => {
   })
 
   it('un 200 repetido avisa que el cobro ya estaba registrado', async () => {
-    post.mockResolvedValueOnce(ok({ message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
+    post.mockResolvedValueOnce(ok({ repetida: true, message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
     renderConQuery(<CobroRoute />)
     await llenar(ESCENARIOS[0])
     await registrar()

@@ -65,7 +65,7 @@ it('manda un cobro de una línea sin elegir la cuenta ni imputar: eso lo decide 
   expect(post).toHaveBeenCalledTimes(1)
   const [url, cuerpo] = post.mock.calls[0]
   expect(url).toBe('/api/v1/Finanzas/pagos/multilinea')
-  expect(cuerpo).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 86400 }] })
+  expect(cuerpo).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 86400 }] })
   expect(cuerpo).not.toHaveProperty('tipoCuenta')
 })
 
@@ -132,6 +132,7 @@ describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {
   it('un reintento idéntico que el servidor ya tenía (200 «operación repetida») se muestra como registrado y avisa que no se cargó de nuevo', async () => {
     post.mockResolvedValue(registrado({
       tipoCuenta: 'Normal',
+      repetida: true,
       message: 'El pago ya había sido registrado con esta clave de idempotencia (operación repetida).',
     }))
     renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
@@ -141,6 +142,25 @@ describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {
     expect(await screen.findByText(COBRO_YA_ESTABA, {}, ESPERA)).toBeTruthy()
     expect(screen.getByText('Cobro registrado')).toBeTruthy()
     expect(await screen.findByRole('header', { name: 'Quedó en la cuenta Normal' }, ESPERA)).toBeTruthy()
+  })
+
+  it('decide por `repetida`, no por el texto: un 200 que dice «operación repetida» sin `repetida` no avisa nada', async () => {
+    post.mockResolvedValue(registrado({ repetida: false, message: 'El pago ya había sido registrado con esta clave de idempotencia (operación repetida).' }))
+    renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
+    await cargarMontoYMedio('1.000', 'Transferencia')
+    await registrar()
+
+    expect(await screen.findByText('Cobro registrado', {}, ESPERA)).toBeTruthy()
+    expect(screen.queryByText(COBRO_YA_ESTABA)).toBeNull()
+  })
+
+  it('decide por `repetida`, no por el texto: `repetida: true` avisa aunque el mensaje diga otra cosa', async () => {
+    post.mockResolvedValue(registrado({ repetida: true, message: 'Cobro registrado.' }))
+    renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
+    await cargarMontoYMedio('1.000', 'Transferencia')
+    await registrar()
+
+    expect(await screen.findByText(COBRO_YA_ESTABA, {}, ESPERA)).toBeTruthy()
   })
 
   it('servidor anterior: ignora la clave y contesta como siempre, sin avisos de reintento', async () => {
@@ -242,7 +262,7 @@ describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {
 
   it('409 con el cobro anulado: lo dice con el mensaje del servidor, sin "registrado" ni cuenta, y «Registrar otro cobro» usa otra clave', async () => {
     const MENSAJE = 'Este cobro ya se había registrado con esta clave y después se anuló. No se registró uno nuevo: si hace falta cobrar de nuevo, registrá un cobro nuevo.'
-    post.mockRejectedValueOnce(Object.assign(new ApiError(409, MENSAJE), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: 'p1' }))
+    post.mockRejectedValueOnce(Object.assign(new ApiError(409, MENSAJE), { codigo: 'ClaveIdempotenciaDePagoAnulado', data: 'p1' }))
     renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
     await cargarMontoYMedio('1.000', 'Transferencia')
     await registrar()
@@ -261,6 +281,16 @@ describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
     expect(clavesEnviadas()[1]).not.toBe(clavesEnviadas()[0])
+  })
+
+  it('decide por el código, no por el texto: un 409 ClaveIdempotenciaConOtroCuerpo que nombra «anul» es «con lo de antes», no anulado', async () => {
+    post.mockRejectedValueOnce(Object.assign(new ApiError(409, 'Ya se había registrado antes; si estaba mal, pedí que lo anulen.'), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: 'p1' }))
+    renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
+    await cargarMontoYMedio('1.000', 'Transferencia')
+    await registrar()
+
+    expect(await screen.findByText(COBRO_CON_LO_DE_ANTES, {}, ESPERA)).toBeTruthy()
+    expect(screen.queryByText('Cobro anulado')).toBeNull()
   })
 
   it('un 409 sin el código de la clave (p. ej. conflicto de concurrencia) es un error común: no se da el cobro por registrado', async () => {
@@ -383,7 +413,7 @@ it('un cobro en efectivo manda el depósito de la sesión, cuya caja está abier
   await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
   expect(post.mock.calls[0][1]).toEqual({
-    socioComercialId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
+    socioComercialId: 'c1', moneda: 'ARS', depositoId: DEPOSITO_CENTRAL_ID, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
   })
 })
 
@@ -476,7 +506,7 @@ describe('R11 cobro: resumen "Cobrás" y "Todo lo vencido" (solo pantalla: el co
     await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
     expect(post).toHaveBeenCalledTimes(1)
-    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 84300 }] })
+    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 84300 }] })
   })
 
   it('con un objetivo elegido la tira muestra cuánto falta y el cobro se manda igual', async () => {
@@ -529,7 +559,7 @@ describe('R11 cobro: resumen "Cobrás" y "Todo lo vencido" (solo pantalla: el co
     await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
     await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
-    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 1000 }] })
+    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 1000 }] })
   })
 })
 

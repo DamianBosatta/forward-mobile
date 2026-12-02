@@ -17,7 +17,7 @@ import { PERIODOS_DE_CUENTA, rangoDelPeriodo, type PeriodoDeCuenta } from '@/fea
 import { usePagos } from '../api/pagos'
 import { FILTROS_DE_PAGOS, textoSinPagos, type FiltroDePagos } from '../lib/pago'
 import { usePuedeVerPagos } from '../lib/permiso'
-import { useSinConexionSinDatos } from '../lib/sinConexion'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { FilaDePago } from './FilaDePago'
 
 /**

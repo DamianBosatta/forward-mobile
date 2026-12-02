@@ -1,6 +1,8 @@
 import type { RegistrarPagoMultilineaCommand } from '@/libs/api-client/types'
 import { formatImporte } from '@/core/ui/fw/formatImporte'
 import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { sumarMontos } from '@/libs/reglas/dinero'
+import type { MonedaPermitida } from '@/libs/reglas/monedas'
 import type { Contraparte } from './contraparte'
 
 /** "7/10/2026" o "07/10/2026" → "2026-10-07" (día argentino, como lo interpreta el servidor). */
@@ -92,8 +94,16 @@ export interface CobroPayload {
   claveIdempotencia?: RegistrarPagoMultilineaCommand['claveIdempotencia']
   comprobanteUrl?: string
   imputaciones?: ImputacionCobro[]
+  /** Siempre pesos en el cobro y en el pago a un proveedor: ver {@link MONEDA_DEL_COBRO}. */
+  moneda?: MonedaPermitida
   lineas: LineaCobro[]
 }
+
+/**
+ * El cobro de varias líneas y el pago a un proveedor (comparten cuerpo) van siempre en pesos, sin selector de moneda (decisión del dueño, MF-06: "No, solo pesos").
+ * El servidor ya asume ARS sin moneda; mandarla explícita no cambia su huella de idempotencia.
+ */
+export const MONEDA_DEL_COBRO: MonedaPermitida = 'ARS'
 
 export const SIN_COMPROBANTES = 'Elegí al menos un comprobante o volvé a la imputación automática.'
 export const MONTO_IMPUTADO_INVALIDO = 'Revisá el monto a imputar de cada comprobante.'
@@ -121,8 +131,7 @@ function armarImputaciones(elegidas: FormCobro['imputaciones'], total: number): 
   if (items.length === 0) return { error: SIN_COMPROBANTES }
   const imputaciones = items.flatMap(i => (i.monto !== null && i.monto > 0 ? [{ documentoId: i.documentoId, monto: i.monto }] : []))
   if (imputaciones.length !== items.length) return { error: MONTO_IMPUTADO_INVALIDO }
-  const suma = imputaciones.reduce((s, i) => s + i.monto, 0)
-  if (suma > total + 0.005) return { error: IMPUTADO_DE_MAS }
+  if (sumarMontos(imputaciones.map(i => i.monto)) > total) return { error: IMPUTADO_DE_MAS }
   return { imputaciones }
 }
 
@@ -156,7 +165,7 @@ export function armarCobro(
   if (!f.medioPagoId) return { error: 'Elegí el medio de pago.' }
   const otros = armarOtrosMedios(f)
   if ('error' in otros) return otros
-  const total = otros.lineas.reduce((s, l) => s + l.monto, monto)
+  const total = sumarMontos([monto, ...otros.lineas.map(l => l.monto)])
   const imputacion = armarImputaciones(f.imputaciones, total)
   if ('error' in imputacion) return imputacion
   const cheque = f.esCheque ? armarCheque(f, monto) : null
@@ -176,6 +185,7 @@ export function armarCobro(
       ...(claveIdempotencia ? { claveIdempotencia } : {}),
       ...(f.comprobanteUrl ? { comprobanteUrl: f.comprobanteUrl } : {}),
       ...imputacion,
+      moneda: MONEDA_DEL_COBRO,
       lineas: [linea, ...otros.lineas],
     },
   }

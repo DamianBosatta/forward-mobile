@@ -100,7 +100,7 @@ describe('idempotencia del formulario de siempre', () => {
   })
 
   it('un 200 repetido avisa que el cobro ya estaba registrado', async () => {
-    post.mockResolvedValueOnce(ok({ message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
+    post.mockResolvedValueOnce(ok({ repetida: true, message: 'Pago registrado con esta clave de idempotencia (operación repetida)' }))
     montar()
     await llenar(ESCENARIOS[0])
     await registrar()

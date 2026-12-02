@@ -88,7 +88,7 @@ describe('pago a un proveedor', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1), ESPERA)
     const [url, cuerpo] = post.mock.calls[0]
     expect(url).toBe('/api/v1/Finanzas/pagos/multilinea')
-    expect(cuerpo).toEqual({ socioComercialId: 'p1', claveIdempotencia: expect.any(String), lineas: [{ medioPagoId: 'm-tr', monto: 80000 }] })
+    expect(cuerpo).toEqual({ socioComercialId: 'p1', moneda: 'ARS', claveIdempotencia: expect.any(String), lineas: [{ medioPagoId: 'm-tr', monto: 80000 }] })
     expect(cuerpo.claveIdempotencia.length).toBeGreaterThan(0)
     expect(await screen.findByLabelText(`Pagado: ${$(80000)}`, {}, ESPERA)).toBeTruthy()
     expect(screen.getAllByText('Pago registrado').length).toBeGreaterThan(0)

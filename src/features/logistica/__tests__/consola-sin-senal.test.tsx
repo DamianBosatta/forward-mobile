@@ -1,6 +1,7 @@
 import React from 'react'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
@@ -21,6 +22,7 @@ import ConsolaChoferScreen from '../../../../app/(tabs)/logistica/consola'
 const mockGet = jest.fn()
 const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
   api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => mockPost(url, body) },
 }))
@@ -268,7 +270,7 @@ describe('Consola del chofer sin señal', () => {
 
   it.each([
     ['the server takes it', () => mockPost.mockResolvedValue({ paradaId: 'p1', repetida: false })],
-    ['the server already had it', () => mockPost.mockRejectedValue(Object.assign(new Error('La parada ya fue reportada.'), { status: 409, errors: [] }))],
+    ['the server already had it', () => mockPost.mockRejectedValue(new ApiError(409, 'La parada ya fue reportada.', [], 'ParadaYaReportada'))],
   ])('RED-01: re-reporting a stop online drops what was left for review for it (%s), so it no longer blocks closing', async (_caso, responder) => {
     encolarAccion('u1', {
       tipo: 'entrega', clave: 'k-viejo', hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Abel',

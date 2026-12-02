@@ -55,6 +55,20 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
     expect(claves()[1]).toBe(claves()[0])
   })
 
+  it('el reenvío lleva la misma clave y el mismo cuerpo, con la moneda en pesos (la moneda no cambia la clave)', async () => {
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    const primera = await cobrar('socio-moneda', '1.000')
+    expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+    primera.unmount()
+
+    await cobrar('socio-moneda', '1.000')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    const [[, cuerpo1], [, cuerpo2]] = post.mock.calls
+    expect(cuerpo1.moneda).toBe('ARS')
+    expect(cuerpo2).toEqual(cuerpo1)
+  })
+
   it('tras un cobro confirmado, otro cobro idéntico sale con otra clave', async () => {
     const primera = await cobrar('socio-rotacion', '1.000')
     expect(await screen.findByText('Saldo nuevo', {}, ESPERA)).toBeTruthy()

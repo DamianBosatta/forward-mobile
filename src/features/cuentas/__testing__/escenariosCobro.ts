@@ -45,6 +45,8 @@ export function servidor(caja: 'abierta' | 'sin caja' | Error = 'abierta') {
 export const ok = (sobre: object = {}) => ({ data: 'p1', sobre: { statusCode: 200, succeeded: true, data: 'p1', tipoCuenta: 'Tst', ...sobre } })
 export const otroCuerpo = () => Object.assign(new ApiError(409, 'Este cobro ya se había registrado antes con otros datos.'), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: 'p9' })
 export const deOtroSocio = () => Object.assign(new ApiError(409, 'Esta clave de idempotencia ya se usó en otra operación.'), { codigo: 'ClaveIdempotenciaConOtroCuerpo', data: '00000000-0000-0000-0000-000000000000' })
+/** La clave ya grabó un cobro que después se anuló: el servidor lo dice con su código, no con el texto. */
+export const anulado = () => Object.assign(new ApiError(409, 'Ese cobro se anuló; para volver a cobrar, empezá uno nuevo.'), { codigo: 'ClaveIdempotenciaDePagoAnulado', data: 'p9' })
 export const sinRed = () => new ApiError(0, 'Sin conexión')
 /** La foto subida: `POST /Media/upload-…` devuelve su URL. */
 export const urlDeFoto = (url: string) => ({ url: `https://r2.forward/${url.split('/').pop()}/foto.jpg` })
@@ -59,14 +61,14 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: 'efectivo con la caja del depósito de la sesión abierta',
     lineas: [{ medio: 'Efectivo', monto: '30.000' }],
-    esperado: { socioComercialId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, lineas: [{ medioPagoId: 'm-ef', monto: 30000 }] },
+    esperado: { socioComercialId: 'c1', moneda: 'ARS', depositoId: DEPOSITO_CENTRAL_ID, lineas: [{ medioPagoId: 'm-ef', monto: 30000 }] },
   },
   {
     nombre: 'transferencia con cuenta, foto y referencia',
     lineas: [{ medio: 'Transferencia', monto: '86.400', cuenta: 'Mercado Pago', foto: true }],
     referencia: 'OP-77',
     esperado: {
-      socioComercialId: 'c1',
+      socioComercialId: 'c1', moneda: 'ARS',
       referencia: 'OP-77',
       comprobanteUrl: 'https://r2.forward/upload-comprobante/foto.jpg',
       lineas: [{ medioPagoId: 'm-tr', monto: 86400, cuentaPropiaId: 'cp-mp' }],
@@ -75,13 +77,13 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: 'transferencia sin cuenta elegida, con centavos',
     lineas: [{ medio: 'Transferencia', monto: '1.234,56' }],
-    esperado: { socioComercialId: 'c1', lineas: [{ medioPagoId: 'm-tr', monto: 1234.56 }] },
+    esperado: { socioComercialId: 'c1', moneda: 'ARS', lineas: [{ medioPagoId: 'm-tr', monto: 1234.56 }] },
   },
   {
     nombre: 'cheque con sus datos y su foto',
     lineas: [{ medio: 'Cheque', monto: '50.000', foto: true, cheque: { numero: '00412377', banco: 'Banco Provincia', titular: 'Graciela Ruiz' } }],
     esperado: {
-      socioComercialId: 'c1',
+      socioComercialId: 'c1', moneda: 'ARS',
       lineas: [{
         medioPagoId: 'm-ch',
         monto: 50000,
@@ -95,13 +97,13 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: 'combinado: efectivo y transferencia',
     lineas: [{ medio: 'Efectivo', monto: '30.000' }, { medio: 'Transferencia', monto: '20.000' }],
-    esperado: { socioComercialId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, lineas: [{ medioPagoId: 'm-ef', monto: 30000 }, { medioPagoId: 'm-tr', monto: 20000 }] },
+    esperado: { socioComercialId: 'c1', moneda: 'ARS', depositoId: DEPOSITO_CENTRAL_ID, lineas: [{ medioPagoId: 'm-ef', monto: 30000 }, { medioPagoId: 'm-tr', monto: 20000 }] },
   },
   {
     nombre: 'combinado: transferencia con cuenta y efectivo',
     lineas: [{ medio: 'Transferencia', monto: '10.000', cuenta: 'Galicia' }, { medio: 'Efectivo', monto: '5.000' }],
     esperado: {
-      socioComercialId: 'c1',
+      socioComercialId: 'c1', moneda: 'ARS',
       depositoId: DEPOSITO_CENTRAL_ID,
       lineas: [{ medioPagoId: 'm-tr', monto: 10000, cuentaPropiaId: 'cp-galicia' }, { medioPagoId: 'm-ef', monto: 5000 }],
     },
@@ -111,7 +113,7 @@ export const ESCENARIOS: Escenario[] = [
     lineas: [{ medio: 'Transferencia', monto: '60.000' }],
     imputar: [[`A00409, pendiente ${formatImporte(50000)}`, null], [`A00410, pendiente ${formatImporte(30000)}`, '10.000']],
     esperado: {
-      socioComercialId: 'c1',
+      socioComercialId: 'c1', moneda: 'ARS',
       imputaciones: [{ documentoId: 'v-409', monto: 50000 }, { documentoId: 'v-410', monto: 10000 }],
       lineas: [{ medioPagoId: 'm-tr', monto: 60000 }],
     },

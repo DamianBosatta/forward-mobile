@@ -30,7 +30,7 @@ const entrega = (): DatosAccion => ({
   tipo: 'entrega', clave: 'k-e', hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Marta',
   cuerpo: { claveIdempotencia: 'k-e' }, cobrado: 0, conDevolucion: false,
 } as DatosAccion)
-const rechazo = (status: number, mensaje: string, codigo?: string) => new ApiError(status, mensaje, [], codigo as never)
+const rechazo = (status: number, mensaje: string, codigo?: string, data?: unknown) => new ApiError(status, mensaje, [], codigo as never, data)
 
 beforeEach(() => {
   useAuthStore.setState({ user: { id: USUARIO } } as never)
@@ -106,7 +106,7 @@ describe('cobro de una parada de solo cobro sin señal', () => {
   })
 
   it('sigue valiendo: una entrega con 409 ya registrada se da por enviada', async () => {
-    mockPost.mockRejectedValue(rechazo(409, 'La parada ya fue reportada.'))
+    mockPost.mockRejectedValue(rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada'))
     encolarAccion(USUARIO, entrega(), 1000)
     await enviarPendientesConsola(USUARIO)
     expect(leerCola(USUARIO)).toEqual([])
