@@ -47,7 +47,7 @@ const NO_PERSISTIR = { persist: false }
 export function useBandejaAvisos(soloNoLeidas: boolean) {
   return useInfiniteQuery({
     queryKey: notificacionesKeys.bandeja(soloNoLeidas),
-    queryFn: ({ pageParam }) => api.get<BandejaAvisos>(urlBandeja(soloNoLeidas, AVISOS_POR_PAGINA, pageParam)),
+    queryFn: ({ pageParam, signal }) => api.get<BandejaAvisos>(urlBandeja(soloNoLeidas, AVISOS_POR_PAGINA, pageParam), { signal }),
     initialPageParam: undefined as CursorAvisos | undefined,
     getNextPageParam: cursorSiguiente,
     meta: NO_PERSISTIR,
@@ -61,8 +61,8 @@ export function useBandejaAvisos(soloNoLeidas: boolean) {
 export function useAvisosNoLeidosQuery(enabled: boolean, refetchInterval: number, descontar?: (pagina: BandejaAvisos) => number) {
   return useQuery({
     queryKey: notificacionesKeys.noLeidas(),
-    queryFn: async () => {
-      const b = await api.get<BandejaAvisos>(urlBandeja(true, descontar ? AVISOS_POR_PAGINA : 1))
+    queryFn: async ({ signal }) => {
+      const b = await api.get<BandejaAvisos>(urlBandeja(true, descontar ? AVISOS_POR_PAGINA : 1), { signal })
       return descontar ? Math.max(0, b.noLeidas - descontar(b)) : b.noLeidas
     },
     enabled,
@@ -84,7 +84,7 @@ export function useMarcarAvisosLeidos() {
 export function usePreferenciasAvisos() {
   return useQuery({
     queryKey: notificacionesKeys.preferencias(),
-    queryFn: () => api.get<PreferenciaAviso[]>('/api/v1/Notificaciones/preferencias'),
+    queryFn: ({ signal }) => api.get<PreferenciaAviso[]>('/api/v1/Notificaciones/preferencias', { signal }),
   })
 }
 

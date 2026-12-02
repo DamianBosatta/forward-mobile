@@ -119,7 +119,7 @@ export function useVentas(params: VentaParams = {}, options?: { enabled?: boolea
 
   return useQuery({
     queryKey: ventasKeys.list(params),
-    queryFn: () => api.get<PagedResult<Venta>>(`/api/v1/Ventas?${searchParams}`),
+    queryFn: ({ signal }) => api.get<PagedResult<Venta>>(`/api/v1/Ventas?${searchParams}`, { signal }),
     staleTime: 30_000,
     enabled: options?.enabled,
   })
@@ -145,11 +145,11 @@ export function useInfiniteVentas(
   return useInfiniteQuery({
     queryKey: ventasKeys.infinite(params),
     enabled: options?.enabled,
-    queryFn: ({ pageParam = 1 }) => {
+    queryFn: ({ pageParam = 1, signal }) => {
       const searchParams = filtroVentasQuery(params)
       searchParams.set('pageNumber', String(pageParam))
       searchParams.set('pageSize', String(params.pageSize ?? 20))
-      return api.get<PagedResult<Venta>>(`/api/v1/Ventas?${searchParams}`)
+      return api.get<PagedResult<Venta>>(`/api/v1/Ventas?${searchParams}`, { signal })
     },
     placeholderData: options?.vistaPreviaSinEstado
       ? () => {
@@ -178,7 +178,7 @@ export function useInfiniteVentas(
 export function useVentasResumen(params: VentasFiltroParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ventasKeys.resumen(params),
-    queryFn: () => api.get<VentasResumen>(`/api/v1/Ventas/resumen?${filtroVentasQuery(params)}`),
+    queryFn: ({ signal }) => api.get<VentasResumen>(`/api/v1/Ventas/resumen?${filtroVentasQuery(params)}`, { signal }),
     staleTime: 30_000,
     enabled: options?.enabled,
   })
@@ -191,7 +191,7 @@ export function useVentasResumen(params: VentasFiltroParams, options?: { enabled
 export function useBorradoresVentaMios(enabled = true) {
   return useQuery({
     queryKey: ventasKeys.borradoresMios(),
-    queryFn: () => api.get<BorradorVenta[]>('/api/v1/Ventas/borradores/mios'),
+    queryFn: ({ signal }) => api.get<BorradorVenta[]>('/api/v1/Ventas/borradores/mios', { signal }),
     enabled,
     staleTime: 30_000,
   })
@@ -201,7 +201,7 @@ export function useBorradoresVentaMios(enabled = true) {
 export function useVenta(id: string, opciones: { fresco?: boolean; activo?: boolean } = {}) {
   return useQuery({
     queryKey: ventasKeys.detail(id),
-    queryFn: () => api.get<VentaDetalleDto>(`/api/v1/Ventas/${id}`),
+    queryFn: ({ signal }) => api.get<VentaDetalleDto>(`/api/v1/Ventas/${id}`, { signal }),
     enabled: !!id && opciones.activo !== false,
     staleTime: opciones.fresco ? 0 : 60_000,
     refetchOnMount: opciones.fresco ? 'always' : true,
@@ -215,7 +215,7 @@ export const fetchVentaDetalle = (id: string) => api.get<VentaDetalleDto>(`/api/
 export function useVentaPagos(id: string, enabled: boolean) {
   return useQuery({
     queryKey: [...ventasKeys.detail(id), 'pagos'],
-    queryFn: () => api.get<components['schemas']['VentaPagosDto']>(`/api/v1/Ventas/${id}/pagos`),
+    queryFn: ({ signal }) => api.get<components['schemas']['VentaPagosDto']>(`/api/v1/Ventas/${id}/pagos`, { signal }),
     enabled,
   })
 }
@@ -224,7 +224,7 @@ export function useVentaPagos(id: string, enabled: boolean) {
 export function useComisionSimulacionVenta(id: string, enabled: boolean, claveExtra: readonly unknown[]) {
   return useQuery({
     queryKey: [...comisionesKeys.simulacion, 'venta', id, ...claveExtra],
-    queryFn: () => api.get<components['schemas']['SimulacionComisionDto']>(`/api/v1/comisiones/simulacion/ventas/${id}`),
+    queryFn: ({ signal }) => api.get<components['schemas']['SimulacionComisionDto']>(`/api/v1/comisiones/simulacion/ventas/${id}`, { signal }),
     enabled,
   })
 }
@@ -248,7 +248,7 @@ export function useVerificarStockFiscal(items: { productoId: string; cantidad: n
 export function useAutorizacionPreview(id: string, enabled: boolean) {
   return useQuery({
     queryKey: [...ventasKeys.detail(id), 'autorizacion-preview'] as const,
-    queryFn: () => api.get<AutorizacionPreviewDto>(`/api/v1/Ventas/${id}/autorizacion-preview`),
+    queryFn: ({ signal }) => api.get<AutorizacionPreviewDto>(`/api/v1/Ventas/${id}/autorizacion-preview`, { signal }),
     enabled: !!id && enabled,
     staleTime: 0,
   })
@@ -302,7 +302,7 @@ export function useVistaPreviaVenta(cuerpo: object | null, enabled: boolean) {
 export function usePendientesAutorizacion(enabled: boolean) {
   return useQuery({
     queryKey: [...ventasKeys.all, 'pendientes-autorizacion'] as const,
-    queryFn: () => api.get<VentaPendienteAutorizacion[]>('/api/v1/Ventas/pendientes-autorizacion'),
+    queryFn: ({ signal }) => api.get<VentaPendienteAutorizacion[]>('/api/v1/Ventas/pendientes-autorizacion', { signal }),
     staleTime: 30_000,
     enabled,
   })
@@ -312,7 +312,7 @@ export function usePendientesAutorizacion(enabled: boolean) {
 export function useVendedores(enabled: boolean) {
   return useQuery({
     queryKey: [...ventasKeys.all, 'vendedores'] as const,
-    queryFn: () => api.get<components['schemas']['VendedorListItemDto'][]>('/api/v1/Ventas/vendedores'),
+    queryFn: ({ signal }) => api.get<components['schemas']['VendedorListItemDto'][]>('/api/v1/Ventas/vendedores', { signal }),
     staleTime: 5 * 60_000,
     enabled,
   })

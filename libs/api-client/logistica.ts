@@ -151,7 +151,7 @@ export function useHojasDeRuta(
 
   return useQuery({
     queryKey: [...logisticaKeys.hojasRuta(), filters],
-    queryFn: () => api.get<HojaRutaListItemDto[]>(`/api/v1/Logistica/hojas-ruta?${searchParams}`),
+    queryFn: ({ signal }) => api.get<HojaRutaListItemDto[]>(`/api/v1/Logistica/hojas-ruta?${searchParams}`, { signal }),
     staleTime: 30_000,
     ...options
   })
@@ -160,7 +160,7 @@ export function useHojasDeRuta(
 export function useHojaRuta(id: string) {
   return useQuery({
     queryKey: logisticaKeys.hojaRuta(id),
-    queryFn: () => api.get<HojaDeRuta>(`/api/v1/Logistica/hojas-ruta/${id}`),
+    queryFn: ({ signal }) => api.get<HojaDeRuta>(`/api/v1/Logistica/hojas-ruta/${id}`, { signal }),
     enabled: !!id
   })
 }
@@ -176,7 +176,7 @@ export function useVentasParaPreparacion(params?: VentasPreparacionParams, opcio
 
   return useQuery({
     queryKey: pickingKeys.list(params ?? {}),
-    queryFn: () => api.get<VentaPreparacion[]>(`/api/v1/Logistica/ventas-para-preparacion?${searchParams}`),
+    queryFn: ({ signal }) => api.get<VentaPreparacion[]>(`/api/v1/Logistica/ventas-para-preparacion?${searchParams}`, { signal }),
     staleTime: 15_000,
     // `mantenerAlFiltrar`: al cambiar logística o vendedor siguen a la vista los pedidos de antes
     // hasta que llega la respuesta (sin parpadeo). De otro día nunca: se ve la carga.
@@ -212,12 +212,12 @@ function useColumnaDelTablero(params: VentasPreparacionParams, estado: number, t
   const q = useInfiniteQuery({
     queryKey: pickingKeys.columna(params, estado, tanda),
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => {
+    queryFn: ({ pageParam, signal }) => {
       const searchParams = preparacionSearchParams(params)
       searchParams.set('estado', String(estado))
       searchParams.set('pageNumber', String(pageParam))
       searchParams.set('pageSize', String(tanda))
-      return api.get<PagedResult<VentaPreparacion>>(`/api/v1/Logistica/ventas-para-preparacion/paginado?${searchParams}`)
+      return api.get<PagedResult<VentaPreparacion>>(`/api/v1/Logistica/ventas-para-preparacion/paginado?${searchParams}`, { signal })
     },
     getNextPageParam: (ultima) => (ultima.hasNextPage ? ultima.page + 1 : undefined),
     staleTime: 15_000,
@@ -277,7 +277,7 @@ export function useConteosPreparacion(params?: VentasPreparacionParams, opciones
 
   return useQuery({
     queryKey: pickingKeys.conteos(params ?? {}),
-    queryFn: () => api.get<ConteosPreparacion>(`/api/v1/Logistica/preparacion/conteos?${searchParams}`),
+    queryFn: ({ signal }) => api.get<ConteosPreparacion>(`/api/v1/Logistica/preparacion/conteos?${searchParams}`, { signal }),
     staleTime: 15_000,
     refetchInterval: opciones?.activa === false ? false : 30_000,
   })
@@ -340,7 +340,7 @@ export function useEntregarParada() {
 export function useMediosCobroChofer(enabled: boolean) {
   return useQuery({
     queryKey: logisticaKeys.mediosCobro(),
-    queryFn: () => api.get<MedioCobroChofer[]>('/api/v1/Logistica/medios-cobro'),
+    queryFn: ({ signal }) => api.get<MedioCobroChofer[]>('/api/v1/Logistica/medios-cobro', { signal }),
     enabled,
     staleTime: 10 * 60_000,
   })
@@ -354,7 +354,7 @@ export function useMediosCobroChofer(enabled: boolean) {
 export function useLineasParada(hojaDeRutaId: string, paradaId: string, enabled: boolean) {
   return useQuery({
     queryKey: logisticaKeys.lineasParada(hojaDeRutaId, paradaId),
-    queryFn: () => api.get<LineaParada[]>(`/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}/paradas/${paradaId}/lineas`),
+    queryFn: ({ signal }) => api.get<LineaParada[]>(`/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}/paradas/${paradaId}/lineas`, { signal }),
     enabled: enabled && !!hojaDeRutaId && !!paradaId,
     staleTime: 0,
   })

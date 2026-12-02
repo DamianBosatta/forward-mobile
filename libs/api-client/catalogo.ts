@@ -33,7 +33,7 @@ export function useInfiniteCatalogo(params: CatalogoParams = {}, { mantenerAnter
   return useInfiniteQuery({
     placeholderData: mantenerAnterior ? keepPreviousData : undefined,
     queryKey: catalogoKeys.infinite(params),
-    queryFn: ({ pageParam = 1 }) => {
+    queryFn: ({ pageParam = 1, signal }) => {
       const searchParams = new URLSearchParams()
       searchParams.set('PageNumber', String(pageParam))
       searchParams.set('PageSize', String(params.pageSize ?? 20))
@@ -41,7 +41,7 @@ export function useInfiniteCatalogo(params: CatalogoParams = {}, { mantenerAnter
       if (params.categoriaId) searchParams.set('CategoriaId', params.categoriaId)
       if (params.conOferta) searchParams.set('ConOferta', 'true')
       if (params.novedadesDesde) searchParams.set('NovedadesDesde', params.novedadesDesde)
-      return api.get<CatalogoPage>(`/api/v1/catalogo?${searchParams}`)
+      return api.get<CatalogoPage>(`/api/v1/catalogo?${searchParams}`, { signal })
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? (lastPage.page ?? 1) + 1 : undefined),
@@ -56,7 +56,7 @@ export function useInfiniteCatalogo(params: CatalogoParams = {}, { mantenerAnter
 export function useFichaCatalogo(productoId: string, depositoId: string) {
   return useQuery({
     queryKey: catalogoKeys.ficha(productoId, depositoId),
-    queryFn: () => api.get<FichaCatalogo>(`/api/v1/catalogo/${productoId}?depositoId=${depositoId}`),
+    queryFn: ({ signal }) => api.get<FichaCatalogo>(`/api/v1/catalogo/${productoId}?depositoId=${depositoId}`, { signal }),
     enabled: !!productoId,
     staleTime: 60_000,
   })
@@ -72,7 +72,7 @@ export type ListaPrecio = components['schemas']['ListaPrecioDto']
 export function useListasPrecio(enabled: boolean) {
   return useQuery({
     queryKey: [...catalogoKeys.all, 'listas-precios'] as const,
-    queryFn: () => api.get<ListaPrecio[]>('/api/v1/listas-precios'),
+    queryFn: ({ signal }) => api.get<ListaPrecio[]>('/api/v1/listas-precios', { signal }),
     enabled,
     staleTime: 10 * 60_000,
   })

@@ -52,7 +52,7 @@ export const sociosKeys = {
 export function useLocalidades() {
   return useQuery({
     queryKey: sociosKeys.localidades(),
-    queryFn: () => api.get<string[]>('/api/v1/socios-comerciales/localidades', { estadosEsperados: [400, 404] }),
+    queryFn: ({ signal }) => api.get<string[]>('/api/v1/socios-comerciales/localidades', { signal, estadosEsperados: [400, 404] }),
     retry: false,
     staleTime: 10 * 60_000,
   })
@@ -111,7 +111,7 @@ export function useSocios(params: SociosParams = {}) {
 
   return useQuery({
     queryKey: sociosKeys.list(params),
-    queryFn:  () => api.get<PagedResult<SocioComercial>>(`/api/v1/socios-comerciales?${sp}`),
+    queryFn:  ({ signal }) => api.get<PagedResult<SocioComercial>>(`/api/v1/socios-comerciales?${sp}`, { signal }),
     staleTime: 5 * 60_000,
   })
 }
@@ -122,7 +122,7 @@ export function useSocios(params: SociosParams = {}) {
 export function useInfiniteSocios(params: SociosParams = {}) {
   return useInfiniteQuery({
     queryKey: sociosKeys.infinite(params),
-    queryFn: ({ pageParam = 1 }) => {
+    queryFn: ({ pageParam = 1, signal }) => {
       const sp = new URLSearchParams()
       sp.append('pageNumber', String(pageParam))
       sp.append('pageSize', String(params.pageSize ?? 20))
@@ -139,8 +139,8 @@ export function useInfiniteSocios(params: SociosParams = {}) {
       // `saldoTotal` (PR #882): la suma de todo el filtro, solo en la página 1; null si no se puede dar.
       const url = `/api/v1/socios-comerciales?${sp}`
       return params.sinDepositoDeSesion
-        ? api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url, SIN_DEPOSITO_DE_SESION)
-        : api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url)
+        ? api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url, { ...SIN_DEPOSITO_DE_SESION, signal })
+        : api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url, { signal })
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
@@ -193,13 +193,13 @@ export function useAsignarDepositosSocio() {
   })
 }
 
-export const fetchSocio = (id: string) => api.get<SocioDetailDto>(`/api/v1/socios-comerciales/${id}`)
+export const fetchSocio = (id: string, signal?: AbortSignal) => api.get<SocioDetailDto>(`/api/v1/socios-comerciales/${id}`, { signal })
 
 /** `fresco`: siempre pide el detalle al servidor al montar (para editar sin pisar con un caché viejo). */
 export function useSocio(id: string, opciones: { fresco?: boolean } = {}) {
   return useQuery({
     queryKey: sociosKeys.detail(id),
-    queryFn: () => fetchSocio(id),
+    queryFn: ({ signal }) => fetchSocio(id, signal),
     enabled: !!id,
     staleTime: opciones.fresco ? 0 : 5 * 60_000,
     refetchOnMount: opciones.fresco ? 'always' : true,

@@ -13,7 +13,7 @@ const categoriasKeys = {
 export function useCategorias() {
   return useQuery({
     queryKey: categoriasKeys.all,
-    queryFn: () => api.get<CategoriaItem[]>('/api/v1/Categorias'),
+    queryFn: ({ signal }) => api.get<CategoriaItem[]>('/api/v1/Categorias', { signal }),
     staleTime: 10 * 60_000,
   })
 }

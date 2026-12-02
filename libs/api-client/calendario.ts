@@ -18,7 +18,7 @@ export const calendarioKeys = {
 export function useCalendario(desde: string, hasta: string) {
   return useQuery({
     queryKey: calendarioKeys.rango(desde, hasta),
-    queryFn: () => api.get<EventoCalendario[]>(`/api/v1/Calendario?Desde=${desde}&Hasta=${hasta}`),
+    queryFn: ({ signal }) => api.get<EventoCalendario[]>(`/api/v1/Calendario?Desde=${desde}&Hasta=${hasta}`, { signal }),
   })
 }
 
@@ -46,7 +46,7 @@ export type EditarEvento = components['schemas']['EditarEventoCommand']
 export function useEventoCalendario(id: string | null) {
   return useQuery({
     queryKey: calendarioKeys.evento(id ?? ''),
-    queryFn: () => api.get<EventoDetalle>(`/api/v1/Calendario/eventos/${id}`),
+    queryFn: ({ signal }) => api.get<EventoDetalle>(`/api/v1/Calendario/eventos/${id}`, { signal }),
     enabled: !!id,
   })
 }

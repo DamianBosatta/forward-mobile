@@ -11,7 +11,7 @@ export const depositosKeys = {
 export function useDepositos() {
   return useQuery({
     queryKey: depositosKeys.lists(),
-    queryFn: () => api.get<Deposito[]>('/api/v1/Depositos'),
+    queryFn: ({ signal }) => api.get<Deposito[]>('/api/v1/Depositos', { signal }),
     staleTime: 10 * 60_000,
   })
 }

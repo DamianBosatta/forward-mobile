@@ -74,12 +74,12 @@ export function useInfiniteCompras(params: ComprasListParams = {}, options: { en
   return useInfiniteQuery({
     queryKey: comprasKeys.infinite(params),
     enabled: options.enabled ?? true,
-    queryFn: ({ pageParam = 1 }) => {
+    queryFn: ({ pageParam = 1, signal }) => {
       const sp = filtroQuery(params)
       for (const e of params.estados ?? []) sp.append('Estados', e)
       sp.set('PageNumber', String(pageParam))
       sp.set('PageSize', String(params.pageSize ?? 20))
-      return api.get<PagedResult<CompraDtoList>>(`/api/v1/Compras?${sp}`)
+      return api.get<PagedResult<CompraDtoList>>(`/api/v1/Compras?${sp}`, { signal })
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
@@ -101,11 +101,11 @@ export function useInfiniteCompras(params: ComprasListParams = {}, options: { en
 export function useComprasResumen(params: ComprasFiltroParams & { estados?: EstadoCompra[] } = {}) {
   return useQuery({
     queryKey: comprasKeys.resumen(params),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const sp = filtroQuery(params)
       // Recortan solo el importe por moneda; los contadores siguen siendo de todos los estados.
       for (const e of params.estados ?? []) sp.append('Estados', e)
-      return api.get<ComprasResumenDto>(`/api/v1/Compras/resumen?${sp}`)
+      return api.get<ComprasResumenDto>(`/api/v1/Compras/resumen?${sp}`, { signal })
     },
     staleTime: 30_000,
     placeholderData: (prev, prevQuery) =>
@@ -117,7 +117,7 @@ export function useComprasResumen(params: ComprasFiltroParams & { estados?: Esta
 export function useBorradoresCompraMios(enabled = true) {
   return useQuery({
     queryKey: comprasKeys.borradoresMios(),
-    queryFn: () => api.get<BorradorCompra[]>('/api/v1/Compras/borradores/mios'),
+    queryFn: ({ signal }) => api.get<BorradorCompra[]>('/api/v1/Compras/borradores/mios', { signal }),
     enabled,
     staleTime: 30_000,
   })
@@ -127,7 +127,7 @@ export function useBorradoresCompraMios(enabled = true) {
 export function useCompra(id: string) {
   return useQuery({
     queryKey: comprasKeys.detail(id),
-    queryFn: () => api.get<CompraDto>(`/api/v1/Compras/${id}`),
+    queryFn: ({ signal }) => api.get<CompraDto>(`/api/v1/Compras/${id}`, { signal }),
     enabled: !!id,
   })
 }

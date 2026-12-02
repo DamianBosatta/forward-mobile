@@ -22,7 +22,7 @@ describe('useCajaActiva: la caja abierta de un depósito (como la web)', () => {
     const { result } = renderHook(() => useCajaActiva('dep-sur'), { wrapper })
 
     await waitFor(() => expect(result.current.data).toEqual(caja))
-    expect(get).toHaveBeenCalledWith('/api/v1/Cajas/activa?depositoId=dep-sur')
+    expect(get).toHaveBeenCalledWith('/api/v1/Cajas/activa?depositoId=dep-sur', expect.anything())
     expect(qc.getQueryData(['caja', 'activa', 'dep-sur'])).toEqual(caja)
     expect(finanzasKeys.cajaActiva('dep-sur')).toEqual(['caja', 'activa', 'dep-sur'])
   })

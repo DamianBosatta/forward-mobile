@@ -49,7 +49,7 @@ type Schemas = import('./generated/schema').components['schemas']
 export function useDiasEntrega() {
   return useQuery({
     queryKey: [...configuracionKeys.all, 'dias-entrega'] as const,
-    queryFn: () => api.get<Schemas['DiasEntregaDto']>('/api/v1/Configuracion/dias-entrega'),
+    queryFn: ({ signal }) => api.get<Schemas['DiasEntregaDto']>('/api/v1/Configuracion/dias-entrega', { signal }),
     staleTime: 10 * 60_000,
   })
 }
@@ -58,7 +58,7 @@ export function useDiasEntrega() {
 export function useFeriados(desde: string) {
   return useQuery({
     queryKey: configuracionKeys.feriados(desde),
-    queryFn: () => api.get<Schemas['FeriadoDto'][]>(`/api/v1/Configuracion/feriados?desde=${desde}`),
+    queryFn: ({ signal }) => api.get<Schemas['FeriadoDto'][]>(`/api/v1/Configuracion/feriados?desde=${desde}`, { signal }),
     staleTime: 10 * 60_000,
   })
 }

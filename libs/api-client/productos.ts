@@ -94,7 +94,7 @@ export function useInfiniteCatalogoStock(params: CatalogoStockParams = {}, { man
   return useInfiniteQuery({
     placeholderData: mantenerAnterior ? keepPreviousData : undefined,
     queryKey: [...productosKeys.all, 'catalogoStockInfinito', params],
-    queryFn: ({ pageParam = 1 }) => {
+    queryFn: ({ pageParam = 1, signal }) => {
       const searchParams = new URLSearchParams()
       searchParams.set('pageNumber', String(pageParam))
       searchParams.set('pageSize', String(params.pageSize ?? 20))
@@ -102,7 +102,7 @@ export function useInfiniteCatalogoStock(params: CatalogoStockParams = {}, { man
       if (params.soloComprables) searchParams.set('soloComprables', 'true')
       if (params.sinVariantes) searchParams.set('sinVariantes', 'true')
       if (params.familiasCompletas !== undefined) searchParams.set('familiasCompletas', String(params.familiasCompletas))
-      return api.get<CatalogoStockPage>(`/api/v1/Productos/catalogo-stock?${searchParams}`)
+      return api.get<CatalogoStockPage>(`/api/v1/Productos/catalogo-stock?${searchParams}`, { signal })
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => (lastPage?.hasNextPage ? (lastPage.page ?? 1) + 1 : undefined),
@@ -113,7 +113,7 @@ export function useInfiniteCatalogoStock(params: CatalogoStockParams = {}, { man
 export function useProducto(id: string) {
   return useQuery({
     queryKey: productosKeys.detail(id),
-    queryFn: () => api.get<ProductoDetailDto>(`/api/v1/Productos/${id}`),
+    queryFn: ({ signal }) => api.get<ProductoDetailDto>(`/api/v1/Productos/${id}`, { signal }),
     enabled: !!id,
     staleTime: 5 * 60_000,
   })
@@ -128,7 +128,7 @@ export type VarianteProducto = components['schemas']['VarianteListItemDto']
 export function useVariantesProducto(id: string, enabled = true, depositoId?: string) {
   return useQuery({
     queryKey: [...productosKeys.detail(id), 'variantes', depositoId ?? null] as const,
-    queryFn: () => api.get<VarianteProducto[]>(`/api/v1/Productos/${id}/variantes${depositoId ? `?depositoId=${depositoId}` : ''}`),
+    queryFn: ({ signal }) => api.get<VarianteProducto[]>(`/api/v1/Productos/${id}/variantes${depositoId ? `?depositoId=${depositoId}` : ''}`, { signal }),
     enabled: !!id && enabled,
     staleTime: 60_000,
   })

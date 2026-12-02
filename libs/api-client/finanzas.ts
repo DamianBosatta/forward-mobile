@@ -30,7 +30,7 @@ export function useCajaActiva(depositoId?: string, { enabled = true }: { enabled
   const query = depositoId ? `?depositoId=${encodeURIComponent(depositoId)}` : ''
   return useQuery({
     queryKey: finanzasKeys.cajaActiva(depositoId),
-    queryFn: async () => (await api.get<CajaActivaDto | null>(`/api/v1/Cajas/activa${query}`)) ?? null,
+    queryFn: async ({ signal }) => (await api.get<CajaActivaDto | null>(`/api/v1/Cajas/activa${query}`, { signal })) ?? null,
     enabled,
     staleTime: 60_000,
     refetchInterval: 60_000,

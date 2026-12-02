@@ -65,6 +65,6 @@ export function useUsuarios(params: GetUsuariosParams = {}) {
 
   return useQuery({
     queryKey: adminKeys.users(params),
-    queryFn:  () => api.get<PagedResult<UserListDto>>(`/api/v1/Users?${q}`),
+    queryFn:  ({ signal }) => api.get<PagedResult<UserListDto>>(`/api/v1/Users?${q}`, { signal }),
   })
 }

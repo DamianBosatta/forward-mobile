@@ -27,8 +27,9 @@ export function useResumenVendedor(periodo: PeriodoResumen, vendedorId: string |
   return useQuery({
     queryKey: reportesKeys.resumenVendedor(periodo, vendedorId),
     enabled: habilitado,
-    queryFn: () => api.get<ResumenVendedor>(
+    queryFn: ({ signal }) => api.get<ResumenVendedor>(
       `/api/v1/Reportes/mobile/resumen-vendedor?${filtro}${vendedorId ? `&vendedorId=${vendedorId}` : ''}`,
+      { signal },
     ),
   })
 }
