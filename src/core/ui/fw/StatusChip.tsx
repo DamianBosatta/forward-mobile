@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { radii, space, typeScale, useColors, type ChipEstado } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors, type ChipEstado } from '@/libs/theme'
 import { CHIP_LABEL } from './estadoChip'
 
 interface StatusChipProps {
@@ -29,7 +29,7 @@ export function StatusChip({ estado, label = CHIP_LABEL[estado], sobreTeal = fal
         alignSelf: 'flex-start',
       }}
     >
-      <Text style={[typeScale.etiqueta, { color: text }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} numberOfLines={1} style={[typeScale.etiqueta, { color: text }]}>{label}</Text>
     </View>
   )
 }
