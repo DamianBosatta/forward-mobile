@@ -16,10 +16,11 @@ import { useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { armarCobro, type FormCobro } from '../lib/cobro'
 import {
-  aplicarBorrador, borradorDe, errorDelBorrador, esPrimeraLinea, formCobroVacio, hayCheque, lineasDelCobro, quitarLinea, totalDelCobro,
+  aplicarBorrador, borradorDe, errorDelBorrador, esPrimeraLinea, faltaParaLaMeta, formCobroVacio, hayCheque, lineasDelCobro, quitarLinea, totalDelCobro,
   type BorradorMedio,
 } from '../lib/lineasCobro'
 import { usePuedeCobrar } from '../lib/permiso'
+import { sumarMontos } from '@/libs/reglas/dinero'
 import { textosDe, type Contraparte } from '../lib/contraparte'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { CobroRegistradoPantalla } from './CobroRegistradoPantalla'
@@ -137,11 +138,11 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
   const nombreMedio = (id: string | null) => medios.data?.find(m => m.id === id)?.nombre ?? ''
   const lineas = lineasDelCobro(f)
   const total = totalDelCobro(f)
-  const otros = total - (leerNumero(f.monto) ?? 0)
+  const otros = sumarMontos(f.otrosMedios.map(o => Math.max(leerNumero(o.monto) ?? 0, 0)))
   const deudaVencida = aProveedor ? 0 : estado.data?.deudaVencida ?? 0
-  const saldoActual = aProveedor ? (pendientes.data ?? []).reduce((s, d) => s + Math.max(d.saldoPendiente, 0), 0) : estado.data?.saldoActual ?? 0
+  const saldoActual = aProveedor ? sumarMontos((pendientes.data ?? []).map(d => Math.max(d.saldoPendiente, 0))) : estado.data?.saldoActual ?? 0
   const meta = objetivo === 'vencido' ? deudaVencida : objetivo === 'saldo' ? saldoActual : 0
-  const falta = Math.max(meta - total, 0)
+  const falta = faltaParaLaMeta(meta, total)
   const ocupado = registrar.isPending || subiendo
   // El efectivo entra a la caja del depósito de la sesión (como la web): su nombre va en el detalle de la línea.
   const nombreCaja = cajaDelCobro.nombre
@@ -251,7 +252,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     </PieFijo>
   )
   const comprobantes = f.imputaciones ? Object.values(f.imputaciones) : []
-  const imputado = comprobantes.reduce((s, t) => s + Math.max(leerNumero(t) ?? 0, 0), 0)
+  const imputado = sumarMontos(comprobantes.map(t => Math.max(leerNumero(t) ?? 0, 0)))
   const textoImputado = f.imputaciones
     ? `${comprobantes.length} ${comprobantes.length === 1 ? 'comprobante' : 'comprobantes'} · imputado ${formatImporte(imputado)}`
     : ''

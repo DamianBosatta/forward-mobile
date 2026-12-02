@@ -127,7 +127,7 @@ describe('pasos del cobro', () => {
 
     expect(post).toHaveBeenCalledTimes(1)
     expect(post.mock.calls[0][1]).toEqual({
-      socioComercialId: 'c1',
+      socioComercialId: 'c1', moneda: 'ARS',
       referencia: 'Op 77',
       depositoId: DEPOSITO_CENTRAL_ID,
       claveIdempotencia: expect.stringMatching(/^mobile-/),

@@ -65,7 +65,7 @@ it('manda un cobro de una línea sin elegir la cuenta ni imputar: eso lo decide 
   expect(post).toHaveBeenCalledTimes(1)
   const [url, cuerpo] = post.mock.calls[0]
   expect(url).toBe('/api/v1/Finanzas/pagos/multilinea')
-  expect(cuerpo).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 86400 }] })
+  expect(cuerpo).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 86400 }] })
   expect(cuerpo).not.toHaveProperty('tipoCuenta')
 })
 
@@ -413,7 +413,7 @@ it('un cobro en efectivo manda el depósito de la sesión, cuya caja está abier
   await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
   expect(post.mock.calls[0][1]).toEqual({
-    socioComercialId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
+    socioComercialId: 'c1', moneda: 'ARS', depositoId: DEPOSITO_CENTRAL_ID, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
   })
 })
 
@@ -506,7 +506,7 @@ describe('R11 cobro: resumen "Cobrás" y "Todo lo vencido" (solo pantalla: el co
     await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
     expect(post).toHaveBeenCalledTimes(1)
-    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 84300 }] })
+    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 84300 }] })
   })
 
   it('con un objetivo elegido la tira muestra cuánto falta y el cobro se manda igual', async () => {
@@ -559,7 +559,7 @@ describe('R11 cobro: resumen "Cobrás" y "Todo lo vencido" (solo pantalla: el co
     await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
     await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
 
-    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 1000 }] })
+    expect(post.mock.calls[0][1]).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 1000 }] })
   })
 })
 

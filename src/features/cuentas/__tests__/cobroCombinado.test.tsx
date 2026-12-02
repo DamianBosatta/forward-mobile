@@ -65,7 +65,7 @@ it('cobro combinado: manda una línea por medio en el mismo cobro, con el total 
   const [url, cuerpo] = post.mock.calls[0]
   expect(url).toBe('/api/v1/Finanzas/pagos/multilinea')
   expect(cuerpo).toEqual({
-    socioComercialId: 'c1',
+    socioComercialId: 'c1', moneda: 'ARS',
     // Una de las líneas es efectivo: el servidor necesita saber en qué caja entra.
     depositoId: DEPOSITO_CENTRAL_ID,
     claveIdempotencia: expect.stringMatching(/^mobile-/),

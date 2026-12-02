@@ -91,7 +91,7 @@ describe('formulario de siempre: la caja del depósito de la sesión', () => {
     await presionar(/^Registrar cobro de/)
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1), ESPERA)
     expect(post.mock.calls[0][1]).toEqual({
-      socioComercialId: 'c1', depositoId: SUR, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
+      socioComercialId: 'c1', moneda: 'ARS', depositoId: SUR, claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-ef', monto: 5000 }],
     })
   })
 
