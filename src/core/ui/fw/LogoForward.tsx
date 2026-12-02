@@ -5,7 +5,8 @@ import { FONT } from '@/libs/theme'
 /**
  * Marca FWD, la misma de la web (forward-frontend/apps/web/public/icon.svg), con el viewBox recortado
  * como en la galería v2 (`0 31 281 219`). Los colores son los del logo, no del tema: es una imagen de
- * marca y se ve igual en claro y en oscuro. Decorativa: quien la usa pone el nombre en texto al lado.
+ * marca y se ve igual en claro y en oscuro (MV-14: por eso los tres hex quedan acá y no en `themeColors`, que cambia con el modo;
+ * es la única excepción a "colores solo desde el tema"). Decorativa: quien la usa pone el nombre en texto al lado.
  */
 const ANCHO = 281
 const ALTO = 219
