@@ -2,8 +2,12 @@ import React from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { ApiError } from '@/core/api/client'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
 import { useVenta } from '@/libs/api-client'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { VentaPreparacion } from '@/libs/api-client/logistica'
 import type { VentaDetalleItemDto } from '@/libs/api-client/types'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
@@ -34,7 +38,9 @@ function textoCantidad(cantidad: number, empaque: Empaque | null | undefined): s
 /** Panel de detalle de las láminas ModPreparar y TabLogistica: qué sale y cuándo, solo para ver. */
 export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion }) {
   const c = useColors()
-  const q = useVenta(pedido.id)
+  // GET /Ventas/{id} pide MOD_VENTAS:Read; sin ese permiso (depósito) no se pide y se muestra lo que trae el pedido.
+  const puedeLeerVenta = useAuthStore((s) => s.canDo('MOD_VENTAS', 'read'))
+  const q = useVenta(pedido.id, { activo: puedeLeerVenta })
   const chip = chipForEstado('venta', pedido.estado)
   const entrega = parseDateSafe(pedido.fechaEntrega)
   const lineas = q.data?.detalles ?? []
@@ -64,10 +70,15 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
         {dato('Lugar', pedido.direccion)}
       </View>
       <Text style={{ ...typeScale.seccion, color: c.text }}>{`Productos (${pedido.itemsCount})`}</Text>
-      {q.isLoading ? (
+      {!puedeLeerVenta ? null : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError ? (
-        <Notice tone="peligro">No se pudieron cargar las líneas del pedido.</Notice>
+        // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).
+        q.error instanceof ApiError && q.error.status === 403 ? (
+          <EstadoDePantalla tipo="sinPermiso" titulo="No tenés acceso a las líneas de este pedido" />
+        ) : (
+          <ErrorDeConsulta error={q.error} titulo="No pudimos cargar las líneas del pedido" onReintentar={() => { void q.refetch() }} />
+        )
       ) : (
         <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta }}>
           {lineas.map((l, i) => (

@@ -38,7 +38,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 export function subtotalDeColumna(id: ColumnaId, items: readonly VentaTablero[]): string {
   if (id === 'noEntregado') return 'Hay que reprogramar'
   if (id === 'empacados') return plural(items.reduce((s, v) => s + v.piezasCount, 0), 'pieza', 'piezas')
-  return `${items.reduce((s, v) => s + (v.unidadesCount ?? 0), 0)} unidades`
+  return plural(items.reduce((s, v) => s + (v.unidadesCount ?? 0), 0), 'unidad', 'unidades')
 }
 
 /**

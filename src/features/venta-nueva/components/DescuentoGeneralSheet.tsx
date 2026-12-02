@@ -61,7 +61,7 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
         </Pressable>
       </View>
       {otro ? (
-        <Field label="Descuento general (%)" keyboardType="decimal-pad" alignRight value={texto} onChangeText={setTexto}
+        <Field label="Descuento general (%)" sufijo="%" keyboardType="decimal-pad" alignRight value={texto} onChangeText={setTexto}
           error={invalido ? 'Ingresá un descuento entre 0 y 100.' : undefined} />
       ) : null}
       <View style={{ gap: space[2] }}>

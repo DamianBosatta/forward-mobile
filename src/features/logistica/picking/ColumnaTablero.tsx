@@ -18,14 +18,19 @@ const OPCIONES: Record<ColumnaId, OpcionesTarjeta> = {
 
 /**
  * Encabezado de columna (ColumnaHeader de la web) y única tarjeta protagonista de la pantalla: lima en las columnas
- * de trabajo, teal en Empacados ("hecho") y relleno de estado en No entregado; texto e ícono siempre `ink`.
+ * de trabajo, teal en Empacados ("hecho") y relleno de estado en No entregado (neutra si no hay ninguno); texto e ícono `ink`, o `text` en la neutra.
  */
 export function CabeceraColumna({ id, items, total = items.length }: { id: ColumnaId; items: readonly VentaTablero[]; total?: number }) {
   const c = useColors()
   const col = COLUMNAS.find((x) => x.id === id)!
   const Icono = col.icono
   const n = total
-  const fondo = id === 'empacados' ? c.teal : id === 'noEntregado' ? c.dangerFill : c.lime
+  // "No entregado 0" no es una alarma: sin pedidos la cabecera va neutra y el color de peligro queda para cuando hay algo (MV-11).
+  const neutra = id === 'noEntregado' && n === 0
+  const fondo = neutra ? c.surface : id === 'empacados' ? c.teal : id === 'noEntregado' ? c.dangerFill : c.lime
+  const tinta = neutra ? c.text : c.ink
+  // El secundario baja a 0,78 solo sobre lima (6,9:1); sobre teal y estado quedaba bajo 4,5:1 (4,1:1), así que va pleno (MV-11).
+  const opacidadSecundario = id === 'aPreparar' || id === 'enPreparacion' ? 0.78 : 1
   return (
     <View
       testID={`cabecera-${id}`}
@@ -33,13 +38,13 @@ export function CabeceraColumna({ id, items, total = items.length }: { id: Colum
     >
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Icono size={24} color={c.ink} strokeWidth={2.5} />
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...typeScale.titulo, color: c.ink, flexShrink: 1 }}>{col.titulo}</Text>
+          <Icono size={24} color={tinta} strokeWidth={2.5} />
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...typeScale.titulo, color: tinta, flexShrink: 1 }}>{col.titulo}</Text>
         </View>
-        <Text style={{ ...typeScale.secundario, ...importe, color: c.ink, opacity: 0.78 }}>{items.length < total ? `Mostrando ${items.length} de ${total}` : subtotalDeColumna(id, items)}</Text>
+        <Text style={{ ...typeScale.secundario, ...importe, color: tinta, opacity: opacidadSecundario }}>{items.length < total ? `Mostrando ${items.length} de ${total}` : subtotalDeColumna(id, items)}</Text>
       </View>
       <View accessible accessibilityLabel={`${n} ${n === 1 ? 'pedido' : 'pedidos'}`}>
-        <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.numeroProtagonista, ...importe, color: c.ink }}>{n}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.numeroProtagonista, ...importe, color: tinta }}>{n}</Text>
       </View>
     </View>
   )

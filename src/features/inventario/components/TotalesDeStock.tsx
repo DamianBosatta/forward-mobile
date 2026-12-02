@@ -41,8 +41,10 @@ interface Props {
  */
 export function TotalesDeStock({ resumen, conError, vista, valorCosto }: Props) {
   const c = useColors()
-  // P17 A / MD-20: en tablet los totales van en la columna de FORM_MAX_WIDTH; en teléfono no cambia.
+  // P17 A / MD-20: en tablet los totales van en la columna de FORM_MAX_WIDTH, pegada al borde izquierdo como el buscador y la grilla
+  // (MV-12: centrada quedaba desalineada de ellos); en teléfono no cambia.
   const columna = useColumnaDeFormulario()
+  const alineada = columna ? { ...columna, alignSelf: 'flex-start' as const } : null
   if (conError) {
     return (
       <Text accessibilityRole="alert" style={[typeScale.secundario, { color: c.chip.anulado.text, paddingHorizontal: space[4], paddingTop: space[3] }]}>
@@ -62,7 +64,7 @@ export function TotalesDeStock({ resumen, conError, vista, valorCosto }: Props) 
   for (let i = 0; i < totales.length; i += 2) filas.push(totales.slice(i, i + 2))
 
   return (
-    <View testID="totales-de-stock" style={[{ gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }, columna]}>
+    <View testID="totales-de-stock" style={[{ gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }, alineada]}>
       {filas.map((fila) => (
         <View key={fila[0].label} style={{ flexDirection: 'row', gap: space[2] }}>
           {fila.map((t) => <Total key={t.label} label={t.label} valor={mostrarNumero(t.valor)} protagonista={t.label === 'Artículos'} />)}

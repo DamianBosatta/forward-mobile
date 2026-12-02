@@ -21,6 +21,19 @@ describe('Field prefijo (opt-in)', () => {
   })
 })
 
+describe('Field sufijo (opt-in, MV-10)', () => {
+  it('sin sufijo no dibuja ningún "%"', () => {
+    render(<Field label="Descuento" value="10" onChangeText={() => {}} />)
+    expect(screen.queryByText('%')).toBeNull()
+  })
+
+  it('con sufijo muestra el "%" junto al valor sin cambiar la etiqueta accesible', () => {
+    render(<Field label="Descuento" sufijo="%" value="10" onChangeText={() => {}} alignRight />)
+    expect(screen.getByText('%')).toBeTruthy()
+    expect(screen.getByLabelText('Descuento')).toBeTruthy()
+  })
+})
+
 describe('FilaDeAccion agrupada (opt-in)', () => {
   const estiloPlano = (el: { props: { style?: unknown } }) => ([] as Record<string, unknown>[]).concat(el.props.style as never).flat().reduce((a, s) => ({ ...a, ...(s as object) }), {} as Record<string, unknown>)
 

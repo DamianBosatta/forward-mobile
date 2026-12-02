@@ -16,11 +16,11 @@ const estilo = () => StyleSheet.flatten(screen.getByTestId('totales-de-stock').p
 beforeEach(() => { mockAncho = 390 })
 
 describe('Totales de Stock: ancho', () => {
-  it('en tablet van en una columna centrada de FORM_MAX_WIDTH (640)', () => {
+  it('en tablet van en una columna de FORM_MAX_WIDTH (640) pegada al borde izquierdo, como el buscador y la grilla (MV-12)', () => {
     mockAncho = 1194
     pintar()
     expect(estilo().maxWidth).toBe(FORM_MAX_WIDTH)
-    expect(estilo().alignSelf).toBe('center')
+    expect(estilo().alignSelf).toBe('flex-start')
     expect(screen.getByLabelText('Artículos: 16')).toBeTruthy()
   })
 
