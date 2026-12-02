@@ -94,11 +94,12 @@ function Celda({ icono: Icono, label, onPress, principal, cargando, deshabilitad
       android_ripple={{ color: c.surfaceAlt }}
       style={{
         flex: principal ? 2 : 1, height: 64, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', gap: 2,
-        backgroundColor: principal ? c.primaryBg : c.surface, opacity: deshabilitado ? 0.5 : 1,
+        // Deshabilitada: la paleta del Button inactivo (relleno suave y texto `textSecondary`), no medio opaca: sigue legible en oscuro (MV-12).
+        backgroundColor: deshabilitado ? c.surfaceAlt : principal ? c.primaryBg : c.surface,
       }}
     >
-      <Icono size={20} color={principal ? c.primaryFg : c.text} />
-      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: principal ? c.primaryFg : c.text }}>{label}</Text>
+      <Icono size={20} color={deshabilitado ? c.textSecondary : principal ? c.primaryFg : c.text} />
+      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: deshabilitado ? c.textSecondary : principal ? c.primaryFg : c.text }}>{label}</Text>
     </PressableFx>
   )
 }
