@@ -94,13 +94,13 @@ export interface CobroPayload {
   claveIdempotencia?: RegistrarPagoMultilineaCommand['claveIdempotencia']
   comprobanteUrl?: string
   imputaciones?: ImputacionCobro[]
-  /** Siempre pesos en el cobro: ver {@link MONEDA_DEL_COBRO}. */
+  /** Siempre pesos en el cobro y en el pago a un proveedor: ver {@link MONEDA_DEL_COBRO}. */
   moneda?: MonedaPermitida
   lineas: LineaCobro[]
 }
 
 /**
- * El cobro de varias líneas va siempre en pesos, sin selector de moneda (decisión del dueño, MF-06: "No, solo pesos").
+ * El cobro de varias líneas y el pago a un proveedor (comparten cuerpo) van siempre en pesos, sin selector de moneda (decisión del dueño, MF-06: "No, solo pesos").
  * El servidor ya asume ARS sin moneda; mandarla explícita no cambia su huella de idempotencia.
  */
 export const MONEDA_DEL_COBRO: MonedaPermitida = 'ARS'
@@ -185,8 +185,7 @@ export function armarCobro(
       ...(claveIdempotencia ? { claveIdempotencia } : {}),
       ...(f.comprobanteUrl ? { comprobanteUrl: f.comprobanteUrl } : {}),
       ...imputacion,
-      // El pago a un proveedor comparte este cuerpo; su moneda queda como la asume el servidor (ARS).
-      ...(contraparte === 'cliente' ? { moneda: MONEDA_DEL_COBRO } : {}),
+      moneda: MONEDA_DEL_COBRO,
       lineas: [linea, ...otros.lineas],
     },
   }

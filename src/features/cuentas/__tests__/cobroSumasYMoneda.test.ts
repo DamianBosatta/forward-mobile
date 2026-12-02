@@ -59,4 +59,9 @@ describe('moneda del cobro (MF-06: "No, solo pesos")', () => {
     const r = armarCobro('c1', form('100'), 'k-1')
     expect('payload' in r && r.payload.moneda).toBe('ARS')
   })
+
+  it('el pago a un proveedor también va en pesos', () => {
+    const r = armarCobro('p1', form('100'), 'k-1', 'proveedor')
+    expect('payload' in r && r.payload.moneda).toBe('ARS')
+  })
 })
