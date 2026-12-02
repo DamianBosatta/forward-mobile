@@ -8,6 +8,7 @@ import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta } from '@/core/ui/estados'
 import { esFallaDeRed } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/features/ventas/lib/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useDeudasProveedores, type DeudaProveedor } from '../api/queries'
 import { chipAntiguedadDeuda } from '../lib/antiguedadDeuda'
@@ -36,6 +37,8 @@ export function DeudasAProveedores({ onPagar }: { onPagar?: (socioId: string) =>
   ), [ultimoIndice, pagar])
   const total = q.data?.pages?.[0]?.deudaTotal
   const sinRed = esFallaDeRed(q.error)
+  // Sin red y sin nada guardado, la consulta queda en pausa (sin error): eso es "sin conexión", no "no le debés a nadie".
+  const pausada = useSinConexionSinDatos(q)
 
   return (
     <View style={{ flex: 1 }}>
@@ -66,8 +69,8 @@ export function DeudasAProveedores({ onPagar }: { onPagar?: (socioId: string) =>
             <View style={{ paddingHorizontal: space[4] }}>
               <Esqueletos bloques={DEBO_CARGANDO} />
             </View>
-          ) : q.error ? (
-            <ErrorDeConsulta error={q.error} titulo="No pudimos cargar las deudas" texto={mensajeDelServidor(q.error, 'No se pudieron cargar las deudas con proveedores.')} onReintentar={() => void q.refetch()} />
+          ) : q.error || pausada ? (
+            <ErrorDeConsulta error={q.error} sinConexion={pausada} titulo="No pudimos cargar las deudas" texto={mensajeDelServidor(q.error, 'No se pudieron cargar las deudas con proveedores.')} onReintentar={() => void q.refetch()} />
           ) : (
             <EstadoDePantalla tipo="vacio" titulo="No le debés a ningún proveedor." />
           )

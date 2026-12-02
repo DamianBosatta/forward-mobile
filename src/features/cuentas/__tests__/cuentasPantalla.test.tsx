@@ -8,6 +8,8 @@ import { AVISO_DEBO_SIN_PERMISO } from '../../../../app/(tabs)/cuentas/index'
 import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA } from '@/core/ui/fw/MotivoDeshabilitado'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { estadoDeCuenta, fichaConCuentas, paginaDeMovimientos } from '../__testing__/servidor'
+import { onlineManager } from '@tanstack/react-query'
+import { DeudasAProveedores } from '../components/DeudasAProveedores'
 
 const mockPush = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({}))
@@ -280,6 +282,21 @@ describe('Cuentas: deudas con proveedores y clientes con deuda (MOD_PAGOS:Read)'
     await userEvent.press(await screen.findByRole('radio', { name: 'Debo' }, ESPERA))
 
     expect(await screen.findByText('No le debés a ningún proveedor.', {}, ESPERA)).toBeTruthy()
+  })
+
+  it('sin conexión y sin nada guardado no dice que no se le debe a nadie: muestra "sin conexión" con Reintentar', async () => {
+    conPermisos([{ module: 'MOD_CC', canRead: true }, { module: 'MOD_PAGOS', canRead: true }])
+    servidorConDeudas({ proveedores: { pagina: { page: 1, totalCount: 0, totalPages: 0, hasNextPage: false, items: [] }, deudaTotal: 0 } })
+    onlineManager.setOnline(false)
+    try {
+      renderConQuery(<DeudasAProveedores />)
+
+      expect(await screen.findByText('No pudimos cargar las deudas', {}, ESPERA)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+      expect(screen.queryByText('No le debés a ningún proveedor.')).toBeNull()
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('si el servidor falla muestra el error, no una lista vacía', async () => {
