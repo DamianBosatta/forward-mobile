@@ -1,19 +1,3 @@
-import { useSyncExternalStore } from 'react'
-import { onlineManager, type FetchStatus } from '@tanstack/react-query'
-
-/** La misma señal que usa el aviso de sin conexión de la app (onlineManager de React Query). */
-export function useEnLinea(): boolean {
-  return useSyncExternalStore(
-    (cb) => onlineManager.subscribe(cb),
-    () => onlineManager.isOnline(),
-  )
-}
-
-/**
- * Sin red, React Query deja la consulta en pausa: no hay datos, ni carga, ni error. Sin nada guardado eso
- * es "sin conexión", no "vacío". Con datos guardados, la lista los muestra (y el aviso de arriba avisa).
- */
-export function useSinConexionSinDatos(q: { data?: unknown; fetchStatus: FetchStatus }): boolean {
-  const enLinea = useEnLinea()
-  return q.data === undefined && (!enLinea || q.fetchStatus === 'paused')
-}
+// Temporary re-export: the hooks live in `@/core/network/sinConexion`. Deudores, calendario and compras still import
+// this path; once they import the core module, delete this file.
+export { useEnLinea, useSinConexionSinDatos } from '@/core/network/sinConexion'
