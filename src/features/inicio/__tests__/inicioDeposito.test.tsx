@@ -18,6 +18,7 @@ jest.mock('expo-router/react-navigation', () => ({
   DrawerActions: { openDrawer: jest.fn() },
   useNavigation: () => ({ dispatch: jest.fn() }),
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
 }))
 const mockAncho = jest.fn(() => 390)
 jest.mock('@/libs/useResponsive', () => ({
@@ -27,9 +28,9 @@ jest.mock('@/libs/useResponsive', () => ({
 const pend = (cantidad: number) => ({ cantidad, importes: [] })
 const RESUMEN = { ventas: null, compras: { porRecibir: pend(2), porPagar: pend(0) }, autorizacionesPendientes: null }
 
-function servidor(r: { dashboard?: unknown; inicio?: unknown }) {
+function servidor(r: { dashboard?: unknown; inicio?: unknown; conteos?: unknown }) {
   mockGet.mockImplementation((url: string) => {
-    const valor = url.includes('Dashboard/summary') ? r.dashboard : url.includes('Inicio/resumen') ? r.inicio : undefined
+    const valor = url.includes('Dashboard/summary') ? r.dashboard : url.includes('Inicio/resumen') ? r.inicio : url.includes('preparacion/conteos') ? r.conteos : undefined
     if (valor instanceof Error) return Promise.reject(valor)
     return valor === undefined ? Promise.reject(new Error(`sin respuesta: ${url}`)) : Promise.resolve(valor)
   })
@@ -101,6 +102,45 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       expect(await screen.findByText('2 compras confirmadas')).toBeTruthy()
       expect(screen.queryByTestId('deposito-hero')).toBeNull()
       expect(mockGet.mock.calls.some(([u]) => String(u).includes('Dashboard/summary'))).toBe(false)
+    })
+
+    describe('MV-13: "Para preparar" lleva al tablero de picking', () => {
+      const conPicking = (...extra: string[]) => conPermisos('MOD_STOCK', 'MOD_VIAJES', 'CAP_OPERAR_DEPOSITO', ...extra)
+
+      it('con permiso de picking muestra cuántos pedidos hay para preparar hoy y abre el tablero', async () => {
+        conPicking()
+        servidor({ dashboard: { lowStockAlerts: 0 }, conteos: { columnas: [{ clave: 'Confirmada', cantidad: 12 }, { clave: 'EnPreparacion', cantidad: 5 }] } })
+        pintar()
+        const fila = await screen.findByText('12 pedidos para preparar hoy')
+        const hoy = mockGet.mock.calls.map(([u]) => String(u)).find((u) => u.includes('preparacion/conteos')) ?? ''
+        expect(hoy).toMatch(/FechaDesde=\d{4}-\d{2}-\d{2}/)
+        await userEvent.setup().press(fila)
+        expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/logistica/picking')
+      })
+
+      it('sin pedidos dice que no hay nada, nunca un 0 suelto', async () => {
+        conPicking()
+        servidor({ dashboard: { lowStockAlerts: 0 }, conteos: { columnas: [] } })
+        pintar()
+        expect(await screen.findByText('Nada para preparar hoy')).toBeTruthy()
+      })
+
+      it('si el conteo falla lo dice con "Reintentar"', async () => {
+        conPicking()
+        servidor({ dashboard: { lowStockAlerts: 0 }, conteos: new Error('boom') })
+        pintar()
+        expect(await screen.findByText('No se pudo cargar lo que hay para preparar.')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Reintentar para preparar' })).toBeTruthy()
+      })
+
+      it('sin permiso de picking no se muestra ni se consulta', async () => {
+        conPermisos('MOD_STOCK')
+        servidor({ dashboard: { lowStockAlerts: 0 } })
+        pintar()
+        await screen.findByTestId('deposito-hero')
+        expect(screen.queryByText('Para preparar')).toBeNull()
+        expect(mockGet.mock.calls.some(([u]) => String(u).includes('preparacion/conteos'))).toBe(false)
+      })
     })
 
     it('sin Stock ni Compras: estado de sin permiso, sin tableros', () => {

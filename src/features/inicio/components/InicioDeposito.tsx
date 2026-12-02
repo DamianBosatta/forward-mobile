@@ -9,10 +9,13 @@ import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
-import { partesArgentina } from '@/core/utils/fecha'
+import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
+import { puedeAbrir } from '@/core/auth/reglasDeRuta'
+import { permisosDesde } from '@/features/auth/lib/permisos'
 import { DepositoSesion } from '@/features/deposito-sesion'
 import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useDashboardResumen } from '../api/queries'
+import { ParaPrepararInicio } from './ParaPrepararInicio'
 import { BloqueCargando, ErrorConReintentar, FilaDeInicio, HeroCargando, HeroDeInicio, ListaEnTarjeta, SeccionDeInicio } from './PiezasDeInicio'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -35,6 +38,8 @@ export function InicioDeposito() {
   const hoy = partesArgentina(ahora)
   const veStock = canDo('MOD_STOCK', 'read')
   const veCompras = canDo('MOD_COMPRAS', 'read')
+  // Lo mismo que abre el tablero de picking (MOD_VIAJES + operar depósito o armar viajes): sin eso no se ofrece ni se consulta.
+  const vePicking = puedeAbrir(permisosDesde(user?.permissions), '/logistica/picking')
   const dashboard = useDashboardResumen(veStock)
   const pendientes = usePendientesInicio()
   const nombre = user?.nombre || user?.username || ''
@@ -110,11 +115,12 @@ export function InicioDeposito() {
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         <DepositoSesion />
-        {!veStock && !veCompras ? (
+        {!veStock && !veCompras && !vePicking ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="Tu usuario no tiene tableros para mostrar" />
         ) : (
           <>
             {hero}
+            {vePicking ? <ParaPrepararInicio hoy={diaArgentina(ahora)} /> : null}
             {stock}
             {recibir}
           </>
