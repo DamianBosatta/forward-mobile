@@ -84,6 +84,51 @@ describe('R1 · detalle del pedido (ResVentaDetalle, TV7)', () => {
     expect(screen.getByLabelText(/^Total: /)).toBeTruthy()
   })
 
+  describe('MF-01 · estado de pago y factura vigente, solo lectura', () => {
+    const conPagos = (estadoPago: string) => mockGet.mockImplementation((url: string) => Promise.resolve(
+      url === '/api/v1/Ventas/v9' ? mockVenta : url === '/api/v1/socios-comerciales/c7' ? socio
+        : url === '/api/v1/Ventas/v9/pagos' ? { ventaId: 'v9', total: 88738.89, montoPagado: 0, saldoPendiente: 88738.89, estadoPago, imputaciones: [] } : undefined))
+
+    it('muestra el estado de pago tal como lo manda el servidor', async () => {
+      venta({ estado: 'Entregada' })
+      conPagos('Parcial')
+      pantalla()
+      expect(await screen.findByText('Estado de pago')).toBeTruthy()
+      expect(screen.getByText('Parcial')).toBeTruthy()
+    })
+
+    it('un pedido sin entregar con estado Historica no muestra estado de pago', async () => {
+      venta({ estado: 'Confirmada' })
+      conPagos('Historica')
+      pantalla()
+      await screen.findByText('Pedido A00419')
+      expect(screen.queryByText('Estado de pago')).toBeNull()
+    })
+
+    it('muestra el número y el estado de la factura vigente', async () => {
+      venta({ facturaVigente: { id: 'f1', estado: 'Registrada', numero: '0001-00001234' } })
+      pantalla()
+      expect(await screen.findByText('Factura')).toBeTruthy()
+      expect(screen.getByText('0001-00001234 · Registrada')).toBeTruthy()
+    })
+
+    it('sin factura vigente no hay tarjeta "Factura"', async () => {
+      pantalla()
+      await screen.findByText('Pedido A00419')
+      expect(screen.queryByText('Factura')).toBeNull()
+    })
+
+    it('no escribe nada: solo lecturas', async () => {
+      venta({ estado: 'Entregada', facturaVigente: { id: 'f1', estado: 'Registrada', numero: '0001-00001234' } })
+      conPagos('Pagada')
+      pantalla()
+      await screen.findByText('Estado de pago')
+      expect(mockPost).not.toHaveBeenCalled()
+      expect(mockPut).not.toHaveBeenCalled()
+      expect(mockDelete).not.toHaveBeenCalled()
+    })
+  })
+
   it('IVA encima del neto: con IVA muestra neto, IVA por alícuota (el porcentaje, no el enum) y el total del servidor', async () => {
     venta({ totalNetoAmount: 73336.5, ivaAmount: 15400.67, totalAmount: 88737.17,
       ivaPorAlicuota: [{ alicuota: 'Iva21', porcentaje: 21, neto: 73336.5, iva: 15400.67 }] })

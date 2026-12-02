@@ -19,6 +19,7 @@ import { codigoDeVenta, tipoDeVenta } from '@/features/venta-nueva/lib/ventaGuar
 import { accionesDeVenta, avisoPresupuesto } from '../lib/accionesVenta'
 import { cobroDeLaVenta } from '../lib/cobro'
 import { diaDeEntregaCorto } from '../lib/entrega'
+import { etiquetaDeEstadoPago, textoDeFactura } from '../lib/estadoDePago'
 import { pasosDeLaVenta } from '../lib/lineaDeTiempo'
 import { horaDe, tituloDelDia } from '../lib/agruparPorDia'
 import { AccionesDeVenta, BarraDeLaVenta } from './AccionesDeVenta'
@@ -93,6 +94,9 @@ export function DetalleVenta({ id, onVolver }: Props) {
   const motivos = motivosAutorizacion(h.motivoPendienteAutorizacion)
   const sim = comision.data
   const cobro = esPresupuesto ? null : cobroDeLaVenta(pagos.data)
+  // Solo lectura: lo que el servidor ya manda (estado de pago de /pagos y factura vigente del encabezado).
+  const estadoDePago = etiquetaDeEstadoPago(pagos.data?.estadoPago, esEstadoVenta(h.estado, 'Entregada'))
+  const factura = textoDeFactura(h.facturaVigente)
   const entrega = esRetiroEnLocal(null, h.metodoEntregaNombre) ? etiquetaMetodo(null, h.metodoEntregaNombre, { larga: true }) : diaDeEntregaCorto(h.fechaEntrega)
   const telefono = cliente?.telefono ?? h.clienteTelefono ?? null
   const cobrar = () => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: h.clienteId } } as never)
@@ -136,7 +140,8 @@ export function DetalleVenta({ id, onVolver }: Props) {
               <View style={{ gap: space[2] }}>
                 <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Entrega y factura</Text>
                 <View style={{ flexDirection: 'row', gap: space[2] }}>{dato('Entrega', entrega ?? 'A coordinar')}{dato('Con factura', h.conFactura ? 'Sí' : 'No')}</View>
-                <View style={{ flexDirection: 'row' }}>{dato('Condición de pago', textoCondicionPago(h.condicionPago))}</View>
+                <View style={{ flexDirection: 'row', gap: space[2] }}>{dato('Condición de pago', textoCondicionPago(h.condicionPago))}{estadoDePago ? dato('Estado de pago', estadoDePago) : null}</View>
+                {factura ? <View style={{ flexDirection: 'row' }}>{dato('Factura', factura)}</View> : null}
               </View>
             )}
             {esEstadoVenta(h.estado, 'PendienteAutorizacion') ? (
