@@ -239,6 +239,14 @@ describe('Cantidad y oferta: descuento y precio con descuento', () => {
     expect(valorCampo('Descuento (%)')).toBe('10')
   })
 
+  it('los campos de descuento muestran su unidad (% y $) y el teclado pasa de uno al otro (MV-04)', () => {
+    abrir()
+    expect(screen.getByText('%')).toBeTruthy()
+    expect(screen.getByText('$')).toBeTruthy()
+    expect(screen.getByLabelText('Descuento (%)').props.returnKeyType).toBe('next')
+    expect(screen.getByLabelText('Precio con descuento ($)').props.returnKeyType).toBe('done')
+  })
+
   it('un chip fija el descuento y el subtotal sale de unidades × precio con descuento', async () => {
     abrir()
     await userEvent.press(screen.getByRole('button', { name: 'Bultos' }))

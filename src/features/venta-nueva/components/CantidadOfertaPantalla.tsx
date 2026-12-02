@@ -4,7 +4,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View 
 import { Package, Trash2 } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { useFotoDeProducto } from '@/libs/media/productThumbnail'
-import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
+import { Button, Field, Notice, PieFijo, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import type { CatalogoStockItem } from '@/libs/api-client'
@@ -106,7 +106,6 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   const destacado = { ...typeScale.cuerpoDestacado, color: c.text }
   const tarjeta = { padding: space[3], borderRadius: radii.tarjeta, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, ...sombra }
-  const campo = { minHeight: 48, borderRadius: radii.campo, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: space[3], color: c.text, ...typeScale.cuerpoDestacado, ...importe }
 
   const poner = (nuevoPct: number) => {
     setPctTexto(mostrarNumero(nuevoPct))
@@ -226,25 +225,23 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
               })}
             </View>
             <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: space[1] }}>
-                <Text style={secundario}>Descuento</Text>
-                <TextInput accessibilityLabel="Descuento (%)" keyboardType="decimal-pad" value={pctTexto} style={campo}
+              <View style={{ flex: 1 }}>
+                <Field label="Descuento (%)" sufijo="%" alignRight keyboardType="decimal-pad" returnKeyType="next" value={pctTexto}
+                  error={pctInvalido ? 'Ingresá un descuento entre 0 y 100.' : undefined}
                   onChangeText={(t) => {
                     setPctTexto(t)
                     const n = leerNumero(t)
                     if (n !== null && n >= 0 && n <= 100) setPrecioTexto(mostrarNumero(precioFromPct(base, n)))
                   }} />
-                {pctInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>Ingresá un descuento entre 0 y 100.</Text> : null}
               </View>
-              <View style={{ flex: 1.4, gap: space[1] }}>
-                <Text style={secundario}>Precio con descuento</Text>
-                <TextInput accessibilityLabel="Precio con descuento ($)" keyboardType="decimal-pad" value={precioTexto} style={campo}
+              <View style={{ flex: 1.4 }}>
+                <Field label="Precio con descuento ($)" prefijo="$" alignRight keyboardType="decimal-pad" returnKeyType="done" value={precioTexto}
+                  error={precioInvalido ? `Ingresá un precio entre 0 y ${formatImporte(base)}.` : undefined}
                   onChangeText={(t) => {
                     setPrecioTexto(t)
                     const n = leerNumero(t)
                     if (n !== null && n >= 0 && n <= base) setPctTexto(mostrarNumero(pctFromPrecio(base, n)))
                   }} />
-                {precioInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>{`Ingresá un precio entre 0 y ${formatImporte(base)}.`}</Text> : null}
               </View>
             </View>
             <Text style={secundario}>Cambiás uno y el otro se recalcula solo.</Text>
