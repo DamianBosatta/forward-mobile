@@ -11728,6 +11728,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/ruta-por-calles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RutaPorCallesQuery"];
+                    "text/json": components["schemas"]["RutaPorCallesQuery"];
+                    "application/*+json": components["schemas"]["RutaPorCallesQuery"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RutaPorCallesDtoResponse"];
+                        "application/json": components["schemas"]["RutaPorCallesDtoResponse"];
+                        "text/json": components["schemas"]["RutaPorCallesDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/paradas": {
         parameters: {
             query?: never;
@@ -24762,6 +24838,7 @@ export interface components {
             ventaId?: string | null;
         };
         CrearFacturaPorConceptoCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             clienteId?: string;
             /** Format: uuid */
@@ -24791,6 +24868,7 @@ export interface components {
             markupPorcentaje?: number;
         };
         CrearNotaCreditoDescuentoCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             facturaId?: string;
             /** Format: double */
@@ -28457,6 +28535,12 @@ export interface components {
             data?: components["schemas"]["PuestoDto"][] | null;
             codigo?: string | null;
         };
+        PuntoDeRuta: {
+            /** Format: double */
+            latitud: number;
+            /** Format: double */
+            longitud: number;
+        };
         PuntoDescuentoDto: {
             /** Format: date */
             inicio?: string;
@@ -29567,6 +29651,25 @@ export interface components {
             notaCreditoItemId?: string;
             /** Format: double */
             cantidad?: number;
+        };
+        RutaPorCallesDto: {
+            linea: components["schemas"]["PuntoDeRuta"][];
+            /** Format: double */
+            duracionSegundos?: number | null;
+            tramosSegundos?: number[] | null;
+        };
+        RutaPorCallesDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["RutaPorCallesDto"];
+            codigo?: string | null;
+        };
+        RutaPorCallesQuery: {
+            puntos: components["schemas"]["PuntoDeRuta"][];
         };
         RutaSugeridaDto: {
             /** Format: date-time */
