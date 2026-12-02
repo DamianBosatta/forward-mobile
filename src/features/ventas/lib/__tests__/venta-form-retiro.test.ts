@@ -20,8 +20,6 @@ import {
   isLineaSinStock,
   requiereFechaEntrega,
   esFechaEntregaValida,
-  buildVentaPayload,
-  VentaFormData,
 } from '../venta-form-retiro'
 
 // ─── METODO_ENTREGA constant ─────────────────────────────────────────────────
@@ -146,174 +144,6 @@ describe('esFechaEntregaValida', () => {
   })
 })
 
-// ─── buildVentaPayload ───────────────────────────────────────────────────────
-
-/**
- * Shared base form data for buildVentaPayload tests.
- * detalles: one item with explicit discount, one without (tests ?? 0 default).
- */
-const BASE_FORM_DATA: VentaFormData = {
-  clienteId: 'cliente-123',
-  depositoId: 'deposito-456',
-  tipoOperacion: 1,
-  descuentoGeneral: 5,
-  detalles: [
-    { productoId: 'prod-1', cantidad: 2, descuentoPorcentaje: 10 },
-    { productoId: 'prod-2', cantidad: 1 }, // no descuento — should default to 0
-  ],
-}
-
-describe('buildVentaPayload', () => {
-  describe('entregaInmediata = true (retiro en local / counter-sale)', () => {
-    it('sets metodoEntrega to RetiroEnLocal and entregaInmediata to true', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, true)
-      expect(payload.metodoEntrega).toBe(METODO_ENTREGA.RetiroEnLocal)
-      expect(payload.entregaInmediata).toBe(true)
-    })
-
-    it('omits fechaEntrega even when a date is present in formData', () => {
-      const formData: VentaFormData = {
-        ...BASE_FORM_DATA,
-        fechaEntrega: new Date(2025, 5, 30), // Monday — valid, but should be omitted
-      }
-      const payload = buildVentaPayload(formData, true)
-      expect(payload.fechaEntrega).toBeUndefined()
-    })
-
-    it('copies scalar fields verbatim from formData', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, true)
-      expect(payload.clienteId).toBe('cliente-123')
-      expect(payload.depositoId).toBe('deposito-456')
-      expect(payload.tipoOperacion).toBe(1)
-      expect(payload.descuentoGeneral).toBe(5)
-    })
-  })
-
-  describe('entregaInmediata = false, Logistica (date required)', () => {
-    it('includes fechaEntrega as ISO 8601 datetime string when a date is provided', () => {
-      const fecha = new Date(2025, 5, 30) // Monday June 30 — local time
-      const formData: VentaFormData = { ...BASE_FORM_DATA, fechaEntrega: fecha }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.Logistica)
-      expect(payload.metodoEntrega).toBe(METODO_ENTREGA.Logistica)
-      expect(payload.entregaInmediata).toBe(false)
-      expect(payload.fechaEntrega).toBe(fecha.toISOString())
-    })
-
-    it('omits fechaEntrega when formData.fechaEntrega is null', () => {
-      const formData: VentaFormData = { ...BASE_FORM_DATA, fechaEntrega: null }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.Logistica)
-      expect(payload.fechaEntrega).toBeUndefined()
-    })
-
-    it('defaults to Logistica when selectedMethod is omitted', () => {
-      const formData: VentaFormData = {
-        ...BASE_FORM_DATA,
-        fechaEntrega: new Date(2025, 5, 30),
-      }
-      const payload = buildVentaPayload(formData, false)
-      expect(payload.metodoEntrega).toBe(METODO_ENTREGA.Logistica)
-    })
-  })
-
-  describe('entregaInmediata = false, RetiroEnLocal (date NOT required)', () => {
-    it('omits fechaEntrega even when a date is provided', () => {
-      const formData: VentaFormData = {
-        ...BASE_FORM_DATA,
-        fechaEntrega: new Date(2025, 5, 30),
-      }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.RetiroEnLocal)
-      expect(payload.metodoEntrega).toBe(METODO_ENTREGA.RetiroEnLocal)
-      expect(payload.fechaEntrega).toBeUndefined()
-    })
-  })
-
-  describe('cargoFlete handling', () => {
-    it('includes cargoFlete when strictly positive', () => {
-      const formData: VentaFormData = { ...BASE_FORM_DATA, cargoFlete: 250 }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.Expreso)
-      expect(payload.cargoFlete).toBe(250)
-    })
-
-    it('omits cargoFlete when value is 0', () => {
-      const formData: VentaFormData = { ...BASE_FORM_DATA, cargoFlete: 0 }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.Logistica)
-      expect(payload.cargoFlete).toBeUndefined()
-    })
-
-    it('omits cargoFlete when not provided in formData', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, false, METODO_ENTREGA.Logistica)
-      expect(payload.cargoFlete).toBeUndefined()
-    })
-  })
-
-  describe('items mapping', () => {
-    it('maps all detail lines with correct shape', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, true)
-      expect(payload.items).toHaveLength(2)
-      expect(payload.items[0]).toEqual({ productoId: 'prod-1', cantidad: 2, descuentoPorcentaje: 10 })
-      expect(payload.items[1]).toEqual({ productoId: 'prod-2', cantidad: 1, descuentoPorcentaje: 0 })
-    })
-
-    it('defaults descuentoPorcentaje to 0 when absent in a detail', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, true)
-      expect(payload.items[1].descuentoPorcentaje).toBe(0)
-    })
-
-    it('preserves explicit descuentoPorcentaje from a detail', () => {
-      const payload = buildVentaPayload(BASE_FORM_DATA, true)
-      expect(payload.items[0].descuentoPorcentaje).toBe(10)
-    })
-  })
-
-  describe('exact full payload shape (contract test)', () => {
-    it('Expreso with date and positive flete produces the complete expected payload', () => {
-      // Use a UTC-pinned date so toISOString() is deterministic across timezones
-      const fecha = new Date('2025-06-30T12:00:00.000Z')
-      const formData: VentaFormData = {
-        clienteId: 'c1',
-        depositoId: 'd1',
-        tipoOperacion: 2,
-        descuentoGeneral: 0,
-        cargoFlete: 500,
-        fechaEntrega: fecha,
-        detalles: [{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 0 }],
-      }
-      const payload = buildVentaPayload(formData, false, METODO_ENTREGA.Expreso)
-      expect(payload).toEqual({
-        clienteId: 'c1',
-        depositoId: 'd1',
-        tipoOperacion: 2,
-        descuentoGeneral: 0,
-        metodoEntrega: METODO_ENTREGA.Expreso,
-        entregaInmediata: false,
-        fechaEntrega: '2025-06-30T12:00:00.000Z',
-        cargoFlete: 500,
-        items: [{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 0 }],
-      })
-    })
-
-    it('RetiroEnLocal counter-sale with no optional fields produces minimal payload', () => {
-      const formData: VentaFormData = {
-        clienteId: 'c2',
-        depositoId: 'd2',
-        tipoOperacion: 1,
-        descuentoGeneral: 0,
-        detalles: [{ productoId: 'p2', cantidad: 1 }],
-      }
-      const payload = buildVentaPayload(formData, true)
-      expect(payload).toEqual({
-        clienteId: 'c2',
-        depositoId: 'd2',
-        tipoOperacion: 1,
-        descuentoGeneral: 0,
-        metodoEntrega: METODO_ENTREGA.RetiroEnLocal,
-        entregaInmediata: true,
-        items: [{ productoId: 'p2', cantidad: 1, descuentoPorcentaje: 0 }],
-      })
-    })
-  })
-})
-
 // ─── isCatalogItemAddable (C-017: availability comes from the backend `disponible`) ───
 
 describe('isCatalogItemAddable', () => {
@@ -363,5 +193,15 @@ describe('isLineaSinStock', () => {
   it('sin ver cantidades decide puedeVenderse', () => {
     expect(isLineaSinStock({ cantidad: 5, stockDisponible: 0, puedeVenderse: true }, false)).toBe(false)
     expect(isLineaSinStock({ cantidad: 5, stockDisponible: 0, puedeVenderse: false }, false)).toBe(true)
+  })
+})
+
+// ─── Un solo armador del payload de alta (MF-04) ───
+
+describe('payload de alta de venta', () => {
+  it('no queda un segundo armador en venta-form-retiro: el alta se arma en venta-nueva/lib/payload', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const modulo = require('../venta-form-retiro') as Record<string, unknown>
+    expect(modulo.buildVentaPayload).toBeUndefined()
   })
 })
