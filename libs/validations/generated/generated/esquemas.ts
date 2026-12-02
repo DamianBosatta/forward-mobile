@@ -618,6 +618,7 @@ export const LineaConceptoDtoSchema = z.object({
 })
 
 export const CrearFacturaPorConceptoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   clienteId: z.string().optional(),
   lineas: z.array(LineaConceptoDtoSchema).min(1).nullable().optional(),
   puntoVentaId: z.string().optional(),
@@ -650,6 +651,7 @@ export const CrearListaPrecioCommandSchema = z.object({
 })
 
 export const CrearNotaCreditoDescuentoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   facturaId: z.string().optional(),
   importe: z.number().gt(0).optional(),
   motivo: z.string().min(1).max(186).nullable().optional(),
@@ -1630,6 +1632,13 @@ export const RevertirEndosoEntregaChequesCommandSchema = z.object({
   motivo: z.string().min(1).max(500).nullable().optional(),
   pagoId: z.string().optional(),
 })
+
+export const PuntoDeRutaSchema = z.object({
+  latitud: z.number().optional(),
+  longitud: z.number().optional(),
+})
+
+export const RutaPorCallesQuerySchema = z.object({ puntos: z.array(PuntoDeRutaSchema).optional() })
 
 export const SalidaSinFacturaRequestSchema = z.object({ motivo: z.string().nullable().optional() })
 
