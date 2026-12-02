@@ -1,3 +1,4 @@
+import { plural } from '@/core/ui/plural'
 import React from 'react'
 import { useRouter } from 'expo-router'
 import { useIsFocused } from 'expo-router/react-navigation'
@@ -8,7 +9,6 @@ import { useConteosPreparacion } from '@/libs/api-client/logistica'
 import { conteosDeColumnas } from '@/features/logistica/picking/tablero'
 import { BloqueCargando, ErrorConReintentar, FilaDeInicio, ListaEnTarjeta, SeccionDeInicio } from './PiezasDeInicio'
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /**
  * "Para preparar" del home de depósito (MV-13): los pedidos de hoy que esperan preparación, con el mismo conteo que las
