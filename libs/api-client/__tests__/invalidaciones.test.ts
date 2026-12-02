@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
-import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeSocio, invalidarPorEntidad, invalidarStock, refrescarVencidas } from '../invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarVencidas } from '../invalidaciones'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -74,6 +74,21 @@ describe('catálogo completo de venta (MP-01): el stock lo parchea el aviso en v
     await invalidarStock(qc)
     expect(vieja(qc, COMPLETO)).toBe(false)
     expect(vieja(qc, COMPLETO_AJENO)).toBe(false)
+  })
+
+  it.each([
+    ['venta', invalidarPorCambioDeVenta],
+    ['compra', invalidarPorCambioDeCompra],
+  ] as const)('MR-R9-01: mi propia %s deja vieja la caché del catálogo completo, sin volver a pedirlo ahora', async (_nombre, regla) => {
+    const qc = sembrado()
+    const pedidos = jest.fn(async () => ({ ok: true }))
+    const observador = new QueryObserver(qc, { queryKey: COMPLETO, queryFn: pedidos, staleTime: 60_000, enabled: false })
+    const baja = observador.subscribe(() => undefined)
+    await regla(qc)
+    expect(vieja(qc, COMPLETO)).toBe(true)
+    expect(vieja(qc, COMPLETO_AJENO)).toBe(true)
+    expect(pedidos).not.toHaveBeenCalled()
+    baja()
   })
 
   it.each(['producto', 'listaPrecios'])('un cambio de %s sí invalida el catálogo completo (precios, estado, variantes)', async (tipo) => {

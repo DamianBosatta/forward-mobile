@@ -103,6 +103,14 @@ export function invalidarCatalogoDeVenta(queryClient: Qc): Promise<void> {
 }
 
 /**
+ * Después de MI venta o compra: el catálogo completo queda vieja (el stock cambió) pero no se vuelve a bajar ahora;
+ * la próxima pantalla que lo monta lo pide (MR-R9-01). El aviso en vivo no pasa por acá: parchea la fila en sitio (MP-01).
+ */
+function marcarViejoElCatalogoDeVenta(queryClient: Qc): Promise<void> {
+  return marcarVieja(queryClient, CATALOGO_DE_VENTA)
+}
+
+/**
  * Stock físico y virtual: listados de stock, consultas de inventario, catálogo de consulta y reportes. El catálogo
  * completo de la venta no entra: el aviso en vivo parchea su stock en sitio (`invalidarCatalogoDeVenta` lo refresca).
  */
@@ -178,6 +186,11 @@ export function invalidarPorMovimientoInterno(queryClient: Qc): Promise<void> {
  * stock, comisiones, avisos e Inicio.
  */
 export function invalidarPorCambioDeVenta(queryClient: Qc): Promise<void> {
+  return juntar(efectosDeCambioDeVenta(queryClient), marcarViejoElCatalogoDeVenta(queryClient))
+}
+
+/** Lo que mueve una venta, sin tocar el catálogo completo: es la regla del aviso en vivo, que parchea su stock en sitio. */
+function efectosDeCambioDeVenta(queryClient: Qc): Promise<void> {
   return juntar(
     refrescar(
       queryClient,
@@ -240,6 +253,11 @@ function invalidarPorRendicion(queryClient: Qc): Promise<void> {
 
 /** Cambió una compra (alta, edición, recepción, pago, anulación): compras, stock, cuentas e Inicio. */
 export function invalidarPorCambioDeCompra(queryClient: Qc): Promise<void> {
+  return juntar(efectosDeCambioDeCompra(queryClient), marcarViejoElCatalogoDeVenta(queryClient))
+}
+
+/** Lo que mueve una compra, sin tocar el catálogo completo: es la regla del aviso en vivo (ver `efectosDeCambioDeVenta`). */
+function efectosDeCambioDeCompra(queryClient: Qc): Promise<void> {
   return juntar(
     refrescar(queryClient, comprasKeys.all, inicioKeys.all),
     invalidarStock(queryClient),
@@ -304,12 +322,12 @@ export type TipoDeEntidad =
 type Regla = (queryClient: Qc, id?: string | null) => Promise<void>
 
 const REGLA_POR_ENTIDAD: Record<TipoDeEntidad, Regla> = {
-  venta: invalidarPorCambioDeVenta,
+  venta: efectosDeCambioDeVenta,
   socio: invalidarPorCambioDeSocio,
   producto: invalidarProductosYCatalogo,
   stock: invalidarStock,
   hojaRuta: invalidarPorCambioDeHojaDeRuta,
-  compra: invalidarPorCambioDeCompra,
+  compra: efectosDeCambioDeCompra,
   // Cobros y pagos a proveedores: mueven cuentas, deudas, caja, tesorería, ventas y compras.
   pago: invalidarPorMovimientoDeDinero,
   caja: invalidarCaja,
