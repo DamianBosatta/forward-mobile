@@ -108,7 +108,15 @@ export function alRenovarToken(oyente: () => void): () => void {
 
 // Mutex para prevenir refresh concurrentes
 let _isRefreshing = false
-let _refreshPromise: Promise<boolean> | null = null
+/**
+ * What a refresh attempt ended in (MR-06):
+ * - `renovado`: new tokens are saved.
+ * - `rechazado`: the server refused the refresh token (or there is none): the session was closed (`onUnauthorized`).
+ * - `sinRenovar`: it could not be done (no network, timeout, 5xx, 408, 429). The session stays; `error` is what the
+ *   caller sees instead of "Sesión expirada": the original network or timeout error, or an ApiError with that status.
+ */
+type Renovacion = { tipo: 'renovado' } | { tipo: 'rechazado' } | { tipo: 'sinRenovar'; error: unknown }
+let _refreshPromise: Promise<Renovacion> | null = null
 
 export function configureApiClient(options: {
   getToken: () => string | null
@@ -128,7 +136,12 @@ export function configureApiClient(options: {
 export const esRechazoDefinitivoDelRefresh = (status: number): boolean =>
   status >= 400 && status < 500 && status !== 408 && status !== 429
 
+/** Renews the token. True only if new tokens were saved; see {@link Renovacion} for why it was not. */
 export async function attemptRefresh(): Promise<boolean> {
+  return (await renovarToken()).tipo === 'renovado'
+}
+
+async function renovarToken(): Promise<Renovacion> {
   // Si ya hay un refresh en curso, esperar su resultado (mutex)
   if (_isRefreshing && _refreshPromise) {
     return _refreshPromise
@@ -138,7 +151,7 @@ export async function attemptRefresh(): Promise<boolean> {
   if (!refreshToken) {
     logger.warn('No refresh token available, redirecting to login')
     _onUnauthorized?.()
-    return false
+    return { tipo: 'rechazado' }
   }
 
   logger.info('Attempting to refresh token...')
@@ -169,8 +182,9 @@ export async function attemptRefresh(): Promise<boolean> {
         // al usuario.
         if (esRechazoDefinitivoDelRefresh(response.status)) {
           _onUnauthorized?.()
+          return { tipo: 'rechazado' }
         }
-        return false
+        return { tipo: 'sinRenovar', error: new ApiError(response.status, sanitizeErrorMessage(response.status)) }
       }
 
       const data = await response.json()
@@ -188,11 +202,11 @@ export async function attemptRefresh(): Promise<boolean> {
       _alRenovarToken.forEach((oyente) => {
         try { oyente() } catch (e) { logger.warn('Oyente de token renovado falló', e) }
       })
-      return true
+      return { tipo: 'renovado' }
     } catch (err) {
       // Error de red/timeout → transitorio. NO desloguear; se reintenta luego.
       logger.error('Network error during token refresh (session preserved):', err)
-      return false
+      return { tipo: 'sinRenovar', error: err }
     } finally {
       _isRefreshing = false
       _refreshPromise = null
@@ -369,7 +383,9 @@ export interface OpcionesGet extends OpcionesPedido {
 
 /**
  * The one policy for an authenticated request: try, and if it came back 401 renew the token once (shared mutex of
- * `attemptRefresh`) and try once more. If the renewal fails it throws ApiError(401). It never loops.
+ * `attemptRefresh`) and try once more. It never loops. If the server refused the renewal it throws ApiError(401)
+ * "Sesión expirada"; if the renewal could not be done (no network, timeout, server down) the session stays and it
+ * throws that error instead (the original network error, or an ApiError with the refresh status), MR-06.
  */
 export async function reintentarTrasRenovar<T>(
   intento: (esReintento: boolean) => Promise<T>,
@@ -377,14 +393,15 @@ export async function reintentarTrasRenovar<T>(
 ): Promise<T> {
   const primero = await intento(false)
   if (!noAutorizado(primero)) return primero
-  const refreshed = await attemptRefresh()
-  if (!refreshed) throw new ApiError(401, 'Sesión expirada')
+  const renovacion = await renovarToken()
+  if (renovacion.tipo === 'sinRenovar') throw renovacion.error
+  if (renovacion.tipo === 'rechazado') throw new ApiError(401, 'Sesión expirada')
   return intento(true)
 }
 
 /**
  * The one place that sends an authenticated request and, on a 401, renews the token once (mutex shared with every
- * caller) and retries with it. If the renewal fails it throws ApiError(401). Returns the final response, ok or not.
+ * caller) and retries with it. Renewal failures throw as `reintentarTrasRenovar` says. Returns the final response, ok or not.
  */
 async function enviarConRenovacion(url: string, options: RequestInit, headers: Headers, timeoutMs?: number): Promise<Response> {
   return reintentarTrasRenovar(

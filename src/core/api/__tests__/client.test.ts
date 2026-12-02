@@ -1,4 +1,5 @@
 import { api, ApiError, attemptRefresh, configureApiClient, tokenFresco } from '@/core/api/client'
+import { esFallaDeRed, esTiempoAgotado, mensajeDeError } from '@/core/api/errores'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 const mockLogError = jest.fn()
@@ -324,5 +325,80 @@ describe('tokenFresco (token vigente para el hub de stock)', () => {
     expect(t).toBe(nuevo)
     expect(estado.token).toBe(nuevo)
     expect(refrescos()).toHaveLength(1)
+  })
+})
+
+/**
+ * MR-06 (audit 10): a refresh that could not happen (no network, timeout, server down) keeps the session AND tells the
+ * caller what really happened, instead of a 401 "Sesión expirada". A refresh the server rejects still ends the session.
+ */
+describe('un 401 cuya renovación no se pudo hacer no se muestra como "Sesión expirada" (MR-06)', () => {
+  const sesion = () => {
+    const onUnauthorized = jest.fn()
+    const onTokensRefreshed = jest.fn()
+    configureApiClient({ getToken: () => 't', getRefreshToken: () => 'r1', onTokensRefreshed, onUnauthorized })
+    return { onUnauthorized, onTokensRefreshed }
+  }
+
+  it('sin red durante la renovación: llega el error de red original y la sesión sigue', async () => {
+    const { onUnauthorized, onTokensRefreshed } = sesion()
+    const sinRed = new TypeError('Network request failed')
+    responder(401, {})
+    mockFetch.mockRejectedValueOnce(sinRed)
+    const e = await fallo(api.get('/api/v1/Ventas'))
+    expect(e).toBe(sinRed)
+    expect(esFallaDeRed(e)).toBe(true)
+    expect(mensajeDeError(e)).toMatch(/^Sin conexión/)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+    expect(onTokensRefreshed).not.toHaveBeenCalled()
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('un plazo agotado durante la renovación llega como plazo agotado, no como sesión expirada', async () => {
+    const { onUnauthorized } = sesion()
+    const plazo = Object.assign(new Error('Aborted'), { name: 'AbortError' })
+    responder(401, {})
+    mockFetch.mockRejectedValueOnce(plazo)
+    const e = await fallo(api.get('/api/v1/Ventas'))
+    expect(esTiempoAgotado(e)).toBe(true)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('un 503 durante la renovación llega como servidor caído (503), no como 401, y la sesión sigue', async () => {
+    const { onUnauthorized } = sesion()
+    responder(401, {})
+    responder(503, {})
+    const e = await fallo(api.get('/api/v1/Ventas'))
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.status).toBe(503)
+    expect(e.message).not.toMatch(/Sesión expirada/)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('la renovación rechazada (400 invalid_grant) sigue siendo "Sesión expirada" y cierra la sesión', async () => {
+    const { onUnauthorized } = sesion()
+    responder(401, {})
+    responder(400, { error: 'invalid_grant' })
+    const e = await fallo(api.get('/api/v1/Ventas'))
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.status).toBe(401)
+    expect(e.message).toBe('Sesión expirada')
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin refresh token guardado sigue siendo "Sesión expirada" y cierra la sesión', async () => {
+    const onUnauthorized = jest.fn()
+    configureApiClient({ getToken: () => 't', getRefreshToken: () => null, onTokensRefreshed: jest.fn(), onUnauthorized })
+    responder(401, {})
+    const e = await fallo(api.get('/api/v1/Ventas'))
+    expect(e.status).toBe(401)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it('attemptRefresh sigue devolviendo false sin red (lo usan tokenFresco y el hub)', async () => {
+    const { onUnauthorized } = sesion()
+    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'))
+    expect(await attemptRefresh()).toBe(false)
+    expect(onUnauthorized).not.toHaveBeenCalled()
   })
 })
