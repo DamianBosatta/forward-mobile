@@ -7,7 +7,7 @@ import { Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { esFallaDeRed } from '@/core/api/errores'
-import { useSinConexionSinDatos } from '@/features/ventas/lib/sinConexion'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { CalendarioAvisosTabs } from '@/core/ui/fw/CalendarioAvisosTabs'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useResponsive } from '@/libs/useResponsive'
