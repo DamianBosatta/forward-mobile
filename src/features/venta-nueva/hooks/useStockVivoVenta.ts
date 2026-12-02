@@ -6,7 +6,7 @@ import type { LineaCarrito } from '../lib/carrito'
 import { aplicarCambiosAlCatalogo, avisoDeStock } from '../lib/avisoStockVivo'
 import { claveCatalogo } from './useCatalogoVenta'
 import { useDepositoAjenoDeVenta, useDepositoDeVenta } from './useDepositoDeVenta'
-import { invalidarStock } from '@/libs/api-client/invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarStock } from '@/libs/api-client/invalidaciones'
 
 /**
  * Stock en vivo de la venta nueva (F4, S1/S2): mantiene fresco el catálogo que muestra la venta y avisa,
@@ -24,6 +24,7 @@ export function useStockVivoVenta(lineas: LineaCarrito[], gestor: GestorStock = 
     // Lo que cambió con la conexión cortada no se avisó: se vuelve a pedir y los avisos viejos ya no valen.
     setCambios({})
     void invalidarStock(qc)
+    void invalidarCatalogoDeVenta(qc)
   }, [qc])
 
   const alCambio = useCallback((m: MensajeStock) => {
@@ -33,6 +34,7 @@ export function useStockVivoVenta(lineas: LineaCarrito[], gestor: GestorStock = 
     } else {
       // Sin números no hay qué poner en la fila: se vuelve a pedir.
       void invalidarStock(qc)
+      void invalidarCatalogoDeVenta(qc)
     }
   }, [qc, ajeno])
 

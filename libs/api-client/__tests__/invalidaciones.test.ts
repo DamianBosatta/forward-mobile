@@ -1,5 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { invalidarPorAvisos, invalidarPorCambioDeSocio, invalidarPorEntidad, refrescarVencidas } from '../invalidaciones'
+import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeSocio, invalidarPorEntidad, invalidarStock, refrescarVencidas } from '../invalidaciones'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -45,6 +46,49 @@ describe('invalidarPorEntidad: un tipo del backend refresca lo que lo muestra', 
     await invalidarPorEntidad(qc, 'tipoNuevoDelBackend', 'x')
     expect(vieja(qc, ['ventas', 'list'])).toBe(false)
     expect(vieja(qc, ['socios', 'list'])).toBe(false)
+  })
+})
+
+describe('catálogo completo de venta (MP-01): el stock lo parchea el aviso en vivo, no se vuelve a bajar', () => {
+  const COMPLETO = [...CLAVE_CATALOGO]
+  const COMPLETO_AJENO = [...CLAVE_CATALOGO, 'deposito-ajeno']
+  const BUSQUEDA = ['productos', 'catalogoVenta', 'busqueda', 'mate']
+  const sembrado = () => {
+    const qc = nuevo()
+    sembrar(qc, COMPLETO, COMPLETO_AJENO, BUSQUEDA, ['productos', 'list'], ['stock', 'x'], ['catalogo', 'infinite'])
+    return qc
+  }
+
+  it.each(['venta', 'stock', 'transferencia', 'pedidoTransferencia', 'compra'])('el aviso de %s no invalida el catálogo completo, sí lo demás que muestra stock', async (tipo) => {
+    const qc = sembrado()
+    await invalidarPorEntidad(qc, tipo, 'id-1')
+    expect(vieja(qc, COMPLETO)).toBe(false)
+    expect(vieja(qc, COMPLETO_AJENO)).toBe(false)
+    expect(vieja(qc, ['productos', 'list'])).toBe(true)
+    expect(vieja(qc, ['stock', 'x'])).toBe(true)
+    expect(vieja(qc, BUSQUEDA)).toBe(true)
+  })
+
+  it('invalidarStock tampoco lo invalida', async () => {
+    const qc = sembrado()
+    await invalidarStock(qc)
+    expect(vieja(qc, COMPLETO)).toBe(false)
+    expect(vieja(qc, COMPLETO_AJENO)).toBe(false)
+  })
+
+  it.each(['producto', 'listaPrecios'])('un cambio de %s sí invalida el catálogo completo (precios, estado, variantes)', async (tipo) => {
+    const qc = sembrado()
+    await invalidarPorEntidad(qc, tipo, 'id-1')
+    expect(vieja(qc, COMPLETO)).toBe(true)
+    expect(vieja(qc, COMPLETO_AJENO)).toBe(true)
+  })
+
+  it('invalidarCatalogoDeVenta (reconexión) invalida el catálogo completo propio y el ajeno, y nada más', async () => {
+    const qc = sembrado()
+    await invalidarCatalogoDeVenta(qc)
+    expect(vieja(qc, COMPLETO)).toBe(true)
+    expect(vieja(qc, COMPLETO_AJENO)).toBe(true)
+    expect(vieja(qc, ['stock', 'x'])).toBe(false)
   })
 })
 

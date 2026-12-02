@@ -85,15 +85,31 @@ export function marcarVieja(queryClient: Qc, queryKey: QueryKey): Promise<void> 
 
 // ── Stock y productos ────────────────────────────────────────────────────────
 
-/** Stock físico y virtual: listados de stock, consultas de inventario, catálogo de venta y reportes. */
+/**
+ * El catálogo completo de la venta (propio y de un depósito ajeno): cuelga de `productosKeys.all` y son hasta 20
+ * páginas de 1000. Debe coincidir con `CLAVE_CATALOGO` (features/venta-nueva/hooks/useCatalogoVenta.ts); lo cuida una prueba.
+ */
+const CATALOGO_DE_VENTA = [...productosKeys.all, 'catalogoVenta', 'completo'] as const
+
+const esCatalogoDeVenta = (queryKey: QueryKey): boolean =>
+  CATALOGO_DE_VENTA.every((parte, i) => queryKey[i] === parte)
+
+/**
+ * Vuelve a pedir el catálogo completo de la venta. Solo para cambios de producto o precio y para la reconexión del
+ * aviso en vivo: un aviso de stock ya parchea la fila en sitio y no baja el catálogo entero (MP-01).
+ */
+export function invalidarCatalogoDeVenta(queryClient: Qc): Promise<void> {
+  return refrescar(queryClient, CATALOGO_DE_VENTA)
+}
+
+/**
+ * Stock físico y virtual: listados de stock, consultas de inventario, catálogo de consulta y reportes. El catálogo
+ * completo de la venta no entra: el aviso en vivo parchea su stock en sitio (`invalidarCatalogoDeVenta` lo refresca).
+ */
 export function invalidarStock(queryClient: Qc): Promise<void> {
-  return refrescar(
-    queryClient,
-    stockKeys.all,
-    stockConsultaKeys.all,
-    productosKeys.all,
-    catalogoKeys.all,
-    reportesKeys.all,
+  return juntar(
+    refrescar(queryClient, stockKeys.all, stockConsultaKeys.all, catalogoKeys.all, reportesKeys.all),
+    queryClient.invalidateQueries({ queryKey: productosKeys.all, predicate: (q) => !esCatalogoDeVenta(q.queryKey) }),
   )
 }
 
