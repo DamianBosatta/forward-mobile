@@ -11,6 +11,10 @@ export type PestanaVentas = 'presupuestos' | 'pedidos' | 'borradores'
 export type PeriodoVentas = 'hoy' | '7d' | '30d' | 'todo'
 export type FiltroEstado = 'todos' | EstadoVenta
 
+/** Lo que la lista muestra al abrirla sin filtros: todos los estados, los últimos 30 días. "Limpiar" vuelve acá. */
+export const ESTADO_POR_DEFECTO: FiltroEstado = 'todos'
+export const PERIODO_POR_DEFECTO: PeriodoVentas = '30d'
+
 /** TipoOperacionVenta del servidor: 1 = Presupuesto, 2 = Pedido. */
 const TIPO: Record<Exclude<PestanaVentas, 'borradores'>, number> = { presupuestos: 1, pedidos: 2 }
 const ESPERA_BUSQUEDA_MS = 400
@@ -32,9 +36,9 @@ export function fechaDesdePeriodo(periodo: PeriodoVentas, hoy: Date = new Date()
  */
 export function useVentasListaNueva(filtroDeRuta: FiltroVentasRuta | null = null) {
   const [pestana, setPestana] = useFiltroPersistente<PestanaVentas>('ventas.pestana', filtroDeRuta?.tipo ?? 'pedidos')
-  const [estado, setEstado] = useFiltroPersistente<FiltroEstado>('ventas.estado', filtroDeRuta?.estado ?? 'todos')
+  const [estado, setEstado] = useFiltroPersistente<FiltroEstado>('ventas.estado', filtroDeRuta?.estado ?? ESTADO_POR_DEFECTO)
   // Desde Inicio, todo el período: Inicio cuenta sin fecha.
-  const [periodo, setPeriodo] = useFiltroPersistente<PeriodoVentas>('ventas.periodo', filtroDeRuta ? 'todo' : '30d')
+  const [periodo, setPeriodo] = useFiltroPersistente<PeriodoVentas>('ventas.periodo', filtroDeRuta ? 'todo' : PERIODO_POR_DEFECTO)
   const [busqueda, setBusqueda] = useFiltroPersistente('ventas.busqueda', '')
   const [busquedaEnviada, setBusquedaEnviada] = useState('')
   useAlLlegarFiltro(filtroDeRuta, (f) => {
