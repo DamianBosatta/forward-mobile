@@ -6,6 +6,7 @@ import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { puedeVerVentas } from '@/src/components/layout/menuModules'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useShallow } from 'zustand/react/shallow'
 import { useVentas } from '@/libs/api-client/ventas'
 import type { Venta } from '@/libs/api-client/types'
 import { Button, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
@@ -37,7 +38,7 @@ export function InicioScreen() {
   const { isTablet } = useResponsive()
   // P17 A: en tablet Inicio es una sola columna centrada de FORM_MAX_WIDTH (640); en teléfono no cambia nada.
   const columna = useColumnaDeFormulario()
-  const { user, canDo } = useAuthStore()
+  const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
   const pendientes = usePendientesInicio()
 
   // "Hoy" es el día argentino (lo que interpreta el servidor), no el del teléfono; se recalcula al volver a la app, al refrescar y al cruzar la medianoche argentina.

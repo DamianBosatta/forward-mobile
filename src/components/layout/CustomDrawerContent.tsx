@@ -13,6 +13,7 @@ import { safeHaptics } from '@/core/utils/haptics'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useShallow } from 'zustand/react/shallow'
 import { useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
@@ -48,7 +49,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
   const { isTablet } = useResponsive()
   const { canDo } = usePermissions()
   const { refreshPermissions } = useAuth()
-  const { isAuthenticated, user } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore(useShallow((s) => ({ isAuthenticated: s.isAuthenticated, user: s.user })))
   const deposito = useDepositoPropioNombre()
   const { cerrarSesion } = useCerrarSesion()
   const isDrawerOpen = useDrawerStatus() === 'open'

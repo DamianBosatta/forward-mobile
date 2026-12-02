@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useShallow } from 'zustand/react/shallow'
 import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
@@ -29,7 +30,7 @@ export function InicioDeposito() {
   const accionAvisos = useAccionAvisos()
   const menu = useMenuLeading()
   const insetInferior = useInsetInferior()
-  const { user, canDo } = useAuthStore()
+  const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
   const ahora = useAhoraArgentina()
   const hoy = partesArgentina(ahora)
   const veStock = canDo('MOD_STOCK', 'read')

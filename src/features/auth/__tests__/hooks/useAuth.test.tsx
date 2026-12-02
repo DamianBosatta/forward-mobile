@@ -12,7 +12,7 @@ jest.mock('../../store/auth.store', () => {
     logout: jest.fn(),
   };
 
-  const useAuthStoreMock = jest.fn(() => mockStore) as any;
+  const useAuthStoreMock = jest.fn((selector?: (s: typeof mockStore) => unknown) => (selector ? selector(mockStore) : mockStore)) as any;
   useAuthStoreMock.getState = jest.fn(() => ({
     ...mockStore,
     accessToken: 'fake-token'
