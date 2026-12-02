@@ -21,7 +21,7 @@ const noEntrega = (o: Partial<DatosAccion> = {}): DatosAccion => ({
   tipo: 'noEntrega', clave: 'k-2', hojaDeRutaId: 'h1', paradaId: 'p2', clienteNombre: 'Kiosco Los Pibes',
   cuerpo: { entregado: false, motivoRechazo: 'Cerrado' }, ...o,
 } as DatosAccion)
-const rechazo = (status: number, mensaje: string, codigo?: string) => new ApiError(status, mensaje, [], codigo as never)
+const rechazo = (status: number, mensaje: string, codigo?: string, data?: unknown) => new ApiError(status, mensaje, [], codigo as never, data)
 
 beforeEach(() => {
   useAuthStore.setState({ user: { id: USUARIO } } as never)
@@ -196,8 +196,8 @@ describe('envío de la cola de la consola', () => {
     encolarAccion(USUARIO, entrega(), 1000)
     encolarAccion(USUARIO, noEntrega(), 2000)
     mockPost
-      .mockRejectedValueOnce(rechazo(409, 'Esta entrega ya se había registrado antes con otros datos.', 'ClaveIdempotenciaConOtroCuerpo'))
-      .mockRejectedValueOnce(rechazo(409, 'La parada ya fue reportada.'))
+      .mockRejectedValueOnce(rechazo(409, 'Esta entrega ya se había registrado antes con otros datos.', 'ClaveIdempotenciaConOtroCuerpo', { paradaId: 'p1' }))
+      .mockRejectedValueOnce(rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada'))
     expect(await enviarPendientesConsola(USUARIO)).toBe('completa')
     expect(leerCola(USUARIO)).toEqual([])
   })

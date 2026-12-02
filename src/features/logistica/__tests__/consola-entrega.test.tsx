@@ -1,6 +1,7 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
@@ -19,6 +20,7 @@ import ConsolaChoferScreen from '../../../../app/(tabs)/logistica/consola'
 const mockGet = jest.fn()
 const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
   api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => mockPost(url, body) },
 }))
@@ -240,7 +242,8 @@ describe('Consola del chofer: entrega con la operación única', () => {
   it('si la entrega ya había quedado registrada con otros datos, lo dice, cierra y muestra lo del servidor', async () => {
     mockPost.mockImplementation(async () => {
       entregada()
-      throw Object.assign(new Error('Esta entrega ya se había registrado antes con otros datos.'), { status: 409, codigo: 'ClaveIdempotenciaConOtroCuerpo', errors: [] })
+      // Con otros datos el servidor adjunta en `data` el resultado que quedó grabado.
+      throw new ApiError(409, 'Esta entrega ya se había registrado antes con otros datos.', [], 'ClaveIdempotenciaConOtroCuerpo', { paradaId: 'p1' })
     })
     pintar()
     await abrirEntrega()
@@ -255,7 +258,8 @@ describe('Consola del chofer: entrega con la operación única', () => {
     pintar()
     await abrirEntrega()
     await alResumen()
-    mockPost.mockRejectedValueOnce(Object.assign(new Error('Esta clave de idempotencia ya se usó en otra entrega.'), { status: 409, codigo: 'ClaveIdempotenciaConOtroCuerpo', errors: [] }))
+    // Clave de otra parada: el servidor no adjunta `data` porque no se registró nada.
+    mockPost.mockRejectedValueOnce(new ApiError(409, 'Esta clave de idempotencia ya se usó en otra entrega.', [], 'ClaveIdempotenciaConOtroCuerpo'))
     await confirmarEntrega()
     expect(await screen.findByText(/ya se usó en otra entrega/)).toBeTruthy()
     mockPost.mockResolvedValue({ paradaId: 'p1' })
@@ -364,7 +368,8 @@ describe('Consola del chofer: entrega con la operación única', () => {
     cambiarEstado('u1', 'k-viejo', { tipo: 'revisar', mensaje: 'El servidor rechazó el reporte.' })
     mockPost.mockImplementation(async () => {
       entregada()
-      throw Object.assign(new Error('Esta entrega ya se había registrado antes con otros datos.'), { status: 409, codigo: 'ClaveIdempotenciaConOtroCuerpo', errors: [] })
+      // Con otros datos el servidor adjunta en `data` el resultado que quedó grabado.
+      throw new ApiError(409, 'Esta entrega ya se había registrado antes con otros datos.', [], 'ClaveIdempotenciaConOtroCuerpo', { paradaId: 'p1' })
     })
     pintar()
     await abrirEntrega()
