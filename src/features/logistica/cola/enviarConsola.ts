@@ -3,8 +3,10 @@ import { esSinRespuesta } from '@/core/api/errores'
 import { TOPE_DE_INTENTOS, avisoDeTope, fallosDelTopeTras } from '@/core/utils/colasSinSenal'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { uploadFotoEntrega } from '@/libs/api-client/media'
 import { clasificarFalloEntrega } from '../consola/entrega'
-import { cambiarEstado, leerCola, quitarDeCola, type AccionEnCola } from './colaConsola'
+import { cambiarEstado, fijarFotoSubida, leerCola, quitarDeCola, type AccionEnCola } from './colaConsola'
+import { existeFotoPendiente, uriDeFotoPendiente } from './fotoPendiente'
 import { olvidarClaveDeParada, usoDeAccion } from './clavesDeParada'
 
 /** `vacia`: no había nada que mandar; `completa`: se resolvió todo lo que esperaba; `sinSenal`: se cortó y se reintenta después. */
@@ -20,6 +22,9 @@ interface Dependencias {
 }
 
 const URL_HOJA = (hojaDeRutaId: string) => `/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}`
+
+/** The remito photo kept without signal goes up with little signal: it gets more time than the usual 15 s (MR-05). */
+export const PLAZO_SUBIDA_FOTO_MS = 60_000
 
 /**
  * Un fallo que no dice nada de la acción: no llegó (sin red, timeout), el servidor no respondió bien (5xx),
@@ -84,26 +89,63 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
   }
 }
 
+/**
+ * A transient failure (of the delivery or of its photo upload): counts the attempt and keeps it waiting (`false`: the
+ * round ends), or at the cap leaves it for review so it does not block the queue (`true`).
+ */
+function fallaTransitoria(usuarioId: string, deps: Dependencias, a: AccionEnCola, e: unknown): boolean {
+  const previo = a.estado.tipo === 'esperando' ? a.estado : undefined
+  const intentos = (previo?.intentos ?? 0) + 1
+  const fallosDelTope = fallosDelTopeTras(previo?.fallosDelTope, e)
+  if (fallosDelTope < TOPE_DE_INTENTOS) {
+    cambiarEstado(usuarioId, a.clave, { tipo: 'esperando', intentos, fallosDelTope })
+    return false
+  }
+  // Tope: deja de reintentarse sola para no trabar la cola; el chofer la reintenta o la descarta.
+  cambiarEstado(usuarioId, a.clave, {
+    tipo: 'revisar', mensaje: avisoDeTope('Tocá Reintentar para mandarla de nuevo o Descartar para sacarla del teléfono.'),
+  })
+  deps.alFallar?.(a)
+  return true
+}
+
+function paraRevisar(usuarioId: string, deps: Dependencias, a: AccionEnCola, mensaje: string): true {
+  cambiarEstado(usuarioId, a.clave, { tipo: 'revisar', mensaje })
+  deps.alFallar?.(a)
+  return true
+}
+
+/**
+ * MR-05: a delivery closed without signal carries its remito photo on the phone. It is uploaded first (60 s); its URL is
+ * kept in the queued body before the delivery is sent, so a retry never uploads it twice and always sends the same body
+ * with the same key. A delivery is never sent without its photo. Returns the action ready to send, or how the round
+ * goes on (`false`: cut off, `true`: left for review).
+ */
+async function conFotoSubida(usuarioId: string, deps: Dependencias, a: AccionEnCola): Promise<AccionEnCola | boolean> {
+  if (a.tipo !== 'entrega' || !a.fotoRemitoPendiente || a.cuerpo.evidenciaUrl) return a
+  if (!(await existeFotoPendiente(a.fotoRemitoPendiente))) {
+    return paraRevisar(usuarioId, deps, a,
+      'No se encontró la foto del remito en el teléfono: descartala y volvé a reportar la entrega con una foto nueva.')
+  }
+  let url: string
+  try {
+    url = await uploadFotoEntrega(uriDeFotoPendiente(a.fotoRemitoPendiente), { plazoMs: PLAZO_SUBIDA_FOTO_MS })
+  } catch (e) {
+    if (esTransitoria(e)) return fallaTransitoria(usuarioId, deps, a, e)
+    return paraRevisar(usuarioId, deps, a, mensajeDelServidor(e, 'No se pudo subir la foto del remito.'))
+  }
+  fijarFotoSubida(usuarioId, a.clave, url)
+  return { ...a, cuerpo: { ...a.cuerpo, evidenciaUrl: url } }
+}
+
 /** Manda una acción y guarda cómo quedó. `false`: se cortó (sigue esperando) y la ronda termina. */
-async function despachar(usuarioId: string, deps: Dependencias, a: AccionEnCola): Promise<boolean> {
+async function despachar(usuarioId: string, deps: Dependencias, pendiente: AccionEnCola): Promise<boolean> {
+  const a = await conFotoSubida(usuarioId, deps, pendiente)
+  if (typeof a === 'boolean') return a
   try {
     await mandar(a)
   } catch (e) {
-    if (esTransitoria(e)) {
-      const previo = a.estado.tipo === 'esperando' ? a.estado : undefined
-      const intentos = (previo?.intentos ?? 0) + 1
-      const fallosDelTope = fallosDelTopeTras(previo?.fallosDelTope, e)
-      if (fallosDelTope < TOPE_DE_INTENTOS) {
-        cambiarEstado(usuarioId, a.clave, { tipo: 'esperando', intentos, fallosDelTope })
-        return false
-      }
-      // Tope: deja de reintentarse sola para no trabar la cola; el chofer la reintenta o la descarta.
-      cambiarEstado(usuarioId, a.clave, {
-        tipo: 'revisar', mensaje: avisoDeTope('Tocá Reintentar para mandarla de nuevo o Descartar para sacarla del teléfono.'),
-      })
-      deps.alFallar?.(a)
-      return true
-    }
+    if (esTransitoria(e)) return fallaTransitoria(usuarioId, deps, a, e)
     // Ya estaba registrada (un intento anterior llegó, quizás sin que se viera la respuesta): cuenta como enviada.
     // Un aviso con clave que el servidor ya tiene con otro cuerpo no es "enviado": se muestra para revisar.
     // Una parada de solo cobro nunca se da por enviada por un 409: el cobro no se pierde, queda para revisar.
@@ -120,9 +162,7 @@ async function despachar(usuarioId: string, deps: Dependencias, a: AccionEnCola)
     const codigo = (e as { codigo?: string } | null)?.codigo
     const uso = usoDeAccion(a)
     if (uso && (codigo === 'ClaveIdempotenciaConOtroCuerpo' || codigo === 'Duplicado')) olvidarClaveDeParada(usuarioId, uso, a.clave)
-    cambiarEstado(usuarioId, a.clave, { tipo: 'revisar', mensaje: mensajeDelServidor(e, 'El servidor rechazó el reporte.') })
-    deps.alFallar?.(a)
-    return true
+    return paraRevisar(usuarioId, deps, a, mensajeDelServidor(e, 'El servidor rechazó el reporte.'))
   }
   quitarDeCola(usuarioId, a.clave)
   deps.alEnviar?.(a.hojaDeRutaId)

@@ -1,11 +1,14 @@
 import React, { useState } from 'react'
 import { Image, Text, View } from 'react-native'
 import { Camera } from 'lucide-react-native'
+import { onlineManager } from '@tanstack/react-query'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice } from '@/core/ui/fw'
 import { uploadFotoEntrega } from '@/libs/api-client/media'
 import { partesArgentina } from '@/core/utils/fecha'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { esSinRespuesta } from '@/core/api/errores'
+import { guardarFotoPendiente } from '../cola/fotoPendiente'
 import { CamaraChofer } from './CamaraChofer'
 
 interface Props {
@@ -40,8 +43,15 @@ const hhmm = (ms: number) => {
 /**
  * La cámara propia y la subida en el acto a `upload-entrega`, compartidas por `FotoEntrega` y `FirmarRemito`: el
  * reintento de la entrega reusa la misma URL.
+ *
+ * `onLocal` (solo el remito, MR-05): sin señal, o si la subida no tiene respuesta, la foto se guarda en el teléfono
+ * (`cola/fotoPendiente`) y se avisa su nombre; la cola de la consola la sube después. Sin `onLocal` nada cambia.
  */
-export function useFotoEntrega(onUrl: (url: string) => void, onSubiendo: (subiendo: boolean) => void) {
+export function useFotoEntrega(
+  onUrl: (url: string) => void,
+  onSubiendo: (subiendo: boolean) => void,
+  opciones: { onLocal?: (nombre: string) => void } = {},
+) {
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sacadaA, setSacadaA] = useState<number | null>(null)
@@ -56,9 +66,23 @@ export function useFotoEntrega(onUrl: (url: string) => void, onSubiendo: (subien
     setCamara(false)
     setSubiendo(true)
     onSubiendo(true)
-    try {
-      onUrl(await uploadFotoEntrega(uri))
+    const { onLocal } = opciones
+    const guardarLocal = async () => {
+      onLocal?.(await guardarFotoPendiente(uri))
       setSacadaA(Date.now())
+    }
+    try {
+      if (onLocal && !onlineManager.isOnline()) {
+        await guardarLocal()
+        return
+      }
+      try {
+        onUrl(await uploadFotoEntrega(uri))
+        setSacadaA(Date.now())
+      } catch (e) {
+        if (!onLocal || !esSinRespuesta(e)) throw e
+        await guardarLocal()
+      }
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo subir la foto. Probá de nuevo.'))
     } finally {

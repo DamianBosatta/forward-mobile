@@ -352,8 +352,14 @@ export function leerError(cuerpo: unknown, status: number): ApiError {
 
 // ── Core fetch con auth ──────────────────────────────────────────────────────
 
+/** Las de fetch más un plazo propio para el request (MR-05: la subida de una foto con poca señal). */
+export interface OpcionesPedido extends RequestInit {
+  /** Cuánto se espera la respuesta antes de cortar. Sin él, los 15 s de siempre (`REQUEST_TIMEOUT_MS`). */
+  plazoMs?: number
+}
+
 /** Opciones de `api.get`: las de fetch más los estados de error que el llamador espera y maneja. */
-export interface OpcionesGet extends RequestInit {
+export interface OpcionesGet extends OpcionesPedido {
   /**
    * Estados que no son una falla para quien llama (p. ej. 404 de un servidor que todavía no tiene el
    * endpoint): igual lanzan ApiError, pero no se registran como error (ni van a Sentry).
@@ -404,7 +410,7 @@ export async function descargarConAuth(url: string, options: RequestInit = {}): 
 
 async function fetchWithAuth<T>(
   endpoint: string,
-  { estadosEsperados, ...options }: OpcionesGet = {},
+  { estadosEsperados, plazoMs, ...options }: OpcionesGet = {},
   leer: (json: unknown, status: number) => T = unwrapApiResponse,
 ): Promise<T> {
   const token = _getToken()
@@ -433,7 +439,7 @@ async function fetchWithAuth<T>(
   const url = `${API_URL}${endpoint}`;
   logger.info(`API Request: ${options.method || 'GET'} ${endpoint}`)
 
-  const response = await enviarConRenovacion(url, options, headers)
+  const response = await enviarConRenovacion(url, options, headers, plazoMs)
 
     if (!response.ok) {
       let errorData: unknown = null
@@ -461,7 +467,7 @@ export const api = {
   get: <T>(endpoint: string, options: OpcionesGet = {}) =>
     fetchWithAuth<T>(endpoint, { ...options, method: 'GET' }),
 
-  post: <T>(endpoint: string, body?: unknown, options: RequestInit = {}) =>
+  post: <T>(endpoint: string, body?: unknown, options: OpcionesPedido = {}) =>
     fetchWithAuth<T>(endpoint, {
       ...options,
       method: 'POST',

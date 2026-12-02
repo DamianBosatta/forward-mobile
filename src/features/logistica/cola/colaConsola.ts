@@ -1,6 +1,7 @@
 import { storage } from '@/core/utils/storage'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import type { CuerpoCobroParada, CuerpoNoCobroParada } from '@/features/cobros/paradaCobro'
+import { borrarFotoPendiente } from './fotoPendiente'
 
 /**
  * Consola del chofer sin señal (lámina chofer-01-viaje--sin-senal): lo que el chofer reporta sin conexión
@@ -28,8 +29,12 @@ interface Comun {
 }
 
 export type DatosAccion =
-  /** `cobrado` y `conDevolucion` solo sirven para decirlo en la lista ("entrega, cobro, devolución"). */
-  | (Comun & { tipo: 'entrega'; cuerpo: CuerpoEntregaParada; cobrado: number; conDevolucion: boolean })
+  /**
+   * `cobrado` y `conDevolucion` solo sirven para decirlo en la lista ("entrega, cobro, devolución").
+   * `fotoRemitoPendiente` (MR-05): la foto del remito sacada sin señal, guardada en el teléfono (`fotoPendiente`). Se sube
+   * antes de mandar la entrega y su URL queda en `cuerpo.evidenciaUrl`; el archivo se borra cuando la acción sale de la cola.
+   */
+  | (Comun & { tipo: 'entrega'; cuerpo: CuerpoEntregaParada; cobrado: number; conDevolucion: boolean; fotoRemitoPendiente?: string })
   | (Comun & { tipo: 'noEntrega'; cuerpo: CuerpoNoEntrega })
   /** Parada de solo cobro: `paradaId` es la `paradaCobroId`, `clave` la `claveIdempotencia` del cobro. `cobrado` solo sirve para la lista. */
   | (Comun & { tipo: 'cobroParada'; cuerpo: CuerpoCobroParada; cobrado: number })
@@ -58,6 +63,9 @@ const esAccion = (v: unknown): v is AccionEnCola =>
   && typeof v.hojaDeRutaId === 'string' && typeof v.paradaId === 'string'
   && (v.tipo === 'entrega' || v.tipo === 'noEntrega' || v.tipo === 'cobroParada' || v.tipo === 'noCobroParada') && esObjeto(v.cuerpo)
   && esObjeto(v.estado) && (v.estado.tipo === 'revisar' || (v.estado.tipo === 'esperando' && typeof v.estado.intentos === 'number'))
+  && (v.fotoRemitoPendiente === undefined || typeof v.fotoRemitoPendiente === 'string')
+
+const fotoDe = (a: AccionEnCola): string | undefined => (a.tipo === 'entrega' ? a.fotoRemitoPendiente : undefined)
 
 /** El texto guardado tal cual (para `useSyncExternalStore`: cambia solo si cambió la cola). */
 export function textoDeCola(usuarioId: string | undefined): string | undefined {
@@ -78,7 +86,11 @@ export function parsearCola(texto: string | undefined): AccionEnCola[] {
 export const leerCola = (usuarioId: string | undefined): AccionEnCola[] => parsearCola(textoDeCola(usuarioId))
 
 function escribir(usuarioId: string, lista: AccionEnCola[]): void {
+  const antes = leerCola(usuarioId)
   storage.set(claveDeCola(usuarioId), JSON.stringify(lista))
+  // A photo waiting on the phone leaves with its action (sent, already recorded, discarded or replaced): MR-05.
+  const siguen = new Set(lista.map(fotoDe))
+  for (const foto of antes.map(fotoDe)) if (foto && !siguen.has(foto)) void borrarFotoPendiente(foto)
   oyentes.forEach((o) => o())
 }
 
@@ -121,6 +133,15 @@ export function olvidarRevisarDeParada(usuarioId: string, p: Parada): void {
   const lista = leerCola(usuarioId)
   const quedan = lista.filter((a) => !esRevisarDe(p)(a))
   if (quedan.length !== lista.length) escribir(usuarioId, quedan)
+}
+
+/**
+ * The remito photo of a queued delivery is already uploaded (MR-05): its URL goes into the body and is kept before the
+ * delivery is sent, so a retry does not upload it again and sends the same body with the same key.
+ */
+export function fijarFotoSubida(usuarioId: string, clave: string, url: string): void {
+  escribir(usuarioId, leerCola(usuarioId).map((a) =>
+    (a.clave === clave && a.tipo === 'entrega' ? { ...a, cuerpo: { ...a.cuerpo, evidenciaUrl: url } } : a)))
 }
 
 /** Cambia el estado de una acción (y lo deja guardado antes de seguir). */

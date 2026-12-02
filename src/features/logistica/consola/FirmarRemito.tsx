@@ -6,6 +6,7 @@ import { Notice } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { CamaraChofer } from './CamaraChofer'
 import { useFotoEntrega } from './FotoEntrega'
+import { uriDeFotoPendiente } from '../cola/fotoPendiente'
 
 interface Props {
   /** Sin dinero cobrado (o con la exigencia de la hoja) no se cierra la entrega sin la foto. */
@@ -13,6 +14,10 @@ interface Props {
   url: string | null
   onUrl: (url: string) => void
   onSubiendo: (subiendo: boolean) => void
+  /** MR-05: la foto sacada sin señal, guardada en el teléfono (nombre en `cola/fotoPendiente`); la cola la sube después. */
+  local?: string | null
+  /** Sin señal (o sin respuesta de la subida) la foto se guarda en el teléfono y llega acá su nombre. */
+  onLocal?: (nombre: string) => void
   /** "Remito NTE16918", en el subtítulo de la cámara. */
   referencia?: string
   /** La dirección de la parada, en el subtítulo de la cámara. */
@@ -26,27 +31,32 @@ const GUIA = 'Encuadrá el remito entero, con la firma y la aclaración a la vis
  * propia directo; con la foto lista queda la fila "Remito firmado", que se toca para volver a sacarla. Obligatoria si
  * no pagó, opcional si pagó. Usa la misma cámara y la misma subida que `FotoEntrega`.
  */
-export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, referencia, lugar }: Props) {
+export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, local, onLocal, referencia, lugar }: Props) {
   const c = useColors()
-  const { subiendo, error, camara, sacar, subir, cerrarCamara } = useFotoEntrega(onUrl, onSubiendo)
+  const { subiendo, error, camara, sacar, subir, cerrarCamara } = useFotoEntrega(onUrl, onSubiendo, { onLocal })
+  const pendiente = !url && !!local
+  const foto = url ?? (local ? uriDeFotoPendiente(local) : null)
 
   return (
     <View accessibilityLabel="Firma del remito" style={{ gap: space[2] }}>
-      {url ? (
+      {foto ? (
         <PressableFx
           onPress={sacar}
           accessibilityRole="button"
           accessibilityLabel="Volver a sacar la foto del remito firmado"
+          accessibilityHint={pendiente ? 'Foto pendiente de subir: se sube sola cuando vuelva la señal' : undefined}
           android_ripple={{ color: c.ink }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radii.fila, backgroundColor: c.teal }}
         >
-          <Image source={{ uri: url }} accessibilityLabel="Miniatura del remito firmado" style={{ width: 52, height: 64, borderRadius: radii.campo, backgroundColor: c.border }} />
+          <Image source={{ uri: foto }} accessibilityLabel="Miniatura del remito firmado" style={{ width: 52, height: 64, borderRadius: radii.campo, backgroundColor: c.border }} />
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
               <Check size={20} color={c.ink} strokeWidth={3} />
               <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.ink }}>Remito firmado</Text>
             </View>
-            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.ink }}>Tocá para volver a sacarla</Text>
+            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.ink }}>
+              {pendiente ? 'Foto pendiente de subir · tocá para volver a sacarla' : 'Tocá para volver a sacarla'}
+            </Text>
           </View>
           {subiendo ? <ActivityIndicator color={c.ink} /> : null}
         </PressableFx>
@@ -76,7 +86,7 @@ export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, referencia, 
           </View>
         </PressableFx>
       )}
-      {obligatoria && !url ? <Notice tone="info">Sin la foto del remito firmado no se cierra la entrega.</Notice> : null}
+      {obligatoria && !foto ? <Notice tone="info">Sin la foto del remito firmado no se cierra la entrega.</Notice> : null}
       {error ? <Notice tone="peligro">{error}</Notice> : null}
       <CamaraChofer
         visible={camara}
