@@ -111,7 +111,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title={`${tipoDeVenta(h)} ${codigoDeVenta(h)}`} subtitle={nombre ? `${direccion} · ${nombre}` : direccion} leading={volver} />
+      <TopBar title={`${tipoDeVenta(h)} ${codigoDeVenta(h)}`} subtitle={nombre ? `${direccion}\n${nombre}` : direccion} lineasMultiples leading={volver} />
       {pasos ? <LineaDeTiempo pasos={pasos} /> : null}
       {/* Con la barra de abajo, el margen del sistema lo lleva la barra; sin ella, el contenido. */}
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + (conBarra ? 0 : insetInferior), gap: space[4] }}>

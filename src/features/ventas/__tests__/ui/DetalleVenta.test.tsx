@@ -70,7 +70,8 @@ describe('R1 · detalle del pedido (ResVentaDetalle, TV7)', () => {
   it('muestra número, cliente, línea de tiempo, entrega, factura, líneas, flete y total', async () => {
     pantalla()
     expect(await screen.findByText('Pedido A00419')).toBeTruthy()
-    expect(await screen.findByText('Tarantino 1898 · Autoservicio Abel')).toBeTruthy()
+    // MV-05: el cliente se identifica por la dirección y el nombre va en una línea aparte (dos líneas, no una con punto medio).
+    expect(await screen.findByText('Tarantino 1898\nAutoservicio Abel')).toBeTruthy()
     expect(screen.getByLabelText('Estado del pedido')).toBeTruthy()
     expect(screen.getByText('Preparando')).toBeTruthy()
     expect(screen.getByText('Entrega')).toBeTruthy()
