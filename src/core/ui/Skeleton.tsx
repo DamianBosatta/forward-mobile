@@ -72,7 +72,7 @@ function apagar() {
   reloj.sub = null
 }
 
-function usarReloj() {
+function useRelojCompartido() {
   useEffect(() => {
     if (reloj.usuarios++ === 0) encender()
     return () => { if (--reloj.usuarios === 0) apagar() }
@@ -82,7 +82,7 @@ function usarReloj() {
 /** Bloque que ocupa el lugar de lo que carga, con pulso compartido por todos los bloques. */
 export const Skeleton = ({ width, height, borderRadius = 8, style }: SkeletonProps) => {
   const c = useColors()
-  usarReloj()
+  useRelojCompartido()
 
   return (
     <Animated.View
