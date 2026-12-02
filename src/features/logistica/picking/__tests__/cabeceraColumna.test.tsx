@@ -1,5 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
+import { themeColors } from '@/libs/theme'
 import { conTema, estilo } from '@/core/ui/fw/__testing__/tema'
 import { CabeceraColumna } from '../ColumnaTablero'
 import { subtotalDeColumna, type VentaTablero } from '../tablero'
@@ -12,6 +13,21 @@ describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
     const titulo = screen.getByRole('header')
     expect(titulo.props.numberOfLines).toBe(1)
     expect(titulo.props.adjustsFontSizeToFit).toBe(true)
+  })
+
+  it('MV-11: "No entregado" with nothing in it is neutral, and with orders it keeps the danger fill', () => {
+    const c = themeColors[tema]
+    const { rerender } = render(<CabeceraColumna id="noEntregado" items={[]} />)
+    expect(estilo(screen.getByTestId('cabecera-noEntregado')).backgroundColor).toBe(c.surface)
+    rerender(<CabeceraColumna id="noEntregado" items={[{ unidadesCount: 1, piezasCount: 0 }] as unknown as VentaTablero[]} />)
+    expect(estilo(screen.getByTestId('cabecera-noEntregado')).backgroundColor).toBe(c.dangerFill)
+  })
+
+  it('MV-11: the secondary text on teal and on the danger fill is not dimmed (it would fall under AA)', () => {
+    const una = [{ unidadesCount: 2, piezasCount: 1 }] as unknown as VentaTablero[]
+    render(<><CabeceraColumna id="empacados" items={una} /><CabeceraColumna id="noEntregado" items={una} /></>)
+    expect(estilo(screen.getByText('1 pieza')).opacity).toBe(1)
+    expect(estilo(screen.getByText('Hay que reprogramar')).opacity).toBe(1)
   })
 
   it('every column header has the same minimum height and a gap before the count', () => {
