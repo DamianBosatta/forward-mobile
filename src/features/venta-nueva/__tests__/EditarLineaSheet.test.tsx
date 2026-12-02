@@ -57,6 +57,12 @@ beforeEach(() => {
 })
 
 describe('EditarLineaSheet: descuento % ↔ precio con descuento (descuentos.ts)', () => {
+  it('MV-10: los dos campos de descuento muestran su unidad (% y $) junto al valor', () => {
+    abrir()
+    expect(screen.getByText('%')).toBeTruthy()
+    expect(screen.getByText('$')).toBeTruthy()
+  })
+
   it('el % calcula el precio igual que precioFromPct', async () => {
     abrir()
     await escribir('Descuento (%)', '12,82')

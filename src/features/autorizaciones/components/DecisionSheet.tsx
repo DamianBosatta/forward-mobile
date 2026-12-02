@@ -116,6 +116,7 @@ export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendie
           help="No cambia la comisión del vendedor: se calcula sobre el precio previo."
           error={adicional.error}
           placeholder="%"
+          sufijo="%"
           keyboardType="decimal-pad"
           value={descuento}
           onChangeText={setDescuento}

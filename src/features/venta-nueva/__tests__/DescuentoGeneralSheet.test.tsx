@@ -35,6 +35,13 @@ describe('R6 Descuento a toda la venta', () => {
     expect(onAplicar).toHaveBeenCalledWith(12)
   })
 
+  it('MV-10: el campo "Otro" muestra el signo % junto al valor', async () => {
+    abrirGeneral()
+    expect(screen.queryByText('%')).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: 'Otro porcentaje' }))
+    expect(screen.getByText('%')).toBeTruthy()
+  })
+
   it('un valor inválido no se aplica', async () => {
     abrirGeneral()
     await userEvent.press(screen.getByRole('button', { name: 'Otro porcentaje' }))

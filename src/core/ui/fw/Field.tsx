@@ -17,6 +17,8 @@ interface FieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColo
   invalid?: boolean
   /** Signo fijo a la izquierda del texto ("$" en los importes de las láminas de Tesorería). Sin él, el campo es el de siempre. */
   prefijo?: string
+  /** Signo fijo a la derecha del texto ("%" en los descuentos): la unidad queda a la vista aunque el campo tenga un valor. */
+  sufijo?: string
 }
 
 // Spec FWD §3: etiqueta 13-14 / 700 en `textMuted`; el texto tipeado 16 / 700.
@@ -25,7 +27,7 @@ const etiqueta = { ...typeScale.secundario, fontFamily: FONT.bold, fontWeight: '
 const tipeado = { ...typeScale.cuerpo, fontFamily: FONT.bold, fontWeight: '700' as const }
 
 /** Campo FWD: alto 56, radio de fila, relleno gris suave (surface2, P10) sin contorno; foco = borde `text` de 2 px y error en rojo. */
-export function Field({ label, help, error, alignRight, verOcultar, labelSuffix, invalid, prefijo, secureTextEntry, onFocus, onBlur, ...input }: FieldProps) {
+export function Field({ label, help, error, alignRight, verOcultar, labelSuffix, invalid, prefijo, sufijo, secureTextEntry, onFocus, onBlur, ...input }: FieldProps) {
   const colors = useColors()
   const [foco, setFoco] = useState(false)
   const colorError = colors.chip.anulado.text
@@ -63,7 +65,7 @@ export function Field({ label, help, error, alignRight, verOcultar, labelSuffix,
           backgroundColor: colors.surface2,
           paddingHorizontal: space[4],
           paddingLeft: prefijo ? space[8] : space[4],
-          paddingRight: ojo ? space[12] : space[4],
+          paddingRight: ojo ? space[12] : sufijo ? space[8] : space[4],
           paddingVertical: 0,
           color: colors.text,
           textAlign: alignRight ? 'right' : 'left',
@@ -77,6 +79,16 @@ export function Field({ label, help, error, alignRight, verOcultar, labelSuffix,
           style={{ ...typeScale.cuerpoDestacado, position: 'absolute', left: space[4], top: 0, height: ALTO, lineHeight: ALTO, color: colors.textSecondary }}
         >
           {prefijo}
+        </Text>
+      ) : null}
+      {sufijo ? (
+        <Text
+          importantForAccessibility="no"
+          pointerEvents="none"
+          maxFontSizeMultiplier={maxFontScale}
+          style={{ ...typeScale.cuerpoDestacado, position: 'absolute', right: space[4], top: 0, height: ALTO, lineHeight: ALTO, color: colors.textSecondary }}
+        >
+          {sufijo}
         </Text>
       ) : null}
       {ojo ? (

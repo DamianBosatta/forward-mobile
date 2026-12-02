@@ -81,14 +81,14 @@ export function CabeceraVenta({ cliente, cab }: Props) {
         {metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? <Text style={secundario}>Retira en el local: sin flete.</Text> : null}
       </View>
       {metodoEntrega === METODO_ENTREGA.Logistica ? (
-        <Field label="Flete ($)" keyboardType="decimal-pad" alignRight value={cab.fleteTexto} onChangeText={cab.setFleteTexto}
+        <Field label="Flete ($)" prefijo="$" keyboardType="decimal-pad" alignRight value={cab.fleteTexto} onChangeText={cab.setFleteTexto}
           placeholder="0" error={cab.fleteInvalido ? 'Ingresá un importe válido.' : undefined} />
       ) : null}
       </View>
       <Field label="Observaciones" multiline maxLength={500} value={cab.observaciones} onChangeText={cab.setObservaciones}
         placeholder="Ej.: entregar por la puerta de atrás antes de las 12." />
       {cab.puedeCeder ? (
-        <Field label="Ceder parte de mi comisión (%)" keyboardType="decimal-pad" alignRight value={cab.cesionTexto}
+        <Field label="Ceder parte de mi comisión (%)" sufijo="%" keyboardType="decimal-pad" alignRight value={cab.cesionTexto}
           onChangeText={cab.setCesionTexto} error={cab.cesionError ?? undefined}
           help={`Opcional · el pedido queda por autorizar. Tu comisión es ${cab.comision} %.`} />
       ) : null}

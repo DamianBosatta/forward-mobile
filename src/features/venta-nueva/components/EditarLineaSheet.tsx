@@ -156,7 +156,7 @@ function EditarLineaContenido({ linea, onClose, onConfirm, onQuitar, maxCantidad
             </View>
             <View style={{ flexDirection: 'row', gap: space[3] }}>
               <View style={{ flex: 1 }}>
-                <Field label="Descuento (%)" keyboardType="decimal-pad" alignRight value={pctTexto}
+                <Field label="Descuento (%)" sufijo="%" keyboardType="decimal-pad" alignRight value={pctTexto}
                   error={pctInvalido ? 'Ingresá un descuento entre 0 y 100.' : undefined}
                   onChangeText={(t) => {
                     setPctTexto(t)
@@ -165,7 +165,7 @@ function EditarLineaContenido({ linea, onClose, onConfirm, onQuitar, maxCantidad
                   }} />
               </View>
               <View style={{ flex: 1 }}>
-                <Field label="Precio con descuento ($)" keyboardType="decimal-pad" alignRight value={precioTexto}
+                <Field label="Precio con descuento ($)" prefijo="$" keyboardType="decimal-pad" alignRight value={precioTexto}
                   error={precioInvalido ? `Ingresá un precio entre 0 y ${formatImporte(base)}.` : undefined}
                   onChangeText={(t) => {
                     setPrecioTexto(t)
