@@ -135,15 +135,15 @@ export function useCompra(id: string) {
 /// ── Mutations ────────────────────────────────────────────────────────────────
 
 /** Una clave por intento (ver `crearIntento`): el reintento o el doble toque de la misma operación manda la misma. */
-const intentoCrearCompra = crearIntento()
-const intentoConfirmarCompra = crearIntento()
-const intentoRecibirCompra = crearIntento()
-const intentoIniciarBorradorCompra = crearIntento()
-const intentoGuardarCompra = crearIntento()
-const intentoGuardarNotaPedido = crearIntento()
-const intentoDescartarBorradorCompra = crearIntento()
-const intentoFotoFacturaCompra = crearIntento()
-const intentoComprobanteCompra = crearIntento()
+const intentoCrearCompra = crearIntento('CrearCompra')
+const intentoConfirmarCompra = crearIntento('ConfirmarCompra')
+const intentoRecibirCompra = crearIntento('RecibirCompra')
+const intentoIniciarBorradorCompra = crearIntento('IniciarBorradorCompra')
+const intentoGuardarCompra = crearIntento('GuardarCompra')
+const intentoGuardarNotaPedido = crearIntento('GuardarNotaPedido')
+const intentoDescartarBorradorCompra = crearIntento('DescartarBorradorCompra')
+const intentoFotoFacturaCompra = crearIntento('FotoFacturaCompra')
+const intentoComprobanteCompra = crearIntento('ComprobanteCompra')
 
 /** Confirma una compra (nota de pedido → confirmada). Una sola copia: el hook y el autoguardado del borrador la usan. */
 const confirmarCompra = (id: string) =>

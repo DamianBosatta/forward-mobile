@@ -39,7 +39,7 @@ export function useCajaActiva(depositoId?: string, { enabled = true }: { enabled
 }
 
 /** Una clave por intento: el reintento o el doble toque de la misma apertura manda la misma (ver `crearIntento`). */
-const intentoAbrirCaja = crearIntento()
+const intentoAbrirCaja = crearIntento('AbrirCaja')
 
 export function useAbrirCaja() {
   const queryClient = useQueryClient()

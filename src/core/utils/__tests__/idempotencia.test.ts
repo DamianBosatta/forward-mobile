@@ -1,4 +1,6 @@
 import { conClave, crearIntento } from '../idempotencia'
+import { storage } from '../storage'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 const enviadas = () => {
   const claves: string[] = []
@@ -61,5 +63,86 @@ describe('conClave: una clave por intento del usuario', () => {
     const primera = intento.paraCuerpo({ n: 0 })
     for (let n = 1; n <= 60; n++) intento.paraCuerpo({ n })
     expect(intento.paraCuerpo({ n: 0 })).not.toBe(primera)
+  })
+})
+
+/**
+ * MR-02 (audit 10): the key of an alta that got no answer survives the app being killed. Rule (plan-mejoras-auditoria-10,
+ * MR-02): stored in the encrypted per-user MMKV, valid 7 days (the server keeps it 30), dropped when the call ends well.
+ */
+describe('crearIntento con nombre: la clave sobrevive al cierre de la app (MR-02)', () => {
+  const DIA = 24 * 60 * 60_000
+  const conUsuario = (id: string | null) =>
+    useAuthStore.setState({ user: id ? ({ id, username: id } as never) : null })
+  const lista = (usuario: string, nombre: string) => storage.getString(`idempotencia:${usuario}:${nombre}`)
+  const falla = () => Promise.reject(new Error('Network request failed'))
+
+  beforeEach(() => {
+    for (const k of storage.getAllKeys()) if (k.startsWith('idempotencia:')) storage.remove(k)
+    conUsuario('u1')
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+    conUsuario(null)
+  })
+
+  it('un reintento tras reiniciar la app (otro proceso, nada en memoria) manda la misma clave', async () => {
+    const claves: string[] = []
+    await expect(conClave(crearIntento('cobros'), { monto: 10 }, (c) => { claves.push(c.claveIdempotencia); return falla() })).rejects.toThrow()
+    expect(lista('u1', 'cobros')).toContain(claves[0])
+    // Reinicio: el intento nuevo no tiene nada en memoria; solo el almacén puede devolver la clave.
+    await conClave(crearIntento('cobros'), { monto: 10 }, (c) => { claves.push(c.claveIdempotencia); return Promise.resolve('ok') })
+    expect(claves[1]).toBe(claves[0])
+  })
+
+  it('pasados 7 días se genera otra clave', () => {
+    const ahora = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    const primera = crearIntento('gastos').paraCuerpo({ monto: 10 })
+    ahora.mockReturnValue(1_000_000 + 7 * DIA - 1)
+    expect(crearIntento('gastos').paraCuerpo({ monto: 10 })).toBe(primera)
+    ahora.mockReturnValue(1_000_000 + 7 * DIA)
+    expect(crearIntento('gastos').paraCuerpo({ monto: 10 })).not.toBe(primera)
+  })
+
+  it('al terminar bien se borra del almacén: el próximo intento con el mismo cuerpo es otra clave', async () => {
+    const claves: string[] = []
+    const enviar = (c: { claveIdempotencia: string }) => { claves.push(c.claveIdempotencia); return Promise.resolve('ok') }
+    await conClave(crearIntento('gastos'), { monto: 10 }, enviar)
+    expect(lista('u1', 'gastos')).toBeUndefined()
+    await conClave(crearIntento('gastos'), { monto: 10 }, enviar)
+    expect(claves[1]).not.toBe(claves[0])
+  })
+
+  it('dos usuarios del mismo teléfono no comparten claves, y cada uno reencuentra la suya', () => {
+    const deU1 = crearIntento('cobros').paraCuerpo({ monto: 10 })
+    conUsuario('u2')
+    const deU2 = crearIntento('cobros').paraCuerpo({ monto: 10 })
+    expect(deU2).not.toBe(deU1)
+    expect(lista('u2', 'cobros')).toContain(deU2)
+    expect(lista('u2', 'cobros')).not.toContain(deU1)
+    conUsuario('u1')
+    expect(crearIntento('cobros').paraCuerpo({ monto: 10 })).toBe(deU1)
+  })
+
+  it('dos altas distintas (otro nombre) con el mismo cuerpo no comparten clave', () => {
+    expect(crearIntento('gastos').paraCuerpo({ monto: 10 })).not.toBe(crearIntento('cobros').paraCuerpo({ monto: 10 }))
+  })
+
+  it('sin sesión no escribe nada en el almacén (queda en memoria, como antes)', () => {
+    conUsuario(null)
+    const intento = crearIntento('cobros')
+    const clave = intento.paraCuerpo({ monto: 10 })
+    expect(intento.paraCuerpo({ monto: 10 })).toBe(clave)
+    expect(storage.getAllKeys().filter((k) => k.startsWith('idempotencia:'))).toEqual([])
+  })
+
+  it('el cuerpo no se guarda en claro: solo su huella y la clave', () => {
+    crearIntento('cobros').paraCuerpo({ monto: 10, referencia: 'cheque 4455' })
+    expect(lista('u1', 'cobros')).not.toContain('cheque 4455')
+  })
+
+  it('lo guardado ilegible no rompe: arranca de cero', () => {
+    storage.set('idempotencia:u1:cobros', 'no es json')
+    expect(crearIntento('cobros').paraCuerpo({ monto: 10 })).toMatch(/^mobile-/)
   })
 })

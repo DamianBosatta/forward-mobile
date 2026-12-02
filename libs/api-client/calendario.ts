@@ -23,7 +23,7 @@ export function useCalendario(desde: string, hasta: string) {
 }
 
 /** Una clave por intento (ver `crearIntento`): el reintento o el doble toque del mismo evento manda la misma. */
-const intentoCrearEvento = crearIntento()
+const intentoCrearEvento = crearIntento('CrearEvento')
 
 /**
  * POST /Calendario/eventos: devuelve el id del evento nuevo. `networkMode: 'always'` es para quien tiene que fallar en

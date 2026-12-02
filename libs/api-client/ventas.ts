@@ -323,12 +323,12 @@ export function useVendedores(enabled: boolean) {
 // #region Mutations
 
 /** Una clave por intento (ver `crearIntento`): el reintento o el doble toque de la misma operación manda la misma. */
-const intentoBorradorVenta = crearIntento()
-const intentoGuardarVenta = crearIntento()
-const intentoDescartarBorradorVenta = crearIntento()
-const intentoConvertirPresupuesto = crearIntento()
-const intentoAutorizarVenta = crearIntento()
-const intentoEditarVenta = crearIntento()
+const intentoBorradorVenta = crearIntento('BorradorVenta')
+const intentoGuardarVenta = crearIntento('GuardarVenta')
+const intentoDescartarBorradorVenta = crearIntento('DescartarBorradorVenta')
+const intentoConvertirPresupuesto = crearIntento('ConvertirPresupuesto')
+const intentoAutorizarVenta = crearIntento('AutorizarVenta')
+const intentoEditarVenta = crearIntento('EditarVenta')
 
 /**
  * Borrador con autoguardado (el de la web): sin líneas; el vendedor sale del token. `tipoOperacion`

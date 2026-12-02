@@ -154,7 +154,7 @@ export function useInfiniteSocios(params: SociosParams = {}) {
 }
 
 /** Una clave por intento (ver `crearIntento`): el reintento o el doble toque del mismo alta manda la misma. */
-const intentoCrearSocio = crearIntento()
+const intentoCrearSocio = crearIntento('CrearSocio')
 
 export function useCreateSocio() {
   const qc = useQueryClient()
