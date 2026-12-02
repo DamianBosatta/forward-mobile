@@ -48,6 +48,11 @@ describe('Cantidad y oferta: producto y cabecera', () => {
     expect(screen.getByText('Cantidad y oferta')).toBeTruthy()
   })
 
+  it('la foto del producto es la miniatura, no la original (MP-01)', () => {
+    abrir(bulto10({ imageUrl: 'https://img.test/products/m-abc.jpg' }))
+    expect(screen.UNSAFE_getByType(require('expo-image').Image).props.source).toEqual({ uri: 'https://img.test/products/thumbs/m-abc.jpg' })
+  })
+
   it('"Volver" cierra sin tocar el carrito', async () => {
     const { onClose } = abrir()
     await userEvent.press(screen.getByRole('button', { name: 'Volver' }))

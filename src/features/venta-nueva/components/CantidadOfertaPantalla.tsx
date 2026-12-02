@@ -3,6 +3,7 @@ import { Image } from 'expo-image'
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Package, Trash2 } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { useFotoDeProducto } from '@/libs/media/productThumbnail'
 import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -56,6 +57,7 @@ const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conecta
 
 function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose, onListo }: Props) {
   const c = useColors()
+  const foto = useFotoDeProducto(p.imageUrl)
   const sombra = useSombraTarjeta()
   const user = useAuthStore((s) => s.user)
   const reemplazar = useCarritoVenta((s) => s.reemplazar)
@@ -139,7 +141,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
           <FormContainer style={{ gap: space[4] }}>
           <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
             <View style={{ width: 84, height: 84, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
+              {foto.uri ? <Image source={{ uri: foto.uri }} onError={foto.onError} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>

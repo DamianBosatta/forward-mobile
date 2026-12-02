@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { act, render, screen, userEvent } from '@testing-library/react-native'
 import { formatImporte } from '@/core/ui/fw'
 import { themeColors } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
@@ -37,6 +37,17 @@ describe('ProductoCatalogoCard (CalleCatalogo)', () => {
     r.unmount()
     pintar(0, { imageUrl: null })
     expect(screen.UNSAFE_queryByType(require('react-native').Image)).toBeNull()
+  })
+
+  it('la tarjeta pide la miniatura de una foto subida con prefijo m- (MP-01)', () => {
+    pintar(0, { imageUrl: 'https://img.test/products/m-abc.jpg' })
+    expect(screen.UNSAFE_getByType(require('expo-image').Image).props.source).toEqual({ uri: 'https://img.test/products/thumbs/m-abc.jpg' })
+  })
+
+  it('si la miniatura no carga, pide la original (MP-01)', () => {
+    pintar(0, { imageUrl: 'https://img.test/products/m-abc.jpg' })
+    act(() => screen.UNSAFE_getByType(require('expo-image').Image).props.onError())
+    expect(screen.UNSAFE_getByType(require('expo-image').Image).props.source).toEqual({ uri: 'https://img.test/products/m-abc.jpg' })
   })
 
   describe('tarjeta de la propuesta (T3)', () => {

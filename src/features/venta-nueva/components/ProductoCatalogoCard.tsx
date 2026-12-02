@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { Pressable, Text, View } from 'react-native'
 import { Package, Pencil } from 'lucide-react-native'
 import { radii, space, typeScale, importe, useColors, type ForwardColors } from '@/libs/theme'
+import { useFotoDeProducto } from '@/libs/media/productThumbnail'
 import { Button, formatImporte } from '@/core/ui/fw'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { cantidadEnPresentacion, multiploDe, precioServidor, stockDeTarjeta, subtotalLinea, unidadesPorBultoDe, vendePorBulto, type LineaCarrito } from '../lib/carrito'
@@ -39,6 +40,7 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   producto: p, cantidad, verCantidades, linea, llevoAntes, enVivo, onElegirFragancias, onCambiarCantidad, onAbrirOferta,
 }: ProductoCatalogoCardProps) {
   const c = useColors()
+  const foto = useFotoDeProducto(p.imageUrl)
   const stock = stockDeTarjeta(p, verCantidades, enVivo)
   const colorStock = stock.nivel === 'hay' ? c.teal : stock.nivel === 'poco' ? c.warning : c.dangerFill
   const porBulto = vendePorBulto(p)
@@ -61,8 +63,8 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
       }}
     >
       <View style={{ width: 76, height: 76, borderRadius: radii.fila, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {p.imageUrl ? (
-          <Image source={{ uri: p.imageUrl }} style={{ width: 76, height: 76 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={p.id} accessibilityIgnoresInvertColors />
+        {foto.uri ? (
+          <Image source={{ uri: foto.uri }} onError={foto.onError} style={{ width: 76, height: 76 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={p.id} accessibilityIgnoresInvertColors />
         ) : (
           <Package size={28} color={c.textSecondary} />
         )}
