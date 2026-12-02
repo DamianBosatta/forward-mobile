@@ -15,15 +15,19 @@ const VIAJE_CERRADO = new Set([403, 404, 409])
 
 const sinViaje = ({ hojaDeRutaId: _hoja, ...posicion }: PosicionEnCola) => posicion
 
-let enCurso: Promise<ResultadoEnvioPosiciones> | null = null
+/** Ronda en curso de cada usuario (MR-08): la de uno no bloquea ni le devuelve su resultado al que entra después. */
+const enCurso = new Map<string, Promise<ResultadoEnvioPosiciones>>()
 
 /**
  * Manda lo que espera, en lotes, de lo más viejo a lo más nuevo. `alCerrarViaje` se llama cuando el servidor da por
- * cerrado ese viaje (409, 403 o 404). Dos rondas a la vez comparten el envío: un lote nunca sale dos veces en paralelo.
+ * cerrado ese viaje (409, 403 o 404). Dos rondas a la vez del mismo usuario comparten el envío: un lote nunca sale dos veces en paralelo.
  */
 export function enviarPosicionesPendientes(usuarioId: string, alCerrarViaje: (hojaDeRutaId: string) => void): Promise<ResultadoEnvioPosiciones> {
-  enCurso ??= ronda(usuarioId, alCerrarViaje).finally(() => { enCurso = null })
-  return enCurso
+  const actual = enCurso.get(usuarioId)
+  if (actual) return actual
+  const nueva = ronda(usuarioId, alCerrarViaje).finally(() => { enCurso.delete(usuarioId) })
+  enCurso.set(usuarioId, nueva)
+  return nueva
 }
 
 async function ronda(usuarioId: string, alCerrarViaje: (hojaDeRutaId: string) => void): Promise<ResultadoEnvioPosiciones> {

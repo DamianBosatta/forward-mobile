@@ -57,17 +57,21 @@ function mandar(a: AccionEnCola): Promise<unknown> {
   }
 }
 
-let enCurso: Promise<ResultadoRonda> | null = null
+/** Ronda en curso de cada usuario (MR-08): la de uno no bloquea ni le devuelve su resultado al que entra después. */
+const enCurso = new Map<string, Promise<ResultadoRonda>>()
 
 /**
  * Manda lo que espera, en orden de llegada (FIFO), una por vez. Si se corta la señal deja el resto como estaba.
  * Un rechazo del servidor no se reintenta: la acción queda "para revisar" y la ronda sigue con la próxima. Lo mismo
  * pasa al fallo número `TOPE_DE_INTENTOS` que cuenta para el tope (`fallosDelTopeTras`): deja de trabar a las de atrás.
- * Dos rondas a la vez comparten el mismo envío: una acción nunca sale dos veces en paralelo.
+ * Dos rondas a la vez del mismo usuario comparten el mismo envío: una acción nunca sale dos veces en paralelo.
  */
 export function enviarPendientesConsola(usuarioId: string, deps: Dependencias = {}): Promise<ResultadoRonda> {
-  enCurso ??= ronda(usuarioId, deps).finally(() => { enCurso = null })
-  return enCurso
+  const actual = enCurso.get(usuarioId)
+  if (actual) return actual
+  const nueva = ronda(usuarioId, deps).finally(() => { enCurso.delete(usuarioId) })
+  enCurso.set(usuarioId, nueva)
+  return nueva
 }
 
 /** El estado guardado de una acción, para comparar (`null`: ya no está en la cola). */
