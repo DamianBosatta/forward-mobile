@@ -151,8 +151,10 @@ export default function ConsolaChoferScreen() {
   const claveAvisoDe = (paradaId: string) => claveDeParada(usuarioId, usoAviso(paradaId))
   // Guarda síncrona: un doble toque llega antes de que `isPending` se vea en pantalla.
   const reportandoYa = useRef(false)
-  const iniciar = useIniciarHojaRuta()
-  const finalizar = useFinalizarHojaRuta()
+  // MR-03: starting and closing the trip fail at once without signal (the notice says so) instead of a button loading
+  // until the signal comes back; the server state decides what follows, as with any other error.
+  const iniciar = useIniciarHojaRuta({ networkMode: 'always' })
+  const finalizar = useFinalizarHojaRuta({ networkMode: 'always' })
 
   // El guardado sirve sin señal, pero solo si es el viaje pedido; si no, manda el servidor.
   const viaje = activeTrip && activeTrip.id === objetivo ? activeTrip : remota.data ?? null

@@ -6,7 +6,7 @@
  * Only hooks used by the app live here; unused ones were removed (history in git).
  */
 
-import { useQuery, useInfiniteQuery, useMutation, useQueryClient, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient, type NetworkMode, type UseQueryOptions } from '@tanstack/react-query'
 import { api, API_URL } from '@/core/api/client'
 import type { Vehiculo as VehiculoDto, VentaEmpacada, Chofer, Vehiculo, HojaDeRuta, HojaRutaListItemDto, PagedResult } from './types'
 import type { components } from './generated/schema'
@@ -287,9 +287,15 @@ export function useConteosPreparacion(params?: VentasPreparacionParams, opciones
 // Mutations — Hoja de Ruta lifecycle
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function useIniciarHojaRuta() {
+/**
+ * `networkMode: 'always'` is for whoever has to fail at once without signal (MR-03: the driver's console shows the
+ * network error right away instead of a button loading until the signal comes back); without it, the mutation waits
+ * for the network like the rest.
+ */
+export function useIniciarHojaRuta({ networkMode }: { networkMode?: NetworkMode } = {}) {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode,
     mutationFn: (id: string) => api.post<string>(`/api/v1/Logistica/hojas-ruta/${id}/iniciar`),
     onSuccess: () => invalidarPorCambioDeHojaDeRuta(queryClient),
   })
@@ -360,9 +366,11 @@ export function useLineasParada(hojaDeRutaId: string, paradaId: string, enabled:
   })
 }
 
-export function useFinalizarHojaRuta() {
+/** Same `networkMode` as {@link useIniciarHojaRuta}. */
+export function useFinalizarHojaRuta({ networkMode }: { networkMode?: NetworkMode } = {}) {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode,
     mutationFn: (id: string) => api.post<void>(`/api/v1/Logistica/hojas-ruta/${id}/finalizar`),
     onSuccess: () => invalidarPorCambioDeHojaDeRuta(queryClient),
   })
