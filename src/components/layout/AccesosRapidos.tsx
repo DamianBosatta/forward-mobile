@@ -11,9 +11,9 @@ import { BottomBar, NuevaVentaCentral, SobreBarraInferiorProvider, type BottomBa
 type Activa = 'inicio' | 'ventas' | 'compras' | 'clientes' | 'cobros'
 
 /**
- * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cobros.
+ * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cuentas.
  * Solo en teléfono: en tablet el menú está fijo. Cada acceso pide lo mismo que su entrada del menú
- * lateral (Ventas: crear ventas, como la web; Clientes: MOD_CLIENTES; Cobros, que abre
+ * lateral (Ventas: crear ventas, como la web; Clientes: MOD_CLIENTES; Cuentas, que abre
  * las cuentas corrientes: MOD_CC). Con permiso de crear ventas, "Nueva venta" va al centro de la barra.
  */
 function AccesosRapidos({ activa }: { activa: Activa }) {
@@ -25,7 +25,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
     router.push(ruta as never)
   }
 
-  // El chofer (D12, maqueta A): "Mi ruta" y "Cobros"; sin ventas ni clientes. El resto: Mi día, Ventas, Clientes y Cobros.
+  // El chofer (D12, maqueta A): "Mi ruta" y "Cuentas"; sin ventas ni clientes. El resto: Mi día, Ventas, Clientes y Cuentas.
   const chofer = esChofer(canDo, hasCapability)
   const puedeVender = veEntradaDeVentas(canDo)
   const items: BottomBarItem[] = [
@@ -35,7 +35,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
     ...(puedeVender ? [{ key: 'ventas', label: 'Ventas', icon: FileText, onPress: ir('/(tabs)/ventas') }] : []),
     ...(!chofer && canDo('MOD_CLIENTES', 'read') ? [{ key: 'clientes', label: 'Clientes', icon: User, onPress: ir('/(tabs)/socios') }] : []),
     ...(!chofer && !puedeVender && canDo('MOD_STOCK', 'read') ? [{ key: 'stock', label: 'Stock', icon: Boxes, onPress: ir('/(tabs)/inventario/stock') }] : []),
-    ...(canDo('MOD_CC', 'read') ? [{ key: 'cobros', label: 'Cobros', icon: Banknote, onPress: ir('/(tabs)/cuentas') }] : []),
+    ...(canDo('MOD_CC', 'read') ? [{ key: 'cobros', label: 'Cuentas', icon: Banknote, onPress: ir('/(tabs)/cuentas') }] : []),
   ]
 
   // "Nueva venta" al centro, solo con permiso de crear ventas (el mismo del menú y de la web).
@@ -44,7 +44,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
   return <BottomBar items={items} activeKey={activa} center={centro} />
 }
 
-/** Envuelve una pantalla principal (Inicio, Ventas, Clientes, Cobros, Compras) y le suma la barra en teléfono. */
+/** Envuelve una pantalla principal (Inicio, Ventas, Clientes, Cuentas, Compras) y le suma la barra en teléfono. */
 export function ConAccesosRapidos({ activa, children }: { activa: Activa; children: React.ReactNode }) {
   const { isTablet } = useResponsive()
   return (

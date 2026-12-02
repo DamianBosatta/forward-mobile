@@ -1,5 +1,5 @@
 /**
- * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cobros.
+ * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cuentas.
  * Solo en teléfono; en tablet el menú está fijo y la barra no aparece. Cada acceso pide el mismo
  * permiso que su entrada del menú lateral.
  */
@@ -70,13 +70,13 @@ describe('ConAccesosRapidos', () => {
     mockDispatch.mockClear()
   })
 
-  it('en teléfono muestra la barra del diseño: Mi día, Ventas, Nueva venta al centro, Clientes y Cobros, en ese orden y nada más', () => {
+  it('en teléfono muestra la barra del diseño: Mi día, Ventas, Nueva venta al centro, Clientes y Cuentas, en ese orden y nada más', () => {
     conAncho(390)
     conPermisos(...VENDEDOR)
     pantalla()
 
     expect(screen.getByText('Contenido de la pantalla')).toBeTruthy()
-    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva venta', 'Clientes', 'Cobros'])
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva venta', 'Clientes', 'Cuentas'])
   })
 
   it.each([600, 1194])('con %i px (tablet) no hay barra: el menú está fijo', (ancho) => {
@@ -85,10 +85,10 @@ describe('ConAccesosRapidos', () => {
     pantalla()
 
     expect(screen.getByText('Contenido de la pantalla')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Cobros' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cuentas' })).toBeNull()
   })
 
-  it('cada acceso lleva a su pantalla: Cobros abre las cuentas corrientes', async () => {
+  it('cada acceso lleva a su pantalla: Cuentas abre las cuentas corrientes', async () => {
     conAncho(390)
     conPermisos(...VENDEDOR)
     const user = userEvent.setup()
@@ -96,7 +96,7 @@ describe('ConAccesosRapidos', () => {
 
     await user.press(screen.getByRole('button', { name: 'Ventas' }))
     await user.press(screen.getByRole('button', { name: 'Clientes' }))
-    await user.press(screen.getByRole('button', { name: 'Cobros' }))
+    await user.press(screen.getByRole('button', { name: 'Cuentas' }))
     await user.press(screen.getByRole('button', { name: 'Mi día' }))
     await user.press(screen.getByRole('button', { name: 'Nueva venta' }))
 
@@ -118,16 +118,16 @@ describe('ConAccesosRapidos', () => {
     conPermisos(...VENDEDOR, 'MOD_COMPRAS:create')
     pantalla('compras')
 
-    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva venta', 'Clientes', 'Cobros'])
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva venta', 'Clientes', 'Cuentas'])
     for (const b of screen.getAllByRole('button').filter((x) => x.props.accessibilityLabel !== 'Nueva venta')) expect(b.props.accessibilityState).toMatchObject({ selected: false })
   })
 
-  it('un chofer (lee ventas, no las crea) ve Mi ruta y Cobros, sin Nueva venta ni Clientes', () => {
+  it('un chofer (lee ventas, no las crea) ve Mi ruta y Cuentas, sin Nueva venta ni Clientes', () => {
     conAncho(390)
     conPermisos('MOD_VENTAS:read', 'MOD_VIAJES:read', 'MOD_CC:read', 'MOD_CLIENTES:read')
     pantalla()
 
-    expect(nombresDeLaBarra()).toEqual(['Mi ruta', 'Cobros'])
+    expect(nombresDeLaBarra()).toEqual(['Mi ruta', 'Cuentas'])
   })
 
   it('sin permiso de crear ventas no hay botón central', () => {
@@ -189,7 +189,7 @@ describe('ConAccesosRapidos', () => {
     expect(nombresDeLaBarra()).toEqual(['Mi día', 'Nueva venta', 'Ventas'])
   })
 
-  it('Clientes pide MOD_CLIENTES y Cobros pide MOD_CC, como el menú lateral', () => {
+  it('Clientes pide MOD_CLIENTES y Cuentas pide MOD_CC, como el menú lateral', () => {
     conAncho(390)
     conPermisos('MOD_CLIENTES:read')
     const { unmount } = pantalla()
@@ -198,6 +198,6 @@ describe('ConAccesosRapidos', () => {
 
     conPermisos('MOD_CC:read')
     pantalla()
-    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Cobros'])
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Cuentas'])
   })
 })

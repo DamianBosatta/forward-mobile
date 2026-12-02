@@ -73,7 +73,7 @@ const APROBADOS = [
   'Clientes',
   'Catálogo',
   'Stock',
-  'Cuentas corrientes',
+  'Cuentas',
   'Tesorería',
   'Calendario',
   'Reportes',
@@ -147,7 +147,7 @@ describe('CustomDrawerContent — recorte al alcance aprobado', () => {
     expect(titulos).toEqual(SECCIONES)
     const texto = JSON.stringify(screen.toJSON())
     const posicion = (t: string) => texto.indexOf(JSON.stringify(t))
-    const orden = ['Inicio', 'VENDER', 'Ventas', 'Clientes', 'Catálogo', 'COMPRAR', 'Compras', 'Proveedores', 'GESTIÓN', 'Stock', 'Cuentas corrientes', 'Tesorería', 'Calendario', 'Logística', 'Reportes']
+    const orden = ['Inicio', 'VENDER', 'Ventas', 'Clientes', 'Catálogo', 'COMPRAR', 'Compras', 'Proveedores', 'GESTIÓN', 'Stock', 'Cuentas', 'Tesorería', 'Calendario', 'Logística', 'Reportes']
     const posiciones = orden.map(posicion)
     expect(orden.filter((t, i) => posiciones[i] < 0)).toEqual([])
     expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
@@ -250,7 +250,7 @@ describe('CustomDrawerContent — filtrado por permisos (usuario sin rol de admi
     conPermisos('MOD_VENTAS:read', 'MOD_VENTAS:create', 'MOD_CLIENTES:read', 'MOD_CATALOGO:read', 'MOD_STOCK:read', 'MOD_CC:read')
     render(<CustomDrawerContent {...props()} />)
 
-    expect(visibles()).toEqual(['Inicio', 'Ventas', 'Clientes', 'Catálogo', 'Stock', 'Cuentas corrientes', 'Calendario', 'Reportes', 'Mi cuenta y contraseña'])
+    expect(visibles()).toEqual(['Inicio', 'Ventas', 'Clientes', 'Catálogo', 'Stock', 'Cuentas', 'Calendario', 'Reportes', 'Mi cuenta y contraseña'])
     expect(screen.getByText('VENDER')).toBeTruthy()
     expect(screen.getByText('GESTIÓN')).toBeTruthy()
     // Un grupo sin entradas visibles no deja su título colgado.

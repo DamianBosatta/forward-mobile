@@ -109,7 +109,7 @@ export const MENU: MenuGroup[] = [
       { id: 'stock', label: 'Stock', hint: 'Solo ver', icon: Boxes, href: '/(tabs)/inventario/stock', routeName: 'inventario/stock', appModule: 'MOD_STOCK' },
       // Igual que la web (sidebar.tsx, "Autorizaciones pendientes"): se muestra solo por CAP_AUTORIZAR_VENTA.
       { id: 'autorizaciones', label: 'Autorizaciones', icon: ShieldCheck, href: '/(tabs)/autorizaciones', routeName: 'autorizaciones/index', capacidad: 'CAP_AUTORIZAR_VENTA' },
-      { id: 'cuentas', label: 'Cuentas corrientes', icon: Landmark, href: '/(tabs)/cuentas', routeName: 'cuentas/index', appModule: 'MOD_CC' },
+      { id: 'cuentas', label: 'Cuentas', icon: Landmark, href: '/(tabs)/cuentas', routeName: 'cuentas/index', appModule: 'MOD_CC' },
       // Transferencias entre cuentas propias; los cobros se registran desde la cuenta corriente del cliente.
       // Los cheques se operan en la web (bloque 12, D10).
       { id: 'tesoreria', label: 'Tesorería', icon: Wallet, href: '/(tabs)/tesoreria', routeName: 'tesoreria/index', appModule: 'MOD_PAGOS' },
