@@ -30,7 +30,7 @@ jest.mock('../../utils/biometrics', () => ({
 const montar = () => {
   ;(useAuth as jest.Mock).mockReturnValue({ login: jest.fn(), isLoading: false, error: null, isLocked: false, failedAttempts: 0 })
   render(<QueryClientProvider client={new QueryClient()}><LoginScreen /></QueryClientProvider>)
-  return screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle as { paddingTop: number; paddingBottom: number }
+  return screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle as { paddingTop: number; paddingBottom: number; paddingHorizontal: number }
 }
 
 describe.each(TEMAS)('Ingreso: bordes del sistema (%s)', (tema) => {
@@ -43,6 +43,13 @@ describe.each(TEMAS)('Ingreso: bordes del sistema (%s)', (tema) => {
     // Abajo, la barra de navegación la absorbe el pie fijo (PieFijo suma el inset con el teclado cerrado).
     const contenido = screen.getByTestId('login-pie-contenido', { includeHiddenElements: true })
     expect(contenido.props.style.paddingBottom).toBe(16 + 20)
+  })
+
+  it('teléfono: los campos y el botón del pie tienen el mismo margen lateral, así que miden lo mismo (MV-07)', () => {
+    mockResponsive = { isTablet: false }
+    const s = montar()
+    const contenido = screen.getByTestId('login-pie-contenido', { includeHiddenElements: true })
+    expect(s.paddingHorizontal).toBe(contenido.props.style.paddingHorizontal)
   })
 
   it('tablet: el formulario también respeta ambos bordes', () => {

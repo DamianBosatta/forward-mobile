@@ -281,7 +281,8 @@ export default function LoginScreen() {
     <View testID="login-raiz" style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space[6], paddingTop: insets.top + (teclado ? space[4] : space[8]), paddingBottom: space[6], width: '100%', maxWidth: 480, alignSelf: 'center', gap: space[6] }}
+        // Mismo margen lateral que el pie fijo (PieFijo: space[4]): campos y botón quedan del mismo ancho (MV-07).
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space[4], paddingTop: insets.top + (teclado ? space[4] : space[8]), paddingBottom: space[6], width: '100%', maxWidth: 480, alignSelf: 'center', gap: space[6] }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
