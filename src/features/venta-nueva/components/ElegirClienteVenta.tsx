@@ -15,7 +15,7 @@ import { FiltrosCartera, SIN_FILTROS, type FiltrosDeCartera } from '@/features/c
 import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { MarcaRadio } from './MarcaRadio'
-import { aElegido, fusionarRecientes, guardarReciente, leerRecientes, quitarReciente, type ClienteElegido } from '@/features/clientes/lib/recientes'
+import { MAX_RECIENTES, aElegido, fusionarRecientes, guardarReciente, leerRecientes, quitarReciente, type ClienteElegido } from '@/features/clientes/lib/recientes'
 
 interface Props {
   onElegir: (cliente: ClienteElegido) => void
@@ -89,7 +89,11 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
   const puedeVerClientes = useAuthStore((s) => s.canDo('MOD_CLIENTES', 'read'))
   const delServidor = useClientesRecientes(puedeVerClientes, { sinDepositoDeSesion: true })
   useEffect(() => { setGuardados(leerRecientes(usuarioId)) }, [usuarioId])
-  const recientes = buscando ? [] : fusionarRecientes(delServidor.data, guardados, noDisponibles)
+  // Con una cartera que entra en MAX_RECIENTES el atajo repite las mismas filas de "Tu cartera": se oculta (MV-13).
+  // Con filtros activos la cartera que se ve es un recorte, así que el total no dice cuántos clientes hay.
+  const sinFiltros = !filtros.conDeudaVencida && !filtros.localidad
+  const carteraChica = !buscando && sinFiltros && typeof totalCount === 'number' && totalCount <= MAX_RECIENTES
+  const recientes = buscando || carteraChica ? [] : fusionarRecientes(delServidor.data, guardados, noDisponibles)
 
   const elegir = useCallback((cliente: ClienteElegido) => {
     guardarReciente(usuarioId, cliente)

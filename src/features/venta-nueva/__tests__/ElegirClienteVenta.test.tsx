@@ -19,6 +19,11 @@ jest.mock('@/libs/api-client/socios', () => ({
 const jara = { id: 'c1', direccion: 'Jara 1643', nombreFantasia: 'Dietética', tieneDeudaVencida: false }
 const alem = { id: 'c2', direccion: 'Alem 3669', nombreFantasia: 'Almacén Rosa', tieneDeudaVencida: true }
 
+/** Más clientes que MAX_RECIENTES: ahí el atajo de recientes tiene sentido. */
+function conCarteraGrande() {
+  mockCartera.mockReturnValue({ clientes: [jara, alem], isLoading: false, error: null, cargarMas: jest.fn(), totalCount: 8 })
+}
+
 function abrir() {
   const onElegir = jest.fn()
   const onNuevoCliente = jest.fn()
@@ -58,6 +63,7 @@ describe('V2 ¿A quién le vendés?', () => {
 
   it('un reciente se confirma con el servidor y se elige con el dato fresco', async () => {
     mockRecientes = [{ id: 'c1', direccion: 'Jara 1643' }]
+    conCarteraGrande()
     mockFetchSocio.mockResolvedValue({ ...jara, activo: true, direccion: 'Jara 1643 (nueva)' })
     const { onElegir } = abrir()
     await userEvent.press(screen.getByRole('button', { name: 'Reciente: Jara 1643' }))
@@ -66,6 +72,7 @@ describe('V2 ¿A quién le vendés?', () => {
 
   it('un reciente que el servidor niega o dio de baja no se elige y se avisa; una falla de red solo pide probar de nuevo', async () => {
     mockRecientes = [{ id: 'c1', direccion: 'Jara 1643' }]
+    conCarteraGrande()
     mockFetchSocio.mockRejectedValueOnce(Object.assign(new Error('no'), { status: 404 }))
     const { onElegir } = abrir()
     await userEvent.press(screen.getByRole('button', { name: 'Reciente: Jara 1643' }))
@@ -76,12 +83,29 @@ describe('V2 ¿A quién le vendés?', () => {
 
   it('una falla de red al verificar un reciente lo deja ahí y pide probar de nuevo', async () => {
     mockRecientes = [{ id: 'c1', direccion: 'Jara 1643' }]
+    conCarteraGrande()
     mockFetchSocio.mockRejectedValueOnce(new TypeError('Network request failed'))
     const { onElegir } = abrir()
     await userEvent.press(screen.getByRole('button', { name: 'Reciente: Jara 1643' }))
     expect(await screen.findByText('No se pudo verificar el cliente. Probá de nuevo.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reciente: Jara 1643' })).toBeTruthy()
     expect(onElegir).not.toHaveBeenCalled()
+  })
+
+  it('MV-13: si toda la cartera entra en MAX_RECIENTES no se repite "Recientes" arriba de "Tu cartera"', () => {
+    mockRecientes = [{ id: 'c1', direccion: 'Jara 1643' }]
+    abrir()
+    expect(screen.queryByText('Recientes')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reciente: Jara 1643' })).toBeNull()
+    expect(screen.getByText('Tu cartera')).toBeTruthy()
+    expect(screen.getAllByText('Jara 1643')).toHaveLength(1)
+  })
+
+  it('MV-13: con más clientes que MAX_RECIENTES los recientes siguen arriba', () => {
+    mockRecientes = [{ id: 'c1', direccion: 'Jara 1643' }]
+    conCarteraGrande()
+    abrir()
+    expect(screen.getByText('Recientes')).toBeTruthy()
   })
 
   it('Nuevo cliente lleva al alta', async () => {
