@@ -15,7 +15,8 @@ const LOCKOUT_DURATION_MS = 30_000
 const BASE_DELAY_MS = 1000
 
 export function useAuth() {
-  const { setTokens, setUser } = useAuthStore();
+  const setTokens = useAuthStore((s) => s.setTokens);
+  const setUser = useAuthStore((s) => s.setUser);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

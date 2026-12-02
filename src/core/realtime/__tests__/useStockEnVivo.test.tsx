@@ -1,6 +1,6 @@
 import { AppState } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
-import { useStockEnVivo, REFRESCO_SIN_CONEXION_MS } from '../useStockEnVivo'
+import { useStockEnVivo, esperaSinConexion, REFRESCO_MAXIMO_MS, REFRESCO_SIN_CONEXION_MS, PEDIDOS_ANTES_DE_ESPACIAR } from '../useStockEnVivo'
 import type { GestorStock, OyenteStock } from '../stockEnVivo'
 
 jest.mock('@/core/utils/logger', () => ({ logger: { warn: jest.fn(), info: jest.fn(), error: jest.fn() } }))
@@ -69,6 +69,37 @@ describe('useStockEnVivo', () => {
     alRefrescar.mockClear()
     act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS * 3) })
     expect(alRefrescar).not.toHaveBeenCalled()
+  })
+
+  it('si el hub no contesta, los pedidos se espacian: 30 s los primeros y después el doble hasta el tope (MP-01)', () => {
+    expect(esperaSinConexion(0)).toBe(REFRESCO_SIN_CONEXION_MS)
+    expect(esperaSinConexion(PEDIDOS_ANTES_DE_ESPACIAR - 1)).toBe(REFRESCO_SIN_CONEXION_MS)
+    expect(esperaSinConexion(PEDIDOS_ANTES_DE_ESPACIAR)).toBe(REFRESCO_SIN_CONEXION_MS * 2)
+    expect(esperaSinConexion(PEDIDOS_ANTES_DE_ESPACIAR + 1)).toBe(REFRESCO_SIN_CONEXION_MS * 4)
+    expect(esperaSinConexion(50)).toBe(REFRESCO_MAXIMO_MS)
+
+    const { gestor } = gestorFalso()
+    const alRefrescar = jest.fn()
+    renderHook(() => useStockEnVivo({ depositoIds: ['d1'], alRefrescar, gestor }))
+    act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS * PEDIDOS_ANTES_DE_ESPACIAR) })
+    expect(alRefrescar).toHaveBeenCalledTimes(PEDIDOS_ANTES_DE_ESPACIAR)
+    alRefrescar.mockClear()
+    // Con el ritmo de 30 s ya no llega el pedido siguiente: pasó a 60 s.
+    act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS) })
+    expect(alRefrescar).not.toHaveBeenCalled()
+    act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS) })
+    expect(alRefrescar).toHaveBeenCalledTimes(1)
+  })
+
+  it('volver al primer plano refresca y retoma el ritmo de 30 s', () => {
+    const { gestor } = gestorFalso()
+    const alRefrescar = jest.fn()
+    renderHook(() => useStockEnVivo({ depositoIds: ['d1'], alRefrescar, gestor }))
+    act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS * PEDIDOS_ANTES_DE_ESPACIAR) })
+    act(() => cambioDeEstado('active'))
+    alRefrescar.mockClear()
+    act(() => { jest.advanceTimersByTime(REFRESCO_SIN_CONEXION_MS) })
+    expect(alRefrescar).toHaveBeenCalledTimes(1)
   })
 
   it('sin conexión refresca al volver al primer plano; con conexión no (lo hace al reconectar)', () => {

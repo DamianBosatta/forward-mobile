@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useShallow } from 'zustand/react/shallow'
 import { ApiError } from '@/core/api/client'
 import { usePendientesAutorizacion, useVentas } from '@/libs/api-client/ventas'
 import { useComprasResumenInicio, useResumenInicio, type ImporteInicio } from '../api/queries'
@@ -45,7 +46,8 @@ const contar = (n: number | null | undefined): DatoPendiente => ({ cantidad: n ?
  * - Notas de pedido y por recibir: GET /Compras/resumen (NotaPedido y Confirmado).
  */
 export function usePendientesInicio(): PendientesInicio {
-  const { canDo, hasCapability } = useAuthStore()
+  // `user` va en el corte para que un cambio de permisos vuelva a calcular lo que se ve.
+  const { canDo, hasCapability } = useAuthStore(useShallow((s) => ({ canDo: s.canDo, hasCapability: s.hasCapability, user: s.user })))
   const veVentas = canDo('MOD_VENTAS', 'read')
   const veCompras = canDo('MOD_COMPRAS', 'read')
   const autoriza = veVentas && hasCapability('CAP_AUTORIZAR_VENTA')

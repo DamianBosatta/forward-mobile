@@ -6,7 +6,7 @@ import { useCatalogoVenta } from '@/features/venta-nueva/hooks/useCatalogoVenta'
 import { useDepositoDeVenta } from '@/features/venta-nueva/hooks/useDepositoDeVenta'
 import { lineasQueCambiaron, type LineaCambiada } from '../lib/cambiosEnCola'
 import type { VentaEnCola } from '../lib/cola'
-import { invalidarStock } from '@/libs/api-client/invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarStock } from '@/libs/api-client/invalidaciones'
 
 /**
  * Las líneas de las ventas guardadas en el teléfono que cambiaron de stock (F4, S3). Al (re)conectar vuelve a pedir
@@ -23,7 +23,8 @@ export function useAvisosDeCola(cola: VentaEnCola[], gestor: GestorStock = gesto
     () => [...new Set([depositoDelCatalogo, ...cola.filter((v) => v.estado.tipo === 'esperando').map((v) => v.alta.depositoId).filter((d): d is string => !!d)])],
     [cola, depositoDelCatalogo],
   )
-  const alRefrescar = useCallback(() => { void invalidarStock(qc) }, [qc])
+  // Acá no hay parche en sitio: la comparación con la cola necesita el catálogo completo al día (invalidarStock ya no lo toca).
+  const alRefrescar = useCallback(() => { void invalidarStock(qc); void invalidarCatalogoDeVenta(qc) }, [qc])
   const { enVivo } = useStockEnVivo({ depositoIds: depositos, alRefrescar, alCambio: alRefrescar, gestor })
   // Sin cantidades (sin la capacidad) el catálogo trae ceros: se compara por `puedeVenderse`.
   const verCantidades = gestor.veCantidades()

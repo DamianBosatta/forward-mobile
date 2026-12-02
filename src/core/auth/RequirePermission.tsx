@@ -2,6 +2,7 @@ import React from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useShallow } from 'zustand/react/shallow'
 import { useColors } from '@/libs/theme'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import type { AppModule } from '@/libs/api-client/types'
@@ -54,7 +55,8 @@ export function RequirePermission({
   seccion,
   children
 }: RequirePermissionProps) {
-  const { canDo } = useAuthStore()
+  // `user` va en el corte para que un cambio de permisos vuelva a dibujar la sección.
+  const { canDo } = useAuthStore(useShallow((s) => ({ canDo: s.canDo, user: s.user })))
   const colors = useColors()
 
   // Check granular RCUD permission
@@ -100,7 +102,9 @@ function SinPermiso({ seccion, fondo }: { seccion?: string; fondo: string }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function usePermissions() {
-  const { canDo, hasCapability, isAdmin, isSuperAdmin, user } = useAuthStore()
+  const { canDo, hasCapability, isAdmin, isSuperAdmin, user } = useAuthStore(
+    useShallow((s) => ({ canDo: s.canDo, hasCapability: s.hasCapability, isAdmin: s.isAdmin, isSuperAdmin: s.isSuperAdmin, user: s.user })),
+  )
 
   return {
     /** Verifica permiso granular RCUD para un módulo */
