@@ -13,7 +13,7 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useProveedores } from '@/features/proveedores/hooks/useProveedores'
-import { textoCantidadProveedores } from '@/features/proveedores/lib/proveedor'
+import { textoCantidad } from '@/features/clientes/lib/cliente'
 import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
 import { FichaProveedor } from '@/features/proveedores/components/FichaProveedor'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
@@ -75,7 +75,7 @@ export default function ProveedoresScreen() {
         // Resumen en una tarjeta, como el de la lista de Clientes (propuesta, frame 1).
         <View testID="pie-proveedores" style={{ marginHorizontal: space[4], marginBottom: space[2], paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radii.tarjeta, backgroundColor: c.surface }}>
           <Text accessibilityLiveRegion="polite" style={{ ...typeScale.secundario, color: c.textSecondary }}>
-            {textoCantidadProveedores(proveedores.length, totalCount)}
+            {textoCantidad(proveedores.length, totalCount, 'proveedor', 'proveedores')}
           </Text>
         </View>
       ) : null}
