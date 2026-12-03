@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert, Text } from 'react-native'
+import { Alert, RefreshControl, Text } from 'react-native'
 import { act, cleanup, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { addDays, subDays } from 'date-fns'
@@ -523,6 +523,23 @@ describe('lista de ventas nueva: estados de pantalla', () => {
     pantalla()
     await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
     expect(await screen.findByRole('header', { name: 'No pudimos cargar los borradores' })).toBeTruthy()
+  })
+
+  /** MR-09 (audit 10): "agregar `RefreshControl` (tirar para refrescar) a las cinco listas" (plan-mejoras-auditoria-10). */
+  it('Borradores: tirar para refrescar los vuelve a pedir y muestra el giro mientras se piden', async () => {
+    let contestar: (v: unknown) => void = () => {}
+    let pedidos = 0
+    conLista(() => Promise.resolve(pagina([], 0)), () => (++pedidos === 1 ? Promise.resolve([]) : new Promise((r) => { contestar = r })))
+    pantalla()
+    await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
+    expect(await screen.findByRole('header', { name: 'No tenés borradores.' })).toBeTruthy()
+
+    act(() => { screen.UNSAFE_getByType(RefreshControl).props.onRefresh() })
+
+    await waitFor(() => expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(true))
+    expect(pedidos).toBe(2)
+    await act(async () => { contestar([]) })
+    await waitFor(() => expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false))
   })
 })
 

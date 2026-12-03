@@ -212,6 +212,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
     <ListaBorradores
       borradores={l.borradores}
       cargando={bq.isLoading}
+      refrescando={bq.isRefetching}
       error={bq.isError}
       sinConexion={borradoresSinConexion}
       onReintentar={() => { void bq.refetch() }}
