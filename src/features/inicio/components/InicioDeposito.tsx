@@ -1,11 +1,12 @@
 import { plural } from '@/core/ui/plural'
-import React, { useCallback, useState } from 'react'
+import React from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
+import { useTirarParaRefrescar } from '@/core/utils/useTirarParaRefrescar'
 import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
@@ -44,12 +45,8 @@ export function InicioDeposito() {
   const pendientes = usePendientesInicio()
   const nombre = user?.nombre || user?.username || ''
 
-  const [refrescando, setRefrescando] = useState(false)
-  const refrescar = useCallback(async () => {
-    setRefrescando(true)
-    await Promise.all([veStock ? dashboard.refetch() : null, pendientes.refetch()])
-    setRefrescando(false)
-  }, [dashboard, pendientes, veStock])
+  const { refrescando, refrescar } = useTirarParaRefrescar(() =>
+    Promise.all([veStock ? dashboard.refetch() : null, pendientes.refetch()]))
 
   const ir = (ruta: string) => () => router.push(ruta as never)
   const alertas = dashboard.data?.lowStockAlerts ?? null

@@ -1,5 +1,5 @@
 import { plural } from '@/core/ui/plural'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useMemo } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Plus, Search } from 'lucide-react-native'
@@ -9,6 +9,7 @@ import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useResumenVendedor } from '@/libs/api-client/reportes'
 import { useClientesRecientes } from '@/libs/api-client/socios'
+import { useTirarParaRefrescar } from '@/core/utils/useTirarParaRefrescar'
 import { Button, TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { nombreMes, mesDe } from '@/src/features/reportes/mes'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
@@ -84,12 +85,8 @@ export function MiDiaScreen() {
   const puedeVender = canDo('MOD_VENTAS', 'create')
   const nombre = user?.nombre || user?.username || ''
 
-  const [refrescando, setRefrescando] = useState(false)
-  const refrescar = useCallback(async () => {
-    setRefrescando(true)
-    await Promise.all([resumen.refetch(), pendientes.refetch(), recientesServidor.refetch()])
-    setRefrescando(false)
-  }, [resumen, pendientes, recientesServidor])
+  const { refrescando, refrescar } = useTirarParaRefrescar(() =>
+    Promise.all([resumen.refetch(), pendientes.refetch(), recientesServidor.refetch()]))
 
   const ir = (ruta: string) => () => router.push(ruta as never)
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra y va en el hero.

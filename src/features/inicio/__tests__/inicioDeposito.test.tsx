@@ -1,6 +1,7 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent, within } from '@testing-library/react-native'
+import { act, render, screen, userEvent, within } from '@testing-library/react-native'
+import { RefreshControl } from 'react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
 import { TEMAS, conTema } from '@/core/ui/fw/__testing__/tema'
@@ -150,5 +151,28 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       expect(screen.getByText('Tu usuario no tiene tableros para mostrar')).toBeTruthy()
       expect(screen.queryByTestId('deposito-hero')).toBeNull()
     })
+  })
+})
+
+/** MR-09 (audit 10): Inicio uses the shared pull-to-refresh (`useTirarParaRefrescar`): it asks again and the spinner turns off. */
+describe('InicioDeposito: tirar para refrescar', () => {
+  it('vuelve a pedir el stock y las compras, con el giro prendido mientras tanto y apagado al terminar', async () => {
+    jest.clearAllMocks()
+    mockAncho.mockReturnValue(390)
+    conPermisos('MOD_STOCK', 'MOD_COMPRAS')
+    servidor({ dashboard: { lowStockAlerts: 4 }, inicio: RESUMEN })
+    pintar()
+    await screen.findByTestId('deposito-hero')
+    const pedidos = (parte: string) => mockGet.mock.calls.filter(([u]) => String(u).includes(parte)).length
+    const antes = { stock: pedidos('Dashboard/summary'), compras: pedidos('Inicio/resumen') }
+
+    let tirando: Promise<void> | undefined
+    act(() => { tirando = screen.UNSAFE_getByType(RefreshControl).props.onRefresh() })
+    expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(true)
+    await act(async () => { await tirando })
+
+    expect(pedidos('Dashboard/summary')).toBe(antes.stock + 1)
+    expect(pedidos('Inicio/resumen')).toBe(antes.compras + 1)
+    expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false)
   })
 })

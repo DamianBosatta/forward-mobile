@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Plus, Search } from 'lucide-react-native'
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useVentas } from '@/libs/api-client/ventas'
 import type { Venta } from '@/libs/api-client/types'
+import { useTirarParaRefrescar } from '@/core/utils/useTirarParaRefrescar'
 import { Button, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useMenuLeading } from '@/core/ui/fw/useMenuLeading'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -67,16 +68,13 @@ export function InicioScreen() {
   // Rutas activas: hojas de ruta En curso (EstadoHojaRuta.EnCurso = 2), solo con acceso a Viajes.
   const rutas = useHojasDeRuta({ estado: 2 }, { enabled: canDo('MOD_VIAJES', 'read') })
 
-  const [refrescando, setRefrescando] = useState(false)
-  const refrescar = useCallback(async () => {
-    setRefrescando(true)
+  const { refrescando, refrescar } = useTirarParaRefrescar(async () => {
     const nuevo = Date.now()
     setAhora(nuevo)
     // Si el día cambió, la consulta de la clave nueva se pide sola: no se espera la de la clave vieja.
     const mismoDia = diaArgentina(nuevo) === dia
     await Promise.all([pendientes.refetch(), mismoDia ? recientes.refetch() : Promise.resolve()])
-    setRefrescando(false)
-  }, [pendientes, recientes, dia])
+  })
 
   const aVentas = () => router.push('/(tabs)/ventas')
   // Cada fila abre su lista filtrada por lo mismo que cuenta el resumen (InicioResumenDto), sin fecha.
