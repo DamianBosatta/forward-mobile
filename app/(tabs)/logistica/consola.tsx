@@ -103,7 +103,7 @@ export default function ConsolaChoferScreen() {
   // Sin id de navegación, un viaje cerrado que quedó guardado no secuestra la consola.
   useEffect(() => {
     const guardado = useHojaRutaGuardada.getState().hoja
-    const cerrado = esEstadoHojaRuta(guardado?.estado, 'Finalizada', 'Cancelada')
+    const cerrado = esEstadoHojaRuta(guardado?.estado, 'Finalizada', 'Rendida', 'Cancelada')
     if (!id && cerrado) clearActiveTrip()
   }, [id, clearActiveTrip])
 
@@ -243,7 +243,8 @@ export default function ConsolaChoferScreen() {
   const sinMandar = esperando + enRevision
   const detalles = conAccionesEnCola((viaje.detalles ?? []) as ParadaDto[], deEsteViaje)
   const resumen = resumenRuta(detalles)
-  const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada')
+  // MF-02: a trip the office already settled (Rendida) is as closed as a Finalizada one for the driver.
+  const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada', 'Rendida')
   // Documentada (confirmada con remitos, sin salir) se inicia igual que Programada.
   const programada = esEstadoHojaRuta(viaje.estado, 'Programada', 'Documentada')
   // La oficina puede cancelar una hoja mientras no salió (#860): ya no se inicia ni se reporta.
