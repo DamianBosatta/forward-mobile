@@ -133,7 +133,7 @@ function CuentaDelCliente({ deudaAnterior, factura, codigoFactura }: { deudaAnte
       {deuda != null && factura != null ? (
         <View accessibilityLabel="Total" style={{ ...dato, flexBasis: '100%', backgroundColor: c.surfaceAlt }}>
           {/* MV-11: label wraps and the amount shrinks to one line, so the total never leaves the screen at 130 % or 200 % font. */}
-          <TotalsRow label="Total con la deuda anterior" importe={redondear2(deuda + factura)} rotuloEstilo={rotulo} importeEstilo={{ ...typeScale.seccion, color: c.text }} />
+          <TotalsRow label="Total con la deuda anterior" importe={redondear2(deuda + factura)} limitarFuente rotuloEstilo={rotulo} importeEstilo={{ ...typeScale.seccion, color: c.text }} />
         </View>
       ) : null}
     </View>

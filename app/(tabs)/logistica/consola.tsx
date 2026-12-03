@@ -413,6 +413,7 @@ export default function ConsolaChoferScreen() {
       {viaje.totalMontoCobrar != null ? (
         <TotalsRow
           label="A cobrar hoy"
+          limitarFuente
           importe={viaje.totalMontoCobrar}
           rotuloEstilo={{ ...typeScale.cuerpo, color: c.ink }}
           importeEstilo={{ ...typeScale.destacado, color: c.ink }}

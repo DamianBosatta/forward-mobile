@@ -20,11 +20,17 @@ interface TotalsRowProps {
    */
   rotuloEstilo?: TextStyle
   importeEstilo?: TextStyle
+  /**
+   * Tope de `maxFontScale` en el rótulo y el importe. Solo para filas de alto fijo dentro de una tarjeta (consola, cobro);
+   * una fila de totales que puede crecer sigue la fuente del sistema (forward-ui mobile: el tope es para barras y chips).
+   */
+  limitarFuente?: boolean
 }
 
 /** Fila de totales de la lámina F4 (subtotal, flete, total). */
-export function TotalsRow({ label, importe, destacado = false, tono = 'normal', rotuloEstilo, importeEstilo }: TotalsRowProps) {
+export function TotalsRow({ label, importe, destacado = false, tono = 'normal', rotuloEstilo, importeEstilo, limitarFuente = false }: TotalsRowProps) {
   const c = useColors()
+  const tope = limitarFuente ? maxFontScale : undefined
   const sobreLima = tono === 'sobreLima'
   const acento = tono === 'acento'
   const etiqueta = destacado ? [typeScale.cuerpoDestacado, { color: sobreLima ? c.ink : c.text }]
@@ -41,9 +47,9 @@ export function TotalsRow({ label, importe, destacado = false, tono = 'normal', 
         linea,
       ]}
     >
-      <Text maxFontSizeMultiplier={maxFontScale} style={[etiqueta, rotuloEstilo, { flexShrink: 1 }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={tope} style={[etiqueta, rotuloEstilo, { flexShrink: 1 }]}>{label}</Text>
       <Text
-        maxFontSizeMultiplier={maxFontScale}
+        maxFontSizeMultiplier={tope}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[valor, cifras, importeEstilo, { flexShrink: 1, textAlign: 'right' }]}

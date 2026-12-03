@@ -16,7 +16,7 @@ describe.each(TEMAS)('TotalsRow con fuente grande (%s)', (tema) => {
   beforeEach(() => conTema(tema))
 
   it('el rótulo se achica a la línea siguiente y el importe queda en una línea que se ajusta', () => {
-    render(<TotalsRow label="A cobrar hoy" importe={12345678.9} />)
+    render(<TotalsRow label="A cobrar hoy" importe={12345678.9} limitarFuente />)
     const rotulo = screen.getByText('A cobrar hoy')
     expect(StyleSheet.flatten(rotulo.props.style).flexShrink).toBe(1)
     expect(rotulo.props.maxFontSizeMultiplier).toBe(maxFontScale)
@@ -25,6 +25,16 @@ describe.each(TEMAS)('TotalsRow con fuente grande (%s)', (tema) => {
     expect(importe.props.adjustsFontSizeToFit).toBe(true)
     expect(importe.props.maxFontSizeMultiplier).toBe(maxFontScale)
     expect(StyleSheet.flatten(importe.props.style).flexShrink).toBe(1)
+  })
+
+  it('sin limitarFuente la fila sigue la fuente del sistema, pero el importe igual queda en una línea', () => {
+    render(<TotalsRow label="Total" importe={500} destacado />)
+    const rotulo = screen.getByText('Total')
+    const importe = screen.getByText('$ 500,00')
+    expect(rotulo.props.maxFontSizeMultiplier).toBeUndefined()
+    expect(importe.props.maxFontSizeMultiplier).toBeUndefined()
+    expect(importe.props.numberOfLines).toBe(1)
+    expect(importe.props.adjustsFontSizeToFit).toBe(true)
   })
 
   it('los estilos propios del llamador pisan la tipografía, pero no el ajuste de línea', () => {
