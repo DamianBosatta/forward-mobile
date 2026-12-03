@@ -1,4 +1,4 @@
-import { textoCantidad, type CondicionPago } from '@/features/clientes/lib/cliente'
+import type { CondicionPago } from '@/features/clientes/lib/cliente'
 
 /**
  * Cómo se le paga al proveedor, en pocas palabras ("30 días de factura"). Null si el servidor no
@@ -30,11 +30,6 @@ export const RAZON_SOCIAL_CORTA = 'La razón social necesita al menos 3 caracter
 export const CUIT_INVALIDO = 'El CUIT no es válido: revisá los números.'
 export const PLAZO_FALTANTE = 'Indicá los días de la condición de pago.'
 export const DIA_DEL_MES_FALTANTE = 'Indicá el día del mes de la condición de pago.'
-
-/** Pie de la lista: cuántos proveedores se cargaron de cuántos hay. */
-export function textoCantidadProveedores(cantidad: number, total: number): string {
-  return textoCantidad(cantidad, total, 'proveedor', 'proveedores')
-}
 
 export interface TramoDeEntrega { dias: string; horario: string }
 
