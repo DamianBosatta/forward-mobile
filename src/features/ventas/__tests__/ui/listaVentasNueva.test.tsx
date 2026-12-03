@@ -108,7 +108,7 @@ describe('lista de ventas nueva', () => {
     await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
     expect(await screen.findByText('Almacén Luis')).toBeTruthy()
     expect(screen.getByText(/3 líneas · Guardado hoy/)).toBeTruthy()
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/Ventas/borradores/mios')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/Ventas/borradores/mios', expect.anything())
   })
 
   it('tocar un borrador pregunta si sigue como pedido o presupuesto y lo abre en la venta nueva', async () => {

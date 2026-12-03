@@ -455,7 +455,7 @@ describe('pestaña Cabecera', () => {
     await enCabecera()
     expect(await screen.findByLabelText('lun 12, sin entregas (Día de la Diversidad)')).toBeDisabled()
     expect(screen.getByLabelText('dom 11, sin entregas')).toBeDisabled()
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/Configuracion/feriados?desde=2026-10-07')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/Configuracion/feriados?desde=2026-10-07', expect.anything())
     await waitFor(() => expect(ultimoPut()).toMatchObject({ fechaEntrega: '2026-10-08' }), ESPERA)
     await userEvent.press(screen.getByLabelText('vie 9'))
     await waitFor(() => expect(ultimoPut()).toMatchObject({ fechaEntrega: '2026-10-09' }), ESPERA)

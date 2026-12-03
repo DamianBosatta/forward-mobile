@@ -65,7 +65,7 @@ describe('elegir fragancias (PR 2.4)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Elegir fragancias' }))
     await waitFor(() => expect(within(screen.getByTestId('fragancia-pv2')).getByText(/Sin stock/)).toBeTruthy())
     expect(within(screen.getByTestId('fragancia-pv1')).getByText(/Hay stock/)).toBeTruthy()
-    expect(mockGet).toHaveBeenCalledWith(`/api/v1/Productos/pf/variantes?depositoId=${DEPOSITO_CENTRAL_ID}`)
+    expect(mockGet).toHaveBeenCalledWith(`/api/v1/Productos/pf/variantes?depositoId=${DEPOSITO_CENTRAL_ID}`, expect.anything())
   })
 
   it('dejar una fragancia en 0 la saca de la venta sin tocar las demás líneas', () => {

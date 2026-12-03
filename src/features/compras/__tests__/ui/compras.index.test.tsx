@@ -185,7 +185,7 @@ describe('lista de compras', () => {
     await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
     expect(await screen.findByText('Gorrión Mayorista')).toBeTruthy()
     expect(screen.getByText(/3 productos · Guardado hoy/)).toBeTruthy()
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/Compras/borradores/mios')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/Compras/borradores/mios', expect.anything())
     // Tocar un borrador lo retoma en la compra nueva.
     await userEvent.press(screen.getByRole('button', { name: /Gorrión Mayorista/ }))
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva?borrador=b1')

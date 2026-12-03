@@ -117,7 +117,7 @@ describe('Cantidad y costo (frames 7 a 9)', () => {
 
   it('sin costo no se sigue y no se inventa uno: aviso rojo y "Sin costo" en el pie', async () => {
     abrir({ precioCompraBase: null })
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/api/v1/Productos/pr1'))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/api/v1/Productos/pr1', expect.anything()))
     expect(costo().props.value).toBe('')
     expect(screen.getByText(/Sin costo no se puede confirmar la compra\. El sistema nunca lo inventa\./)).toBeTruthy()
     expect(screen.getByText('Sin costo')).toBeTruthy()
