@@ -15,6 +15,9 @@ interface Destino { hojaDeRutaId: string; paradaCobroId: string }
 export function useCobrarParadaCobro() {
   const qc = useQueryClient()
   return useMutation({
+    // MR-03: sin señal falla en el acto en vez de quedar en pausa; la consola (`ParadasCobro`) toma ese error "sin
+    // respuesta" y lo guarda en su cola con la misma clave, que sale una sola vez al volver la señal.
+    networkMode: 'always',
     mutationFn: ({ hojaDeRutaId, paradaCobroId, cuerpo }: Destino & { cuerpo: CuerpoCobroParada }) =>
       api.post<unknown>(`${URL_PARADA(hojaDeRutaId, paradaCobroId)}/cobrar`, cuerpo),
     retry: false,
@@ -26,6 +29,8 @@ export function useCobrarParadaCobro() {
 export function useNoCobrarParadaCobro() {
   const qc = useQueryClient()
   return useMutation({
+    // MR-03: igual que el cobro de la parada (falla en el acto y la consola lo encola).
+    networkMode: 'always',
     mutationFn: ({ hojaDeRutaId, paradaCobroId, cuerpo }: Destino & { cuerpo: CuerpoNoCobroParada }) =>
       api.post<unknown>(`${URL_PARADA(hojaDeRutaId, paradaCobroId)}/no-cobrada`, cuerpo),
     retry: false,

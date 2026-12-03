@@ -131,6 +131,10 @@ export const claveDeOtroSocio = (e: unknown): boolean =>
 export function useRegistrarCobro() {
   const qc = useQueryClient()
   return useMutation({
+    // MR-03: sin señal falla en el acto ("Sin conexión…") en vez de quedar en pausa: una pausa no sobrevive al cierre
+    // de la app y, al volver la señal, mandaría el cobro sin que nadie lo pida. El reintento lo hace la persona, con la
+    // misma clave (`useEnvioDelCobro`).
+    networkMode: 'always',
     mutationFn: async (payload: CobroPayload): Promise<CobroRegistrado> => {
       try {
         const r = await api.postConSobre<string | undefined, PagoRegistrado>('/api/v1/Finanzas/pagos/multilinea', payload)
