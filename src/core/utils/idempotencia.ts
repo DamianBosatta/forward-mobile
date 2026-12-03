@@ -112,7 +112,8 @@ function heredarDeLaListaSinNombre(lista: string, listaSinNombre: string, uso: s
  *   el cuerpo; el servidor lo cuenta como parte del cuerpo) sea el mismo: un doble toque, un reintento tras un corte de red o un reenvío de la cola mandan la misma
  *   clave y el servidor devuelve lo ya grabado. Si el usuario editó el formulario tras un error el cuerpo cambió: es
  *   otro intento y sale otra clave, porque el servidor responde 409 a la misma clave con otro cuerpo.
- * - `terminar(cuerpo)` se llama al terminar bien: lo que venga después con el mismo cuerpo es otra operación.
+ * - `terminar(cuerpo)` se llama al terminar bien (o al empezar otra operación): lo que venga después con el mismo cuerpo es
+ *   otra operación. También descarta la clave de la lista sin nombre, aunque no se haya pedido con `paraCuerpo`.
  * - Cada cuerpo tiene su clave: dos operaciones distintas a la par (dos compras) no se pisan.
  *
  * Con sesión, la clave se guarda en el MMKV cifrado del usuario (`idempotencia:{usuarioId}:{nombre}`, MR-02): si el
@@ -147,7 +148,11 @@ export function crearIntento(nombre: string) {
       const h = huella(cuerpo, ruta)
       enMemoria.delete(h)
       const lista = listaDelUsuario()
-      if (lista) olvidarClaveGuardada(lista, huellaCorta(h))
+      if (!lista) return
+      olvidarClaveGuardada(lista, huellaCorta(h))
+      // «Otro cobro» termina sin haber pedido la clave: si la de la lista sin nombre (MR-02) quedara, el próximo
+      // `paraCuerpo` la heredaría y el servidor tomaría el cobro nuevo por el anterior.
+      olvidarClaveGuardada(`idempotencia:${usuario()}:`, huellaCorta(h))
     },
   }
 }

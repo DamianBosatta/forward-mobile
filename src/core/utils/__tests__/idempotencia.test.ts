@@ -172,6 +172,16 @@ describe('crearIntento con nombre: la clave sobrevive al cierre de la app (MR-02
     expect(crearIntento('RegistrarCobro').paraCuerpo({ monto: 10 }, '/cobros')).toBe(vieja)
   })
 
+  it('«otro cobro» (terminar sin haber pedido la clave) descarta también la de la lista sin nombre: el cobro nuevo sale con otra clave', () => {
+    const vieja = crearIntento('').paraCuerpo({ monto: 10 }, '/cobros')
+    const intento = crearIntento('RegistrarCobro')
+
+    intento.terminar({ monto: 10 }, '/cobros')
+
+    expect(lista('u1', '')).toBeUndefined()
+    expect(intento.paraCuerpo({ monto: 10 }, '/cobros')).not.toBe(vieja)
+  })
+
   it('lo guardado ilegible no rompe: arranca de cero', () => {
     storage.set('idempotencia:u1:cobros', 'no es json')
     expect(crearIntento('cobros').paraCuerpo({ monto: 10 })).toMatch(/^mobile-/)
