@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react-native'
+import { render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
@@ -75,6 +75,16 @@ describe.each(TEMAS)('consola con un viaje cerrado (%s)', (tema) => {
     expect(screen.queryByLabelText('Cerrar viaje')).toBeNull()
     expect(screen.queryByLabelText('Iniciar recorrido')).toBeNull()
     expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+  })
+
+  it.each(['Finalizada', 'Rendida'] as const)('un viaje %s guardado en el teléfono no secuestra la consola', async (nombre) => {
+    useHojaRutaGuardada.getState().guardar(hoja(ESTADO[nombre]) as never)
+    useLogisticaStore.getState().setActiveTripId('h1')
+    mockGet.mockImplementation(() => Promise.reject(new Error('sin señal')))
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={qc}><ConsolaChoferScreen /></QueryClientProvider>)
+    await waitFor(() => expect(useHojaRutaGuardada.getState().hoja).toBeNull())
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
   })
 
   it('A cobrar hoy: el rótulo se achica y el importe queda en una línea, con la tinta de la tarjeta teal', async () => {
