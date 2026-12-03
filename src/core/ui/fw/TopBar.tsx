@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect } from 'react'
+import React, { createContext, useContext, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
@@ -6,6 +6,8 @@ import { ArrowLeft, Menu, type LucideIcon } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { Notice } from './Notice'
+import { Button } from './Button'
+import { reintentarConexionAhora } from '@/core/utils/useNetworkStatus'
 import { PressableFx } from './PressableFx'
 
 /** Spec FWD §4: 48 en los botones redondos del encabezado. */
@@ -182,12 +184,30 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
       {barra}
       {/* Debajo de la barra, sobre el fondo: el margen del sistema ya lo puso la barra. */}
       <View testID="aviso-sin-conexion" style={{ paddingTop: space[2], paddingHorizontal: space[4], backgroundColor: colors.bg, gap: space[2] }}>
-        {avisoSinConexion ? <Notice tone="advertencia">Sin conexión - Modo lectura (Cache)</Notice> : null}
+        {avisoSinConexion ? <AvisoSinConexion /> : null}
         {accionesEnEspera > 0 ? (
           <Notice tone="info" testID="aviso-acciones-en-espera">{textoAccionesEnEspera(accionesEnEspera)}</Notice>
         ) : null}
       </View>
     </>
+  )
+}
+
+/**
+ * El aviso de sin conexión con "Reintentar ahora" al lado (MR-07): NetInfo puede decir "sin internet" con la API a mano;
+ * el botón le pregunta a la API en el acto (`reintentarConexionAhora`) y, si contesta, el aviso se va solo.
+ */
+function AvisoSinConexion() {
+  const [probando, setProbando] = useState(false)
+  const reintentar = () => {
+    setProbando(true)
+    void reintentarConexionAhora().finally(() => setProbando(false))
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flex: 1 }}><Notice tone="advertencia">Sin conexión - Modo lectura (Cache)</Notice></View>
+      <Button label="Reintentar ahora" variant="secundario" loading={probando} onPress={reintentar} />
+    </View>
   )
 }
 
