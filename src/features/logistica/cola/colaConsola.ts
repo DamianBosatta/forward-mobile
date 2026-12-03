@@ -1,4 +1,5 @@
 import { storage } from '@/core/utils/storage'
+import { cantidadDeRotas, respaldarLoRoto } from '@/core/utils/colasSinSenal'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import type { CuerpoCobroParada, CuerpoNoCobroParada } from '@/features/cobros/paradaCobro'
 import { borrarFotoPendiente } from './fotoPendiente'
@@ -82,11 +83,15 @@ export function parsearCola(texto: string | undefined): AccionEnCola[] {
   }
 }
 
+/** Cuántas acciones guardadas no se pudieron leer y quedaron respaldadas aparte (MR-04). */
+export const accionesIlegibles = (usuarioId: string | undefined): number => (usuarioId ? cantidadDeRotas(claveDeCola(usuarioId)) : 0)
+
 /** Las acciones del usuario, en el orden en que se hicieron. */
 export const leerCola = (usuarioId: string | undefined): AccionEnCola[] => parsearCola(textoDeCola(usuarioId))
 
 function escribir(usuarioId: string, lista: AccionEnCola[]): void {
   const antes = leerCola(usuarioId)
+  respaldarLoRoto(claveDeCola(usuarioId), esAccion, 'Cola de la consola sin señal')
   storage.set(claveDeCola(usuarioId), JSON.stringify(lista))
   // A photo waiting on the phone leaves with its action (sent, already recorded, discarded or replaced): MR-05.
   const siguen = new Set(lista.map(fotoDe))

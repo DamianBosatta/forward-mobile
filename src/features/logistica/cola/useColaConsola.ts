@@ -4,23 +4,32 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
-import { parsearCola, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
+import { accionesIlegibles, parsearCola, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
 import { enviarPendientesConsola } from './enviarConsola'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
 
-/** Solo lectura: lo que el chofer logueado dejó en el teléfono (sin enviar nada: eso lo hace `useEnvioConsolaSinSenal`). */
-export function useColaConsola(): { items: AccionEnCola[]; esperando: AccionEnCola[]; paraRevisar: AccionEnCola[] } {
+/**
+ * Solo lectura: lo que el chofer logueado dejó en el teléfono (sin enviar nada: eso lo hace `useEnvioConsolaSinSenal`).
+ * `ilegibles`: las acciones guardadas que no se pudieron leer y quedaron respaldadas aparte (MR-04).
+ */
+export function useColaConsola(): { items: AccionEnCola[]; esperando: AccionEnCola[]; paraRevisar: AccionEnCola[]; ilegibles: number } {
   const usuarioId = useAuthStore((s) => s.user?.id)
   const texto = useSyncExternalStore(suscribirCola, () => textoDeCola(usuarioId))
+  const ilegibles = useSyncExternalStore(suscribirCola, () => accionesIlegibles(usuarioId))
   return useMemo(() => {
     const items = parsearCola(texto)
     return {
       items,
       esperando: items.filter((a) => a.estado.tipo === 'esperando'),
       paraRevisar: items.filter((a) => a.estado.tipo === 'revisar'),
+      ilegibles,
     }
-  }, [texto])
+  }, [texto, ilegibles])
 }
+
+/** El aviso de las acciones respaldadas por ilegibles: "N acciones que no se pudieron leer" (MR-04). */
+export const textoAccionesIlegibles = (n: number) =>
+  n === 1 ? '1 acción que no se pudo leer' : `${n} acciones que no se pudieron leer`
 
 /**
  * El envío: cuando hay señal (`useNetworkStatus`, NetInfo) manda lo que espera, en orden; si se corta, reintenta más

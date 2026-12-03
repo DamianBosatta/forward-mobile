@@ -28,7 +28,7 @@ import { ReportarParada, type Resultado, type ReporteParada } from '@/features/l
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
-import { claveDeParada, ColaConsola, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
+import { claveDeParada, ColaConsola, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, textoAccionesIlegibles, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
@@ -427,6 +427,10 @@ export default function ConsolaChoferScreen() {
       {/* chofer-01-viaje--sin-senal: se sigue trabajando; lo reportado queda en el teléfono y sale solo al volver. */}
       {!enLinea ? (
         <Notice tone="advertencia" title="Sin señal.">Seguí trabajando: se manda solo cuando vuelva.</Notice>
+      ) : null}
+      {/* MR-04: lo que la cola no pudo leer quedó respaldado en el teléfono, no se perdió en silencio. */}
+      {cola.ilegibles > 0 ? (
+        <Notice tone="advertencia" testID="aviso-acciones-ilegibles">{`${textoAccionesIlegibles(cola.ilegibles)}. Quedaron guardadas en el teléfono: avisale a la oficina.`}</Notice>
       ) : null}
       {/* MR-R6-01: sin señal se sigue mostrando la hoja guardada; si no es la de hoy, se avisa su fecha. */}
       {viaje === activeTrip ? <AvisoHojaGuardada enLinea={enLinea} guardadaEl={guardadaEl} /> : null}

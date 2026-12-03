@@ -1,4 +1,6 @@
 import { esFallaDeRed } from '@/core/api/errores'
+import { storage } from '@/core/utils/storage'
+import { logger } from '@/core/utils/logger'
 
 /**
  * Tope de fallos seguidos de una acción guardada sin señal (consola del chofer y ventas sin señal) que llegaron al
@@ -32,3 +34,39 @@ export function fallosDelTopeTras(previos: unknown, e: unknown): number {
   const antes = typeof previos === 'number' && Number.isFinite(previos) && previos > 0 ? previos : 0
   return antes + (detieneEnElTope(e) ? 1 : 0)
 }
+
+/** Dónde queda lo ilegible de una cola: al lado de la cola, con el mismo nombre más `:rotas`. */
+const claveDeRotas = (claveDeCola: string) => `${claveDeCola}:rotas`
+
+function leerRotas(claveDeCola: string): unknown[] {
+  try {
+    const p: unknown = JSON.parse(storage.getString(claveDeRotas(claveDeCola)) ?? '[]')
+    return Array.isArray(p) ? p : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Antes de pisar una cola guardada sin señal (ventas, consola del chofer, posiciones del GPS: MR-04), lo que no se
+ * puede leer (texto roto o entradas inválidas) se guarda aparte en `{clave}:rotas` y se avisa: la cola sigue andando
+ * con lo válido y lo roto queda para revisarlo, en vez de perderse en silencio. `nombre` encabeza el aviso del log.
+ */
+export function respaldarLoRoto(claveDeCola: string, esValida: (v: unknown) => boolean, nombre: string): void {
+  const texto = storage.getString(claveDeCola)
+  if (texto === undefined) return
+  let rotas: unknown[]
+  try {
+    const lista: unknown = JSON.parse(texto)
+    rotas = Array.isArray(lista) ? lista.filter((v) => !esValida(v)) : [texto]
+  } catch {
+    rotas = [texto]
+  }
+  if (rotas.length === 0) return
+  // Un respaldo anterior también roto se reemplaza.
+  storage.set(claveDeRotas(claveDeCola), JSON.stringify([...leerRotas(claveDeCola), ...rotas]))
+  logger.warn(`${nombre}: se respaldaron entradas ilegibles`, { cantidad: rotas.length })
+}
+
+/** Cuántas entradas de esa cola se respaldaron por ilegibles (para el aviso "N acciones que no se pudieron leer"). */
+export const cantidadDeRotas = (claveDeCola: string): number => leerRotas(claveDeCola).length
