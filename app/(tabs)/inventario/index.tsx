@@ -6,7 +6,7 @@ import { ActivityIndicator, Modal, RefreshControl, Text, View } from 'react-nati
 import { useRouter } from 'expo-router'
 import { useFocusEffect } from "expo-router/react-navigation"
 import { useMutation } from '@tanstack/react-query'
-import { LayoutGrid, List, ScanBarcode } from 'lucide-react-native'
+import { FileDown, LayoutGrid, List, ScanBarcode } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
@@ -62,6 +62,7 @@ function CatalogoConsulta() {
   const productos = filtrarPorStock(cat.productos, cat.disponible, soloConStock)
   const columnas = grilla ? 2 : 1
   const [escaneando, setEscaneando] = useState(false)
+  const [exportando, setExportando] = useState(false)
   // Código leído: el producto con ese código exacto; una fragancia abre la ficha de su línea. Sin red
   // falla enseguida (`always`): no queda en pausa para abrir una ficha cuando vuelva la señal.
   // Otro escaneo, abrir el escáner, tocar una tarjeta, tipear o salir dejan sin efecto el escaneo en curso.
@@ -152,6 +153,8 @@ function CatalogoConsulta() {
         leading={menu}
         actions={[
           { icon: ScanBarcode, accessibilityLabel: 'Escanear código de barras', onPress: () => { cancelarEscaneo(); setEscaneando(true) } },
+          // MV-06: the PDF export is a bar action, not a filter chip (it filters nothing).
+          { icon: FileDown, accessibilityLabel: 'Exportar PDF', onPress: () => setExportando(true) },
           ...(dosPaneles
             ? []
             : [
@@ -169,6 +172,8 @@ function CatalogoConsulta() {
         <FiltroChip label="Con oferta" activo={cat.soloConOferta} onPress={() => cat.setSoloConOferta((v) => !v)} />
         <SelectorLineaFamilia categoriaId={cat.categoriaId} onChange={cat.setCategoriaId} />
         <BotonCatalogoPdf
+          abierta={exportando}
+          onCambiarAbierta={setExportando}
           busqueda={cat.busqueda}
           soloConStock={soloConStock}
           conOferta={cat.soloConOferta}

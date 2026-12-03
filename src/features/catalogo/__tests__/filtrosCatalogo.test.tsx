@@ -132,6 +132,13 @@ describe('Catálogo: filtros de oferta y Línea / Familia', () => {
     await waitFor(() => expect(ultimoPedido().get('SearchTerm')).toBe('sap'))
   })
 
+  it('MV-06: Exportar PDF es una acción de la barra, no una pastilla de filtro', async () => {
+    renderPantalla()
+    await screen.findByText(AER.nombre)
+    expect(screen.getByRole('button', { name: 'Exportar PDF' })).toBeTruthy()
+    expect(screen.queryByText('Exportar PDF')).toBeNull()
+  })
+
   it('el PDF lleva la categoría, la oferta y "Con stock"', async () => {
     renderPantalla()
     await screen.findByText(AER.nombre)
@@ -139,7 +146,7 @@ describe('Catálogo: filtros de oferta y Línea / Familia', () => {
     await userEvent.press(screen.getByLabelText('Con oferta'))
     await userEvent.press(screen.getByLabelText('Línea / Familia'))
     await userEvent.press(await screen.findByLabelText('Hogar'))
-    await userEvent.press(screen.getByText('Exportar PDF'))
+    await userEvent.press(screen.getByLabelText('Exportar PDF'))
     await userEvent.press(await screen.findByText('Generar catálogo'))
 
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))

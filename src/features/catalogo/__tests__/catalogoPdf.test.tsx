@@ -1,8 +1,7 @@
 import React from 'react'
-import { Modal } from 'react-native'
+import { Modal, Pressable, Text } from 'react-native'
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
-import { conTema, estilo } from '@/core/ui/fw/__testing__/tema'
-import { themeColors, radii } from '@/libs/theme'
+import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { BotonCatalogoPdf } from '../components/BotonCatalogoPdf'
 import { MODAL_FADE_MS } from '../components/GenerandoCatalogoModal'
@@ -29,11 +28,24 @@ function conPermisos(modulos: string[]) {
   })
 }
 
-function renderBoton(props: Partial<React.ComponentProps<typeof BotonCatalogoPdf>> = {}) {
+type PropsPanel = Omit<React.ComponentProps<typeof BotonCatalogoPdf>, 'abierta' | 'onCambiarAbierta'>
+
+/** Stands in for the screen's TopBar action (MV-06): it owns the open state and the panel only draws the sheet. */
+function ConDisparador(props: PropsPanel) {
+  const [abierta, setAbierta] = React.useState(false)
+  return (
+    <>
+      <Pressable onPress={() => setAbierta(true)}><Text>Exportar PDF</Text></Pressable>
+      <BotonCatalogoPdf {...props} abierta={abierta} onCambiarAbierta={setAbierta} />
+    </>
+  )
+}
+
+function renderBoton(props: Partial<PropsPanel> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={qc}>
-      <BotonCatalogoPdf busqueda="" soloConStock={false} puedeElegirLista={false} listaFija={null} {...props} />
+      <ConDisparador busqueda="" soloConStock={false} puedeElegirLista={false} listaFija={null} {...props} />
     </QueryClientProvider>,
   )
 }
@@ -51,28 +63,18 @@ beforeEach(() => {
   api.get.mockImplementation((url: string) => (url === '/api/v1/listas-precios' ? Promise.resolve(LISTAS) : Promise.reject(new Error(url))))
 })
 
-describe.each(['light', 'dark'] as const)('Exportar PDF looks like the filter chips next to it (%s)', (tema) => {
-  beforeEach(() => conTema(tema))
-
-  it('MD-7: a 44 pt resting-grey pill, not the taller secondary button', () => {
-    renderBoton()
-    const e = estilo(screen.getByRole('button', { name: 'Exportar PDF' }))
-    expect(e.minHeight).toBe(44)
-    expect(e.borderRadius).toBe(radii.pastilla)
-    expect(e.backgroundColor).toBe(themeColors[tema].surface2)
-  })
-})
-
 describe('Permiso', () => {
-  it('con MOD_CATALOGO se ofrece exportar', () => {
+  it('con MOD_CATALOGO el disparador abre el panel', async () => {
     renderBoton()
-    expect(screen.getByText('Exportar PDF')).toBeTruthy()
+    await userEvent.setup().press(screen.getByText('Exportar PDF'))
+    expect(await screen.findByText('Generar catálogo')).toBeTruthy()
   })
 
-  it('sin MOD_CATALOGO no aparece la acción', () => {
+  it('sin MOD_CATALOGO el panel no se arma', async () => {
     conPermisos(['MOD_STOCK'])
     renderBoton()
-    expect(screen.queryByText('Exportar PDF')).toBeNull()
+    await userEvent.setup().press(screen.getByText('Exportar PDF'))
+    expect(screen.queryByText('Generar catálogo')).toBeNull()
   })
 })
 
@@ -243,7 +245,7 @@ describe('Modal bloqueante "Generando catálogo"', () => {
     return { resolver: (r: unknown) => resolver(r) }
   }
 
-  async function generar(props: Partial<React.ComponentProps<typeof BotonCatalogoPdf>> = {}) {
+  async function generar(props: Partial<PropsPanel> = {}) {
     const user = userEvent.setup()
     renderBoton(props)
     await user.press(screen.getByText('Exportar PDF'))

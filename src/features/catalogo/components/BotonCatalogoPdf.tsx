@@ -14,6 +14,9 @@ import { DIAS_DE_NOVEDADES, VENTANAS_DE_NOVEDADES, novedadesDesde } from '../lib
 import { DESCUENTOS_DISPONIBLES, DESCUENTOS_POR_DEFECTO, paramsDeDescuentos } from '../lib/listaDePrecios'
 
 interface Props {
+  /** The panel is opened from the screen (a TopBar action, MV-06): this component no longer draws its own trigger. */
+  abierta: boolean
+  onCambiarAbierta: (abierta: boolean) => void
   busqueda: string
   soloConStock: boolean
   conOferta?: boolean
@@ -53,6 +56,7 @@ const SIN_PRODUCTOS = 'No hay productos para generar con estos filtros.'
  * (catalogo-client.tsx + OpcionesPdf.tsx): formato Lista, Tarjeta o Informativo; novedades; lista de precios; y
  * descuentos a imprimir, solo en Lista. El Informativo no lleva precios ni usa los filtros de la pantalla.
  * Lo habilita MOD_CATALOGO, el mismo permiso que pide GET /catalogo/pdf.
+ * Es solo el panel y la descarga: quien lo usa pone el disparador (en el catálogo, la acción "Exportar PDF" de la barra).
  */
 export function BotonCatalogoPdf(props: Props) {
   return (
@@ -62,11 +66,10 @@ export function BotonCatalogoPdf(props: Props) {
   )
 }
 
-function ExportarCatalogoPdf({ busqueda, soloConStock, conOferta, categoriaId, totalCount, puedeElegirLista, listaFija }: Props) {
+function ExportarCatalogoPdf({ abierta, onCambiarAbierta, busqueda, soloConStock, conOferta, categoriaId, totalCount, puedeElegirLista, listaFija }: Props) {
   const c = useColors()
   // El estado de red que app/_layout le pasa a React Query desde NetInfo (el mismo patrón que la consola del chofer).
   const enLinea = useSyncExternalStore((cb) => onlineManager.subscribe(cb), () => onlineManager.isOnline())
-  const [abierta, setAbierta] = useState(false)
   const [formato, setFormato] = useState<FormatoCatalogoPdf>('Lista')
   const [ventana, setVentana] = useState<Ventana>(`${DIAS_DE_NOVEDADES}` as Ventana)
   const [descuentos, setDescuentos] = useState<number[]>([...DESCUENTOS_POR_DEFECTO])
@@ -136,7 +139,7 @@ function ExportarCatalogoPdf({ busqueda, soloConStock, conOferta, categoriaId, t
     if (control.signal.aborted || (!r.ok && r.reason === 'cancelled')) return
     descarga.current = null
     setGenerando(false)
-    if (r.ok) setAbierta(false)
+    if (r.ok) onCambiarAbierta(false)
     else setError(r.message)
   }
 
@@ -151,14 +154,13 @@ function ExportarCatalogoPdf({ busqueda, soloConStock, conOferta, categoriaId, t
 
   return (
     <>
-      <FiltroChip label="Exportar PDF" activo={false} onPress={() => setAbierta(true)} />
       <GenerandoCatalogoModal
         visible={generando}
         totalProductos={informativo ? undefined : totalCount}
         progreso={progreso}
         onCancel={cancelar}
       />
-      <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Exportar el catálogo a PDF">
+      <BottomSheet visible={abierta} onClose={() => onCambiarAbierta(false)} accessibilityLabel="Exportar el catálogo a PDF">
         <Text style={[typeScale.titulo, { color: c.text }]}>Exportar catálogo</Text>
 
         <View style={{ gap: space[2] }}>
