@@ -68,7 +68,8 @@ export function ColaConsola({ acciones }: Props) {
           onPress={() => setAbierta(true)}
           style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ ...typeScale.seccion, color: c.brandInk }}>Ver</Text>
+          {/* MV-10: the card is teal; brandInk on teal was 1.84:1. Same ink as the card text, underlined so it reads as a link. */}
+          <Text style={{ ...typeScale.seccion, color: c.ink, textDecorationLine: 'underline' }}>Ver</Text>
         </Pressable>
       </View>
       <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Acciones esperando señal">
