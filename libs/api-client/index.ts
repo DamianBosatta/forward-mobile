@@ -31,7 +31,6 @@ export type {
   Venta,
   VentaDetalle,
   EstadoVenta,
-  CreateVentaRequest,
   // Ventas — authorization flow (PR-2e-b)
   AutorizacionPreviewDto,
   AutorizacionPreviewItemDto,

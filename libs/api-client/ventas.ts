@@ -6,7 +6,6 @@ import { buildAutorizarPayload, type AjusteDeLinea } from './autorizar-venta'
 import type {
   Venta,
   VentaDetailResponse,
-  CreateVentaRequest,
   PagedResult,
   EstadoVenta,
   VentaActionResponseDto,
@@ -40,8 +39,6 @@ export type VentaPendienteAutorizacion = components['schemas']['VentaPendienteAu
   razonSocialCliente?: string | null
   version?: number
 }
-/** Estados del contrato (incluye `EnPreparacion` y `RechazadaAutorizacion`, que `EstadoVenta` de mobile no lista). */
-export type EstadoVentaServidor = components['schemas']['EstadoVenta']
 /**
  * GET /Ventas/resumen. `cantidad` llegó con forward-system #873, junto con los filtros de tipo y
  * estados: si no viene, el servidor es anterior, ignoró esos filtros y su `totalVendido` no es el
@@ -81,7 +78,7 @@ export interface VentaParams {
   tipoOperacion?: number
   searchTerm?: string
   /** Varios estados (`estados`, clave repetida; manda sobre `estado`). El servidor anterior a #873 lo ignora. */
-  estados?: EstadoVentaServidor[]
+  estados?: EstadoVenta[]
 }
 
 /** Filtros que comparten la lista y el resumen: se arman igual para que el resumen cuadre con la lista. */

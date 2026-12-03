@@ -259,33 +259,9 @@ export type AutorizacionPreviewItemDto = components['schemas']['AutorizacionPrev
  */
 export type AutorizarVentaCommand = components['schemas']['AutorizarVentaCommand']
 
-export type EstadoVenta = 'Pendiente' | 'Confirmada' | 'Empacada' | 'EnRuta' | 'Entregada' | 'NoEntregada' | 'Anulada' | 'PendienteAutorizacion'
+export type EstadoVenta = components['schemas']['EstadoVenta']
 
 export type TipoOperacionVenta = 'Presupuesto' | 'Pedido'
-
-// A mano (C-021): manda `tipoOperacion` y `metodoEntrega` como número y el contrato los publica como nombre
-// (TipoOperacionVenta / MetodoEntrega); pasarlos a alias cambiaría lo que se envía.
-export interface CreateVentaRequest {
-  clienteId: string
-  vendedorId?: string
-  usuarioGeneradorId?: string
-  usuarioModificadorId?: string
-  depositoId: string
-  tipoOperacion: number  // 1 = Presupuesto, 2 = Pedido
-  descuentoGeneral: number
-  cargoFlete?: number
-  motivoVentaSinStock?: string
-  fechaEntrega?: string
-  metodoEntrega?: number
-  /** When true, triggers the atomic deliver-on-create (counter-sale / mostrador). */
-  entregaInmediata?: boolean
-  items: {
-    productoId: string
-    cantidad: number
-    /** Per-item discount percentage (0–100). Mutually exclusive with descuentoGeneral > 0. */
-    descuentoPorcentaje?: number
-  }[]
-}
 
 /**
  * VentaActionResponseDto — matches empacar / entregar / anular response shape.
@@ -326,31 +302,11 @@ export interface VentaDetailResponse {
 
 import type { components } from '../generated/schema'
 
-// Deuda vencida y crédito disponible (forward-system PR #882), tipados a mano hasta regenerar el
-// schema: opcionales porque un servidor anterior no los manda. Redactados por el servidor.
-interface DeudaVencidaDelSocio {
-  tieneDeudaVencida?: boolean
-  deudaVencidaAmount?: number
-}
-interface CreditoDelSocio {
-  deudaVencidaTstAmount?: number
-  deudaVencidaNormalAmount?: number
-  /** Negativo si ya pasó el tope; null sin tope. */
-  creditoDisponible?: number | null
-}
-
-// Nombre del vendedor responsable (forward-system PR #896), tipado a mano hasta regenerar el schema:
-// opcional porque un servidor anterior no lo manda. "Nombre Apellido"; null sin vendedor, con un
-// usuario sin nombre o en un proveedor.
-interface VendedorDelSocio {
-  vendedorResponsableNombre?: string | null
-}
-
 /** Full detail projection (Email, Telefono, Direccion, CondicionIva populated). */
-export type SocioDetailDto  = components['schemas']['SocioDetailDto'] & DeudaVencidaDelSocio & CreditoDelSocio & VendedorDelSocio
+export type SocioDetailDto  = components['schemas']['SocioDetailDto']
 
 /** Slim list projection (no contact fields — matches GET /socios-comerciales list). */
-export type SocioListDto    = components['schemas']['SocioListDto'] & DeudaVencidaDelSocio
+export type SocioListDto    = components['schemas']['SocioListDto']
 
 /**
  * Backward-compatible alias: list call sites already typed as SocioComercial
@@ -520,14 +476,7 @@ export type CuentaCorrienteResumenDto = components['schemas']['CuentaCorrienteRe
 export type MovimientoCuentaDto       = components['schemas']['MovimientoCuentaDto']
 export type GetMovimientosCuentaDto   = components['schemas']['GetMovimientosCuentaDto']
 export type LiquidezConsolidadaDto    = components['schemas']['LiquidezConsolidadaDto']
-export type EstadoCuentaDto           = components['schemas']['EstadoCuentaDto'] & {
-  // PR #882 de forward-system, a mano (ver DeudaVencidaDelSocio).
-  tieneDeudaVencida?: boolean
-  deudaVencida?: number
-  deudaVencidaTst?: number
-  deudaVencidaNormal?: number
-  creditoDisponible?: number | null
-}
+export type EstadoCuentaDto           = components['schemas']['EstadoCuentaDto']
 export type MovimientoPendienteDto    = components['schemas']['MovimientoPendienteDto']
 
 // Movimientos del socio con las dos cuentas (forward-system #905), tipados a mano hasta regenerar el schema.
