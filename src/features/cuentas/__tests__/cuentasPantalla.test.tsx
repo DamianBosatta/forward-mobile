@@ -44,7 +44,7 @@ it('lista la cartera por dirección y en el teléfono tocar un cliente abre su c
   await userEvent.press(await screen.findByRole('button', { name: /^Av\. del Valle 89, Chela · Kiosco Chela/ }, ESPERA))
 
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/cuentas/[id]', params: { id: 'c1' } })
-  expect(screen.getByText('Mostrando 1 de 142')).toBeTruthy()
+  expect(screen.getByText('1 de 142 clientes')).toBeTruthy()
 })
 
 it('el resumen de la lista no repite el saldo redondeado de la tarjeta de arriba', async () => {
@@ -55,7 +55,7 @@ it('el resumen de la lista no repite el saldo redondeado de la tarjeta de arriba
     return fichaConCuentas()
   })
   renderConQuery(<CuentasCorrientesScreen />)
-  expect(await screen.findByText('Mostrando 1 de 4', {}, ESPERA)).toBeTruthy()
+  expect(await screen.findByText('1 de 4 clientes', {}, ESPERA)).toBeTruthy()
 })
 
 it('la segunda pestaña se llama "Deudas"', async () => {
@@ -84,7 +84,7 @@ describe('R10 Cuentas corrientes: resumen y transferencia', () => {
 
   it('sin saldo total no hay resumen: no se suma en el teléfono', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     expect(screen.queryByLabelText(/^Te deben/)).toBeNull()
   })
@@ -111,7 +111,7 @@ describe('R10 Cuentas corrientes: resumen y transferencia', () => {
 
   it('el filtro "Con deuda vencida" lo aplica el servidor', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     await userEvent.press(screen.getByRole('button', { name: 'Con deuda vencida' }))
 
@@ -120,7 +120,7 @@ describe('R10 Cuentas corrientes: resumen y transferencia', () => {
 
   it('"Me deben" pide al servidor solo los clientes activos con deuda', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     const pedidos = get.mock.calls.map(([u]) => String(u)).filter(u => u.startsWith('/api/v1/socios-comerciales?'))
     expect(pedidos.length).toBeGreaterThan(0)
@@ -141,7 +141,7 @@ describe('R10 Cuentas corrientes: resumen y transferencia', () => {
   it('al cargar un cheque la lista ofrece toda la cartera, con o sin deuda', async () => {
     mockParams.mockReturnValue({ cobrar: 'cheque' })
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     const pedidos = get.mock.calls.map(([u]) => String(u)).filter(u => u.startsWith('/api/v1/socios-comerciales?'))
     expect(pedidos.length).toBeGreaterThan(0)
@@ -251,21 +251,21 @@ describe('Cuentas: deudas con proveedores y clientes con deuda (MOD_PAGOS:Read)'
     conPermisos([{ module: 'MOD_CC', canRead: true }, { module: 'MOD_PAGOS', canRead: true }])
     servidorConDeudas()
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     await userEvent.press(screen.getByRole('radio', { name: 'Debo' }))
 
     expect(await screen.findByLabelText(`Molinos SA, le debés ${$(61000)}, Vencida · 49 días`, {}, ESPERA)).toBeTruthy()
     expect(screen.getByLabelText(`Lácteos SRL, le debés ${$(30000)}, Deuda de 27 días`)).toBeTruthy()
     expect(screen.getByLabelText(`Debés: ${$(91000)}`)).toBeTruthy()
-    expect(screen.queryByText('Mostrando 1 de 142')).toBeNull()
+    expect(screen.queryByText('1 de 142 clientes')).toBeNull()
   })
 
   it('cada proveedor dice la antigüedad de su deuda más vieja: vencida (>30) o deuda de N días; sin dato, sin chip', async () => {
     conPermisos([{ module: 'MOD_CC', canRead: true }, { module: 'MOD_PAGOS', canRead: true }])
     servidorConDeudas()
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     await userEvent.press(screen.getByRole('radio', { name: 'Debo' }))
 
@@ -311,7 +311,7 @@ describe('Cuentas: deudas con proveedores y clientes con deuda (MOD_PAGOS:Read)'
   it('sin MOD_PAGOS:Read avisa y no pide las deudas', async () => {
     servidorConDeudas()
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    await screen.findByText('1 de 142 clientes', {}, ESPERA)
 
     await userEvent.press(screen.getByRole('radio', { name: 'Debo' }))
 
@@ -372,7 +372,7 @@ describe('encabezado de Cuentas en tablet horizontal (P17 A, MP-29)', () => {
   it('el selector, el resumen y el buscador van dentro de la columna de la lista', async () => {
     mockHorizontal.mockReturnValue(true)
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', undefined, ESPERA)
+    await screen.findByText('1 de 142 clientes', undefined, ESPERA)
     const lista = within(screen.getByTestId('two-pane-list'))
     expect(lista.getByRole('radio', { name: /Me deben/ })).toBeTruthy()
     expect(lista.getByText('Con deuda vencida')).toBeTruthy()
@@ -380,7 +380,7 @@ describe('encabezado de Cuentas en tablet horizontal (P17 A, MP-29)', () => {
 
   it('en el teléfono el encabezado sigue arriba de la lista, fuera de ella', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
-    await screen.findByText('Mostrando 1 de 142', undefined, ESPERA)
+    await screen.findByText('1 de 142 clientes', undefined, ESPERA)
     expect(screen.getByRole('radio', { name: /Me deben/ })).toBeTruthy()
     expect(within(screen.getByTestId('two-pane-list')).queryByRole('radio', { name: /Me deben/ })).toBeNull()
   })

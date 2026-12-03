@@ -1,4 +1,3 @@
-import { formatImporte } from '@/core/ui/fw/formatImporte'
 
 /**
  * Cómo se nombra a un cliente en mobile (regla del dueño): el cliente se identifica por la
@@ -56,15 +55,9 @@ export function textoCondicionPago(cp?: CondicionPago | null): string {
   }
 }
 
-/** "Mostrando N de M", con " · Saldo $ X" solo si el servidor dio el saldo de toda la cartera. */
-export function textoMostrando(cantidad: number, total: number, saldoTotal?: number): string {
-  const saldo = saldoTotal !== undefined ? ` · Saldo ${formatImporte(saldoTotal, { centavos: false })}` : ''
-  return `Mostrando ${cantidad} de ${total}${saldo}`
-}
-
-/** "N de M clientes" (lámina clientes-lista). El saldo de toda la cartera va aparte, solo si el servidor lo dio. */
-export function textoCantidad(cantidad: number, total: number): string {
-  return `${cantidad} de ${total} clientes`
+/** "N de M clientes" (lámina clientes-lista), con singular: "1 de 1 cliente". Un solo contador para Clientes, Cuentas y Proveedores (pasan su sustantivo). El saldo de toda la cartera va aparte. */
+export function textoCantidad(cantidad: number, total: number, uno = 'cliente', varios = 'clientes'): string {
+  return `${cantidad} de ${total} ${total === 1 ? uno : varios}`
 }
 
 /** La condición que viaja al servidor, a partir del tipo elegido y el plazo tipeado (días o día del mes). */

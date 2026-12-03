@@ -15,7 +15,7 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
-import { textoMostrando } from '@/features/clientes/lib/cliente'
+import { textoCantidad } from '@/features/clientes/lib/cliente'
 import { CuentaCorrienteCliente } from '@/features/cuentas/components/CuentaCorrienteCliente'
 import { usePuedeTransferir } from '@/features/cuentas/lib/permiso'
 import { RegistrarCobro } from '@/features/cuentas/components/RegistrarCobro'
@@ -98,7 +98,7 @@ function CuentasCorrientesScreen() {
           accessibilityLiveRegion="polite"
           style={{ ...typeScale.secundario, color: c.text, paddingHorizontal: space[4], paddingTop: space[3] }}
         >
-          {textoMostrando(clientes.length, totalCount)}
+          {textoCantidad(clientes.length, totalCount)}
         </Text>
       ) : null}
       {error && hayDatos ? (
