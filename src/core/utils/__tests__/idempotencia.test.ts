@@ -154,6 +154,24 @@ describe('crearIntento con nombre: la clave sobrevive al cierre de la app (MR-02
     expect(crearIntento('RegistrarCobro').paraCuerpo({ monto: 10 }, '/cobros')).not.toBe(vieja)
   })
 
+  it('si la app muere a mitad de traer la clave de la lista sin nombre, la clave no se pierde (MR-02)', () => {
+    const vieja = crearIntento('').paraCuerpo({ monto: 10 }, '/cobros')
+    // The process dies on the second write to this user's lists: only the first one reaches the store.
+    const set = storage.set.bind(storage)
+    const remove = storage.remove.bind(storage)
+    let escrituras = 0
+    const muereEnLaSegunda = (k: string) => {
+      if (k.startsWith('idempotencia:u1:') && ++escrituras === 2) throw new Error('process killed')
+    }
+    jest.spyOn(storage, 'set').mockImplementation((k, v) => { muereEnLaSegunda(k); set(k, v) })
+    jest.spyOn(storage, 'remove').mockImplementation((k) => { muereEnLaSegunda(k); return remove(k) })
+    expect(() => crearIntento('RegistrarCobro').paraCuerpo({ monto: 10 }, '/cobros')).toThrow('process killed')
+    jest.restoreAllMocks()
+
+    // Reopened app: the retry sends the key of the attempt that got no answer, not a new one (that would be a double cobro).
+    expect(crearIntento('RegistrarCobro').paraCuerpo({ monto: 10 }, '/cobros')).toBe(vieja)
+  })
+
   it('lo guardado ilegible no rompe: arranca de cero', () => {
     storage.set('idempotencia:u1:cobros', 'no es json')
     expect(crearIntento('cobros').paraCuerpo({ monto: 10 })).toMatch(/^mobile-/)

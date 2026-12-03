@@ -92,17 +92,17 @@ function huellaCorta(texto: string): string {
  * MR-02: hasta que cada alta tuvo su nombre, todas guardaban en la lista sin nombre (`idempotencia:{usuarioId}:`). Un
  * intento sin respuesta guardado ahí antes de actualizar la app tiene que reintentarse con SU clave, no con una nueva
  * (sería un cobro doble): si la lista nueva no tiene esa huella, se la trae de la vieja y se la saca de ahí.
+ * Primero se escribe la nueva y después se saca de la vieja: si la app muere entre las dos escrituras la clave sigue en
+ * la nueva (y el `uso in nuevas` de arriba no la vuelve a traer); al revés se perdería.
  */
 function heredarDeLaListaSinNombre(lista: string, listaSinNombre: string, uso: string, ahora: number): void {
   if (lista === listaSinNombre) return
   const nuevas = leerGuardadas(lista)
   if (uso in nuevas) return
-  const viejas = leerGuardadas(listaSinNombre)
-  const vieja = viejas[uso]
+  const vieja = leerGuardadas(listaSinNombre)[uso]
   if (!vieja) return
-  delete viejas[uso]
-  escribirGuardadas(listaSinNombre, viejas)
   if (ahora - vieja.en < VIGENCIA_MS) escribirGuardadas(lista, { ...nuevas, [uso]: vieja })
+  olvidarClaveGuardada(listaSinNombre, uso)
 }
 
 /**
