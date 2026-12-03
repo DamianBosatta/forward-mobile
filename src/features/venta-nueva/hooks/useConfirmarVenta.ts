@@ -23,9 +23,9 @@ import { ERROR_IVA, MOTIVO_CALCULANDO_IVA } from '../components/TotalConIvaVista
 import { formatImporte } from '@/core/ui/fw'
 
 /** Una clave por intento de guardar la edición de una venta: el reintento o el doble toque manda la misma (ver `crearIntento`). */
-const intentoEdicion = crearIntento()
+const intentoEdicion = crearIntento('ConfirmarEdicionVenta')
 /** Una clave por intento de guardar el presupuesto: el reintento tras un corte o un error del servidor repite la misma. */
-const intentoPresupuesto = crearIntento()
+const intentoPresupuesto = crearIntento('ConfirmarPresupuesto')
 
 interface Datos {
   clienteId: string

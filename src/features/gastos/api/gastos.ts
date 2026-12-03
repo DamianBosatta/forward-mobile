@@ -20,7 +20,7 @@ export function useTiposGasto(enabled: boolean) {
 }
 
 /** Una clave por intento: el reintento o el doble toque del mismo gasto manda la misma (ver `crearIntento`). */
-const intentoGasto = crearIntento()
+const intentoGasto = crearIntento('RegistrarGasto')
 
 /** Registra un gasto (`POST /gastos`, MOD_PAGOS:Create). Sin reintentos: repetirlo sacaría la plata dos veces. */
 export function useRegistrarGasto() {

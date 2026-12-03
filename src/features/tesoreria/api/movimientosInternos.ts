@@ -20,7 +20,7 @@ export function useTiposMovimientoInterno() {
 
 /** Movimiento entre cuentas propias. Sin reintentos: repetirlo movería la plata dos veces. */
 /** Una clave por intento: el reintento o el doble toque del mismo movimiento manda la misma (ver `crearIntento`). */
-const intentoMovimientoInterno = crearIntento()
+const intentoMovimientoInterno = crearIntento('MovimientoInterno')
 
 export function useRegistrarMovimientoInterno() {
   const qc = useQueryClient()

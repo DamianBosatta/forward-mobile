@@ -4,7 +4,7 @@ import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import { invalidarPorCambioDeVenta } from '@/libs/api-client/invalidaciones'
 
 /** Una clave por intento de reabrir: el reintento repite la misma; el id de la venta va en la ruta y entra en la huella. */
-const intentoReabrir = crearIntento()
+const intentoReabrir = crearIntento('ReabrirPresupuesto')
 
 /** POST Ventas/{id}/reabrir: un presupuesto Vencido vuelve a Pendiente y el servidor recalcula el plazo. */
 export function useReabrirPresupuesto() {

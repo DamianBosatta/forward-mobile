@@ -10,7 +10,7 @@ import type { Contraparte } from '../lib/contraparte'
  * servidor sí había grabado el cobro no lo carga dos veces. La huella es la contraparte, no el cuerpo: editar el
  * formulario no cambia la clave (ver abajo). Al confirmarse el cobro, o al pedir «otro cobro», se descarta.
  */
-const intentoCobro = crearIntento()
+const intentoCobro = crearIntento('RegistrarCobro')
 const huellaDelCobro = (socioId: string, contraparte: Contraparte) => ({ socioId, contraparte })
 
 /**

@@ -89,6 +89,23 @@ function huellaCorta(texto: string): string {
 }
 
 /**
+ * MR-02: hasta que cada alta tuvo su nombre, todas guardaban en la lista sin nombre (`idempotencia:{usuarioId}:`). Un
+ * intento sin respuesta guardado ahí antes de actualizar la app tiene que reintentarse con SU clave, no con una nueva
+ * (sería un cobro doble): si la lista nueva no tiene esa huella, se la trae de la vieja y se la saca de ahí.
+ */
+function heredarDeLaListaSinNombre(lista: string, listaSinNombre: string, uso: string, ahora: number): void {
+  if (lista === listaSinNombre) return
+  const nuevas = leerGuardadas(lista)
+  if (uso in nuevas) return
+  const viejas = leerGuardadas(listaSinNombre)
+  const vieja = viejas[uso]
+  if (!vieja) return
+  delete viejas[uso]
+  escribirGuardadas(listaSinNombre, viejas)
+  if (ahora - vieja.en < VIGENCIA_MS) escribirGuardadas(lista, { ...nuevas, [uso]: vieja })
+}
+
+/**
  * Una clave por intento del usuario, para las llamadas que no la guardan en un formulario propio.
  *
  * - `paraCuerpo(cuerpo, ruta)` devuelve SIEMPRE la misma clave mientras el cuerpo (sin la clave) y la ruta (el id que va en la URL y no en
@@ -100,21 +117,25 @@ function huellaCorta(texto: string): string {
  *
  * Con sesión, la clave se guarda en el MMKV cifrado del usuario (`idempotencia:{usuarioId}:{nombre}`, MR-02): si el
  * sistema mata la app tras un intento sin respuesta, el reintento al reabrir manda la misma clave. Vence a los 7 días
- * y cerrar sesión no la borra (como las colas). `nombre` separa las altas: dos con el mismo cuerpo no comparten clave.
+ * y cerrar sesión no la borra (como las colas). `nombre` (obligatorio) separa las altas: cada una tiene su lista y su tope, y dos con el mismo cuerpo no comparten clave.
  * Sin sesión (no debería haber altas) queda solo en memoria, nunca en una lista compartida.
  */
-export function crearIntento(nombre = '') {
+export function crearIntento(nombre: string) {
   const enMemoria = new Map<string, string>()
   const huella = (cuerpo: unknown, ruta: string) => JSON.stringify([ruta, cuerpo])
+  const usuario = (): string | undefined => useAuthStore.getState().user?.id
   const listaDelUsuario = (): string | null => {
-    const usuarioId = useAuthStore.getState().user?.id
+    const usuarioId = usuario()
     return usuarioId ? `idempotencia:${usuarioId}:${nombre}` : null
   }
   return {
     paraCuerpo(cuerpo: unknown, ruta = ''): string {
       const h = huella(cuerpo, ruta)
       const lista = listaDelUsuario()
-      if (lista) return claveGuardada(lista, huellaCorta(h), { tope: MAX_INTENTOS })
+      if (lista) {
+        heredarDeLaListaSinNombre(lista, `idempotencia:${usuario()}:`, huellaCorta(h), Date.now())
+        return claveGuardada(lista, huellaCorta(h), { tope: MAX_INTENTOS })
+      }
       const guardada = enMemoria.get(h)
       if (guardada) return guardada
       const nueva = nuevaClaveIdempotencia()

@@ -9,14 +9,14 @@ const enviadas = () => {
 
 describe('conClave: una clave por intento del usuario', () => {
   it('manda la clave en el cuerpo sin tocar lo demás', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const e = jest.fn().mockResolvedValue('ok')
     await conClave(intento, { monto: 10 }, e)
     expect(e).toHaveBeenCalledWith({ monto: 10, claveIdempotencia: expect.stringMatching(/^mobile-/) })
   })
 
   it('un reintento tras un fallo (red, 4xx, 5xx) repite la misma clave', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const claves: string[] = []
     const falla = (c: { claveIdempotencia: string }) => { claves.push(c.claveIdempotencia); return Promise.reject(new Error('Network request failed')) }
     await expect(conClave(intento, { monto: 10 }, falla)).rejects.toThrow()
@@ -27,14 +27,14 @@ describe('conClave: una clave por intento del usuario', () => {
   })
 
   it('un doble toque (dos envíos seguidos con el mismo cuerpo) manda la misma clave', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const { claves, enviar } = enviadas()
     await Promise.all([conClave(intento, { monto: 10 }, enviar), conClave(intento, { monto: 10 }, enviar)])
     expect(claves[1]).toBe(claves[0])
   })
 
   it('al terminar bien, el intento siguiente con el mismo cuerpo es otra operación y otra clave', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const { claves, enviar } = enviadas()
     await conClave(intento, { monto: 10 }, enviar)
     await conClave(intento, { monto: 10 }, enviar)
@@ -42,7 +42,7 @@ describe('conClave: una clave por intento del usuario', () => {
   })
 
   it('si el usuario cambió el cuerpo tras un error, sale otra clave (el servidor da 409 a la misma con otro cuerpo)', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const { claves, enviar } = enviadas()
     await expect(conClave(intento, { monto: 10 }, () => Promise.reject(new Error('x')))).rejects.toThrow()
     const antes = intento.paraCuerpo({ monto: 10 })
@@ -53,13 +53,13 @@ describe('conClave: una clave por intento del usuario', () => {
   })
 
   it('la ruta cuenta: el mismo cuerpo contra otro id es otra operación (dos compras a la par no se pisan)', async () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     expect(intento.paraCuerpo({}, 'a')).not.toBe(intento.paraCuerpo({}, 'b'))
     expect(intento.paraCuerpo({}, 'a')).toBe(intento.paraCuerpo({}, 'a'))
   })
 
   it('acota la memoria: no guarda más de 50 intentos sin terminar', () => {
-    const intento = crearIntento()
+    const intento = crearIntento('prueba')
     const primera = intento.paraCuerpo({ n: 0 })
     for (let n = 1; n <= 60; n++) intento.paraCuerpo({ n })
     expect(intento.paraCuerpo({ n: 0 })).not.toBe(primera)
@@ -139,6 +139,19 @@ describe('crearIntento con nombre: la clave sobrevive al cierre de la app (MR-02
   it('el cuerpo no se guarda en claro: solo su huella y la clave', () => {
     crearIntento('cobros').paraCuerpo({ monto: 10, referencia: 'cheque 4455' })
     expect(lista('u1', 'cobros')).not.toContain('cheque 4455')
+  })
+
+  it('un cobro sin respuesta guardado por la versión anterior (lista sin nombre) reusa su clave tras la actualización', async () => {
+    // La versión anterior guardaba todas las altas en `idempotencia:{usuario}:` (nombre por defecto ''): `crearIntento('')` escribe ahí.
+    const vieja = crearIntento('').paraCuerpo({ monto: 10 }, '/cobros')
+    expect(lista('u1', '')).toContain(vieja)
+
+    const claves: string[] = []
+    await conClave(crearIntento('RegistrarCobro'), { monto: 10 }, (c) => { claves.push(c.claveIdempotencia); return Promise.resolve('ok') }, '/cobros')
+
+    expect(claves).toEqual([vieja])
+    expect(lista('u1', '')).toBeUndefined()
+    expect(crearIntento('RegistrarCobro').paraCuerpo({ monto: 10 }, '/cobros')).not.toBe(vieja)
   })
 
   it('lo guardado ilegible no rompe: arranca de cero', () => {
