@@ -5,10 +5,10 @@ import { idDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRut
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { FileText, RefreshCw, Truck, WifiOff } from 'lucide-react-native'
 import { RequirePermission } from '@/core/ui'
-import { BottomSheet, Button, Notice, Progress, formatImporte, TopBar, useMenuLeading, type TopBarAction } from '@/core/ui/fw'
+import { BottomSheet, Button, Notice, Progress, TopBar, TotalsRow, useMenuLeading, type TopBarAction } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { esSinRespuesta } from '@/core/api/errores'
-import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { safeHaptics } from '@/core/utils/haptics'
 import { useEntregarParada, useFinalizarHojaRuta, useHojaRuta, useHojasDeRuta, useIniciarHojaRuta, useReportarParada } from '@/libs/api-client'
 import { getManifiestoUrl } from '@/libs/api-client/logistica'
@@ -410,10 +410,12 @@ export default function ConsolaChoferScreen() {
       <Progress value={resumen.entregadas} max={resumen.total} accessibilityLabel="Entregas hechas" sobreColor />
       {/* Lo calcula el servidor; un servidor anterior no lo manda y no se muestra. */}
       {viaje.totalMontoCobrar != null ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-          <Text style={{ ...typeScale.cuerpo, color: c.ink }}>A cobrar hoy</Text>
-          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.destacado, ...importe, color: c.ink }}>{formatImporte(viaje.totalMontoCobrar)}</Text>
-        </View>
+        <TotalsRow
+          label="A cobrar hoy"
+          importe={viaje.totalMontoCobrar}
+          rotuloEstilo={{ ...typeScale.cuerpo, color: c.ink }}
+          importeEstilo={{ ...typeScale.destacado, color: c.ink }}
+        />
       ) : null}
       <ColaConsola acciones={deEsteViaje} />
       {/* Los km son de la última ruta calculada: sin recalcular serían los del plan anterior. */}

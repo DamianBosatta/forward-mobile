@@ -1,6 +1,6 @@
 import React from 'react'
-import { Text, View } from 'react-native'
-import { importe as cifras, space, typeScale, useColors } from '@/libs/theme'
+import { Text, View, type TextStyle } from 'react-native'
+import { importe as cifras, maxFontScale, space, typeScale, useColors } from '@/libs/theme'
 import { formatImporte } from './formatImporte'
 
 interface TotalsRowProps {
@@ -13,10 +13,17 @@ interface TotalsRowProps {
    * `acento`: el total sin línea y con el importe en `accentText` (Neto del mes de reportes). Sin tono, lo de siempre.
    */
   tono?: 'normal' | 'sobreLima' | 'acento'
+  /**
+   * Tipografía y color propios del rótulo y del importe, para las filas que no son una línea de totales (la tarjeta
+   * teal "A cobrar hoy" de la consola, el total con la deuda anterior). El rótulo y el importe siguen la misma regla de
+   * fuente grande: el rótulo corta en dos líneas y el importe se achica a una línea.
+   */
+  rotuloEstilo?: TextStyle
+  importeEstilo?: TextStyle
 }
 
 /** Fila de totales de la lámina F4 (subtotal, flete, total). */
-export function TotalsRow({ label, importe, destacado = false, tono = 'normal' }: TotalsRowProps) {
+export function TotalsRow({ label, importe, destacado = false, tono = 'normal', rotuloEstilo, importeEstilo }: TotalsRowProps) {
   const c = useColors()
   const sobreLima = tono === 'sobreLima'
   const acento = tono === 'acento'
@@ -34,8 +41,15 @@ export function TotalsRow({ label, importe, destacado = false, tono = 'normal' }
         linea,
       ]}
     >
-      <Text style={[etiqueta, { flexShrink: 1 }]}>{label}</Text>
-      <Text style={[valor, cifras, { textAlign: 'right' }]}>{formatImporte(importe)}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[etiqueta, rotuloEstilo, { flexShrink: 1 }]}>{label}</Text>
+      <Text
+        maxFontSizeMultiplier={maxFontScale}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[valor, cifras, importeEstilo, { flexShrink: 1, textAlign: 'right' }]}
+      >
+        {formatImporte(importe)}
+      </Text>
     </View>
   )
 }
