@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, formatImporte, Field, Notice, OptionCard } from '@/core/ui/fw'
+import { Button, formatImporte, Field, Notice, OptionCard, TotalsRow } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { MedioCobroChofer } from '@/libs/api-client/logistica'
 import { FotoEntrega } from './FotoEntrega'
@@ -131,9 +131,9 @@ function CuentaDelCliente({ deudaAnterior, factura, codigoFactura }: { deudaAnte
         </View>
       ) : null}
       {deuda != null && factura != null ? (
-        <View accessibilityLabel="Total" style={{ ...dato, flexBasis: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', backgroundColor: c.surfaceAlt }}>
-          <Text style={rotulo}>Total con la deuda anterior</Text>
-          <Text style={{ ...typeScale.seccion, ...importe, color: c.text }}>{formatImporte(redondear2(deuda + factura))}</Text>
+        <View accessibilityLabel="Total" style={{ ...dato, flexBasis: '100%', backgroundColor: c.surfaceAlt }}>
+          {/* MV-11: label wraps and the amount shrinks to one line, so the total never leaves the screen at 130 % or 200 % font. */}
+          <TotalsRow label="Total con la deuda anterior" importe={redondear2(deuda + factura)} rotuloEstilo={rotulo} importeEstilo={{ ...typeScale.seccion, color: c.text }} />
         </View>
       ) : null}
     </View>
