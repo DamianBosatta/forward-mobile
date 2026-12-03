@@ -1,7 +1,8 @@
 import { FlashList } from '@shopify/flash-list'
 import { separadorDeFilas } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useMemo } from 'react'
-import { ActivityIndicator, ScrollView, View } from 'react-native'
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native'
+import { useTirarParaRefrescar } from '@/core/utils/useTirarParaRefrescar'
 import { radii, space, useColors } from '@/libs/theme'
 import { Notice, StatusChip, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
@@ -85,6 +86,7 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
   const insetInferior = useInsetInferior()
   const c = useColors()
   const cat = useProductosDeStockConsulta()
+  const tirar = useTirarParaRefrescar(cat.refetch)
   const { setBusqueda } = cat
   // La búsqueda de esta vista vive en la pantalla; el hook la espera ~300 ms como en el catálogo.
   React.useEffect(() => { setBusqueda(busqueda) }, [busqueda, setBusqueda])
@@ -104,6 +106,7 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
       keyExtractor={(b) => b.key}
       onEndReached={cat.cargarMas}
       onEndReachedThreshold={0.5}
+      refreshControl={<RefreshControl refreshing={tirar.refrescando} onRefresh={tirar.refrescar} tintColor={c.brandInk} />}
       contentContainerStyle={{ padding: space[4], paddingBottom: space[12] + insetInferior }}
       ItemSeparatorComponent={SEPARADOR}
       ListHeaderComponent={
@@ -169,6 +172,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
   const c = useColors()
   const veCostos = hasCapability(useAuthStore((st) => st.user?.permissions), 'CAP_VER_COSTOS')
   const s = useStockPorDeposito({ conCantidades: true, busqueda })
+  const tirar = useTirarParaRefrescar(s.refetch)
   const [vista, setVista] = React.useState<VistaDeStock>('tarjetas')
   const [hojaFiltros, setHojaFiltros] = React.useState(false)
   const [detalle, setDetalle] = React.useState<StockItem | null>(null)
@@ -221,6 +225,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
           keyExtractor={(b) => b.key}
           onEndReached={s.cargarMas}
           onEndReachedThreshold={0.5}
+          refreshControl={<RefreshControl refreshing={tirar.refrescando} onRefresh={tirar.refrescar} tintColor={c.brandInk} />}
           contentContainerStyle={{ padding: space[4], paddingBottom: space[12] + insetInferior }}
           ItemSeparatorComponent={SEPARADOR}
           ListHeaderComponent={

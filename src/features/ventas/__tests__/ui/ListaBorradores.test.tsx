@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { Alert, RefreshControl } from 'react-native'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { BorradorVenta } from '@/libs/api-client/ventas'
@@ -65,5 +65,25 @@ describe('R7 · borradores (ResBorradores): como la franja "En curso" de la web'
   it('sin borradores lo dice', () => {
     pantalla([])
     expect(screen.getByText('No tenés borradores.')).toBeTruthy()
+  })
+})
+
+/** MR-09 (audit 10): "agregar `RefreshControl` (tirar para refrescar) a las cinco listas" (plan-mejoras-auditoria-10). */
+describe('Borradores: tirar para refrescar', () => {
+  it('vuelve a pedir los borradores y muestra el giro mientras se piden', () => {
+    mockDims.mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const reintentar = jest.fn()
+    render(
+      <QueryClientProvider client={qc}>
+        <ListaBorradores borradores={[b()]} cargando={false} error={false} refrescando onReintentar={reintentar} onSeguir={jest.fn()} />
+      </QueryClientProvider>,
+    )
+    const control = screen.UNSAFE_getByType(RefreshControl)
+    expect(control.props.refreshing).toBe(true)
+
+    control.props.onRefresh()
+
+    expect(reintentar).toHaveBeenCalledTimes(1)
   })
 })

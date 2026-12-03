@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list'
 import { separadorDeFilas } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useMemo } from 'react'
-import { ActivityIndicator, Modal, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, RefreshControl, Text, View } from 'react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { StatusChip, TopBar, useInsetInferior } from '@/core/ui/fw'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -68,6 +68,7 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
               if (q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage()
             }}
             onEndReachedThreshold={0.5}
+            refreshControl={<RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => { void q.refetch() }} tintColor={c.brandInk} />}
             contentContainerStyle={{ padding: space[4], paddingBottom: space[12] + insetInferior }}
             ItemSeparatorComponent={SEPARADOR}
             ListEmptyComponent={<EstadoDePantalla tipo="vacio" titulo="Todavía no hay movimientos de este producto." />}

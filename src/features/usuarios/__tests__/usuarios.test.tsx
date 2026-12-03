@@ -4,8 +4,8 @@
  */
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { RefreshControl, StyleSheet } from 'react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import UsuariosRoute from '../../../../app/(tabs)/perfil/usuarios'
 
@@ -135,5 +135,19 @@ describe('Usuarios como clientes (propuesta Cuenta, frames 6 y 7)', () => {
     pintar()
     expect(await screen.findByLabelText('Cargando')).toBeTruthy()
     expect(screen.getAllByTestId('esqueleto-fila').length).toBeGreaterThan(0)
+  })
+})
+
+/** MR-09 (audit 10): "agregar `RefreshControl` (tirar para refrescar) a las cinco listas" (plan-mejoras-auditoria-10). */
+describe('Usuarios: tirar para refrescar', () => {
+  it('vuelve a pedir la lista', async () => {
+    conLectura()
+    pintar()
+    await screen.findByText('Marcelo Bianchi')
+    const antes = mockGet.mock.calls.filter(([url]) => String(url).startsWith('/api/v1/Users?')).length
+
+    await act(async () => { await screen.UNSAFE_getByType(RefreshControl).props.onRefresh() })
+
+    await waitFor(() => expect(mockGet.mock.calls.filter(([url]) => String(url).startsWith('/api/v1/Users?')).length).toBe(antes + 1))
   })
 })

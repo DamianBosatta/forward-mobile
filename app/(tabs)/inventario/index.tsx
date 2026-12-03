@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useRef, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
-import { ActivityIndicator, Modal, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useFocusEffect } from "expo-router/react-navigation"
 import { useMutation } from '@tanstack/react-query'
@@ -18,6 +18,7 @@ import { RequirePermission } from '@/core/ui'
 import { ApiError } from '@/core/api/client'
 import { buscarPorCodigoBarra } from '@/libs/api-client/productos'
 import { useCatalogoConsulta } from '@/features/catalogo/hooks/useCatalogoConsulta'
+import { useTirarParaRefrescar } from '@/core/utils/useTirarParaRefrescar'
 import { ProductoCard } from '@/features/catalogo/components/ProductoCard'
 import { FichaProducto } from '@/features/catalogo/components/FichaProducto'
 import { EscanerCodigo } from '@/features/catalogo/components/EscanerCodigo'
@@ -54,6 +55,7 @@ function CatalogoConsulta() {
   const grilla = dosPaneles || grillaElegida
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const cat = useCatalogoConsulta()
+  const tirar = useTirarParaRefrescar(cat.refetch)
   // Sin señal: con lo guardado se sigue mostrando la lista y un aviso; sin nada, el estado "sin conexión" (R16).
   const catSinRed = cat.isError && esFallaDeRed(cat.error)
   const [soloConStock, setSoloConStock] = useFiltroPersistente('catalogo.soloConStock', false)
@@ -133,6 +135,7 @@ function CatalogoConsulta() {
           contentContainerStyle={{ paddingTop: space[4], paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: space[12] + insetInferior }}
           onEndReached={cat.cargarMas}
           onEndReachedThreshold={0.5}
+          refreshControl={<RefreshControl refreshing={tirar.refrescando} onRefresh={tirar.refrescar} tintColor={c.brandInk} />}
           ListEmptyComponent={<EstadoDeConsulta cargando={false} vacio tituloError="No pudimos cargar el catálogo" tituloVacio="No hay productos que coincidan con la búsqueda." />}
           ListFooterComponent={cat.isFetchingNextPage ? <ActivityIndicator color={c.brandInk} /> : undefined}
           renderItem={renderProducto}

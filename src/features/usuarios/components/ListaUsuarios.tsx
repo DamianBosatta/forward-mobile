@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react'
 import { etiquetaDeRol, etiquetasDeRoles } from '@/core/utils/rol'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
-import { FlatList, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Notice, StatusChip, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -76,6 +76,7 @@ function Contenido() {
         data={[0]}
         keyExtractor={() => 'usuarios'}
         keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch() }} tintColor={c.brandInk} />}
         contentContainerStyle={[{ paddingVertical: space[4], gap: space[4], paddingBottom: space[12] + insetInferior }, columna]}
         renderItem={renderItem}
       />

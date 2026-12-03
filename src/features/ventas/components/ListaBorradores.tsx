@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react'
-import { Alert, FlatList, Text, View } from 'react-native'
+import { Alert, FlatList, RefreshControl, Text, View } from 'react-native'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { Button, Notice, useInsetInferior } from '@/core/ui/fw'
@@ -25,8 +25,10 @@ interface Props {
   error: boolean
   /** El error es que el pedido no llegó al servidor. */
   sinConexion?: boolean
-  /** Volver a pedir los borradores (botón Reintentar del error). */
+  /** Volver a pedir los borradores (botón Reintentar del error y tirar para refrescar, MR-09). */
   onReintentar?: () => void
+  /** La lista se está volviendo a pedir (el giro de tirar para refrescar). */
+  refrescando?: boolean
   /** Retomar el borrador en la venta nueva (pregunta el tipo si el servidor no lo guardó). */
   onSeguir: (b: BorradorVenta) => void
 }
@@ -60,7 +62,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onSeguir, onDescartar }: { 
 })
 
 /** Borradores (lámina ResBorradores): las ventas que se empezaron y no se terminaron; seguir o descartar. */
-export function ListaBorradores({ borradores, cargando, error, sinConexion = false, onReintentar, onSeguir }: Props) {
+export function ListaBorradores({ borradores, cargando, error, sinConexion = false, refrescando = false, onReintentar, onSeguir }: Props) {
   const insetInferior = useInsetInferior()
   const c = useColors()
   const descartar = useDescartarBorradorVenta()
@@ -81,6 +83,7 @@ export function ListaBorradores({ borradores, cargando, error, sinConexion = fal
     <FlatList<BorradorVenta> {...LISTA_LARGA_PROPS}
       data={borradores}
       keyExtractor={(b) => b.id}
+      refreshControl={onReintentar ? <RefreshControl refreshing={refrescando} onRefresh={onReintentar} tintColor={c.brandInk} /> : undefined}
       contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[3] }}
       ListHeaderComponent={<Notice tone="info">Los borradores se guardan solos y se descartan a las 48 h sin cambios. Tocá uno para seguirlo.</Notice>}
       renderItem={renderBorrador}
