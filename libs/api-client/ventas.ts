@@ -385,6 +385,8 @@ export function useConvertirPresupuesto() {
 export function useAnularVenta() {
   const queryClient = useQueryClient()
   return useMutation({
+    // MR-03: anular falla en el acto sin señal ("Sin conexión…") en vez de quedar en pausa hasta que vuelva la red.
+    networkMode: 'always',
     mutationFn: ({ id, version, motivoAnulacion }: { id: string; version: number; motivoAnulacion: string }) =>
       api.delete<void>(`/api/v1/Ventas/${id}`, buildAnularVentaPayload(version, motivoAnulacion)),
     onSuccess: (_, { id }) => {

@@ -160,6 +160,8 @@ export function useCreateCompra() {
 export function useCancelarCompra() {
   const queryClient = useQueryClient()
   return useMutation({
+    // MR-03: anular falla en el acto sin señal ("Sin conexión…") en vez de quedar en pausa hasta que vuelva la red.
+    networkMode: 'always',
     mutationFn: ({ id, motivo }: { id: string; motivo: string }) =>
       api.delete<void>(`/api/v1/Compras/${id}/anular`, buildAnularCompraPayload(motivo)),
     onSuccess: () => invalidarPorCambioDeCompra(queryClient),
@@ -242,6 +244,8 @@ export function useGuardarComprobanteCompra() {
 export function useAnularRecepcionCompra() {
   const queryClient = useQueryClient()
   return useMutation({
+    // MR-03: anular falla en el acto sin señal ("Sin conexión…") en vez de quedar en pausa hasta que vuelva la red.
+    networkMode: 'always',
     mutationFn: ({ id, motivo, version }: { id: string; motivo: string; version: number }) =>
       api.post<string>(`/api/v1/Compras/${id}/anular-recepcion`, { compraId: id, motivo, version }),
     onSuccess: () => invalidarPorCambioDeCompra(queryClient),
