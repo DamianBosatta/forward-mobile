@@ -99,6 +99,22 @@ function escribir(usuarioId: string, lista: AccionEnCola[]): void {
   oyentes.forEach((o) => o())
 }
 
+/**
+ * Respalda lo ilegible sin esperar a la próxima escritura (MR-04): una cola con solo acciones rotas no se manda ni se
+ * escribe, y el aviso no las contaría. Si todo se lee, no toca nada; si no, deja la cola con lo legible (`escribir`
+ * respalda el resto en `:rotas`).
+ */
+export function respaldarIlegibles(usuarioId: string): void {
+  const texto = textoDeCola(usuarioId)
+  if (texto === undefined) return
+  let lista: unknown = null
+  try {
+    lista = JSON.parse(texto)
+  } catch {}
+  if (Array.isArray(lista) && lista.every(esAccion)) return
+  escribir(usuarioId, leerCola(usuarioId))
+}
+
 /** Avisa cada cambio de cualquier cola. Devuelve cómo dejar de escuchar. */
 export function suscribirCola(oyente: () => void): () => void {
   oyentes.add(oyente)

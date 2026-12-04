@@ -4,7 +4,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
-import { accionesIlegibles, parsearCola, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
+import { accionesIlegibles, parsearCola, respaldarIlegibles, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
 import { enviarPendientesConsola } from './enviarConsola'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
 
@@ -16,6 +16,8 @@ export function useColaConsola(): { items: AccionEnCola[]; esperando: AccionEnCo
   const usuarioId = useAuthStore((s) => s.user?.id)
   const texto = useSyncExternalStore(suscribirCola, () => textoDeCola(usuarioId))
   const ilegibles = useSyncExternalStore(suscribirCola, () => accionesIlegibles(usuarioId))
+  // Lo ilegible se respalda al abrir, no recién en la próxima escritura: así el aviso lo cuenta desde el principio.
+  useEffect(() => { if (usuarioId) respaldarIlegibles(usuarioId) }, [usuarioId])
   return useMemo(() => {
     const items = parsearCola(texto)
     return {

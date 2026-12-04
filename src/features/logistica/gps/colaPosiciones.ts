@@ -1,5 +1,5 @@
 import { storage } from '@/core/utils/storage'
-import { cantidadDeRotas, respaldarLoRoto } from '@/core/utils/colasSinSenal'
+import { respaldarLoRoto } from '@/core/utils/colasSinSenal'
 import type { PosicionViaje } from '@/libs/api-client/types'
 
 /**
@@ -34,9 +34,6 @@ export function leerPosiciones(usuarioId: string): PosicionEnCola[] {
     return []
   }
 }
-
-/** Cuántas posiciones guardadas no se pudieron leer y quedaron respaldadas aparte (MR-04). */
-export const posicionesIlegibles = (usuarioId: string): number => cantidadDeRotas(claveDeCola(usuarioId))
 
 function escribir(usuarioId: string, lista: PosicionEnCola[]): void {
   respaldarLoRoto(claveDeCola(usuarioId), esPosicion, 'Cola de posiciones del viaje')

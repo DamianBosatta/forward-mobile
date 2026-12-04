@@ -3,7 +3,7 @@ import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { textoAccionesIlegibles, useColaConsola } from '../useColaConsola'
 import { encolarAccion, leerCola, quitarDeCola, accionesIlegibles, type DatosAccion } from '../colaConsola'
-import { encolarPosiciones, leerPosiciones, quitarPosiciones, posicionesIlegibles } from '../../gps/colaPosiciones'
+import { encolarPosiciones, leerPosiciones, quitarPosiciones } from '../../gps/colaPosiciones'
 
 /**
  * MR-04 (audit 10): the driver's queues no longer drop silently what they cannot read. Rule
@@ -53,7 +53,7 @@ describe('cola de la consola: lo ilegible se respalda (MR-04)', () => {
 })
 
 describe('cola de posiciones del GPS: lo ilegible se respalda (MR-04)', () => {
-  it('un registro corrupto se respalda en :rotas al escribir, no se pierde, y se cuenta', () => {
+  it('un registro corrupto se respalda en :rotas al escribir y no se pierde con las escrituras siguientes', () => {
     encolarPosiciones(USUARIO, [posicion('2026-12-02T10:00:00Z')])
     const [buena] = leerPosiciones(USUARIO)
     const corrupta = { hojaDeRutaId: 'h1', latitud: 'x' }
@@ -62,10 +62,10 @@ describe('cola de posiciones del GPS: lo ilegible se respalda (MR-04)', () => {
     encolarPosiciones(USUARIO, [posicion('2026-12-02T10:01:00Z')])
 
     expect(leerPosiciones(USUARIO).map((p) => p.registradaEn)).toEqual(['2026-12-02T10:00:00Z', '2026-12-02T10:01:00Z'])
-    expect(JSON.parse(storage.getString(`posiciones-viaje:${USUARIO}:rotas`) ?? '[]')).toEqual([corrupta])
-    expect(posicionesIlegibles(USUARIO)).toBe(1)
+    const rotas = () => JSON.parse(storage.getString(`posiciones-viaje:${USUARIO}:rotas`) ?? '[]')
+    expect(rotas()).toEqual([corrupta])
     quitarPosiciones(USUARIO, leerPosiciones(USUARIO))
-    expect(posicionesIlegibles(USUARIO)).toBe(1)
+    expect(rotas()).toEqual([corrupta])
   })
 })
 
@@ -81,5 +81,31 @@ describe('el aviso de la consola (MR-04)', () => {
     expect(result.current.ilegibles).toBe(3)
     expect(textoAccionesIlegibles(result.current.ilegibles)).toBe('3 acciones que no se pudieron leer')
     expect(textoAccionesIlegibles(1)).toBe('1 acción que no se pudo leer')
+  })
+
+  it('una cola con un registro roto que solo se lee (nada se encola ni se manda) igual se respalda y el aviso la cuenta', () => {
+    useAuthStore.setState({ user: { id: USUARIO, username: 'chofer', roles: [], permissions: [] } } as never)
+    const buena = encolarAccion(USUARIO, entrega('k-ok'), 1_000)
+    const corrupta = { clave: 'k-rota', tipo: 'entrega' }
+    storage.set(`consola-sin-senal:${USUARIO}`, JSON.stringify([buena, corrupta]))
+
+    const { result } = renderHook(() => useColaConsola())
+
+    expect(result.current.ilegibles).toBe(1)
+    expect(result.current.items.map((a) => a.clave)).toEqual(['k-ok'])
+    expect(JSON.parse(storage.getString(`consola-sin-senal:${USUARIO}:rotas`) ?? '[]')).toEqual([corrupta])
+  })
+
+  it('abrir la consola con una cola sana no escribe ni respalda nada', () => {
+    useAuthStore.setState({ user: { id: USUARIO, username: 'chofer', roles: [], permissions: [] } } as never)
+    encolarAccion(USUARIO, entrega('k-2'), 2_000)
+    encolarAccion(USUARIO, entrega('k-1'), 1_000)
+    const antes = storage.getString(`consola-sin-senal:${USUARIO}`)
+
+    const { result } = renderHook(() => useColaConsola())
+
+    expect(result.current.ilegibles).toBe(0)
+    expect(storage.getString(`consola-sin-senal:${USUARIO}`)).toBe(antes)
+    expect(storage.getString(`consola-sin-senal:${USUARIO}:rotas`)).toBeUndefined()
   })
 })
