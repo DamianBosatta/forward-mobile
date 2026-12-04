@@ -1,7 +1,8 @@
 import type { components } from '@/libs/api-client/generated/schema'
 import { leerNumero } from '@/features/venta-nueva/lib/linea'
 
-export type GastoPayload = components['schemas']['RegistrarGastoCommand']
+/** Sin la clave: `conClave` la agrega por intento. */
+export type GastoPayload = Omit<components['schemas']['RegistrarGastoCommand'], 'claveIdempotencia'>
 
 export interface FormServicio {
   monto: string
