@@ -8,7 +8,7 @@ import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core
 import { Button, Field, FormContainer, Notice, PieFijo, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { leerNumero } from '@/core/utils/numero'
 import { useCuentasPropias, type CuentaParaCobrar } from '@/features/cuentas/api/cobros'
 import { useRegistrarMovimientoInterno, useSaldoRestante, useTiposMovimientoInterno, type SaldoRestante } from '../api/movimientosInternos'
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'

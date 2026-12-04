@@ -5,7 +5,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatImporte } from '@/core/ui/fw'
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { agruparPorPadre, nombreFragancia } from '@/features/venta-nueva/lib/fragancias'
-import { mostrarNumero } from '@/features/venta-nueva/lib/linea'
+import { mostrarNumero } from '@/core/utils/numero'
 
 /**
  * Las líneas de la venta (lámina ResVentaDetalle): producto, "cantidad × precio" y subtotal. Las fragancias de

@@ -1,6 +1,6 @@
 import type { RegistrarPagoMultilineaCommand } from '@/libs/api-client/types'
 import { formatImporte } from '@/core/ui/fw/formatImporte'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { leerNumero } from '@/core/utils/numero'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import type { MonedaPermitida } from '@/libs/reglas/monedas'
 import type { Contraparte } from './contraparte'
