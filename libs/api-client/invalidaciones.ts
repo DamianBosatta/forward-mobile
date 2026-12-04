@@ -290,6 +290,17 @@ export function invalidarCalendario(queryClient: Qc, soloSemanas = false): Promi
   })
 }
 
+/**
+ * Un evento que ya no existe sale en el acto de las semanas cargadas (no se puede volver a abrir mientras llega el
+ * refetch). Es una escritura de caché y vive acá, como las invalidaciones; la ficha del evento no se toca.
+ */
+export function sacarEventoDelCalendario(queryClient: Qc, origenId: string): void {
+  queryClient.setQueriesData<{ origenId?: string }[]>(
+    { queryKey: calendarioKeys.all, predicate: (q) => q.queryKey[1] !== 'evento' },
+    (semana) => semana?.filter((e) => e.origenId !== origenId),
+  )
+}
+
 /** La bandeja, el contador y las preferencias de avisos. */
 export function invalidarNotificaciones(queryClient: Qc): Promise<void> {
   return refrescar(queryClient, notificacionesKeys.all)

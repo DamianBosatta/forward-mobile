@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type NetworkMode } from '@tansta
 import { api } from '@/core/api/client'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import type { components } from './generated/schema'
-import { invalidarCalendario } from './invalidaciones'
+import { invalidarCalendario, sacarEventoDelCalendario } from './invalidaciones'
 
 /** GET /Calendario: el servidor filtra lo que cada uno puede ver (personales; lo de la empresa según el puesto). */
 export type EventoCalendario = components['schemas']['EventoCalendarioDto']
@@ -63,8 +63,7 @@ function useMutacionCalendario<V>(fn: (v: V) => Promise<unknown>, borrado?: (v: 
     mutationFn: fn,
     onSuccess: (_r, v) => {
       const id = borrado?.(v)
-      const semanas = { queryKey: calendarioKeys.all, predicate: (q: { queryKey: readonly unknown[] }) => !id || q.queryKey[1] !== 'evento' }
-      if (id) qc.setQueriesData<EventoCalendario[]>(semanas, (semana) => semana?.filter((e) => e.origenId !== id))
+      if (id) sacarEventoDelCalendario(qc, id)
       void invalidarCalendario(qc, !!id)
     },
   })

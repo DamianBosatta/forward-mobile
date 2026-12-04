@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
-import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarVencidas } from '../invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarVencidas, sacarEventoDelCalendario } from '../invalidaciones'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -148,5 +148,30 @@ describe('invalidarPorCambioDeSocio', () => {
     expect(vieja(qc, ['socios', 'list'])).toBe(true)
     expect(vieja(qc, ['cuentas-corrientes', 'list'])).toBe(true)
     expect(vieja(qc, ['otra-cosa'])).toBe(false)
+  })
+})
+
+// MA-12 (auditoría 10): sacar un evento borrado de las semanas cargadas es una escritura de caché y vive en la regla central.
+describe('sacarEventoDelCalendario', () => {
+  const evento = (origenId: string) => ({ origenId, titulo: origenId })
+
+  it('saca el evento de cada semana cargada y deja los demás; la ficha del evento no se toca', () => {
+    const qc = nuevo()
+    qc.setQueryData(['calendario', 'semana', '2026-12-01'], [evento('a'), evento('b')])
+    qc.setQueryData(['calendario', 'semana', '2026-12-08'], [evento('b'), evento('c')])
+    qc.setQueryData(['calendario', 'evento', 'b'], evento('b'))
+
+    sacarEventoDelCalendario(qc, 'b')
+
+    expect(qc.getQueryData(['calendario', 'semana', '2026-12-01'])).toEqual([evento('a')])
+    expect(qc.getQueryData(['calendario', 'semana', '2026-12-08'])).toEqual([evento('c')])
+    expect(qc.getQueryData(['calendario', 'evento', 'b'])).toEqual(evento('b'))
+  })
+
+  it('una semana que todavía no se cargó sigue sin datos', () => {
+    const qc = nuevo()
+    qc.getQueryCache().build(qc, { queryKey: ['calendario', 'semana', 'x'] })
+    sacarEventoDelCalendario(qc, 'b')
+    expect(qc.getQueryData(['calendario', 'semana', 'x'])).toBeUndefined()
   })
 })
