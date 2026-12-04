@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { mmkvPersister } from '@/core/query/persistConfig'
 import { CATALOGO_DE_ERRORES, type CodigoError } from '@/libs/api-client/generated/codigos-error'
 import { ponerEncabezadoDepositoDeSesion } from './depositoSesion'
+import { ponerEncabezadoDeVersion } from './versionDeLaApp'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // API Client Base
@@ -475,6 +476,7 @@ async function fetchWithAuth<T>(
   // El depósito de la sesión viaja en TODOS los pedidos (depositoSesion.ts, como la web); el servidor decide a quién
   // le achica los listados. Va después de los manuales: SIN_DEPOSITO_DE_SESION lo deja vacío.
   ponerEncabezadoDepositoDeSesion(headers)
+  ponerEncabezadoDeVersion(headers)
 
   const url = `${API_URL}${endpoint}`;
   logger.info(`API Request: ${options.method || 'GET'} ${endpoint}`)
