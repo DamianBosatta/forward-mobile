@@ -138,7 +138,9 @@ export function redondearDecimal(d: Decimal): Decimal {
  * Multiplicar por cien y usar `Math.round` no sirve: `1.005 * 100` da 100,49999999999999 en binario
  * y 1,005 baja a 1,00.
  *
- * No es el desempate al par de las comisiones (`redondearDosDecimales`): esa es otra regla.
+ * Los montos de comisión del vendedor también redondean así: en el backend, devengo y reversa usan
+ * `Dinero.Redondear`. No es el desempate al par de los PORCENTAJES de comisión
+ * (`redondearDosDecimales`, que se persisten como `numeric(5,2)`): esa es otra regla.
  */
 export function redondear2(valor: number): number {
   if (!Number.isFinite(valor)) return valor
