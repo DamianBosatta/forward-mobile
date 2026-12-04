@@ -1,5 +1,6 @@
 import type { TokenResponse, UserProfile } from '@/libs/api-client/types'
 import { logger } from '@/src/core/utils/logger'
+import * as Sentry from '@sentry/react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { mmkvPersister } from '@/core/query/persistConfig'
 import { CATALOGO_DE_ERRORES, type CodigoError } from '@/libs/api-client/generated/codigos-error'
@@ -87,6 +88,8 @@ class ApiError extends Error {
     public codigo?: CodigoError | 'Desconocido',
     /** `data` del sobre de error: lo que el servidor adjunta al rechazo (p. ej. la venta ya grabada en un 409). */
     public data?: unknown,
+    /** Id de correlación del pedido (`traceId` del cuerpo o cabecera `X-Correlation-ID`): lo que se le da a soporte para ubicar el error en los registros del servidor. */
+    public traceId?: string,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -353,12 +356,16 @@ function mensajesDe(errors: unknown): string[] | undefined {
   return valores ? valores.filter((m): m is string => typeof m === 'string' && m !== '') : undefined
 }
 
+/** El id de correlación del servidor solo acepta `[A-Za-z0-9._-]{1,64}`: cualquier otra cosa no es un id nuestro y no se muestra ni se etiqueta. */
+const TRACE_ID_VALIDO = /^[A-Za-z0-9._-]{1,64}$/
+const traceIdValido = (v: unknown): string | undefined => (typeof v === 'string' && TRACE_ID_VALIDO.test(v) ? v : undefined)
+
 /**
  * El único lector de cuerpos de error y el único lugar que arma un {@link ApiError}. Lee el
  * ProblemDetails de la API (`codigo`, `detail`, `errors` como diccionario), el sobre viejo (`message`,
  * `errors` como lista) y lo que venga con cualquier status. El texto se sanea según el status.
  */
-export function leerError(cuerpo: unknown, status: number): ApiError {
+export function leerError(cuerpo: unknown, status: number, cabeceraCorrelacion?: string | null): ApiError {
   const c = (cuerpo && typeof cuerpo === 'object' ? cuerpo : {}) as Record<string, unknown>
   const codigo = texto(c.codigo)
   return new ApiError(
@@ -367,6 +374,7 @@ export function leerError(cuerpo: unknown, status: number): ApiError {
     mensajesDe(c.errors),
     codigo === undefined ? undefined : esCodigoConocido(codigo) ? codigo : 'Desconocido',
     c.data ?? undefined,
+    traceIdValido(c.traceId) ?? traceIdValido(cabeceraCorrelacion),
   )
 }
 
@@ -478,9 +486,15 @@ async function fetchWithAuth<T>(
       try {
         errorData = await response.json()
       } catch {}
-      const error = leerError(errorData, response.status)
+      const error = leerError(errorData, response.status, response.headers?.get?.('X-Correlation-ID'))
       if (estadosEsperados?.includes(response.status)) logger.info(`API [${response.status}] esperado ${endpoint}`)
-      else logger.error(`API Error [${response.status}] ${endpoint}:`, textoCrudo(errorData))
+      else if (error.traceId) {
+        // El mismo traceId que ve la pantalla va como tag: soporte lo busca en Sentry y en los registros del servidor.
+        Sentry.withScope((scope) => {
+          scope.setTag('traceId', error.traceId!)
+          logger.error(`API Error [${response.status}] ${endpoint}:`, textoCrudo(errorData))
+        })
+      } else logger.error(`API Error [${response.status}] ${endpoint}:`, textoCrudo(errorData))
       
       throw error
     }
