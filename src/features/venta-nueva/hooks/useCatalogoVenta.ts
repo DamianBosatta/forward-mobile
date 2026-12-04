@@ -7,6 +7,7 @@ import { useDepositoPropio } from '@/features/deposito-sesion/hooks/useDepositoD
 import { useCatalogoDeVentaSeGuarda, useDepositoAjenoDeVenta } from './useDepositoDeVenta'
 import { api, productosKeys, type CatalogoStockItem, type PagedResult } from '@/libs/api-client'
 import { SIN_DEPOSITO_DE_SESION } from '@/core/api/depositoSesion'
+import { REQUEST_TIMEOUT_MS } from '@/core/api/client'
 
 export const DEBOUNCE_BUSQUEDA_MS = 300
 // El servidor valida PageSize entre 1 y 1000.
@@ -75,7 +76,8 @@ export async function fetchCatalogoCompleto(depositoId?: string): Promise<Catalo
     if (depositoId) params.set('depositoId', depositoId)
     // Sin el depósito de la sesión, como la web (venta-form.tsx, GrillaLineasVenta.tsx): el depósito de la venta va en
     // `depositoId`. La clave no cambia: este catálogo es solo de la venta y nunca se pidió con otro encabezado.
-    const res = await api.get<PagedResult<CatalogoStockItem>>(`/api/v1/Productos/catalogo-stock?${params}`, SIN_DEPOSITO_DE_SESION)
+    // Cada página de 1000 es una lectura pesada: lleva el plazo de las escrituras (15 s), no el de las lecturas comunes (MR-05).
+    const res = await api.get<PagedResult<CatalogoStockItem>>(`/api/v1/Productos/catalogo-stock?${params}`, { ...SIN_DEPOSITO_DE_SESION, plazoMs: REQUEST_TIMEOUT_MS })
     items.push(...(res?.items ?? []))
     if (!res?.hasNextPage) return { items, truncado: false }
   }

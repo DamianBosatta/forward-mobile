@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { api } from '@/core/api/client'
+import { api, REQUEST_TIMEOUT_MS } from '@/core/api/client'
 import { stockConsultaKeys } from '@/libs/api-client/stock'
 import type { MovimientoStockHistorialDto, PagedResult } from '@/libs/api-client/types'
 import type { components } from '@/libs/api-client/generated/schema'
@@ -22,7 +22,8 @@ export function useValorDelStockACosto(depositoId: string, habilitado: boolean) 
   const consulta = p.toString()
   return useQuery({
     queryKey: [...stockConsultaKeys.all, 'valor-costo', consulta],
-    queryFn: () => api.get<StockValorizado>(`/api/v1/Reportes/stock/valorizado?${consulta}`),
+    // El reporte valorizado recorre todo el stock: lleva el plazo de las escrituras (15 s), no el de las lecturas comunes (MR-05).
+    queryFn: ({ signal }) => api.get<StockValorizado>(`/api/v1/Reportes/stock/valorizado?${consulta}`, { signal, plazoMs: REQUEST_TIMEOUT_MS }),
     enabled: habilitado,
     staleTime: 60_000,
   })

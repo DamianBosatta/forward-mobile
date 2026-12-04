@@ -7,6 +7,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useDepositoElegidoStore } from '../hooks/useDepositoDeVenta'
 import { producto } from '../__testing__/producto'
 import { SIN_DEPOSITO_DE_SESION } from '@/core/api/depositoSesion'
+import { REQUEST_TIMEOUT_MS } from '@/core/api/client'
 
 jest.mock('@/libs/api-client', () => ({ api: { get: jest.fn() }, productosKeys: { all: ['productos'] } }))
 const get = api.get as jest.Mock
@@ -77,6 +78,16 @@ describe('useCatalogoVenta', () => {
       '/api/v1/Productos/catalogo-stock?PageNumber=1&PageSize=1000',
       '/api/v1/Productos/catalogo-stock?PageNumber=2&PageSize=1000',
     ])
+  })
+
+  it('cada página de 1000 se pide con el plazo de las escrituras (15 s), no con el de las lecturas comunes (10 s)', async () => {
+    const { result } = renderHook(() => useCatalogoVenta(''), { wrapper })
+    await waitFor(() => expect(result.current.productos).toHaveLength(3))
+    expect(get).toHaveBeenCalledTimes(2)
+    for (const [, opciones] of get.mock.calls) {
+      expect(opciones).toEqual({ ...SIN_DEPOSITO_DE_SESION, plazoMs: REQUEST_TIMEOUT_MS })
+    }
+    expect(REQUEST_TIMEOUT_MS).toBe(15_000)
   })
 
   it('corta en 20 páginas aunque el servidor siga diciendo que hay más', async () => {

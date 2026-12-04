@@ -63,7 +63,7 @@ export async function setApiUrl(url: string): Promise<void> {
 
 
 /** Timeout por request (15s) — previene hang attacks y conexiones zombies. Es el de las escrituras JSON y el de `fetchWithTimeout`. */
-const REQUEST_TIMEOUT_MS = 15_000
+export const REQUEST_TIMEOUT_MS = 15_000
 
 /** Plazo de una lectura (`api.get`) sin plazo propio (MR-05): una consulta que no contesta en 10 s se corta. */
 export const LECTURA_TIMEOUT_MS = 10_000
