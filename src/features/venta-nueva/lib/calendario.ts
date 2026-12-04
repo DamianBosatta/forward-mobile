@@ -1,14 +1,15 @@
 import { diaArgentina } from '@/core/utils/fecha'
+import { diaDeSemanaHabilitado, type DiasDeEntrega } from '@/core/utils/diasDeEntrega'
+
+export type { DiasDeEntrega }
 
 /**
  * Días de entrega (plan 9 §2.1): los días de semana habilitados en Configuración menos los
  * feriados cargados, igual que la web (dias-entrega.ts) y que el servidor, que es quien decide
  * (rechaza una fecha fuera del calendario). Todo sobre días "YYYY-MM-DD" de Argentina.
  */
-export interface DiasDeEntrega { lunes?: boolean; martes?: boolean; miercoles?: boolean; jueves?: boolean; viernes?: boolean; sabado?: boolean; domingo?: boolean }
 export interface CalendarioEntregas { dias: DiasDeEntrega | null; feriados: { fecha?: string; descripcion?: string | null }[] }
 
-const CLAVES: (keyof DiasDeEntrega)[] = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado']
 const NOMBRES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const MS_DIA = 86_400_000
 /** Igual que `CalendarioEntregas.MaximoDiasABuscar` del servidor: más allá es un dato roto, no un calendario. */
@@ -26,7 +27,7 @@ const feriadosPorDia = (cal: CalendarioEntregas) => {
 
 /** Hay entregas ese día: su día de semana está habilitado y no es feriado (`EsDiaHabilitado` del servidor). */
 const habilitado = (dia: string, cal: CalendarioEntregas, feriados: Map<string, string>) =>
-  (cal.dias ? cal.dias[CLAVES[diaSemana(dia)]] === true : true) && !feriados.has(dia)
+  (cal.dias ? diaDeSemanaHabilitado(cal.dias, diaSemana(dia)) : true) && !feriados.has(dia)
 
 export interface DiaDeLaTira { dia: string; numero: number; nombre: string; habil: boolean; feriado: string | null }
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useDiasEntrega, useFeriados } from '@/libs/api-client/configuracion'
+import { diaDeSemanaHabilitado } from '@/core/utils/diasDeEntrega'
 import { diaDeLaSemana } from './presentacion'
 
 /**
@@ -8,7 +9,6 @@ import { diaDeLaSemana } from './presentacion'
  * configuración no llegó (o falló) no se marca nada.
  */
 type Dias = NonNullable<ReturnType<typeof useDiasEntrega>['data']>
-const CLAVES = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'] as const
 
 export interface MarcaDeEntregas {
   sinEntregas: boolean
@@ -28,7 +28,7 @@ export function useEntregasDelCalendario(desde: string): ((fecha: string) => Mar
     }
     return (fecha: string) => {
       const feriado = porDia.get(fecha) ?? null
-      return { feriado, sinEntregas: feriado !== null || habilitados[CLAVES[diaDeLaSemana(fecha)]] !== true }
+      return { feriado, sinEntregas: feriado !== null || !diaDeSemanaHabilitado(habilitados, diaDeLaSemana(fecha)) }
     }
   }, [dias.data, feriados.data])
 }

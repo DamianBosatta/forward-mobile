@@ -1,4 +1,5 @@
 import { partesArgentina } from '@/core/utils/fecha'
+import { diaDeSemanaHabilitado, type DiasDeEntrega } from '@/core/utils/diasDeEntrega'
 
 export interface DiaEntrega {
   /** YYYY-MM-DD del calendario argentino: lo que interpreta el servidor. */
@@ -11,8 +12,7 @@ export interface DiaEntrega {
 const SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 
 /** Días de entrega configurados en el servidor (`GET /Configuracion/dias-entrega`). */
-export type DiasHabilitados = Partial<Record<'lunes' | 'martes' | 'miercoles' | 'jueves' | 'viernes' | 'sabado' | 'domingo', boolean>>
-const CLAVE = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'] as const
+export type DiasHabilitados = DiasDeEntrega
 /** Mientras el servidor no responde: de lunes a viernes. */
 const LUN_A_VIE: DiasHabilitados = { lunes: true, martes: true, miercoles: true, jueves: true, viernes: true }
 const MS_POR_DIA = 24 * 60 * 60 * 1000
@@ -25,7 +25,7 @@ export function proximosDiasDeEntrega(ahoraMs: number, habilitados: DiasHabilita
   const dias: DiaEntrega[] = []
   for (let i = 0; dias.length < cantidad && i < 28; i++) {
     const p = partesArgentina(ahoraMs + i * MS_POR_DIA)
-    if (i > 0 && !habilitados[CLAVE[p.diaSemana]]) continue
+    if (i > 0 && !diaDeSemanaHabilitado(habilitados, p.diaSemana)) continue
     const dos = (n: number) => String(n).padStart(2, '0')
     dias.push({
       fecha: `${p.anio}-${dos(p.mes + 1)}-${dos(p.dia)}`,
