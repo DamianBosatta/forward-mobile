@@ -527,6 +527,11 @@ export const ConfirmarRetiroCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const ConfirmarTransferenciaStockCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  version: z.number().int().nullable().optional(),
+})
+
 export const ConfirmarYRecibirCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   comprobante: ComprobanteCompraInputSchema.optional(),
@@ -793,6 +798,8 @@ export const CreateCuentaCorrienteCommandSchema = z.object({
   vendedorId: z.string().nullable().optional(),
 })
 
+export const FormaVentaDepositoSchema = z.enum(['Mayorista', 'Minorista'])
+
 export const ProvinciaSchema = z.enum([
   'CiudadAutonomaDeBuenosAires',
   'BuenosAires',
@@ -824,6 +831,7 @@ export const CreateDepositoCommandSchema = z.object({
   calle: z.string().max(120).nullable().optional(),
   codigoPostal: z.string().nullable().optional(),
   direccion: z.string().max(250).nullable().optional(),
+  formaVenta: FormaVentaDepositoSchema.optional(),
   latitude: z.number().nullable().optional(),
   listaPrecioId: z.string().nullable().optional(),
   localidad: z.string().max(100).nullable().optional(),
@@ -1252,6 +1260,11 @@ export const IniciarPreparacionMasivaRequestSchema = z.object({
   ventaIds: z.array(z.string()).nullable().optional(),
 })
 
+export const IniciarPreparacionTransferenciaStockCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  version: z.number().int().nullable().optional(),
+})
+
 export const ListaSurtidoPdfRequestSchema = z.object({
   ventaIds: z.array(z.string()).nullable().optional(),
 })
@@ -1267,6 +1280,12 @@ export const MarcarOcurrenciaCommandSchema = z.object({
   estado: EstadoOcurrenciaEventoSchema.optional(),
   fechaReprogramada: z.string().nullable().optional(),
   montoReal: z.number().nullable().optional(),
+})
+
+export const MarcarTransferenciaStockPreparadaCommandSchema = z.object({
+  bultos: z.number().int().nullable().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
+  version: z.number().int().nullable().optional(),
 })
 
 export const TipoCuentaSocioSchema = z.enum(['Tst', 'Normal'])
@@ -1775,6 +1794,7 @@ export const UpdateDepositoCommandSchema = z.object({
   calle: z.string().max(120).nullable().optional(),
   codigoPostal: z.string().nullable().optional(),
   direccion: z.string().max(250).nullable().optional(),
+  formaVenta: FormaVentaDepositoSchema.optional(),
   id: z.string().optional(),
   latitude: z.number().nullable().optional(),
   listaPrecioId: z.string().nullable().optional(),

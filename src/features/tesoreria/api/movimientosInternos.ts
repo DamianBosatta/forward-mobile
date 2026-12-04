@@ -6,7 +6,8 @@ import { cuentasKeys } from '@/features/cuentas/api/queries'
 import { invalidarPorMovimientoInterno } from '@/libs/api-client/invalidaciones'
 
 export type TipoMovimientoInterno = components['schemas']['TipoMovimientoInternoResponse']
-export type MovimientoInternoPayload = components['schemas']['RegistrarMovimientoEntreCuentasCommand']
+/** Sin la clave: `conClave` la agrega por intento. */
+export type MovimientoInternoPayload = Omit<components['schemas']['RegistrarMovimientoEntreCuentasCommand'], 'claveIdempotencia'>
 
 /** Tipos activos del catálogo (Transferencia, Depósito, Retiro…), como los configuró la empresa. */
 export function useTiposMovimientoInterno() {
