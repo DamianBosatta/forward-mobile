@@ -8,6 +8,7 @@ import { render, fireEvent, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import LoginScreen from '../../../../../app/login';
 import { useAuth } from '../../hooks/useAuth';
+import { guardarDestino, tomarDestino } from '@/core/navigation/destinoPostLogin';
 import { useOfertaDeHuella } from '../../store/ofertaDeHuella.store';
 import { themeColors, useThemeStore } from '@/libs/theme';
 
@@ -72,6 +73,7 @@ const ingresar = () => screen.getByRole('button', { name: 'Ingresar' });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  tomarDestino();
   mockBio.available = false;
   mockBio.saved = false;
   mockBio.choice = null;
@@ -195,6 +197,17 @@ describe('Ingreso', () => {
     expect(login).toHaveBeenCalledWith('admin', 'secreta123');
     expect(mockSaveCredentials).not.toHaveBeenCalled();
     expect(useOfertaDeHuella.getState().pendiente).toEqual({ username: 'admin', password: 'secreta123' });
+  });
+
+  it('MA-07: con un destino guardado (deep link a una pantalla protegida) vuelve a esa pantalla, no a Inicio', async () => {
+    auth();
+    guardarDestino('/ventas/abc?tab=pagos');
+    renderLogin();
+    fireEvent.changeText(usuario(), 'admin');
+    fireEvent.changeText(contrasena(), 'secreta123');
+    fireEvent.press(ingresar());
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/ventas/abc?tab=pagos'));
+    expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)');
   });
 
   it('con la huella aceptada guarda las credenciales al ingresar con contraseña', async () => {

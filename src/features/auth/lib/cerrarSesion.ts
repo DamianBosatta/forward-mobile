@@ -3,6 +3,7 @@ import type { Persister } from '@tanstack/react-query-persist-client'
 import { olvidarFiltros } from '@/core/hooks/useFiltroPersistente'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
+import { marcarCierreManual } from '@/core/navigation/destinoPostLogin'
 import { useAuthStore } from '../store/auth.store'
 import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
 import { forgetBiometricLogin } from '../utils/biometrics'
@@ -66,6 +67,8 @@ async function borrarDatosDeLaSesion({ forzado }: OpcionesDeCierre): Promise<voi
  * the server and navigating are the caller's job (`useCerrarSesion`).
  */
 export async function cerrarSesion(opciones: OpcionesDeCierre = {}): Promise<void> {
+  // A logout the person chose: the screen they were on is not the destination of whoever logs in next (MA-07).
+  if (!opciones.forzado) marcarCierreManual()
   cerrando = true
   try {
     useAuthStore.getState().logout()

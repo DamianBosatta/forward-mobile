@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
+import { tomarDestino } from '@/core/navigation/destinoPostLogin'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { useQueryClient } from '@tanstack/react-query'
@@ -61,7 +62,8 @@ export default function LoginScreen() {
 
   const entrar = () => {
     safeHaptics.notification('success')
-    router.replace('/(tabs)')
+    // The screen it was going to before the login (deep link / expired session), else Inicio (MA-07).
+    router.replace((tomarDestino() ?? '/(tabs)') as Href)
   }
 
   const entrarConHuella = async () => {

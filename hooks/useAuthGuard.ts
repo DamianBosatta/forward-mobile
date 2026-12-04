@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { useRouter, useSegments, useRootNavigationState } from 'expo-router'
+import { useRouter, useSegments, useRootNavigationState, usePathname, useGlobalSearchParams } from 'expo-router'
+import { guardarDestino, rutaConParametros } from '@/core/navigation/destinoPostLogin'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { configureApiClient } from '@/core/api/client'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -16,6 +17,8 @@ import { cerrarSesion } from '@/features/auth/lib/cerrarSesion'
 export function useAuthGuard() {
   const router = useRouter()
   const segments = useSegments()
+  const pathname = usePathname()
+  const parametros = useGlobalSearchParams()
   const rootNavigationState = useRootNavigationState()
   const { isAuthenticated, isHydrated, accessToken } = useAuthStore()
   const { refreshPermissions } = useAuth()
@@ -54,6 +57,9 @@ export function useAuthGuard() {
     if (!hasValidSession && !inLoginScreen) {
       // Force cleanup if state is inconsistent
       if (isAuthenticated) void cerrarSesion({ forzado: true })
+
+      // Remember where it was going (deep link or expired session): the login returns there (MA-07).
+      guardarDestino(rutaConParametros(pathname, parametros))
 
       // Navigate to login
       router.replace('/login')
