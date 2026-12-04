@@ -2,6 +2,7 @@ import { useQuery, useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { RangoDeDias } from '../lib/periodo'
+import { cuentasKeys } from '@/libs/api-client/cuentas-corrientes'
 import type {
   CuentaCorrienteResumenDto,
   MovimientoCuentaDto,
@@ -28,16 +29,8 @@ export type GetMovimientosCuentaResponse = GetMovimientosCuentaDto
 
 // ─── Query Keys ───────────────────────────────────────────────────────────────
 
-export const cuentasKeys = {
-  all: ['cuentas-corrientes'] as const,
-  lists: () => [...cuentasKeys.all, 'list'] as const,
-  propias: (activo?: boolean) => [...cuentasKeys.lists(), 'propias', activo] as const,
-  movimientos: (id: string, rango?: RangoDeDias) => [...cuentasKeys.all, 'detail', id, 'movimientos', rango ?? null] as const,
-  movimientosSocio: (socioId: string, cuenta: 'ambas' | TipoCuentaSocio, rango?: RangoDeDias) =>
-    [...cuentasKeys.all, 'socio', socioId, 'movimientos', cuenta, rango ?? null] as const,
-  deudasResumen: () => [...cuentasKeys.all, 'deudas', 'resumen'] as const,
-  estadoSocio: (socioId: string) => [...cuentasKeys.all, 'estado-cuenta', socioId] as const,
-}
+// The key factories live in the base layer (`invalidaciones.ts` invalidates them): MA-01.
+export { cuentasKeys }
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 

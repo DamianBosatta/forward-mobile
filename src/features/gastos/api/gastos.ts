@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
+import { gastosKeys } from '@/libs/api-client/gastos'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { GastoPayload } from '../lib/servicio'
@@ -7,7 +8,8 @@ import { invalidarPorCambioDeGasto } from '@/libs/api-client/invalidaciones'
 
 export type TipoGasto = components['schemas']['TipoGastoResponse']
 
-export const gastosKeys = { all: ['gastos'] as const }
+// The key root lives in the base layer (`invalidaciones.ts` invalidates it): MA-01.
+export { gastosKeys }
 
 /** Conceptos de gasto activos (`GET /gastos/tipos-gasto`: MOD_PAGOS:Read + CAP_VER_TESORERIA). */
 export function useTiposGasto(enabled: boolean) {

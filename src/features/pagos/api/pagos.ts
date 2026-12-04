@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
+import { pagosKeys } from '@/libs/api-client/pagos'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { RangoDeDias } from '@/features/cuentas/lib/periodo'
 import { urlDePagos, type FiltroDePagos } from '../lib/pago'
@@ -8,11 +9,8 @@ export type RenglonDePago = components['schemas']['TesoreriaListDto']
 type PaginaDePagos = components['schemas']['TesoreriaListDtoPaginatedResponse']
 export type Pago = components['schemas']['PagoDto']
 
-export const pagosKeys = {
-  all: ['pagos'] as const,
-  lista: (filtro: FiltroDePagos, busqueda: string, rango?: RangoDeDias) => [...pagosKeys.all, 'lista', filtro, busqueda, rango ?? null] as const,
-  detalle: (id: string) => [...pagosKeys.all, 'detalle', id] as const,
-}
+// The key factories live in the base layer (`invalidaciones.ts` invalidates them): MA-01.
+export { pagosKeys }
 
 /** Pagos y cobros de a 20, del más nuevo al más viejo (`GET /Tesoreria?fuente=pago`). Pedirla solo con `usePuedeVerPagos`. */
 export function usePagos(filtro: FiltroDePagos, busqueda: string, rango: RangoDeDias | undefined, enabled: boolean) {
