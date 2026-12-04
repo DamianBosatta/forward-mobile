@@ -16,6 +16,11 @@ const alConfirmarRed = new Set<() => void>()
  * own API (`/health`) right now: if it answers, the app is back online (React Query resumes the paused actions) and
  * the notice goes away; if not, nothing changes. A later NetInfo event still rules: if it says "no internet" again,
  * the app pauses again. Returns whether the API answered.
+ *
+ * Why not `NetInfo.configure({ reachabilityUrl: <API>/health })`, as the audit first proposed: NetInfo only uses
+ * `reachabilityUrl` where the platform has no native reachability or with `useNativeReachability: false` (NetInfo
+ * README, configuration table). Android and iOS have it and it is on by default, so the URL would be ignored; turning
+ * native reachability off would make NetInfo poll our API in the background for every user. The button asks on demand.
  */
 export async function reintentarConexionAhora(): Promise<boolean> {
   try {
