@@ -6,6 +6,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listar, hashDe, REGLAS_DATOS } = require('./reglas-hash');
+const { COPIAS, compararCopia } = require('./check-reglas-copias');
 
 const repo = process.env.FORWARD_SYSTEM_REPO || path.join('..', 'fs-combo');
 const ref = process.env.FORWARD_SYSTEM_REF || 'origin/main';
@@ -57,6 +58,35 @@ if (!existe) {
     fallo = true;
   } else {
     console.log(`libs/reglas coincide con forward-system ${ref}.`);
+  }
+}
+
+// MA-04: las copias de la web fuera de libs/reglas (tabla de rutas, total de venta). Sin el repo se verifica
+// que sigan siendo reconocibles (marcadores y función presentes); con el repo, que sean las de la web.
+for (const copia of COPIAS) {
+  try {
+    const textoLocal = fs.readFileSync(copia.local, 'utf8');
+    if (!existe) {
+      copia.delLocal(textoLocal);
+      continue;
+    }
+    const web = git(['show', `${ref}:${copia.fuente}`]);
+    if (web.status !== 0) {
+      console.error(`git show ${ref}:${copia.fuente} falló en ${repo}:
+${web.stderr}`);
+      fallo = true;
+      continue;
+    }
+    const motivo = compararCopia(copia, textoLocal, web.stdout);
+    if (motivo) {
+      console.error(motivo);
+      fallo = true;
+    } else {
+      console.log(`${copia.local} coincide con forward-system ${ref}.`);
+    }
+  } catch (e) {
+    console.error(`${copia.local}: ${e.message}`);
+    fallo = true;
   }
 }
 process.exit(fallo ? 1 : 0);

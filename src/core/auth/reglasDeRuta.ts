@@ -81,6 +81,10 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
     prefix: '/configuracion/listas-precios',
     requiere: { modulo: 'CAP_ADMINISTRAR_LISTAS_PRECIOS' },
   },
+  // The rest of Configuración (empresa, facturacion, ofertas and any new page): ConfiguracionController,
+  // ConfiguracionFacturacionController and OfertasController read with MOD_CONFIGURACION (audit 8,
+  // WF-04/WS-05). After importaciones and listas-precios, which keep their own rules (first match wins).
+  { prefix: '/configuracion', requiere: { modulo: 'MOD_CONFIGURACION' } },
   // Historial de pagos de Tesorería.
   { prefix: '/finanzas/pagos', requiere: { modulo: 'MOD_PAGOS', ademas: ['CAP_VER_TESORERIA'] } },
   // La caja con saldos, movimientos y cierres (GetAbiertas, GetMovimientos, GetCerradas) pide
