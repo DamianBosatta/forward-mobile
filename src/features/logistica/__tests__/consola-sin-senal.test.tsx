@@ -8,7 +8,7 @@ import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada
 import { diaArgentina } from '@/core/utils/fecha'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { reiniciarCamara } from '@/features/logistica/__testing__/camara'
-import { confirmarEntrega, noSumarOtroCobro } from '@/features/logistica/__testing__/confirmar'
+import { confirmarEntrega, conSubidaDeFotos, fotoDelRemito, noSumarOtroCobro, REMITO_URL } from '@/features/logistica/__testing__/confirmar'
 import { encolarAccion, leerCola, quitarDeCola } from '../cola'
 import { cambiarEstado } from '../cola/colaConsola'
 import { storage } from '@/core/utils/storage'
@@ -38,6 +38,14 @@ jest.mock('expo-router/react-navigation', () => ({
 jest.mock('@/features/logistica/components/PedidoDetalleModal', () => ({ PedidoDetalleModal: () => null }))
 jest.mock('@/features/pedidos/lib/sharePdf', () => ({ sharePdf: jest.fn() }))
 jest.mock('expo-camera', () => require('@/features/logistica/__testing__/camara').expoCameraSimulada)
+const mockArchivos = new Set<string>()
+jest.mock('expo-file-system/legacy', () => ({
+  documentDirectory: 'file:///docs/',
+  makeDirectoryAsync: jest.fn(async () => undefined),
+  copyAsync: jest.fn(async ({ to }: { from: string; to: string }) => { mockArchivos.add(to) }),
+  getInfoAsync: jest.fn(async (uri: string) => ({ exists: mockArchivos.has(uri) })),
+  deleteAsync: jest.fn(async (uri: string) => { mockArchivos.delete(uri) }),
+}))
 
 const parada = (o: { id: string } & Record<string, unknown>) => ({
   ventaId: 'v', telefono: '', cantidadBultos: 1, latitud: 0, longitud: 0, estado: 1, montoTotal: 1000, ...o,
@@ -284,5 +292,61 @@ describe('Consola del chofer sin señal', () => {
     await confirmarEntrega()
     await waitFor(() => expect(llamadasA(ENTREGAR)).toHaveLength(1))
     await waitFor(() => expect(leerCola('u1')).toEqual([]))
+  })
+
+  describe('remito photo without signal (MR-05)', () => {
+    const SUBIR = '/api/v1/Media/upload-entrega'
+    /** Without payment ("Continuar" with no line) straight to closing, where the signed remito photo is mandatory. */
+    async function sinCobroAlCierre(cortarSenal: boolean) {
+      await pintar(HOJA, false)
+      await abrirEntrega()
+      if (cortarSenal) act(() => onlineManager.setOnline(false))
+      await continuar()
+    }
+
+    it('offline, a delivery without payment closes with the photo kept on the phone and is queued without uploading anything', async () => {
+      await sinCobroAlCierre(true)
+      await fotoDelRemito()
+      expect(screen.getByText(/Foto pendiente de subir/)).toBeTruthy()
+      await confirmarEntrega()
+      await screen.findByLabelText('Entrega lista')
+      expect(mockPost).not.toHaveBeenCalled()
+      const [a] = leerCola('u1')
+      expect(a).toMatchObject({ tipo: 'entrega', paradaId: 'p1', estado: { tipo: 'esperando', intentos: 0 }, fotoRemitoPendiente: expect.any(String) })
+      expect(a.tipo === 'entrega' && a.cuerpo.evidenciaUrl).toBeFalsy()
+      await cerrarListo()
+      await userEvent.press(await screen.findByLabelText('Ver las acciones esperando señal'))
+      expect(within(await screen.findByLabelText('Acciones esperando señal')).getByText(/Foto pendiente de subir/)).toBeTruthy()
+    })
+
+    it('without any photo it still says "Falta la foto del remito" and does not close', async () => {
+      await sinCobroAlCierre(true)
+      expect(screen.getByText('Falta la foto del remito')).toBeTruthy()
+      expect(leerCola('u1')).toEqual([])
+    })
+
+    it('online the photo is uploaded at once and the delivery goes straight out with its URL (unchanged)', async () => {
+      mockPost.mockResolvedValue({ paradaId: 'p1', repetida: false })
+      conSubidaDeFotos(mockPost)
+      await sinCobroAlCierre(false)
+      await fotoDelRemito()
+      expect(screen.queryByText(/Foto pendiente de subir/)).toBeNull()
+      await confirmarEntrega()
+      await screen.findByLabelText('Entrega lista')
+      expect(mockPost.mock.calls.map(([u]) => u)).toEqual([SUBIR, ENTREGAR])
+      expect(llamadasA(ENTREGAR)[0][1]).toMatchObject({ evidenciaUrl: REMITO_URL })
+      expect(leerCola('u1')).toEqual([])
+    })
+
+    it('online but the upload gets no answer: the photo stays on the phone and the delivery is queued', async () => {
+      mockPost.mockRejectedValueOnce(new TypeError('Network request failed'))
+      await sinCobroAlCierre(false)
+      await fotoDelRemito()
+      expect(screen.getByText(/Foto pendiente de subir/)).toBeTruthy()
+      await confirmarEntrega()
+      await screen.findByLabelText('Entrega lista')
+      expect(llamadasA(ENTREGAR)).toHaveLength(0)
+      expect(leerCola('u1')).toEqual([expect.objectContaining({ paradaId: 'p1', fotoRemitoPendiente: expect.any(String) })])
+    })
   })
 })

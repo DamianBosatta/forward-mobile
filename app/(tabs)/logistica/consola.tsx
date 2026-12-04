@@ -276,10 +276,10 @@ export default function ConsolaChoferScreen() {
     Linking.openURL(url).catch(() => setAviso('No se pudo abrir esa aplicación en el equipo.'))
   }
 
-  const guardarEntrega = (parada: ParadaDto, cuerpo: CuerpoEntregaParada, cobrado: number) =>
+  const guardarEntrega = (parada: ParadaDto, cuerpo: CuerpoEntregaParada, cobrado: number, fotoRemitoPendiente?: string) =>
     encolarAccion(usuarioId, {
       clave: cuerpo.claveIdempotencia ?? nuevaClaveIdempotencia(), hojaDeRutaId: viaje.id, paradaId: parada.id, clienteNombre: parada.clienteNombre,
-      tipo: 'entrega', cuerpo, cobrado, conDevolucion: !!cuerpo.devolucion,
+      tipo: 'entrega', cuerpo, cobrado, conDevolucion: !!cuerpo.devolucion, ...(fotoRemitoPendiente ? { fotoRemitoPendiente } : {}),
     })
 
   const confirmarReporte = async (r: ReporteParada) => {
@@ -295,8 +295,9 @@ export default function ConsolaChoferScreen() {
         // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
         // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
         // adelantaría a las anteriores (la cola sale en orden, una por vez).
-        const guardada = !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
-        if (guardada) guardarEntrega(parada, cuerpo, cobrado)
+        // MR-05: con la foto del remito todavía en el teléfono también se encola: la cola la sube y después manda la entrega.
+        const guardada = !!r.fotoRemitoPendiente || !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
+        if (guardada) guardarEntrega(parada, cuerpo, cobrado, r.fotoRemitoPendiente)
         else {
           await entregar.mutateAsync({ hojaDeRutaId: viaje.id, paradaId: parada.id, cuerpo })
           olvidarClaveDeParada(usuarioId, usoEntrega(parada.id))
@@ -311,7 +312,7 @@ export default function ConsolaChoferScreen() {
           // Sin respuesta (no llegó, o se cortó por plazo y pudo grabarse): igual que sin señal; la misma clave evita duplicar.
           const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
           const cuerpo = { ...r.entrega, claveIdempotencia: claveDe(parada.id) }
-          guardarEntrega(parada, cuerpo, cobrado)
+          guardarEntrega(parada, cuerpo, cobrado, r.fotoRemitoPendiente)
           updateStopStatus(parada.id, { delivered: true, observations: r.entrega.observaciones ?? undefined })
           setLista({ parada, cobrado, piezas: piezasDeParada(parada).total, claveCola: cuerpo.claveIdempotencia })
           setReportando(null)

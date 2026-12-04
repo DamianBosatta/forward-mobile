@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, Text, View } from 'react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { Check, Plus } from 'lucide-react-native'
@@ -21,9 +21,11 @@ import { DevolucionEnEntrega, DevolucionEnviada, EleccionDevolucion } from './De
 import { PasosDeEntrega } from './PasosDeEntrega'
 import { ContadorCobro } from './ContadorCobro'
 import { ResumenEntrega } from './ResumenEntrega'
+import { borrarFotoPendiente } from '../cola/fotoPendiente'
 
 export type ReporteParada =
-  | { entregado: true; entrega: EntregaArmada }
+  /** `fotoRemitoPendiente` (MR-05): la foto del remito quedó en el teléfono sin subir; la entrega va a la cola con ella. */
+  | { entregado: true; entrega: EntregaArmada; fotoRemitoPendiente?: string }
   | { entregado: false; motivoRechazo?: string; observaciones?: string; evidenciaUrl?: string }
 
 interface Props {
@@ -44,7 +46,7 @@ interface Props {
 export type Resultado = 'entregado' | 'noEntregado'
 
 const formVacio = (): FormEntrega => ({
-  receptor: '', observaciones: '', remitoUrl: null, lineas: [], devolucion: {},
+  receptor: '', observaciones: '', remitoUrl: null, remitoLocal: null, lineas: [], devolucion: {},
 })
 
 const TITULO_PASO: Record<Paso, string> = { devolucion: 'Devoluciones', cobro: 'Cobro', confirmar: 'Cerrar entrega' }
@@ -86,6 +88,17 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   const renglones = useLineasParada(hojaDeRutaId, parada.id, entregado)
 
   const cambiar = (cambio: Partial<FormEntrega>) => setF((p) => ({ ...p, ...cambio }))
+  // MR-05: the remito photo kept on the phone belongs to this sheet until the delivery is handed to the queue. Replaced
+  // by another photo, or left behind when the sheet closes without confirming, it is deleted.
+  const fotoLocal = useRef<string | null>(null)
+  const ponerRemito = (remitoUrl: string | null, remitoLocal: string | null) => {
+    if (fotoLocal.current && fotoLocal.current !== remitoLocal) void borrarFotoPendiente(fotoLocal.current)
+    fotoLocal.current = remitoLocal
+    cambiar({ remitoUrl, remitoLocal })
+  }
+  useEffect(() => () => {
+    if (fotoLocal.current) void borrarFotoPendiente(fotoLocal.current)
+  }, [])
   const alSubir = (s: boolean) => setSubiendo((n) => n + (s ? 1 : -1))
   const aCobrar = importeParada(parada)
   const disponibles = Object.fromEntries((renglones.data ?? []).map((r) => [r.ventaDetalleId ?? '', r.cantidadDisponible ?? 0]))
@@ -107,7 +120,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   if (!entregado) razon = razonPendiente({ entregado: false, motivo, subiendo: subiendo > 0 })
   else if (paso === 'devolucion') razon = razonDevolucionPaso(hayDevolucion, f.devolucion, disponibles)
   else if (paso === 'cobro') razon = razonCobro(ctxCobro)
-  else razon = razonConfirmar({ exigeFotoRemito, sinCobro, remitoUrl: f.remitoUrl, subiendo: subiendo > 0 })
+  else razon = razonConfirmar({ exigeFotoRemito, sinCobro, remitoUrl: f.remitoUrl, remitoLocal: f.remitoLocal, subiendo: subiendo > 0 })
   const listo = razon === null
   const ultimo = !entregado || paso === 'confirmar'
 
@@ -161,7 +174,10 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
       setErrorForm(r.error)
       return
     }
-    onConfirmar({ entregado: true, entrega: r.entrega })
+    const fotoRemitoPendiente = f.remitoUrl ? undefined : f.remitoLocal ?? undefined
+    // From here the queue owns the photo: it deletes it once the delivery is acknowledged.
+    fotoLocal.current = null
+    onConfirmar({ entregado: true, entrega: r.entrega, ...(fotoRemitoPendiente ? { fotoRemitoPendiente } : {}) })
   }
 
   // Un error del servidor se ve en la pantalla de confirmar, no detrás de la hoja.
@@ -278,7 +294,9 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 referencia={etiquetaNota(parada) ? `Remito ${etiquetaNota(parada)}` : undefined}
                 lugar={parada.direccion}
                 url={f.remitoUrl}
-                onUrl={(url) => cambiar({ remitoUrl: url })}
+                onUrl={(url) => ponerRemito(url, null)}
+                local={f.remitoLocal}
+                onLocal={(nombre) => ponerRemito(null, nombre)}
                 onSubiendo={alSubir}
               />
               <Field label="Quién recibió" value={f.receptor} onChangeText={(v) => cambiar({ receptor: v })} placeholder="Opcional: nombre de quien recibe" />
@@ -286,7 +304,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
               <ResumenEntrega
                 d={{
                   receptor: f.receptor.trim(),
-                  conFotoRemito: !!f.remitoUrl,
+                  conFotoRemito: !!(f.remitoUrl || f.remitoLocal),
                   devueltos: (renglones.data ?? [])
                     .map((r) => ({ nombre: r.productoNombre ?? 'Producto', cantidad: leerNumero(form.devolucion[r.ventaDetalleId ?? ''] ?? '') ?? 0 }))
                     .filter((x) => x.cantidad > 0),

@@ -63,6 +63,11 @@ export interface FormEntrega {
   observaciones: string
   /** Foto del remito firmado, ya subida. */
   remitoUrl: string | null
+  /**
+   * MR-05: la foto del remito sacada sin señal, guardada en el teléfono (nombre en `cola/fotoPendiente`). Alcanza para
+   * cerrar la entrega, pero nunca va en el cuerpo: la cola la sube y recién ahí pone `evidenciaUrl`.
+   */
+  remitoLocal?: string | null
   lineas: LineaCobroForm[]
   /** Cantidad devuelta por renglón (`ventaDetalleId` → texto del campo). */
   devolucion: Record<string, string>
@@ -99,7 +104,7 @@ export function armarEntrega(
   ctx: { exigeFotoRemito: boolean; disponibles: Record<string, number> },
 ): { entrega: EntregaArmada } | { error: string } {
   const receptor = f.receptor.trim()
-  if (ctx.exigeFotoRemito && !f.remitoUrl) return { error: 'Falta la foto del remito firmado: sin ella no se cierra la entrega.' }
+  if (ctx.exigeFotoRemito && !f.remitoUrl && !f.remitoLocal) return { error: 'Falta la foto del remito firmado: sin ella no se cierra la entrega.' }
 
   const lineas: LineaCobro[] = []
   for (const [i, l] of f.lineas.entries()) {

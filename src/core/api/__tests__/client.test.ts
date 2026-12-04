@@ -208,6 +208,25 @@ describe('plazo por request', () => {
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
   })
 
+  it('a POST without its own deadline is still cut at 15 s (the default every existing caller keeps)', async () => {
+    mockFetch.mockImplementationOnce(fetchLento(60_000))
+    const enCurso = fallo(api.post('/api/v1/Lento', { a: 1 }))
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(await enCurso).toMatchObject({ name: 'AbortError' })
+  })
+
+  it('MR-05: a POST with plazoMs waits that long (a photo upload with poor signal), and is cut once it passes', async () => {
+    mockFetch.mockImplementationOnce(fetchLento(30_000))
+    const llega = api.post<string>('/api/v1/Media/upload-entrega', { a: 1 }, { plazoMs: 60_000 })
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(await llega).toBe('x')
+
+    mockFetch.mockImplementationOnce(fetchLento(120_000))
+    const seCorta = fallo(api.post('/api/v1/Media/upload-entrega', { a: 1 }, { plazoMs: 60_000 }))
+    await jest.advanceTimersByTimeAsync(60_000)
+    expect(await seCorta).toMatchObject({ name: 'AbortError' })
+  })
+
   it('la señal del llamador también corta el request (RED-04): no la pisa el plazo propio', async () => {
     mockFetch.mockImplementationOnce(fetchLento(60_000))
     const pantalla = new AbortController()

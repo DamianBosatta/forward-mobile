@@ -21,9 +21,10 @@ export function getFullImageUrl(path?: string | null): string | null {
 /**
  * Sube una foto de la entrega (remito firmado, comprobante, firma) a la carpeta de entregas
  * (`POST /Media/upload-entrega`, MOD_VIAJES:Update, hasta 2 MB). Devuelve la URL que va en el cuerpo
- * de la entrega: el servidor solo acepta fotos de su propio storage.
+ * de la entrega: el servidor solo acepta fotos de su propio storage. `plazoMs` alarga el corte de 15 s
+ * (la cola de la consola sube el remito guardado sin señal con 60 s, MR-05).
  */
-export async function uploadFotoEntrega(uri: string): Promise<string> {
+export async function uploadFotoEntrega(uri: string, opciones: { plazoMs?: number } = {}): Promise<string> {
   const formData = new FormData()
   const filename = uri.split('/').pop() ?? 'entrega.jpg'
   const match = /\.(\w+)$/.exec(filename)
@@ -32,6 +33,7 @@ export async function uploadFotoEntrega(uri: string): Promise<string> {
   formData.append('file', { uri, name: filename, type })
   const r = await api.post<UploadResult>('/api/v1/Media/upload-entrega', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    ...(opciones.plazoMs ? { plazoMs: opciones.plazoMs } : {}),
   })
   return r.url
 }

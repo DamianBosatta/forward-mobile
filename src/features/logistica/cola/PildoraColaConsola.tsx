@@ -114,6 +114,9 @@ function FilaAccion({ a, usuarioId }: { a: AccionEnCola; usuarioId: string | und
         <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>
           {(a.tipo === 'entrega' || a.tipo === 'cobroParada') && a.cobrado > 0 ? `${a.clienteNombre} · cobrado ${formatImporte(a.cobrado)}` : a.clienteNombre}
         </Text>
+        {a.tipo === 'entrega' && a.fotoRemitoPendiente && !a.cuerpo.evidenciaUrl ? (
+          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Foto pendiente de subir</Text>
+        ) : null}
         {revisar !== null ? (
           <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>{`Para revisar: ${revisar}`}</Text>
         ) : null}

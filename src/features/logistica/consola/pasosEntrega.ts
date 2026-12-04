@@ -27,10 +27,15 @@ export function razonDevolucionPaso(hayDevolucion: boolean | null, valores: Reco
   return hayDevolucion ? razonDevolucion(valores, disponibles) : null
 }
 
-/** Quién recibió es opcional (S15, dueño 05-11): solo frenan la foto del remito exigida y una foto subiendo. */
-export function razonConfirmar(ctx: { exigeFotoRemito: boolean; remitoUrl: string | null; subiendo: boolean; sinCobro?: boolean }): string | null {
+/**
+ * Quién recibió es opcional (S15, dueño 05-11): solo frenan la foto del remito exigida y una foto subiendo. La foto
+ * sacada sin señal y guardada en el teléfono (`remitoLocal`, MR-05) cuenta como sacada: se sube sola desde la cola.
+ */
+export function razonConfirmar(ctx: {
+  exigeFotoRemito: boolean; remitoUrl: string | null; subiendo: boolean; sinCobro?: boolean; remitoLocal?: string | null
+}): string | null {
   if (ctx.subiendo) return 'Subiendo la foto: esperá un momento'
-  if ((ctx.exigeFotoRemito || ctx.sinCobro) && !ctx.remitoUrl) return 'Falta la foto del remito'
+  if ((ctx.exigeFotoRemito || ctx.sinCobro) && !ctx.remitoUrl && !ctx.remitoLocal) return 'Falta la foto del remito'
   return null
 }
 
