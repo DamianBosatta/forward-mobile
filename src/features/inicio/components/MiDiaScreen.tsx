@@ -1,3 +1,4 @@
+import { plural } from '@/core/ui/plural'
 import React, { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -37,7 +38,6 @@ import {
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 interface Pendiente {
   clave: string

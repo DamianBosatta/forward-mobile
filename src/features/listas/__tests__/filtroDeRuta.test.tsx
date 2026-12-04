@@ -88,6 +88,8 @@ describe('Ventas con el filtro de Inicio', () => {
     expect(q.get('estado')).toBe('Pendiente')
     expect(q.get('fechaDesde')).toBeNull()
     expect(screen.getByRole('radio', { name: 'Presupuestos' })).toBeSelected()
+    // MV-08: the state and the period live in the Filtros sheet.
+    await userEvent.press(screen.getByRole('button', { name: /^Filtros/ }))
     expect(screen.getByRole('radio', { name: 'Pendiente' })).toBeSelected()
     expect(screen.getByRole('button', { name: 'Todo' })).toBeSelected()
   })

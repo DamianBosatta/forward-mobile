@@ -6,6 +6,7 @@ import { addDays, subDays } from 'date-fns'
 import { diaArgentina } from '@/core/utils/fecha'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { formatImporte } from '@/core/ui/fw'
+import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { ListaVentasNueva } from '../../components/ListaVentasNueva'
 
 const mockGet = jest.fn()
@@ -39,6 +40,10 @@ function pantalla(ancho = 390) {
     </QueryClientProvider>,
   )
 }
+
+/** MV-08: período y estado viven en la hoja "Filtros"; se abre antes de elegir. */
+const abrirFiltros = () => userEvent.press(screen.getByRole('button', { name: /^Filtros/ }))
+const aplicarFiltros = () => userEvent.press(screen.getByRole('button', { name: 'Aplicar' }))
 
 beforeEach(() => {
   mockGet.mockReset()
@@ -77,10 +82,12 @@ describe('lista de ventas nueva', () => {
     await screen.findByText('Mostrando 2 de 61')
     await userEvent.press(screen.getByRole('radio', { name: 'Presupuestos' }))
     await waitFor(() => expect(ultimaConsulta().get('tipoOperacion')).toBe('1'))
+    await abrirFiltros()
     await userEvent.press(screen.getByRole('radio', { name: 'Por autorizar' }))
     await waitFor(() => expect(ultimaConsulta().get('estado')).toBe('PendienteAutorizacion'))
     await userEvent.press(screen.getByRole('button', { name: 'Todo' }))
     await waitFor(() => expect(ultimaConsulta().get('fechaDesde')).toBeNull())
+    await aplicarFiltros()
     expect(ultimaConsulta().get('tipoOperacion')).toBe('1')
     // Con estado elegido el contador sigue siendo el del servidor.
     expect(screen.getByText('Mostrando 2 de 61')).toBeTruthy()
@@ -222,7 +229,9 @@ describe('lista de ventas nueva: total del filtro (GET /Ventas/resumen)', () => 
     pantalla()
     expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
     expect(filtros(ultimoResumen())).toBe(filtros(ultimaConsulta()))
+    await abrirFiltros()
     await userEvent.press(screen.getByRole('radio', { name: 'Entregado' }))
+    await aplicarFiltros()
     await userEvent.type(screen.getByLabelText('Buscar'), 'luis')
     await waitFor(() => expect(ultimoResumen().get('searchTerm')).toBe('luis'))
     expect(ultimoResumen().get('estado')).toBe('Entregada')
@@ -234,10 +243,12 @@ describe('lista de ventas nueva: total del filtro (GET /Ventas/resumen)', () => 
     conResumen(servidorNuevo)
     pantalla()
     await screen.findByText('Mostrando 2 de 61')
+    await abrirFiltros()
     await userEvent.press(screen.getByRole('radio', { name: 'Anulado' }))
     expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
     await userEvent.press(screen.getByRole('radio', { name: 'Todos' }))
     await screen.findByText('Mostrando 2 de 61')
+    await aplicarFiltros()
     await userEvent.press(screen.getByRole('radio', { name: 'Presupuestos' }))
     await waitFor(() => expect(ultimoResumen().get('tipoOperacion')).toBe('1'))
     expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
@@ -250,6 +261,7 @@ describe('lista de ventas nueva: total del filtro (GET /Ventas/resumen)', () => 
     await screen.findByText('Mostrando 2 de 61')
     await userEvent.press(screen.getByRole('radio', { name: 'Presupuestos' }))
     expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
+    await abrirFiltros()
     await userEvent.press(screen.getByRole('radio', { name: 'Anulado' }))
     expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
   })
@@ -511,5 +523,71 @@ describe('lista de ventas nueva: estados de pantalla', () => {
     pantalla()
     await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
     expect(await screen.findByRole('header', { name: 'No pudimos cargar los borradores' })).toBeTruthy()
+  })
+})
+
+describe.each(TEMAS)('lista de ventas nueva: una fila de filtros y la hoja "Filtros" (MV-08, %s)', (tema) => {
+  beforeEach(() => conTema(tema))
+  const botonFiltros = () => screen.getByRole('button', { name: /^Filtros/ })
+
+  it.each([390, 820])('con %s px de ancho la lista tiene una sola fila: buscador y "Filtros"; período y estado no están a la vista', async (ancho) => {
+    pantalla(ancho)
+    await screen.findByText('Mostrando 2 de 61')
+    expect(screen.getByLabelText('Buscar')).toBeTruthy()
+    expect(botonFiltros()).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Por autorizar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '7 días' })).toBeNull()
+  })
+
+  it('el botón cuenta los filtros activos: sin filtros dice "Filtros"; con estado y período, "Filtros (2)"', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 61')
+    // Abre en los últimos 30 días y todos los estados: ninguno activo.
+    expect(within(botonFiltros()).getByText('Filtros')).toBeTruthy()
+    await userEvent.press(botonFiltros())
+    await userEvent.press(screen.getByRole('radio', { name: 'Anulado' }))
+    expect(screen.getByRole('button', { name: 'Filtros, 1 activo' })).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: '7 días' }))
+    expect(screen.getByRole('button', { name: 'Filtros, 2 activos' })).toBeTruthy()
+    expect(screen.getByText('Filtros (2)')).toBeTruthy()
+  })
+
+  it('elegir un filtro en la hoja filtra la lista como antes (al servidor) y "Aplicar" la cierra', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 61')
+    await userEvent.press(botonFiltros())
+    expect(screen.getByLabelText('Filtros de ventas')).toBeTruthy()
+    await userEvent.press(screen.getByRole('radio', { name: 'Entregado' }))
+    await waitFor(() => expect(ultimaConsulta().get('estado')).toBe('Entregada'))
+    await userEvent.press(screen.getByRole('button', { name: 'Todo' }))
+    await waitFor(() => expect(ultimaConsulta().get('fechaDesde')).toBeNull())
+    await userEvent.press(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(screen.queryByLabelText('Filtros de ventas')).toBeNull()
+    expect(ultimaConsulta().get('estado')).toBe('Entregada')
+    expect(screen.getByText('Filtros (2)')).toBeTruthy()
+  })
+
+  it('"Limpiar" vuelve a todos los estados y 30 días, y el contador se apaga', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 61')
+    await userEvent.press(botonFiltros())
+    await userEvent.press(screen.getByRole('radio', { name: 'Anulado' }))
+    await userEvent.press(screen.getByRole('button', { name: 'Todo' }))
+    await waitFor(() => expect(ultimaConsulta().get('estado')).toBe('Anulada'))
+    await userEvent.press(screen.getByRole('button', { name: 'Limpiar' }))
+    // La consulta de los últimos 30 días y todos los estados ya estaba en la caché: no hace falta pedirla de nuevo.
+    expect(screen.getByRole('radio', { name: 'Todos' })).toBeSelected()
+    expect(screen.getByRole('button', { name: '30 días' })).toBeSelected()
+    expect(screen.getByRole('button', { name: 'Limpiar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeTruthy()
+    expect(await screen.findByText('Mostrando 2 de 61')).toBeTruthy()
+  })
+
+  it('el buscador queda en la fila y no cuenta como filtro de la hoja', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 61')
+    await userEvent.type(screen.getByLabelText('Buscar'), 'luis')
+    await waitFor(() => expect(ultimaConsulta().get('searchTerm')).toBe('luis'))
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeTruthy()
   })
 })

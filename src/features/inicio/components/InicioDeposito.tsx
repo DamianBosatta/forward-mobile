@@ -1,3 +1,4 @@
+import { plural } from '@/core/ui/plural'
 import React, { useCallback, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -20,7 +21,6 @@ import { BloqueCargando, ErrorConReintentar, FilaDeInicio, HeroCargando, HeroDeI
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /**
  * Inicio de depósito (dirección A, "Depósito / preparación"): lo que el depósito resuelve con sus permisos de hoy,

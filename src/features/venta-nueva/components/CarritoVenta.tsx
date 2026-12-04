@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { ShoppingCart } from 'lucide-react-native'
 import { space, typeScale, importe, useColors } from '@/libs/theme'
 import { Button, PieFijo, formatImporte } from '@/core/ui/fw'
+import { plural } from '@/core/ui/plural'
 import { precioServidor, resumenCarrito, subtotalLinea, totalEstimado, type LineaCarrito } from '../lib/carrito'
 
 interface CarritoProps {
@@ -12,7 +13,7 @@ interface CarritoProps {
 }
 
 const ROTULO = 'Total estimado'
-const textoItems = (n: number) => `${n} ${n === 1 ? 'ítem' : 'ítems'}`
+const textoProductos = (n: number) => plural(n, 'producto', 'productos')
 
 /** Teléfono: barra fija abajo con el total estimado, productos y bultos, y "Ver carrito" (lámina CalleCatalogo). */
 export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
@@ -30,7 +31,7 @@ export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
         <Text testID="carrito-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{total}</Text>
       </View>
       {/* La lámina la dibuja siempre: sin productos queda en 0 y "Ver carrito" no responde. */}
-      <Button size="lg" icon={ShoppingCart} label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoItems(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
+      <Button size="lg" icon={ShoppingCart} label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoProductos(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
     </PieFijo>
   )
 }
@@ -40,7 +41,7 @@ export function CarritoPanel({ lineas, onVerVenta }: CarritoProps) {
   const c = useColors()
   return (
     <View testID="carrito-panel" style={{ width: 360, borderLeftWidth: 1, borderLeftColor: c.border, backgroundColor: c.surface, padding: space[4], gap: space[3] }}>
-      <Text style={{ ...typeScale.seccion, color: c.text }}>{`Carrito · ${textoItems(lineas.length)}`}</Text>
+      <Text style={{ ...typeScale.seccion, color: c.text }}>{`Carrito · ${textoProductos(lineas.length)}`}</Text>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space[3] }}>
         {lineas.length === 0 && <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no agregaste productos.</Text>}
         {lineas.map((l) => (

@@ -1,3 +1,4 @@
+import { plural } from '@/core/ui/plural'
 import React, { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
@@ -20,7 +21,6 @@ type Vendedor = { id: string; nombre: string }
 const semibold = { fontFamily: FONT.semibold, fontWeight: '600' as const }
 /** Lo que ocupa el lugar del reporte mientras carga: la franja de lo vendido y las dos cifras de apoyo. */
 const ESQUELETO_REPORTE = [{ alto: 148 }, { alto: 100 }, { alto: 100 }]
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const porcentaje = (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')} %`
 
 /**
