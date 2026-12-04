@@ -5,6 +5,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { configureApiClient } from '@/core/api/client'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cerrarSesion } from '@/features/auth/lib/cerrarSesion'
+import { logger } from '@/core/utils/logger'
 
 /**
  * Auth Guard Hook
@@ -20,7 +21,9 @@ export function useAuthGuard() {
   const pathname = usePathname()
   const parametros = useGlobalSearchParams()
   const rootNavigationState = useRootNavigationState()
-  const { isAuthenticated, isHydrated, accessToken } = useAuthStore()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const isHydrated = useAuthStore((s) => s.isHydrated)
+  const accessToken = useAuthStore((s) => s.accessToken)
   const { refreshPermissions } = useAuth()
 
   // 1. API Client Configuration
@@ -41,7 +44,7 @@ export function useAuthGuard() {
 
       // Background refresh of permissions
       refreshPermissions().catch(err =>
-        console.error("[useAuthGuard] Error refreshing permissions on boot:", err)
+        logger.error('[useAuthGuard] Error refreshing permissions on boot:', err)
       )
     }
   }, [isAuthenticated, accessToken, refreshPermissions])
@@ -67,5 +70,5 @@ export function useAuthGuard() {
       // Already logged in, go to dashboard
       router.replace('/(tabs)')
     }
-  }, [isAuthenticated, accessToken, isHydrated, segments, rootNavigationState?.key])
+  }, [isAuthenticated, accessToken, isHydrated, segments, rootNavigationState?.key, router])
 }

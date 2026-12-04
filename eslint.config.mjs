@@ -14,10 +14,29 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
+      // MA-10 (audit 10): new code neither types with `any` nor logs with `console` (the logger is `src/core/utils/logger.ts`).
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-console': 'error',
     },
   },
-  // Test wrappers and mocks are not components: hook-call placement is not meaningful there.
-  { files: ['**/__tests__/**', '**/__mocks__/**', '**/*.test.{ts,tsx}'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
+  // Test wrappers and mocks are not components: hook-call placement is not meaningful there, and a mock may be typed loosely.
+  {
+    files: ['**/__tests__/**', '**/__mocks__/**', '**/*.test.{ts,tsx}', 'jest.setup.ts'],
+    rules: { 'react-hooks/rules-of-hooks': 'off', '@typescript-eslint/no-explicit-any': 'off', 'no-console': 'off' },
+  },
+  // The logger is the one place that writes to the console.
+  { files: ['src/core/utils/logger.ts'], rules: { 'no-console': 'off' } },
+  // BASELINE (MA-10): the `any` that existed when the rule was added (the logger's `...args: any[]`, the root error
+  // boundary, Skeleton, RouteSelector). Type each one and delete its line; the list only shrinks.
+  {
+    files: [
+      'app/_layout.tsx',
+      'src/core/ui/Skeleton.tsx',
+      'src/core/utils/logger.ts',
+      'src/features/logistica/components/RouteSelector.tsx',
+    ],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
   // MA-01 (audit 10): the base layer (libs/api-client) does not import from the features; it is the other way round.
   // Warn only: the rest of MA-01 (the wider layering) is a larger job. Tests may still reach into features.
   {

@@ -21,14 +21,22 @@ jest.mock('expo-router', () => ({
 
 let mockAuth = { isAuthenticated: false, isHydrated: true, accessToken: null as string | null }
 jest.mock('@/features/auth/store/auth.store', () => ({
-  useAuthStore: Object.assign(() => mockAuth, { getState: () => mockAuth }),
+  useAuthStore: Object.assign(
+    (selector?: (s: typeof mockAuth) => unknown) => (selector ? selector(mockAuth) : mockAuth),
+    { getState: () => mockAuth },
+  ),
 }))
-jest.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ refreshPermissions: jest.fn().mockResolvedValue(true) }) }))
+const mockRefresh = jest.fn()
+jest.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ refreshPermissions: mockRefresh }) }))
+const mockLogError = jest.fn()
+jest.mock('@/core/utils/logger', () => ({ logger: { error: (...a: unknown[]) => mockLogError(...a), info: jest.fn(), warn: jest.fn() } }))
 jest.mock('@/features/auth/lib/cerrarSesion', () => ({ cerrarSesion: jest.fn() }))
 jest.mock('@/core/api/client', () => ({ configureApiClient: jest.fn() }))
 
 beforeEach(() => {
   mockReplace.mockReset()
+  mockRefresh.mockReset().mockResolvedValue(true)
+  mockLogError.mockReset()
   tomarDestino()
   mockAuth = { isAuthenticated: false, isHydrated: true, accessToken: null }
   mockParams = {}
@@ -58,5 +66,22 @@ describe('la guarda recuerda adónde se iba', () => {
     mockPathname = '/login'
     renderHook(() => useAuthGuard())
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)')
+  })
+})
+
+// MA-10: the guard reads the store with selectors, logs through the logger (not console) and lists `router` as a dependency.
+describe('la guarda: higiene (MA-10)', () => {
+  it('si falla el refresco de permisos al arrancar, lo registra con el logger y no con console', () => {
+    const consola = jest.spyOn(console, 'error').mockImplementation(() => {})
+    mockAuth = { isAuthenticated: true, isHydrated: true, accessToken: 't' }
+    mockSegments = ['(tabs)']
+    mockPathname = '/'
+    mockRefresh.mockRejectedValue(new Error('sin red'))
+    renderHook(() => useAuthGuard())
+    return Promise.resolve().then(() => Promise.resolve()).then(() => {
+      expect(mockLogError).toHaveBeenCalledWith(expect.stringContaining('refreshing permissions'), expect.any(Error))
+      expect(consola).not.toHaveBeenCalled()
+      consola.mockRestore()
+    })
   })
 })
