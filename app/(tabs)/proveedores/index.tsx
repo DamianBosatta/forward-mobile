@@ -3,6 +3,7 @@ import { FlashList } from '@shopify/flash-list'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { irA } from '@/core/navigation/irA'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
@@ -49,7 +50,7 @@ export default function ProveedoresScreen() {
     else router.push({ pathname: '/(tabs)/proveedores/[id]', params: { id } })
   }, [dosPaneles, router])
   const puedeComprar = canCreate('MOD_COMPRAS')
-  const nuevaCompra = useCallback(() => router.push('/(tabs)/compras/nueva' as never), [router])
+  const nuevaCompra = useCallback(() => irA(router, '/(tabs)/compras/nueva'), [router])
   const renderProveedor = useCallback(({ item }: { item: (typeof proveedores)[number] }) => (
     // Filas sueltas (receta FWD).
     <FilaProveedor

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { CalendarioScreen } from '@/features/calendario/CalendarioScreen'
 import { MAX_DESCRIPCION, MAX_TITULO } from '@/features/calendario/presentacion'
 import { idDeRuta, opcionDeRuta, textoDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
+import { irA } from '@/core/navigation/irA'
 import { useAvisosNoLeidos } from '@/features/notificaciones'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
@@ -29,7 +30,7 @@ export default function CalendarioRoute() {
       key={`${titulo ?? ''}|${origen ?? ''}|${nonce ?? ''}|${nuevo ?? ''}`}
       nuevo={nuevo === '1'}
       avisosSinLeer={sinLeer}
-      onIrAAvisos={() => router.push('/avisos' as never)}
+      onIrAAvisos={() => irA(router, '/avisos')}
       precarga={precarga}
       onAbrirVenta={(id) => router.push({ pathname: '/(tabs)/ventas/[id]', params: { id } })}
       onCobrar={(socioId) => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId } })}
