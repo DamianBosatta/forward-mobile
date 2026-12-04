@@ -62,8 +62,14 @@ export async function setApiUrl(url: string): Promise<void> {
 }
 
 
-/** Timeout por request (15s) — previene hang attacks y conexiones zombies */
+/** Timeout por request (15s) — previene hang attacks y conexiones zombies. Es el de las escrituras JSON y el de `fetchWithTimeout`. */
 const REQUEST_TIMEOUT_MS = 15_000
+
+/** Plazo de una lectura (`api.get`) sin plazo propio (MR-05): una consulta que no contesta en 10 s se corta. */
+export const LECTURA_TIMEOUT_MS = 10_000
+
+/** Plazo de una subida (cuerpo FormData o Blob: fotos, comprobantes) sin plazo propio (MR-05): con poca señal tarda más. */
+export const SUBIDA_TIMEOUT_MS = 60_000
 
 /** Plazo de una descarga de archivo (PDF / Excel): en React Native el fetch responde recién con el cuerpo entero, así que el plazo cubre la descarga. Igual que la web (`TIEMPO_LIMITE_ARCHIVOS_MS`). */
 export const DESCARGA_TIMEOUT_MS = 120_000
@@ -368,7 +374,10 @@ export function leerError(cuerpo: unknown, status: number): ApiError {
 
 /** Las de fetch más un plazo propio para el request (MR-05: la subida de una foto con poca señal). */
 export interface OpcionesPedido extends RequestInit {
-  /** Cuánto se espera la respuesta antes de cortar. Sin él, los 15 s de siempre (`REQUEST_TIMEOUT_MS`). */
+  /**
+   * Cuánto se espera la respuesta antes de cortar. Sin él, según el pedido (MR-05): una subida (FormData o Blob)
+   * {@link SUBIDA_TIMEOUT_MS}, una lectura (GET) {@link LECTURA_TIMEOUT_MS} y el resto los 15 s de siempre.
+   */
   plazoMs?: number
 }
 
@@ -425,6 +434,12 @@ export async function descargarConAuth(url: string, options: RequestInit = {}): 
   return enviarConRenovacion(url, options, headers, DESCARGA_TIMEOUT_MS)
 }
 
+/** The deadline of a request that did not ask for one (MR-05): uploads 60 s, reads 10 s, everything else 15 s. */
+function plazoPorDefecto({ body, method }: RequestInit): number {
+  if (body instanceof FormData || body instanceof Blob) return SUBIDA_TIMEOUT_MS
+  return method === 'GET' ? LECTURA_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+}
+
 async function fetchWithAuth<T>(
   endpoint: string,
   { estadosEsperados, plazoMs, ...options }: OpcionesGet = {},
@@ -456,7 +471,7 @@ async function fetchWithAuth<T>(
   const url = `${API_URL}${endpoint}`;
   logger.info(`API Request: ${options.method || 'GET'} ${endpoint}`)
 
-  const response = await enviarConRenovacion(url, options, headers, plazoMs)
+  const response = await enviarConRenovacion(url, options, headers, plazoMs ?? plazoPorDefecto(options))
 
     if (!response.ok) {
       let errorData: unknown = null

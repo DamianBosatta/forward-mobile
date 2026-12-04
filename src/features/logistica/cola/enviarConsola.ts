@@ -1,4 +1,4 @@
-import { api } from '@/core/api/client'
+import { api, SUBIDA_TIMEOUT_MS } from '@/core/api/client'
 import { esSinRespuesta } from '@/core/api/errores'
 import { TOPE_DE_INTENTOS, avisoDeTope, fallosDelTopeTras } from '@/core/utils/colasSinSenal'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -22,9 +22,6 @@ interface Dependencias {
 }
 
 const URL_HOJA = (hojaDeRutaId: string) => `/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}`
-
-/** The remito photo kept without signal goes up with little signal: it gets more time than the usual 15 s (MR-05). */
-export const PLAZO_SUBIDA_FOTO_MS = 60_000
 
 /**
  * Un fallo que no dice nada de la acción: no llegó (sin red, timeout), el servidor no respondió bien (5xx),
@@ -133,7 +130,7 @@ async function conFotoSubida(usuarioId: string, deps: Dependencias, a: AccionEnC
   }
   let url: string
   try {
-    url = await uploadFotoEntrega(uriDeFotoPendiente(a.fotoRemitoPendiente), { plazoMs: PLAZO_SUBIDA_FOTO_MS })
+    url = await uploadFotoEntrega(uriDeFotoPendiente(a.fotoRemitoPendiente), { plazoMs: SUBIDA_TIMEOUT_MS })
   } catch (e) {
     if (esTransitoria(e)) return fallaTransitoria(usuarioId, deps, a, e)
     return paraRevisar(usuarioId, deps, a, mensajeDelServidor(e, 'No se pudo subir la foto del remito.'))

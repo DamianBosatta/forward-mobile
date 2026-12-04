@@ -202,11 +202,35 @@ describe('plazo por request', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
 
-  it('un request JSON (api) se corta a los 15 s', async () => {
+  it('MR-05: a read (api.get) is cut at 10 s, and one that answers before that arrives', async () => {
+    mockFetch.mockImplementationOnce(fetchLento(9_000))
+    const llega = api.get<string>('/api/v1/Rapido')
+    await jest.advanceTimersByTimeAsync(9_000)
+    expect(await llega).toBe('x')
+
     mockFetch.mockImplementationOnce(fetchLento(60_000))
     const enCurso = fallo(api.get('/api/v1/Lento'))
-    await jest.advanceTimersByTimeAsync(15_000)
+    await jest.advanceTimersByTimeAsync(10_000)
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
+  })
+
+  it('MR-05: a read with its own plazoMs keeps it instead of the 10 s', async () => {
+    mockFetch.mockImplementationOnce(fetchLento(20_000))
+    const llega = api.get<string>('/api/v1/Lento', { plazoMs: 30_000 })
+    await jest.advanceTimersByTimeAsync(20_000)
+    expect(await llega).toBe('x')
+  })
+
+  it('MR-05: an upload (FormData body) waits 60 s without asking for it, and is cut once they pass', async () => {
+    mockFetch.mockImplementationOnce(fetchLento(30_000))
+    const llega = api.post<string>('/api/v1/Media/upload-comprobante', new FormData())
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(await llega).toBe('x')
+
+    mockFetch.mockImplementationOnce(fetchLento(120_000))
+    const seCorta = fallo(api.post('/api/v1/Media/upload-comprobante', new FormData()))
+    await jest.advanceTimersByTimeAsync(60_000)
+    expect(await seCorta).toMatchObject({ name: 'AbortError' })
   })
 
   it('a POST without its own deadline is still cut at 15 s (the default every existing caller keeps)', async () => {
@@ -238,11 +262,11 @@ describe('plazo por request', () => {
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
   })
 
-  it('con la señal del llamador puesta y sin abortarla, el plazo propio sigue cortando a los 15 s', async () => {
+  it('con la señal del llamador puesta y sin abortarla, el plazo propio sigue cortando a los 10 s', async () => {
     mockFetch.mockImplementationOnce(fetchLento(60_000))
     const pantalla = new AbortController()
     const enCurso = fallo(api.get('/api/v1/Lento', { signal: pantalla.signal }))
-    await jest.advanceTimersByTimeAsync(15_000)
+    await jest.advanceTimersByTimeAsync(10_000)
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
     expect(pantalla.signal.aborted).toBe(false)
   })
