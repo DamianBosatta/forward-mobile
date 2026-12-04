@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuthStore, parsePermissionsFromArray } from '../store/auth.store';
-import { configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
+import { api, configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
+import type { AppRole, UserProfile } from '@/libs/api-client/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { cerrarSesion } from '../lib/cerrarSesion';
 import { esTiempoAgotado } from '@/core/api/errores';
@@ -13,6 +14,16 @@ import { logger } from '@/core/utils/logger';
 const MAX_ATTEMPTS = 5
 const LOCKOUT_DURATION_MS = 30_000
 const BASE_DELAY_MS = 1000
+
+/** GET /users/me: el perfil de la sesión. Acepta las dos grafías (camelCase y PascalCase) con que el servidor lo respondió siempre. */
+type PerfilDelServidor = Partial<UserProfile> & Pick<UserProfile, 'id'> & {
+  userName?: string; UserName?: string
+  nombre?: string; Nombre?: string
+  apellido?: string; Apellido?: string
+  Roles?: string[]
+}
+/** GET /users/me/permissions: los módulos y capacidades, en `permissions` (o `Permissions`). */
+interface PermisosDelServidor { permissions?: string[]; Permissions?: string[] }
 
 export function useAuth() {
   const setTokens = useAuthStore((s) => s.setTokens);
@@ -44,42 +55,30 @@ export function useAuth() {
     const accessToken = token ?? useAuthStore.getState().accessToken;
     if (!accessToken) return false;
 
+    // Con token explícito (recién emitido, en el login) va a mano; sin él, el cliente pone el de la sesión.
+    const sinCache = { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+    const opciones = { headers: token ? { Authorization: `Bearer ${token}`, ...sinCache } : sinCache }
+
     try {
-      const [profileRes, permissionsRes] = await Promise.all([
-        fetchWithTimeout(`${API_URL}/api/v1/users/me?t=${Date.now()}`, {
-          headers: { 
-            Authorization: `Bearer ${accessToken}`,
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          },
-        }),
-        fetchWithTimeout(`${API_URL}/api/v1/users/me/permissions?t=${Date.now()}`, {
-          headers: { 
-            Authorization: `Bearer ${accessToken}`,
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          },
-        })
+      // Por el cliente de la app: renueva el token ante un 401, registra el error con su traceId y corta por tiempo.
+      // GET /users/me y /users/me/permissions no están en el OpenAPI generado: el tipo es el de libs/api-client.
+      const [profile, permissionsData] = await Promise.all([
+        api.get<PerfilDelServidor>(`/api/v1/users/me?t=${Date.now()}`, opciones),
+        api.get<PermisosDelServidor>(`/api/v1/users/me/permissions?t=${Date.now()}`, opciones),
       ]);
 
-      if (profileRes.ok && permissionsRes.ok) {
-        const profile = await profileRes.json();
-        const permissionsData = await permissionsRes.json();
-        
-        const rawPermissions = permissionsData.permissions ?? permissionsData.Permissions ?? [];
-        const parsedPermissions = parsePermissionsFromArray(rawPermissions);
+      const rawPermissions = permissionsData.permissions ?? permissionsData.Permissions ?? [];
+      const parsedPermissions = parsePermissionsFromArray(rawPermissions);
 
-        setUser({
-          ...profile,
-          username: profile.username ?? profile.email ?? profile.userName ?? profile.UserName ?? '',
-          nombre: profile.nombre ?? profile.Nombre,
-          apellido: profile.apellido ?? profile.Apellido,
-          roles: profile.roles ?? profile.Roles ?? [],
-          permissions: parsedPermissions,
-        });
-        return true;
-      }
-      return false;
+      setUser({
+        ...profile,
+        username: profile.username ?? profile.email ?? profile.userName ?? profile.UserName ?? '',
+        nombre: profile.nombre ?? profile.Nombre,
+        apellido: profile.apellido ?? profile.Apellido,
+        roles: (profile.roles ?? profile.Roles ?? []) as AppRole[],
+        permissions: parsedPermissions,
+      });
+      return true;
     } catch (err) {
       logger.error("[useAuth] Failed to refresh permissions:", err);
       return false;
