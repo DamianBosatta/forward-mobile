@@ -64,10 +64,14 @@ export function debePersistir(query: Query): boolean {
 }
 
 /**
- * Mutaciones que se guardan: ninguna, ni las que quedaron en pausa sin red. No hay cola offline
- * (decisión M1 abierta): ninguna mutación registra `mutationKey` ni `setMutationDefaults`, así que una
- * guardada no se puede reanudar al reiniciar la app ("No mutationFn found") y solo dejaría en el
- * disco datos del negocio, o secretos (el cambio de contraseña lleva la actual y la nueva).
+ * Mutaciones que se guardan: ninguna, ni las que quedaron en pausa sin red. Ninguna mutación registra
+ * `mutationKey` ni `setMutationDefaults`, así que una guardada no se puede reanudar al reiniciar la app
+ * ("No mutationFn found") y solo dejaría en el disco datos del negocio, o secretos (el cambio de
+ * contraseña lleva la actual y la nueva).
+ * MR-03 (auditoría 10) eligió fallar en el acto en vez de persistir: iniciar y cerrar viaje, anular
+ * ventas, compras y recepciones, y los cobros piden `networkMode: 'always'` y muestran el error de red
+ * en el momento. Lo que el chofer reporta sin señal (entregas, cobros de parada) va por su propia cola
+ * en el teléfono (`features/logistica/cola`), que sí sobrevive al cierre de la app.
  */
 export function debePersistirMutacion(): boolean {
   return false
