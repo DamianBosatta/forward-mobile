@@ -329,6 +329,7 @@ const intentoDescartarBorradorVenta = crearIntento()
 const intentoConvertirPresupuesto = crearIntento()
 const intentoAutorizarVenta = crearIntento()
 const intentoEditarVenta = crearIntento()
+const intentoAnularVenta = crearIntento()
 
 /**
  * Borrador con autoguardado (el de la web): sin líneas; el vendedor sale del token. `tipoOperacion`
@@ -386,7 +387,8 @@ export function useAnularVenta() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, version, motivoAnulacion }: { id: string; version: number; motivoAnulacion: string }) =>
-      api.delete<void>(`/api/v1/Ventas/${id}`, buildAnularVentaPayload(version, motivoAnulacion)),
+      // 9·BP-06: clave obligatoria; el id de la ruta entra en la huella (el servidor lo cuenta como parte del cuerpo).
+      conClave(intentoAnularVenta, buildAnularVentaPayload(version, motivoAnulacion), (cuerpo) => api.delete<void>(`/api/v1/Ventas/${id}`, cuerpo), id),
     onSuccess: (_, { id }) => {
       return invalidarPorCambioDeVenta(queryClient)
     },

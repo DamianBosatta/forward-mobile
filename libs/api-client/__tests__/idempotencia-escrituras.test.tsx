@@ -4,16 +4,16 @@ import { QueryClient, QueryClientProvider, useMutation, type UseMutationResult }
 import { useConfirmarCompra, useRecibirCompra, borradorCompraApi, useAsignarFotoFacturaCompra, useGuardarComprobanteCompra, type GuardarCompraBody } from '../compras'
 import { useCreateSocio } from '../socios'
 import { useCrearEvento } from '../calendario'
-import { guardarBorradorVenta, useAutorizarVenta, useConvertirPresupuesto, useDescartarBorradorVenta, useIniciarBorradorVenta } from '../ventas'
+import { guardarBorradorVenta, useAnularVenta, useAutorizarVenta, useConvertirPresupuesto, useDescartarBorradorVenta, useIniciarBorradorVenta } from '../ventas'
 import { useAbrirCaja } from '../finanzas'
 import { api } from '@/core/api/client'
 
 jest.mock('@/core/api/client', () => ({
-  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), postConSobre: jest.fn() },
+  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn(), postConSobre: jest.fn() },
   API_URL: 'x',
 }))
 
-const mock = api as unknown as Record<'get' | 'post' | 'put' | 'postConSobre', jest.Mock>
+const mock = api as unknown as Record<'get' | 'post' | 'put' | 'delete' | 'postConSobre', jest.Mock>
 let qc: QueryClient
 const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
 
@@ -22,10 +22,11 @@ beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   mock.post.mockResolvedValue(true)
   mock.put.mockResolvedValue(undefined)
+  mock.delete.mockResolvedValue(undefined)
   mock.postConSobre.mockResolvedValue({ data: 'x', sobre: {} })
 })
 
-type Metodo = 'post' | 'put' | 'postConSobre'
+type Metodo = 'post' | 'put' | 'delete' | 'postConSobre'
 interface Caso {
   nombre: string
   metodo: Metodo
@@ -122,6 +123,12 @@ const casos: Caso[] = [
   {
     nombre: 'descartar el borrador de venta', metodo: 'post', url: '/api/v1/Ventas/v1/descartar-borrador', cuerpo: {},
     usar: useDescartarBorradorVenta, vars: 'v1', otras: 'v2',
+  },
+  {
+    // 9·BP-06: el servidor exige la clave; el id de la ruta entra en la huella, así que otra venta es otro intento.
+    nombre: 'anular venta', metodo: 'delete', url: '/api/v1/Ventas/v1',
+    cuerpo: { version: 3, motivoAnulacion: 'Error de carga' },
+    usar: useAnularVenta, vars: { id: 'v1', version: 3, motivoAnulacion: 'Error de carga' }, otras: { id: 'v1', version: 3, motivoAnulacion: 'Pedido duplicado' },
   },
   {
     nombre: 'alta de socio comercial', metodo: 'post', url: '/api/v1/socios-comerciales', cuerpo: SOCIO,
