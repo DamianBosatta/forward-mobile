@@ -248,3 +248,36 @@ describe('typeScale (spec FWD §3)', () => {
     }
   })
 })
+
+// D5b (2026-12-03, MV-01): el lima y el teal de marca no marcan estados; los chips usan los colores de estado.
+describe.each(['light', 'dark'] as const)('MV-01 · estados sin color de marca (tema %s)', (modo) => {
+  const c = themeColors[modo]
+  const marca = [c.lime, c.teal].map((h) => h.toUpperCase())
+
+  it('ningún chip de estado se rellena ni se escribe con el lima o el teal de marca', () => {
+    for (const mapa of [c.chip, c.chipFill]) {
+      for (const colores of Object.values(mapa)) {
+        expect(marca).not.toContain(colores.bg.toUpperCase())
+        expect(marca).not.toContain(colores.text.toUpperCase())
+      }
+    }
+  })
+
+  it('confirmado y entregado salen de los colores de estado: success', () => {
+    expect(c.chipFill.confirmado.bg).toBe(c.success)
+    expect(c.chipFill.entregado.bg).toBe(c.success)
+    expect(c.chip.confirmado).toEqual(c.chip.entregado)
+  })
+
+  it('el texto ink sobre cada relleno de estado se lee (AA 4,5:1)', () => {
+    for (const estado of ['confirmado', 'entregado', 'porAutorizar', 'enCurso', 'anulado'] as const) {
+      expect(contraste(c.chipFill[estado].text, c.chipFill[estado].bg)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('el texto de cada chip se lee sobre su fondo (AA 4,5:1)', () => {
+    for (const colores of Object.values(c.chip)) {
+      expect(contraste(colores.text, colores.bg)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})

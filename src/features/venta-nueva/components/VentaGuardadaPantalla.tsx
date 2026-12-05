@@ -95,7 +95,7 @@ export function VentaGuardadaPantalla({ id, mensaje }: Props) {
           </View>
           {fila('Estado', chip ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 32, paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.ink }}>
-              <View style={{ width: 10, height: 10, borderRadius: radii.pastilla, backgroundColor: c.teal }} />
+              <View style={{ width: 10, height: 10, borderRadius: radii.pastilla, backgroundColor: c.chipFill[chip.estado].bg }} />
               <Text style={{ ...typeScale.etiquetaChip, color: c.lime }}>{chip.label}</Text>
             </View>
           ) : <Text style={{ ...typeScale.cuerpo, color: c.ink }}>{rotulo}</Text>)}

@@ -42,7 +42,7 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   const c = useColors()
   const foto = useFotoDeProducto(p.imageUrl)
   const stock = stockDeTarjeta(p, verCantidades, enVivo)
-  const colorStock = stock.nivel === 'hay' ? c.teal : stock.nivel === 'poco' ? c.warning : c.dangerFill
+  const colorStock = stock.nivel === 'hay' ? c.success : stock.nivel === 'poco' ? c.warning : c.dangerFill
   const porBulto = vendePorBulto(p)
   const unitario = precioServidor(p)
   const pistas = [llevoAntes ? `Llevó ${llevoAntes} la última vez` : null].filter((t): t is string => !!t)

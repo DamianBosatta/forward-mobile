@@ -26,12 +26,12 @@ export function FotoDeProducto({ imageUrl, alto }: { imageUrl?: string | null; a
 }
 
 /**
- * Bloque "disponible" (spec FWD §5, bloque de cantidad): lima con stock, warning "En alerta", danger "Sin stock".
+ * Bloque "disponible" (spec FWD §5, bloque de cantidad): verde de estado con stock, warning "En alerta", danger "Sin stock".
  * Texto siempre `ink` y el estado siempre escrito.
  */
 export function BloqueDisponible({ cantidad, estado, numero = 0 }: { cantidad: string; estado: 'entregado' | 'porAutorizar' | 'anulado' | null; numero?: number }) {
   const c = useColors()
-  const fondo = estado === 'porAutorizar' ? c.warning : estado === 'anulado' ? c.dangerFill : c.lime
+  const fondo = estado === 'porAutorizar' ? c.warning : estado === 'anulado' ? c.dangerFill : c.success
   const palabra = leyendaDeDisponible(estado ?? 'entregado', numero)
   return (
     <View accessible={false} style={{ minWidth: 88, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radii.cantidad, backgroundColor: fondo }}>

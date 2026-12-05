@@ -131,7 +131,7 @@ export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress
   testID?: string
 }) {
   const c = useColors()
-  const colorPunto = { neutro: c.textSecondary, atencion: c.warning, peligro: c.dangerFill, info: c.teal }
+  const colorPunto = { neutro: c.textSecondary, atencion: c.warning, peligro: c.dangerFill, info: c.info }
   const etiqueta = accessibilityLabel ?? [titulo, apoyo].filter(Boolean).join('. ')
   const estilo = { minHeight: 68, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: onPress ? space[1] : space[4] }
   const contenido = (
