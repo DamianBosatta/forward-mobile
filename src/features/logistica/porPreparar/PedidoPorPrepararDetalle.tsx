@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ErrorDeConsulta } from '@/core/ui/estados'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
-import { ApiError } from '@/core/api/client'
+import { esProhibido } from '@/core/api/errores'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
 import { useVenta } from '@/libs/api-client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -74,7 +74,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError ? (
         // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).
-        q.error instanceof ApiError && q.error.status === 403 ? (
+        esProhibido(q.error) ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="No tenés acceso a las líneas de este pedido" />
         ) : (
           <ErrorDeConsulta error={q.error} titulo="No pudimos cargar las líneas del pedido" onReintentar={() => { void q.refetch() }} />

@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { api, API_URL } from '@/core/api/client'
+import { esProhibido, reintentarSalvoProhibido } from '@/core/api/errores'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import { buildAnularVentaPayload } from './anular-venta'
 import { buildAutorizarPayload, type AjusteDeLinea } from './autorizar-venta'
@@ -217,13 +219,23 @@ export function useVentaPagos(id: string, enabled: boolean) {
   })
 }
 
-/** Comisión simulada de la venta; `claveExtra` son los valores de los que depende (total y cobrado). */
+/**
+ * Comisión simulada de la venta; `claveExtra` son los valores de los que depende (total y cobrado). BT-05: sin permiso de
+ * simulación el servidor responde 403 y la pantalla oculta la estimación sin aviso: no se reintenta.
+ */
 export function useComisionSimulacionVenta(id: string, enabled: boolean, claveExtra: readonly unknown[]) {
-  return useQuery({
+  // Un 403 vale para la pantalla entera: la clave cambia cuando llegan el total y lo cobrado, el permiso no.
+  const [sinPermiso, setSinPermiso] = useState(false)
+  const q = useQuery({
     queryKey: [...comisionesKeys.simulacion, 'venta', id, ...claveExtra],
     queryFn: ({ signal }) => api.get<components['schemas']['SimulacionComisionDto']>(`/api/v1/comisiones/simulacion/ventas/${id}`, { signal }),
-    enabled,
+    enabled: enabled && !sinPermiso,
+    retry: reintentarSalvoProhibido,
   })
+  useEffect(() => {
+    if (esProhibido(q.error)) setSinPermiso(true)
+  }, [q.error])
+  return q
 }
 
 /** Renglones a los que no les alcanza el stock fiscal (aviso de "Con factura"; nunca bloquea). */

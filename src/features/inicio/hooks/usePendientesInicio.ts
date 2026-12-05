@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
-import { ApiError } from '@/core/api/client'
+import { esProhibido } from '@/core/api/errores'
 import { usePendientesAutorizacion, useVentas } from '@/libs/api-client/ventas'
 import { useComprasResumenInicio, useResumenInicio, type ImporteInicio } from '../api/queries'
 
@@ -69,7 +69,7 @@ export function usePendientesInicio(): PendientesInicio {
     ])
 
   const e = resumen.error
-  if (e instanceof ApiError && e.status === 403) return { ventas: null, compras: null, error: { motivo: e.message }, refetch }
+  if (esProhibido(e)) return { ventas: null, compras: null, error: { motivo: e.message }, refetch }
   if (e && resumen.data === undefined) return { ventas: null, compras: null, error: {}, refetch }
 
   const r = resumen.data

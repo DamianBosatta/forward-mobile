@@ -61,6 +61,19 @@ export function esError(e: unknown, codigo: CodigoError): e is ApiError {
 }
 
 /**
+ * True si el servidor respondió 403: a este usuario no le toca ese dato. Pedirlo de nuevo no cambia nada, así que las consultas
+ * opcionales (una estimación, un resumen) lo ocultan sin aviso y no lo reintentan (ver {@link reintentarSalvoProhibido}).
+ */
+export function esProhibido(e: unknown): e is ApiError {
+  return e instanceof ApiError && e.status === 403
+}
+
+/** `retry` de una consulta: una sola reintentada, salvo un 403 (no se arregla pidiendo de nuevo). */
+export function reintentarSalvoProhibido(fallas: number, e: unknown): boolean {
+  return fallas < 1 && !esProhibido(e)
+}
+
+/**
  * 409 `TotalCambiado` (POST /Ventas con `totalEsperado`): el total de hoy, porque la venta NO se grabó. Es la única lectura de ese 409
  * (la pantalla de venta y la cola sin señal usan esta). Devuelve `{ total }` (null si el cuerpo no lo trae) o null si el error es otro.
  * Se reconoce también por la forma de su `data` (`{ total, lineas[] }`) cuando el catálogo lo trae como 'Desconocido'.

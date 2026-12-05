@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError } from '@/core/api/client'
+import { reintentarSalvoProhibido } from '@/core/api/errores'
 import { comprasKeys } from '@/libs/api-client/compras'
 import { inicioKeys } from '@/core/query/queryClient'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
@@ -41,7 +42,7 @@ export function useResumenInicio(enabled: boolean) {
       }
     },
     staleTime: 30_000,
-    retry: (fallas, e) => fallas < 1 && !(e instanceof ApiError && e.status === 403),
+    retry: reintentarSalvoProhibido,
     enabled,
   })
 }

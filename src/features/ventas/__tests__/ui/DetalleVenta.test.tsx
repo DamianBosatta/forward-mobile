@@ -2,6 +2,7 @@ import React from 'react'
 import { Alert, Linking } from 'react-native'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ApiError } from '@/core/api/client'
 import { formatImporte } from '@/core/ui/fw'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { DetalleVenta } from '../../components/DetalleVenta'
@@ -423,5 +424,44 @@ describe('línea de tiempo con los colores del tema (auditoría de UI, tanda 6)'
     const riel = StyleSheet.flatten(screen.getByTestId('tramo-Preparando').props.style).backgroundColor
     expect(riel).toBe(themeColors[mode].surfaceAlt)
     expect(riel).not.toBe('#33403D')
+  })
+})
+
+describe('BT-05 · comisión estimada sin permiso de simulación', () => {
+  const urlSim = '/api/v1/comisiones/simulacion/ventas/v9'
+  const sinPermiso = () => {
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string, ...r: unknown[]) => (
+      url === urlSim ? Promise.reject(new ApiError(403, 'No tenés permisos para esta acción.')) : base(url, ...r)
+    ))
+  }
+
+  it('un 403 oculta la estimación en silencio: sin aviso de error y sin reintentos', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } })
+    sinPermiso()
+    render(<QueryClientProvider client={qc}><DetalleVenta id="v9" /></QueryClientProvider>)
+    expect(await screen.findByText('Pedido A00419')).toBeTruthy()
+    await waitFor(() => expect(mockGet.mock.calls.filter(([u]) => u === urlSim).length).toBeGreaterThanOrEqual(1))
+    await new Promise((r) => setTimeout(r, 150))
+    // La clave cambia una vez (llegan total y cobrado): como mucho un pedido por clave, ninguno reintentado ni nuevo después del 403.
+    const pedidos = mockGet.mock.calls.filter(([u]) => u === urlSim).length
+    expect(pedidos).toBeLessThanOrEqual(2)
+    await new Promise((r) => setTimeout(r, 150))
+    expect(mockGet.mock.calls.filter(([u]) => u === urlSim)).toHaveLength(pedidos)
+    expect(screen.queryByText(/Tu comisión estimada/)).toBeNull()
+    expect(screen.queryByText(/No tenés permisos/)).toBeNull()
+    expect(screen.queryByText(/No se pudo/)).toBeNull()
+  })
+
+  it('otros errores siguen como hoy: se reintenta y la estimación queda oculta', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } })
+    const base = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string, ...r: unknown[]) => (
+      url === urlSim ? Promise.reject(new ApiError(500, 'Error interno del servidor. Intentá más tarde.')) : base(url, ...r)
+    ))
+    render(<QueryClientProvider client={qc}><DetalleVenta id="v9" /></QueryClientProvider>)
+    expect(await screen.findByText('Pedido A00419')).toBeTruthy()
+    await waitFor(() => expect(mockGet.mock.calls.filter(([u]) => u === urlSim).length).toBeGreaterThanOrEqual(2))
+    expect(screen.queryByText(/Tu comisión estimada/)).toBeNull()
   })
 })
