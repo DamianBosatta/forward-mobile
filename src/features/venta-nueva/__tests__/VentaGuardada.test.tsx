@@ -139,8 +139,14 @@ describe('venta guardada (PR 2.9)', () => {
     expect(anular()).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Motivo'), 'Lo canceló el cliente')
     await userEvent.press(anular())
-    expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 3, motivoAnulacion: 'Lo canceló el cliente' })
+    expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 3, motivoAnulacion: 'Lo canceló el cliente', claveIdempotencia: expect.stringMatching(/.+/) })
     expect(await screen.findByText('No se puede anular una venta en ruta.')).toBeTruthy()
+    // Retrying the same annulment reuses the same key.
+    await userEvent.press(anular())
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(2))
+    const [primera, segunda] = mockDelete.mock.calls.map((llamada) => (llamada[1] as { claveIdempotencia: string }).claveIdempotencia)
+    expect(primera).toBeTruthy()
+    expect(segunda).toBe(primera)
   })
 
   it('recién editada: no ofrece acciones sobre el caché viejo; cuando llega la venta vigente, anula con su versión', async () => {
@@ -158,7 +164,7 @@ describe('venta guardada (PR 2.9)', () => {
     await userEvent.press(await screen.findByRole('button', { name: 'Anular' }))
     await userEvent.type(screen.getByLabelText('Motivo'), 'Lo canceló el cliente')
     await userEvent.press(screen.getAllByRole('button', { name: 'Anular' }).at(-1)!)
-    expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 4, motivoAnulacion: 'Lo canceló el cliente' })
+    expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 4, motivoAnulacion: 'Lo canceló el cliente', claveIdempotencia: expect.stringMatching(/.+/) })
   })
 
   it('agendar crea un recordatorio personal en el calendario del servidor para ese cliente', async () => {
