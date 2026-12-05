@@ -211,6 +211,20 @@ describe('V8 listo (CalleListo / TabCalleListo)', () => {
     }
   })
 
+  it('MV-01: el estado va en el chip de estado, sin lima de marca, y la marca de éxito en success', async () => {
+    conEntrega()
+    pantalla()
+    await screen.findByText('Venta A00419 guardada')
+    const chip = screen.getByLabelText(/^Estado: /)
+    const { StyleSheet } = jest.requireActual('react-native')
+    const { themeColors } = jest.requireActual('@/libs/theme')
+    const c = themeColors.light
+    const bg = StyleSheet.flatten(chip.props.style).backgroundColor
+    expect((Object.values(c.chipFill) as { bg: string }[]).map((x) => x.bg)).toContain(bg)
+    expect(bg).not.toBe(c.lime)
+    expect(screen.UNSAFE_getByType(require('lucide-react-native').Check).props.color).toBe(c.success)
+  })
+
   it('"Ver la venta" abre el detalle de esa venta', async () => {
     pantalla()
     await userEvent.press(await screen.findByRole('button', { name: 'Ver la venta' }))

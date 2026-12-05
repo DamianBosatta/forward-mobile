@@ -5,13 +5,13 @@ import { FONT, radii, space, typeScale, useColors, type ForwardColors } from '@/
 
 export type NoticeTone = 'info' | 'advertencia' | 'peligro' | 'exito'
 
-// Spec FWD §5 (`.notice`): relleno pleno del estado con texto e ícono `ink`; `info` es `surface` con `text`.
+// Spec FWD §5 (`.notice`): relleno pleno del estado con texto e ícono `ink`; `info` es `surface` con `text`. D5b (MV-01): el éxito va en `success`, nunca en el teal de marca.
 // El estado nunca va solo en el color: lleva ícono y el texto lo dice.
 const TONOS: Record<NoticeTone, { fondo: (c: ForwardColors) => string; texto: (c: ForwardColors) => string; Icono: LucideIcon }> = {
   info: { fondo: (c) => c.surface, texto: (c) => c.text, Icono: Info },
   advertencia: { fondo: (c) => c.warning, texto: (c) => c.onState, Icono: CircleAlert },
   peligro: { fondo: (c) => c.dangerFill, texto: (c) => c.onState, Icono: CircleX },
-  exito: { fondo: (c) => c.teal, texto: (c) => c.ink, Icono: CircleCheck },
+  exito: { fondo: (c) => c.success, texto: (c) => c.ink, Icono: CircleCheck },
 }
 
 interface NoticeProps {

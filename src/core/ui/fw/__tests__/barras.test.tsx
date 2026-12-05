@@ -115,7 +115,7 @@ describe('Notice', () => {
     conTema(tema)
     const c = themeColors[tema]
     render(<Notice tone="exito" testID="aviso">Pedido guardado.</Notice>)
-    expect(estilo(screen.getByTestId('aviso')).backgroundColor).toBe(c.teal)
+    expect(estilo(screen.getByTestId('aviso')).backgroundColor).toBe(c.success)
     expect(estilo(screen.getByText('Pedido guardado.')).color).toBe(c.ink)
     expect(screen.UNSAFE_getByType(CircleCheck).props.color).toBe(c.ink)
   })

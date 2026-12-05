@@ -50,7 +50,7 @@ describe.each(TEMAS)('tema %s: los componentes base toman los colores del tema',
     expect(estilo(screen.getByTestId('n-info')).backgroundColor).toBe(c.surface)
     expect(estilo(screen.getByTestId('n-adv')).backgroundColor).toBe(c.warning)
     expect(estilo(screen.getByTestId('n-pel')).backgroundColor).toBe(c.dangerFill)
-    expect(estilo(screen.getByTestId('n-exi')).backgroundColor).toBe(c.teal)
+    expect(estilo(screen.getByTestId('n-exi')).backgroundColor).toBe(c.success)
     expect(estilo(screen.getByText('a')).color).toBe(c.text)
   })
 
@@ -127,9 +127,9 @@ describe('cambio de modo en vivo', () => {
     const etiqueta = () => estilo(screen.getByText('Cantidad')).color
     const aviso = () => estilo(screen.getByTestId('n')).backgroundColor
     expect(etiqueta()).toBe(themeColors.light.textMuted)
-    expect(aviso()).toBe(themeColors.light.teal)
+    expect(aviso()).toBe(themeColors.light.success)
     act(() => conTema('dark'))
     expect(etiqueta()).toBe(themeColors.dark.textMuted)
-    expect(aviso()).toBe(themeColors.dark.teal)
+    expect(aviso()).toBe(themeColors.dark.success)
   })
 })

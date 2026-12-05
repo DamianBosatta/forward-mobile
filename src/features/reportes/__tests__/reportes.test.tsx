@@ -167,6 +167,20 @@ describe('Reportes', () => {
     })
   })
 
+  describe('MV-01: la cifra cobrada va en success, no en el teal de marca', () => {
+    const { StyleSheet } = jest.requireActual('react-native')
+    const { themeColors, useThemeStore } = jest.requireActual('@/libs/theme')
+    afterEach(() => useThemeStore.setState({ mode: 'system' }))
+
+    it.each(['light', 'dark'] as const)('en %s', async (mode) => {
+      useThemeStore.setState({ mode })
+      pintar()
+      const cifra = await screen.findByTestId('cifra-cobrado')
+      expect(StyleSheet.flatten(cifra.props.style).backgroundColor).toBe(themeColors[mode].success)
+      expect(StyleSheet.flatten(within(cifra).getByText('Cobrado').props.style).color).toBe(themeColors[mode].ink)
+    })
+  })
+
   it('"Semana" respeta el filtro de vendedor', async () => {
     mockGet.mockImplementation((url: string) => Promise.resolve(
       url.includes('/Ventas/vendedores') ? VENDEDORES : { ...RESUMEN, puedeElegirVendedor: true }))

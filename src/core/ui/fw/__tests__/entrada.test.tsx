@@ -1,8 +1,9 @@
 import React from 'react'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { render } from '@testing-library/react-native'
 import { Entrada, entradaDe, ENTRADA } from '../Entrada'
 import { StatusChip } from '../StatusChip'
+import { themeColors } from '@/libs/theme'
 
 describe('entradaDe', () => {
   it('no anima con Reduce Motion', () => {
@@ -32,10 +33,15 @@ describe('Entrada', () => {
   })
 })
 
-describe('StatusChip sobreTeal', () => {
+describe('StatusChip sobreExito', () => {
   it('conserva el estado escrito', () => {
-    const { getByLabelText, getByText } = render(<StatusChip estado="entregado" label="Finalizada" sobreTeal />)
+    const { getByLabelText, getByText } = render(<StatusChip estado="entregado" label="Finalizada" sobreExito />)
     expect(getByLabelText('Estado: Finalizada')).toBeTruthy()
     expect(getByText('Finalizada')).toBeTruthy()
+  })
+  it('va en tinta con texto success: ni lima ni teal marcan estados (D5b, MV-01)', () => {
+    const { getByLabelText, getByText } = render(<StatusChip estado="entregado" label="Finalizada" sobreExito />)
+    expect(StyleSheet.flatten(getByLabelText('Estado: Finalizada').props.style).backgroundColor).toBe(themeColors.light.ink)
+    expect(StyleSheet.flatten(getByText('Finalizada').props.style).color).toBe(themeColors.light.success)
   })
 })

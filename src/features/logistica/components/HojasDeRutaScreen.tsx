@@ -26,10 +26,10 @@ const CHIP_DE_TONO: Record<string, ChipEstado> = { pendiente: 'pendiente', enrut
 
 const entregas = (n: number) => `${n} ${n === 1 ? 'entrega' : 'entregas'}`
 
-/** Bloque de cantidad de la fila (receta .qty del FWD): lime con texto ink; en una hoja hecha, tinta con texto lime. */
+/** Bloque de cantidad de la fila (receta .qty del FWD): lime con texto ink; en una hoja hecha, tinta con texto `success`. */
 function BloqueEntregas({ cantidad, hecha }: { cantidad: number; hecha: boolean }) {
   const c = useColors()
-  const texto = hecha ? c.lime : c.ink
+  const texto = hecha ? c.success : c.ink
   return (
     <View accessible={false} testID="bloque-entregas" style={{ width: 76, height: 60, paddingHorizontal: space[1], borderRadius: radii.cantidad, backgroundColor: hecha ? c.ink : c.lime, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
       <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: texto }]}>{cantidad}</Text>
@@ -38,7 +38,7 @@ function BloqueEntregas({ cantidad, hecha }: { cantidad: number; hecha: boolean 
   )
 }
 
-/** Fila con su propia tarjeta (radii.fila, sin bordes); la hoja Finalizada usa la receta "hecho": teal con texto ink. */
+/** Fila con su propia tarjeta (radii.fila, sin bordes); la hoja Finalizada usa la receta "hecho": `success` con texto ink (D5b, MV-01). */
 const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: HojaRutaListItemDto; indice: number; onAbrir: (id: string) => void }) {
   const c = useColors()
   const estado = resolverEstadoHojaRuta(hoja.estado)
@@ -52,7 +52,7 @@ const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: H
         accessibilityLabel={`Hoja ${hoja.codigo}, ${hoja.choferNombre}, ${hoja.vehiculoPatente}, ${entregas(hoja.cantidadParadas)}`}
         onPress={() => onAbrir(hoja.id)}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.fila, backgroundColor: hecha ? c.teal : c.surface }}
+        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.fila, backgroundColor: hecha ? c.success : c.surface }}
       >
         <BloqueEntregas cantidad={hoja.cantidadParadas} hecha={hecha} />
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
@@ -60,7 +60,7 @@ const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: H
           <Text style={[typeScale.cuerpoDestacado, { color: hecha ? c.ink : c.text }]} numberOfLines={1}>{hoja.choferNombre}</Text>
           <Text style={[typeScale.secundario, { color: apagado }]} numberOfLines={1}>{`Vehículo ${hoja.vehiculoPatente}`}</Text>
         </View>
-        {estado && etiqueta ? <StatusChip estado={CHIP_DE_TONO[estado.info.tono] ?? 'pendiente'} label={etiqueta} sobreTeal={hecha} /> : null}
+        {estado && etiqueta ? <StatusChip estado={CHIP_DE_TONO[estado.info.tono] ?? 'pendiente'} label={etiqueta} sobreExito={hecha} /> : null}
         <ChevronRight size={20} color={apagado} />
       </PressableFx>
     </Entrada>

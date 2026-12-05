@@ -46,6 +46,9 @@ function pares(c: ForwardColors): Par[] {
   // Spec FWD (00-spec.md, sección 2): sobre lime, teal y estados el texto va siempre en tinta; blanco solo sobre petróleo.
   lista.push(['ink sobre lime', c.ink, c.lime])
   lista.push(['ink sobre teal', c.ink, c.teal])
+  // D5b (MV-01): Notice exito, Toast success y tarjetas "hecho" van en `success` con texto ink; el chip sobre esa tarjeta, `success` sobre ink.
+  lista.push(['ink sobre success', c.ink, c.success])
+  lista.push(['success sobre ink (chip sobre tarjeta success)', c.success, c.ink])
   lista.push(['ink sobre warning', c.onState, c.warning])
   lista.push(['ink sobre dangerFill', c.onState, c.dangerFill])
   lista.push(['primaryFg sobre primaryBg', c.primaryFg, c.primaryBg])
@@ -279,5 +282,23 @@ describe.each(['light', 'dark'] as const)('MV-01 · estados sin color de marca (
     for (const colores of Object.values(c.chip)) {
       expect(contraste(colores.text, colores.bg)).toBeGreaterThanOrEqual(4.5)
     }
+  })
+})
+
+// D5b (MV-01): el aviso de éxito, el toast, las tarjetas "hecho" y el chip que va encima salen de `success`, no del teal ni del lima.
+describe.each(['light', 'dark'] as const)('MV-01 · éxito en success (tema %s)', (modo) => {
+  const c = themeColors[modo]
+
+  it('el relleno de éxito no es el teal ni el lima de marca', () => {
+    expect([c.lime, c.teal].map((h) => h.toUpperCase())).not.toContain(c.success.toUpperCase())
+  })
+
+  it('texto ink sobre el relleno success (aviso, toast, tarjetas hecho) pasa 4,5:1', () => {
+    expect(contraste(c.ink, c.success)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('el chip sobre una tarjeta success va en tinta con texto success, legible (4,5:1) y distinto de la tarjeta', () => {
+    expect(c.ink).not.toBe(c.success)
+    expect(contraste(c.success, c.ink)).toBeGreaterThanOrEqual(4.5)
   })
 })

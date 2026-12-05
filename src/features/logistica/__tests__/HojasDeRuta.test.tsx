@@ -107,13 +107,16 @@ describe.each(['light', 'dark'] as const)('Hojas de ruta: receta FWD (%s)', (mod
     expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(themeColors[modo].lime)
   })
 
-  it('una hoja finalizada va en teal, con bloque tinta y texto lime, y el estado escrito', async () => {
+  it('una hoja finalizada va en success (D5b, MV-01), con bloque tinta y texto success, y el estado escrito', async () => {
     mockGet.mockResolvedValue([HOJA('cccccccc-3333', 'Ramiro Benítez', 'AB123CD', 8, 3, 'HR-0150')])
     pintar()
     const fila = estiloDe(await screen.findByRole('button', { name: /Hoja HR-0150/ }))
-    expect(fila.backgroundColor).toBe(themeColors[modo].teal)
+    expect(fila.backgroundColor).toBe(themeColors[modo].success)
     expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(themeColors[modo].ink)
-    expect(estiloDe(screen.getByText('8') as never).color).toBe(themeColors[modo].lime)
+    expect(estiloDe(screen.getByText('8') as never).color).toBe(themeColors[modo].success)
+    const chip = estiloDe(screen.getByLabelText('Estado: Finalizada') as never)
+    expect(chip.backgroundColor).toBe(themeColors[modo].ink)
+    expect(estiloDe(screen.getByText('Finalizada') as never).color).toBe(themeColors[modo].success)
     expect(screen.getByLabelText('Estado: Finalizada')).toBeTruthy()
   })
 })

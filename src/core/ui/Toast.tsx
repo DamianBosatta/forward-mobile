@@ -126,9 +126,9 @@ function ToastIcon({ variant, color }: { variant: ToastVariant; color: string })
 // Paleta
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Recetas FWD: éxito = teal con texto ink; error = `dangerFill` con `onState`; info = `surfaceAlt` con texto `text`. Sin borde ni sombra; el estado va escrito en el mensaje y en el ícono. */
+/** Recetas FWD: éxito = `success` con texto ink (D5b: el teal de marca no marca estados); error = `dangerFill` con `onState`; info = `surfaceAlt` con texto `text`. Sin borde ni sombra; el estado va escrito en el mensaje y en el ícono. */
 function variantPaleta(variant: ToastVariant, colors: ForwardColors): { fondo: string; texto: string } {
-  if (variant === 'success') return { fondo: colors.teal, texto: colors.ink }
+  if (variant === 'success') return { fondo: colors.success, texto: colors.ink }
   if (variant === 'error') return { fondo: colors.dangerFill, texto: colors.onState }
   return { fondo: colors.surfaceAlt, texto: colors.text }
 }

@@ -143,7 +143,7 @@ function Cifra({ etiqueta, importe, apoyo, testID, hecho = false }: { etiqueta: 
       testID={testID}
       accessible
       accessibilityLabel={[`${etiqueta}: ${monto}`, apoyo].filter(Boolean).join(', ')}
-      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: hecho ? c.teal : c.surface, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
+      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: hecho ? c.success : c.surface, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
     >
       <Text style={{ ...typeScale.cuerpoDestacado, color: hecho ? c.ink : c.textSecondary }}>{etiqueta}</Text>
       {/* Una sola línea: en una tarjeta de medio ancho el importe se achica en vez de partirse. */}
