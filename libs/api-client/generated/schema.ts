@@ -3041,6 +3041,17 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -3096,6 +3107,17 @@ export interface paths {
                 };
                 /** @description Bad Request */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3163,6 +3185,17 @@ export interface paths {
                 };
                 /** @description Bad Request */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4875,7 +4908,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ParametrosCostoDtoResponse"];
+                        "application/json": components["schemas"]["ParametrosCostoDtoResponse"];
+                        "text/json": components["schemas"]["ParametrosCostoDtoResponse"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -28530,6 +28584,32 @@ export interface components {
             llegadaEstimadaEn?: string | null;
             /** Format: int32 */
             duracionTramoSegundos?: number | null;
+        };
+        ParametrosCostoDto: {
+            /** Format: double */
+            costoFleteCompraPct: number;
+            /** Format: double */
+            percepcionesPct: number;
+            /** Format: int32 */
+            absorcionVentanaDias: number;
+            /** Format: double */
+            margenObjetivoPct: number;
+            /** Format: double */
+            margenAltoPct: number;
+            /** Format: int32 */
+            ventanaPricingMeses: number;
+            /** Format: double */
+            umbralDesvioRatioPct: number;
+        };
+        ParametrosCostoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["ParametrosCostoDto"];
+            codigo?: string | null;
         };
         ParametrosItinerarioDto: {
             /** Format: int32 */
