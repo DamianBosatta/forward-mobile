@@ -284,7 +284,7 @@ describe('R4 · anular igual que la web (sin motivo)', () => {
     pantalla()
     await userEvent.press(await screen.findByRole('button', { name: 'Anular' }))
     await userEvent.press(await screen.findByRole('button', { name: 'Anular Venta' }))
-    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 3, motivoAnulacion: 'Cancelación manual' }))
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('/api/v1/Ventas/v9', { version: 3, motivoAnulacion: 'Cancelación manual', claveIdempotencia: expect.stringMatching(/^mobile-/) }))
   })
 
   it('"Cancelar" cierra sin anular', async () => {

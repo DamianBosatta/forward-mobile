@@ -9,8 +9,6 @@ import type { HojaRutaListItemDto } from '@/libs/api-client/types'
 import { esEstadoHojaRuta, type EstadoHojaRutaNombre } from '@/core/constants/estados'
 import { resolverEstadoHojaRuta } from '@/libs/reglas/estados'
 
-const FlashListCast = FlashList as any
-
 // The driver picker is fed by GET /hojas-ruta (list shape: HojaRutaListItemDto with
 // cantidadParadas, no detalles array).
 interface RouteSelectorProps {
@@ -131,10 +129,9 @@ export function RouteSelector({ routes, onSelect }: RouteSelectorProps) {
         </Text>
       </MotiView>
 
-      <FlashListCast
+      <FlashList
         data={routes}
         keyExtractor={(item: HojaRutaListItemDto) => item.id}
-        estimatedItemSize={100}
         contentContainerStyle={{ padding: 16 }}
         renderItem={renderItem}
       />

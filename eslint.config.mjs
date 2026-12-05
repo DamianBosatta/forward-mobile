@@ -26,17 +26,6 @@ export default tseslint.config(
   },
   // The logger is the one place that writes to the console.
   { files: ['src/core/utils/logger.ts'], rules: { 'no-console': 'off' } },
-  // BASELINE (MA-10): the `any` that existed when the rule was added (the logger's `...args: any[]`, the root error
-  // boundary, Skeleton, RouteSelector). Type each one and delete its line; the list only shrinks.
-  {
-    files: [
-      'app/_layout.tsx',
-      'src/core/ui/Skeleton.tsx',
-      'src/core/utils/logger.ts',
-      'src/features/logistica/components/RouteSelector.tsx',
-    ],
-    rules: { '@typescript-eslint/no-explicit-any': 'off' },
-  },
   // MA-01 (audit 10): the base layer (libs/api-client) does not import from the features; it is the other way round.
   // Warn only: the rest of MA-01 (the wider layering) is a larger job. Tests may still reach into features.
   {

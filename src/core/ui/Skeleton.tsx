@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { AccessibilityInfo, Animated, ViewStyle } from 'react-native'
+import { AccessibilityInfo, Animated, DimensionValue, ViewStyle } from 'react-native'
 import { useColors } from '@/libs/theme'
 
 /** Receta FWD `shimmer`: el bloque `surfaceAlt` respira entre 100 % y 55 % de opacidad. */
@@ -7,8 +7,8 @@ const PULSO_ALTO = 1
 const PULSO_BAJO = 0.55
 
 interface SkeletonProps {
-  width?: number | string
-  height?: number | string
+  width?: DimensionValue
+  height?: DimensionValue
   borderRadius?: number
   style?: ViewStyle
 }
@@ -87,7 +87,7 @@ export const Skeleton = ({ width, height, borderRadius = 8, style }: SkeletonPro
   return (
     <Animated.View
       style={[
-        { width: width as any, height: height as any, borderRadius, backgroundColor: c.surfaceAlt, opacity: reloj.opacity },
+        { width, height, borderRadius, backgroundColor: c.surfaceAlt, opacity: reloj.opacity },
         style,
       ]}
     />

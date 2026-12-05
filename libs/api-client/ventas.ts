@@ -326,6 +326,7 @@ const intentoDescartarBorradorVenta = crearIntento('DescartarBorradorVenta')
 const intentoConvertirPresupuesto = crearIntento('ConvertirPresupuesto')
 const intentoAutorizarVenta = crearIntento('AutorizarVenta')
 const intentoEditarVenta = crearIntento('EditarVenta')
+const intentoAnularVenta = crearIntento('AnularVenta')
 
 /**
  * Borrador con autoguardado (el de la web): sin líneas; el vendedor sale del token. `tipoOperacion`
@@ -384,8 +385,11 @@ export function useAnularVenta() {
   return useMutation({
     // MR-03: anular falla en el acto sin señal ("Sin conexión…") en vez de quedar en pausa hasta que vuelva la red.
     networkMode: 'always',
+    // 9·BP-06: the server requires `claveIdempotencia`. One key per annulment (same body and sale id = same key on a
+    // retry or double tap, so the credit note is issued once); a new key once it succeeded.
     mutationFn: ({ id, version, motivoAnulacion }: { id: string; version: number; motivoAnulacion: string }) =>
-      api.delete<void>(`/api/v1/Ventas/${id}`, buildAnularVentaPayload(version, motivoAnulacion)),
+      conClave(intentoAnularVenta, buildAnularVentaPayload(version, motivoAnulacion), (cuerpo) =>
+        api.delete<void>(`/api/v1/Ventas/${id}`, cuerpo), id),
     onSuccess: (_, { id }) => {
       return invalidarPorCambioDeVenta(queryClient)
     },

@@ -130,9 +130,9 @@ function RootLayoutNav() {
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
-import { GlobalErrorBoundary, ToastProvider } from '@/core/ui'
+import { GlobalErrorBoundary, ToastProvider, type GlobalErrorBoundaryProps } from '@/core/ui'
 
-export function ErrorBoundary(props: any) {
+export function ErrorBoundary(props: GlobalErrorBoundaryProps) {
   return <GlobalErrorBoundary {...props} />
 }
 

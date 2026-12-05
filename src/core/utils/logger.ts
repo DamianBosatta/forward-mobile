@@ -63,17 +63,17 @@ const reportToSentry = (args: unknown[]) => {
 
 export const logger = {
   /** Debug level: development only. */
-  log: (...args: any[]) => {
+  log: (...args: unknown[]) => {
     if (isDev()) console.log('[LOG]', ...args)
   },
   /** Debug level: development only. */
-  info: (...args: any[]) => {
+  info: (...args: unknown[]) => {
     if (isDev()) console.info('[INFO]', ...args)
   },
-  warn: (...args: any[]) => {
+  warn: (...args: unknown[]) => {
     console.warn('[WARN]', ...args)
   },
-  error: (...args: any[]) => {
+  error: (...args: unknown[]) => {
     console.error('[ERROR]', ...args)
     reportToSentry(args)
   },
