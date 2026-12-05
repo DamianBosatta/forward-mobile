@@ -4,6 +4,7 @@ import { Inbox, Lock, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-rea
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { partesArgentina } from '@/core/utils/fecha'
 import { Button } from './Button'
+import { CodigoDeSoporte } from './CodigoDeSoporte'
 
 export type TipoEstadoDePantalla = 'vacio' | 'sinConexion' | 'sinPermiso' | 'error'
 
@@ -15,6 +16,8 @@ interface EstadoDePantallaProps {
   /** Sin conexión: cuándo guardó el teléfono lo que se está mostrando (ms). Sin dato no se inventa la hora. */
   guardadoA?: number
   accion?: { label: string; onPress: () => void }
+  /** `traceId` del error que causó este estado: se muestra con "Copiar" para pasárselo a soporte. Sin valor no se dibuja nada. */
+  codigoDeSoporte?: string
 }
 
 const ICONO: Record<TipoEstadoDePantalla, LucideIcon> = { vacio: Inbox, sinConexion: WifiOff, sinPermiso: Lock, error: TriangleAlert }
@@ -35,7 +38,7 @@ function textoDeSiempre(tipo: TipoEstadoDePantalla, guardadoA?: number): string 
 }
 
 /** Lista vacía, sin conexión con el servidor, falla del servidor o sin permiso (lienzo R16): el mismo dibujo en toda la app. */
-export function EstadoDePantalla({ tipo, titulo, texto, guardadoA, accion }: EstadoDePantallaProps) {
+export function EstadoDePantalla({ tipo, titulo, texto, guardadoA, accion, codigoDeSoporte }: EstadoDePantallaProps) {
   const c = useColors()
   const Icono = ICONO[tipo]
   const cuerpo = texto ?? textoDeSiempre(tipo, guardadoA)
@@ -48,6 +51,7 @@ export function EstadoDePantalla({ tipo, titulo, texto, guardadoA, accion }: Est
         {titulo}
       </Text>
       {cuerpo ? <Text style={[typeScale.cuerpo, { color: c.textMuted, textAlign: 'center' }]}>{cuerpo}</Text> : null}
+      {codigoDeSoporte ? <CodigoDeSoporte traceId={codigoDeSoporte} /> : null}
       {accion ? (
         <View style={{ marginTop: space[3] }}>
           <Button label={accion.label} variant="secundario" onPress={accion.onPress} />

@@ -2,6 +2,7 @@ import React from 'react'
 import { Text } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { useThemeStore } from '@/libs/theme'
+import { ApiError } from '@/core/api/client'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { EstadoDeConsulta, esqueletoDeFilas } from '../EstadoDeConsulta'
 
@@ -66,5 +67,21 @@ describe('EstadoDePantalla error', () => {
     render(<EstadoDePantalla tipo="error" titulo="No pudimos cargar" />)
     expect(screen.getByRole('header', { name: 'No pudimos cargar' })).toBeTruthy()
     expect(screen.getByText('Algo salió mal de nuestro lado. Probá de nuevo en un rato.')).toBeTruthy()
+  })
+})
+
+describe('ErrorDeConsulta: código de soporte (audit 10, TZ-05)', () => {
+  it('an ApiError with a trace id shows it with the copy button', () => {
+    render(<EstadoDeConsulta {...base} cargando={false} error={new ApiError(500, 'boom', undefined, undefined, undefined, 'trace-7')}>{datos}</EstadoDeConsulta>)
+    expect(screen.getByText('Código: trace-7')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copiar el código de soporte' })).toBeTruthy()
+  })
+
+  it('an ApiError without a trace id looks exactly like any other error', () => {
+    const sinTrace = render(<EstadoDeConsulta {...base} cargando={false} error={new ApiError(500, 'boom')}>{datos}</EstadoDeConsulta>).toJSON()
+    screen.unmount()
+    const otro = render(<EstadoDeConsulta {...base} cargando={false} error={new Error('boom')}>{datos}</EstadoDeConsulta>).toJSON()
+    expect(sinTrace).toEqual(otro)
+    expect(screen.queryByText(/Código/)).toBeNull()
   })
 })

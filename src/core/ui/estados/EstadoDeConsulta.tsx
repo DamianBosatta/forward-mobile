@@ -1,6 +1,6 @@
 import React, { type ReactNode } from 'react'
 import { View } from 'react-native'
-import { esFallaDeRed } from '@/core/api/errores'
+import { esFallaDeRed, traceIdDe } from '@/core/api/errores'
 import { space } from '@/libs/theme'
 import { Esqueletos } from './Esqueletos'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -29,7 +29,7 @@ interface ErrorProps {
 export function ErrorDeConsulta({ error, titulo, guardadoA, onReintentar, texto, sinConexion }: ErrorProps) {
   const accion = onReintentar ? { label: 'Reintentar', onPress: onReintentar } : undefined
   const sinRed = sinConexion || esFallaDeRed(error)
-  return <EstadoDePantalla tipo={sinRed ? 'sinConexion' : 'error'} titulo={titulo} texto={sinRed ? undefined : texto} guardadoA={guardadoA} accion={accion} />
+  return <EstadoDePantalla tipo={sinRed ? 'sinConexion' : 'error'} titulo={titulo} texto={sinRed ? undefined : texto} guardadoA={guardadoA} accion={accion} codigoDeSoporte={traceIdDe(error)} />
 }
 
 interface Props {

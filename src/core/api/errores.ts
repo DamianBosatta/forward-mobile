@@ -45,6 +45,13 @@ export function esSinRespuesta(e: unknown): boolean {
   return esFallaDeRed(e) || esTiempoAgotado(e)
 }
 
+/** El `traceId` del error (id de correlación del pedido) para mostrárselo al usuario y que lo pase a soporte; undefined si no hay. */
+export function traceIdDe(e: unknown): string | undefined {
+  // Por nombre y no por `instanceof ApiError`: los tests que reemplazan `@/core/api/client` no lo exportan y igual pintan estados de error.
+  if (!(e instanceof Error) || e.name !== 'ApiError') return undefined
+  return (e as ApiError).traceId
+}
+
 /**
  * True si `e` es un {@link ApiError} con ese código del catálogo de errores. Es como una pantalla
  * decide qué hacer: por código, nunca leyendo el texto del mensaje.

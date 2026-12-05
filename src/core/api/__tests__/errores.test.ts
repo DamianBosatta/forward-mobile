@@ -1,5 +1,5 @@
 import { ApiError, leerError } from '@/core/api/client'
-import { esError, esFallaDeRed, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
+import { esError, esFallaDeRed, mensajeDeError, totalCambiadoDe, traceIdDe } from '@/core/api/errores'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 
@@ -105,5 +105,18 @@ describe('totalCambiadoDe: el 409 TotalCambiado de POST /Ventas', () => {
     expect(totalCambiadoDe(new ApiError(409, 'x', undefined, 'Duplicado', data))).toBeNull()
     expect(totalCambiadoDe(new ApiError(400, 'x', undefined, 'TotalCambiado', data))).toBeNull()
     expect(totalCambiadoDe(new Error('x'))).toBeNull()
+  })
+})
+
+describe('traceIdDe: el id de soporte de un error', () => {
+  it('lee el traceId de un ApiError', () => {
+    expect(traceIdDe(new ApiError(500, 'x', undefined, undefined, undefined, 'abc-1'))).toBe('abc-1')
+  })
+
+  it('devuelve undefined sin traceId o si el error no es un ApiError', () => {
+    expect(traceIdDe(new ApiError(500, 'x'))).toBeUndefined()
+    expect(traceIdDe(new Error('x'))).toBeUndefined()
+    expect(traceIdDe(undefined)).toBeUndefined()
+    expect(traceIdDe({ traceId: 'no-soy-un-ApiError' })).toBeUndefined()
   })
 })
