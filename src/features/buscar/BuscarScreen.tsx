@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
@@ -199,7 +200,7 @@ function SeccionClientes({ termino, columna }: { termino: string; columna: boole
             avatar={iniciales(direccion)}
             titulo={direccion}
             detalle={nombre}
-            vender={venderA ? { label: `Vender a ${direccion}`, onPress: () => router.push(venderA(cl.id) as never) } : undefined}
+            vender={venderA ? { label: `Vender a ${direccion}`, onPress: () => irA(router, venderA(cl.id) as Href) } : undefined}
             onPress={() => router.push({ pathname: '/(tabs)/socios/[id]', params: { id: cl.id } })}
           />
         )
@@ -271,7 +272,7 @@ function SeccionVentas({ termino, columna }: { termino: string; columna: boolean
             detalle={`${quien} · ${fechaCorta(v.fecha)}`}
             derecha={monto}
             chip={chip}
-            onPress={() => router.push(`/(tabs)/ventas/${v.id}` as never)}
+            onPress={() => irA(router, `/(tabs)/ventas/${v.id}`)}
           />
         )
       })}

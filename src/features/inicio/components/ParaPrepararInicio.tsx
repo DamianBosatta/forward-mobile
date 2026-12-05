@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import { plural } from '@/core/ui/plural'
 import React from 'react'
 import { useRouter } from 'expo-router'
@@ -40,7 +41,7 @@ export function ParaPrepararInicio({ hoy }: { hoy: string }) {
           titulo={n === 0 ? 'Nada para preparar hoy' : plural(n, 'pedido para preparar hoy', 'pedidos para preparar hoy')}
           apoyo="Tablero de picking"
           punto={n ? 'atencion' : 'neutro'}
-          onPress={() => router.push('/(tabs)/logistica/picking' as never)}
+          onPress={() => irA(router, '/(tabs)/logistica/picking')}
         />
       </ListaEnTarjeta>
     </SeccionDeInicio>

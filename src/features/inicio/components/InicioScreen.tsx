@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useEffect, useState } from 'react'
 import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Plus, Search } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
@@ -78,7 +79,7 @@ export function InicioScreen() {
 
   const aVentas = () => router.push('/(tabs)/ventas')
   // Cada fila abre su lista filtrada por lo mismo que cuenta el resumen (InicioResumenDto), sin fecha.
-  const ir = (ruta: string) => () => router.push(ruta as never)
+  const ir = (ruta: string) => () => irA(router, ruta as Href)
   const aAutorizaciones = () => router.push('/(tabs)/autorizaciones')
   const nombre = [user?.nombre, user?.apellido].filter(Boolean).join(' ') || user?.username || ''
 
@@ -100,7 +101,7 @@ export function InicioScreen() {
   ]
 
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra, así que va acá.
-  const nuevaVentaEnTablet = isTablet && canDo('MOD_VENTAS', 'create') ? <Button label="Nueva venta" icon={Plus} onPress={() => router.push('/(tabs)/ventas/nueva' as never)} /> : null
+  const nuevaVentaEnTablet = isTablet && canDo('MOD_VENTAS', 'create') ? <Button label="Nueva venta" icon={Plus} onPress={() => irA(router, '/(tabs)/ventas/nueva')} /> : null
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -125,8 +126,8 @@ export function InicioScreen() {
             pedidosPendientes={pendientes.ventas?.pedidos.cantidad ?? null}
             rutasActivas={rutas.data?.length ?? null}
             debo={cifras.debo}
-            onPedidos={() => router.push('/(tabs)/ventas?tipo=pedidos&estado=Confirmada' as never)}
-            onRutas={canDo('MOD_VIAJES', 'read') ? () => router.push('/(tabs)/logistica/hojas' as never) : undefined}
+            onPedidos={() => irA(router, '/(tabs)/ventas?tipo=pedidos&estado=Confirmada')}
+            onRutas={canDo('MOD_VIAJES', 'read') ? () => irA(router, '/(tabs)/logistica/hojas') : undefined}
           >
             {nuevaVentaEnTablet}
           </PulsoDelNegocio>

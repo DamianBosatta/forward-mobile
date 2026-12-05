@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useCallback, useMemo, useState } from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
@@ -78,7 +79,7 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
   const faltaElegido = ficha.data?.condicionesDeCompraFaltantes ?? []
   // MC-2: completar las condiciones se hace en la edición del proveedor, con el mismo permiso que la ficha.
   const puedeCompletar = !!ficha.data?.puedeEditar && canDo('MOD_PROVEEDORES', 'update')
-  const completarCondiciones = (id: string) => router.push({ pathname: '/(tabs)/proveedores/nuevo', params: { id } } as never)
+  const completarCondiciones = (id: string) => irA(router, { pathname: '/(tabs)/proveedores/nuevo', params: { id } })
   const condicion = ficha.data?.condicionPago?.descripcion ?? null
   const franja = franjaTexto(ficha.data?.franjaEntrega)
   const textoUltima = ultimas.isLoading ? 'Cargando…'

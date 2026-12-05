@@ -17,12 +17,17 @@ export default tseslint.config(
       // MA-10 (audit 10): new code neither types with `any` nor logs with `console` (the logger is `src/core/utils/logger.ts`).
       '@typescript-eslint/no-explicit-any': 'error',
       'no-console': 'error',
+      // MA-05 (audit 10): a route goes through `irA` (typed); `router.push(x as never)` turned the typed-routes check off.
+      'no-restricted-syntax': ['error', {
+        selector: "CallExpression[callee.object.name='router'][callee.property.name=/^(push|replace|navigate)$/] > TSAsExpression[typeAnnotation.type='TSNeverKeyword']",
+        message: 'Do not silence the typed routes with `as never`: use irA(router, href) from @/core/navigation/irA.',
+      }],
     },
   },
   // Test wrappers and mocks are not components: hook-call placement is not meaningful there, and a mock may be typed loosely.
   {
     files: ['**/__tests__/**', '**/__mocks__/**', '**/*.test.{ts,tsx}', 'jest.setup.ts'],
-    rules: { 'react-hooks/rules-of-hooks': 'off', '@typescript-eslint/no-explicit-any': 'off', 'no-console': 'off' },
+    rules: { 'react-hooks/rules-of-hooks': 'off', '@typescript-eslint/no-explicit-any': 'off', 'no-console': 'off', 'no-restricted-syntax': 'off' },
   },
   // The logger is the one place that writes to the console.
   { files: ['src/core/utils/logger.ts'], rules: { 'no-console': 'off' } },

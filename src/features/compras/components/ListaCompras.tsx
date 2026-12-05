@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
@@ -111,9 +112,9 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   const abrir = useCallback((id: string) => {
     if (isTabletLandscape) setElegida(id)
-    else router.push(`/(tabs)/compras/${id}` as never)
+    else irA(router, `/(tabs)/compras/${id}`)
   }, [isTabletLandscape, router])
-  const abrirBorrador = useCallback((id: string) => router.push(`/(tabs)/compras/nueva?borrador=${id}` as never), [router])
+  const abrirBorrador = useCallback((id: string) => irA(router, `/(tabs)/compras/nueva?borrador=${id}`), [router])
   const secciones = useMemo(() => agruparPorDia(l.compras, (x) => x.fecha), [l.compras])
   const renderCompra = useCallback(({ item }: { item: CompraDtoList }) => <FilaCompra x={item} onAbrir={abrir} elegida={isTabletLandscape && item.id === elegida} />, [abrir, isTabletLandscape, elegida])
   const renderBorrador = useCallback(({ item }: { item: BorradorCompra }) => <FilaBorrador b={item} onAbrir={abrirBorrador} />, [abrirBorrador])
@@ -241,7 +242,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
             {l.pestana === 'borradores' ? listaBorradores : listaCompras}
             {/* La barra de accesos rápidos ya no trae el "+" (lámina CalleMiDia): la compra nueva sale de acá, en teléfono y en tablet. */}
             {canDo('MOD_COMPRAS', 'create') ? (
-              <Fab accessibilityLabel="Nueva compra" label="Nueva compra" onPress={() => router.push('/(tabs)/compras/nueva' as never)} />
+              <Fab accessibilityLabel="Nueva compra" label="Nueva compra" onPress={() => irA(router, '/(tabs)/compras/nueva')} />
             ) : null}
           </View>
         }

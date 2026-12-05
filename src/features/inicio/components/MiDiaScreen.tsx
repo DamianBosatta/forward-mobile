@@ -1,7 +1,8 @@
+import { irA } from '@/core/navigation/irA'
 import { plural } from '@/core/ui/plural'
 import React, { useMemo } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Plus, Search } from 'lucide-react-native'
 import { useVentas } from '@/libs/api-client/ventas'
 import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -88,7 +89,7 @@ export function MiDiaScreen() {
   const { refrescando, refrescar } = useTirarParaRefrescar(() =>
     Promise.all([resumen.refetch(), pendientes.refetch(), recientesServidor.refetch()]))
 
-  const ir = (ruta: string) => () => router.push(ruta as never)
+  const ir = (ruta: string) => () => irA(router, ruta as Href)
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra y va en el hero.
   // Dentro del hero (lima en claro y en oscuro) el botón va "secundario": el primario también es lima y desaparece (F720).
   const nuevaVenta = (variant: 'primario' | 'secundario') =>
@@ -203,7 +204,7 @@ export function MiDiaScreen() {
                 apoyo={nombreDelCliente(r) || null}
                 accessibilityLabel={direccion}
                 izquierda={<Iniciales texto={inicialesDeDireccion(direccion)} />}
-                onPress={() => (venderA ? router.push(venderA(r.id) as never) : router.push({ pathname: '/(tabs)/socios/[id]', params: { id: r.id } }))}
+                onPress={() => (venderA ? irA(router, venderA(r.id) as Href) : router.push({ pathname: '/(tabs)/socios/[id]', params: { id: r.id } }))}
               />
             )
           })}

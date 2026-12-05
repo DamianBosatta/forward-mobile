@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useEffect, useState } from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
@@ -255,11 +256,11 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
         {/* S9: el comprobante y la foto de la factura del proveedor se cargan y se ven en la web. */}
         {compra.compraOrigenId ? (
           <Button label={`Salió de la compra ${numeroDeCompra({ id: compra.compraOrigenId, numero: compra.compraOrigenNumero })}`} variant="secundario"
-            onPress={() => router.push(`/(tabs)/compras/${compra.compraOrigenId}` as never)} />
+            onPress={() => irA(router, `/(tabs)/compras/${compra.compraOrigenId}`)} />
         ) : null}
         {compra.compraFaltanteId ? (
           <Button label={`Lo que faltó pasó a la compra ${numeroDeCompra({ id: compra.compraFaltanteId, numero: compra.compraFaltanteNumero })}`} variant="secundario"
-            onPress={() => router.push(`/(tabs)/compras/${compra.compraFaltanteId}` as never)} />
+            onPress={() => irA(router, `/(tabs)/compras/${compra.compraFaltanteId}`)} />
         ) : null}
       </ScrollView>
       {hayBarra ? (
@@ -270,7 +271,7 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
               acciones.recibir ? { k: 'recibir', n: <Button size="lg" label="Recibir mercadería" disabled={ocupado} onPress={() => { setError(null); setAviso(null); setRecibiendoMercaderia(true) }} /> } : null,
               acciones.confirmar ? { k: 'confirmar', n: <Button size="lg" label="Confirmar compra" loading={confirmar.isPending} disabled={ocupado} onPress={() => { void correr(() => confirmar.mutateAsync(compra.id), 'No se confirmó la compra') }} /> } : null,
               acciones.confirmar ? { k: 'confirmarYRecibir', n: <Button label="Confirmar y recibir" variant="secundario" disabled={ocupado} onPress={() => abrirHoja('confirmarYRecibir')} /> } : null,
-              acciones.editar ? { k: 'editar', n: <Button label="Editar compra" variant="secundario" disabled={ocupado} onPress={() => router.push(`/(tabs)/compras/nueva?edit=${compra.id}` as never)} /> } : null,
+              acciones.editar ? { k: 'editar', n: <Button label="Editar compra" variant="secundario" disabled={ocupado} onPress={() => irA(router, `/(tabs)/compras/nueva?edit=${compra.id}`)} /> } : null,
               acciones.cancelar ? { k: 'cancelar', n: <Button label="Cancelar compra" variant="secundario" disabled={ocupado} onPress={() => abrirHoja('cancelar')} /> } : null,
             ].filter((x): x is { k: string; n: React.ReactElement } => x !== null).map((x, i, todos) => {
               // Teléfono: Editar y Cancelar comparten renglón, como antes.

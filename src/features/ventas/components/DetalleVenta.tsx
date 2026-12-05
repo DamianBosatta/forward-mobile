@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
 import { esRetiroEnLocal, etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native'
@@ -99,7 +100,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
   const factura = textoDeFactura(h.facturaVigente)
   const entrega = esRetiroEnLocal(null, h.metodoEntregaNombre) ? etiquetaMetodo(null, h.metodoEntregaNombre, { larga: true }) : diaDeEntregaCorto(h.fechaEntrega)
   const telefono = cliente?.telefono ?? h.clienteTelefono ?? null
-  const cobrar = () => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: h.clienteId } } as never)
+  const cobrar = () => irA(router, { pathname: '/(tabs)/cuentas/cobro', params: { socioId: h.clienteId } })
   const fecha = h.fecha ? new Date(h.fecha) : null
   const conBarra = !(rechazada || esEstadoVenta(h.estado, 'Anulada'))
   const dato = (k: string, v: string) => (
@@ -127,7 +128,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
             deudaVencida={cliente?.deudaVencidaAmount ?? null}
             telefono={telefono}
             onCobrar={acciones.cobrar ? cobrar : null}
-            onArmarIgual={canDo('MOD_VENTAS', 'create') ? () => router.push(`/(tabs)/ventas/nueva?duplicar=${h.id}` as never) : null}
+            onArmarIgual={canDo('MOD_VENTAS', 'create') ? () => irA(router, `/(tabs)/ventas/nueva?duplicar=${h.id}`) : null}
             onLlamar={telefono ? () => void Linking.openURL(urlLlamar(telefono)) : null}
           />
           <AccionesDeVenta venta={q.data} acciones={acciones} onAnulada={() => (onVolver ? onVolver() : router.back())} />
@@ -183,7 +184,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
               </View>
             ) : null}
             {acciones.motivoNoEditable ? <Notice tone="info">{acciones.motivoNoEditable}</Notice> : null}
-            <PressableFx accessibilityRole="link" onPress={() => router.push(`/(tabs)/socios/${h.clienteId}` as never)} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <PressableFx accessibilityRole="link" onPress={() => irA(router, `/(tabs)/socios/${h.clienteId}`)} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Ver ficha del cliente</Text>
             </PressableFx>
             <AccionesDeVenta venta={q.data} acciones={acciones} onAnulada={() => (onVolver ? onVolver() : router.back())} />

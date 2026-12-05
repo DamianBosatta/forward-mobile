@@ -1,8 +1,9 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -49,7 +50,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
   const [avisoVigente, setAvisoVigente] = useState<Aviso | null>(aviso ?? null)
   const [comprobanteAbierto, setComprobanteAbierto] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const listo = () => router.replace('/(tabs)' as never)
+  const listo = () => irA(router, '/(tabs)', 'replace')
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   const secundarioInk = { ...typeScale.secundario, color: c.ink }
 
@@ -61,7 +62,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
         <TopBar title="Compra guardada" />
         <View style={{ padding: space[4], gap: space[3] }}>
           {q.isError ? <Notice tone="peligro">No se pudo traer la compra. Ya quedó guardada: la ves en la lista.</Notice> : <ActivityIndicator color={c.brand} />}
-          {q.isError ? <Button label="Listo" onPress={() => router.replace('/(tabs)/compras' as never)} /> : null}
+          {q.isError ? <Button label="Listo" onPress={() => irA(router, '/(tabs)/compras', 'replace')} /> : null}
         </View>
       </View>
     )
@@ -133,7 +134,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
     </Pressable>
   )
   const ver = (label: string, destino: string, variant: 'primario' | 'secundario' = 'primario') => (
-    <Button label={label} variant={variant} onPress={() => router.push(destino as never)} />
+    <Button label={label} variant={variant} onPress={() => irA(router, destino as Href)} />
   )
 
   return (
@@ -179,8 +180,8 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
         ) : null}
         {conFaltante && faltanteId && faltanteNumero ? ver(`Ver la compra ${numeroDeCompra({ id: faltanteId, numero: faltanteNumero })}`, `/(tabs)/compras/${faltanteId}`, 'secundario') : null}
         {/* S9: el comprobante del proveedor se carga en la web. */}
-        <Button label="Comprarle a otro proveedor" variant="secundario" onPress={() => router.replace('/(tabs)/compras/nueva' as never)} />
-        {enlace('Volver a Compras', () => router.replace('/(tabs)/compras' as never))}
+        <Button label="Comprarle a otro proveedor" variant="secundario" onPress={() => irA(router, '/(tabs)/compras/nueva', 'replace')} />
+        {enlace('Volver a Compras', () => irA(router, '/(tabs)/compras', 'replace'))}
         {enlace('Listo', listo)}
       </ScrollView>
     </View>

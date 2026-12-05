@@ -1,5 +1,6 @@
+import { irA } from '@/core/navigation/irA'
 import { useCallback } from 'react'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { useMarcarAvisosLeidos, type Aviso } from '@/libs/api-client/notificaciones'
 import { rutaAlTocarAviso } from './bandeja'
 
@@ -11,7 +12,7 @@ export function useAbrirAviso() {
   const abrir = useCallback((aviso: Pick<Aviso, 'id' | 'leida' | 'accion'>) => {
     if (!aviso.leida) mutate([aviso.id])
     const ruta = rutaAlTocarAviso(aviso.accion)
-    if (ruta) router.push(ruta as never)
+    if (ruta) irA(router, ruta as Href)
   }, [mutate, router])
   return { abrir, marcar }
 }

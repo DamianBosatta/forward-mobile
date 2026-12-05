@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { memo, useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -77,7 +78,7 @@ export function HojasDeRutaScreen() {
   const filtro = FILTROS.find((f) => f.clave === clave) ?? FILTROS[0]
   const q = useHojasDeRuta({ estado: filtro.estado })
   const hojas = q.data ?? []
-  const abrirHoja = useCallback((id: string) => router.push({ pathname: '/(tabs)/logistica/consola', params: { id } } as never), [router])
+  const abrirHoja = useCallback((id: string) => irA(router, { pathname: '/(tabs)/logistica/consola', params: { id } }), [router])
   const renderHoja = useCallback(
     ({ item, index }: { item: HojaRutaListItemDto; index: number }) => <FilaDeHoja hoja={item} indice={index} onAbrir={abrirHoja} />,
     [abrirHoja],

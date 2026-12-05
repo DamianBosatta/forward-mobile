@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { ChevronRight, FilePen, FileText, HandCoins, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
@@ -116,7 +117,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const subtitulo = [nombre, cliente.localidad?.trim()].filter(Boolean).join(' · ')
   const tope = cliente.topeCredito != null && cliente.topeCredito > 0 ? cliente.topeCredito : null
   // Cobrar es siempre la acción primaria; Nueva venta, la secundaria (lámina clientes-ficha).
-  const alVender = venderA ? () => router.push(venderA(id) as never) : null
+  const alVender = venderA ? () => irA(router, venderA(id) as Href) : null
   const alCobrar = () => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: id } })
   const solapas = [
     { value: 'compras' as const, label: 'Compras' },

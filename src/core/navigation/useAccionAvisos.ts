@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import { Bell } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useAvisosNoLeidos } from '@/features/notificaciones'
@@ -14,7 +15,7 @@ export function useAccionAvisos(): TopBarAction {
     id: 'avisos',
     icon: Bell,
     accessibilityLabel: noLeidas > 0 ? `Avisos, ${noLeidas} sin leer` : 'Avisos',
-    onPress: () => router.push('/(tabs)/avisos' as never),
+    onPress: () => irA(router, '/(tabs)/avisos'),
     badge: noLeidas,
   }
 }

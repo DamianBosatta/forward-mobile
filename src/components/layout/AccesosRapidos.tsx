@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
 import { View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Banknote, Boxes, FileText, House, Navigation, User } from 'lucide-react-native'
 import { useResponsive } from '@/libs/useResponsive'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -22,7 +23,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
 
   const ir = (ruta: string) => () => {
     safeHaptics.impact('light')
-    router.push(ruta as never)
+    irA(router, ruta as Href)
   }
 
   // El chofer (D12, maqueta A): "Mi ruta" y "Cuentas"; sin ventas ni clientes. El resto: Mi día, Ventas, Clientes y Cuentas.

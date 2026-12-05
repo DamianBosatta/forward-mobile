@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
@@ -83,7 +84,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const ultimas = compras.data?.items ?? []
   const horarios = horariosDeEntrega(proveedor)
   // Mismo permiso que el "+" de la lista de compras (MOD_COMPRAS crear). La compra nueva arranca con este proveedor ya elegido.
-  const alComprar = canCreate('MOD_COMPRAS') ? () => router.push({ pathname: '/(tabs)/compras/nueva', params: { proveedor: id } } as never) : null
+  const alComprar = canCreate('MOD_COMPRAS') ? () => irA(router, { pathname: '/(tabs)/compras/nueva', params: { proveedor: id } }) : null
   const alEditar = () => router.push({ pathname: '/(tabs)/proveedores/nuevo', params: { id } })
 
   return (

@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
 import { Alert, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -53,7 +54,7 @@ function Bloque({ items }: { items: VentaEnCola[] }) {
 
   // Enviada o en Borradores: la venta ya existe en el servidor. Las rechazadas no tienen a dónde ir.
   const abrir = (v: VentaEnCola) => {
-    if (v.estado.tipo === 'enviada' || v.estado.tipo === 'enBorradores') router.push(`/(tabs)/ventas/${v.estado.ventaId}` as never)
+    if (v.estado.tipo === 'enviada' || v.estado.tipo === 'enBorradores') irA(router, `/(tabs)/ventas/${v.estado.ventaId}`)
   }
   return (
     <View style={{ gap: space[2], paddingHorizontal: 20, paddingBottom: space[3] }}>

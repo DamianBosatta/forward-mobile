@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import { useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -153,7 +154,7 @@ export function useConfirmarVenta(d: Datos) {
             b.cerrar()
             d.alGuardar()
             Alert.alert('Sin señal', 'La venta queda en el teléfono y se manda sola cuando vuelva la señal. La ves en Pendientes.')
-            router.replace('/(tabs)/ventas' as never)
+            irA(router, '/(tabs)/ventas', 'replace')
             return
           }
           // La clave sigue siendo la misma: el reintento devuelve la venta o el 409 con código.
@@ -187,7 +188,7 @@ export function useConfirmarVenta(d: Datos) {
     b.cerrar()
     d.alGuardar()
     // Lámina Guardada: el resumen, lo que dijo el servidor y las acciones (compartir, convertir, agendar, anular).
-    router.replace({ pathname: '/(tabs)/ventas/guardada', params: { id: r.ventaId, aviso: mensaje ? dejarMensajeDeVenta(r.ventaId, mensaje) : undefined } } as never)
+    irA(router, { pathname: '/(tabs)/ventas/guardada', params: { id: r.ventaId, aviso: mensaje ? dejarMensajeDeVenta(r.ventaId, mensaje) : undefined } }, 'replace')
   }
 
   async function confirmar() {

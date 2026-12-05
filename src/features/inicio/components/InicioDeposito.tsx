@@ -1,7 +1,8 @@
+import { irA } from '@/core/navigation/irA'
 import { plural } from '@/core/ui/plural'
 import React from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -48,7 +49,7 @@ export function InicioDeposito() {
   const { refrescando, refrescar } = useTirarParaRefrescar(() =>
     Promise.all([veStock ? dashboard.refetch() : null, pendientes.refetch()]))
 
-  const ir = (ruta: string) => () => router.push(ruta as never)
+  const ir = (ruta: string) => () => irA(router, ruta as Href)
   const alertas = dashboard.data?.lowStockAlerts ?? null
   const porRecibir = pendientes.compras?.porRecibir.cantidad ?? null
 

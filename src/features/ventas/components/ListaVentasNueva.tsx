@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -110,7 +111,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
 
   const abrir = useCallback((id: string) => {
     if (isTabletLandscape) setElegida(id)
-    else router.push(`/(tabs)/ventas/${id}` as never)
+    else irA(router, `/(tabs)/ventas/${id}`)
   }, [isTabletLandscape, router])
   const secciones = useMemo(() => agruparPorDia(l.ventas, (v) => v.fecha), [l.ventas])
   const renderVenta = useCallback(({ item, index }: { item: Venta; index: number }) => <FilaVenta v={item} indice={index} onAbrir={abrir} />, [abrir])
@@ -118,7 +119,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   // Desde forward-system #883 el borrador guarda si se armaba un pedido o un presupuesto y se retoma
   // como tal. Un servidor anterior no lo manda (todo borrador es presupuesto ahí): se pregunta.
   const retomar = (b: BorradorVenta) => {
-    const ir = (tipo: 'Pedido' | 'Presupuesto') => router.push(`/(tabs)/ventas/nueva?borrador=${b.id}&tipo=${tipo}` as never)
+    const ir = (tipo: 'Pedido' | 'Presupuesto') => irA(router, `/(tabs)/ventas/nueva?borrador=${b.id}&tipo=${tipo}`)
     if (b.tipoOperacion === 'Pedido' || b.tipoOperacion === 'Presupuesto') return ir(b.tipoOperacion)
     Alert.alert('Retomar borrador', identidadDeBorrador(b).titulo, [
       { text: 'Cancelar', style: 'cancel' },
@@ -239,7 +240,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
       {/* En teléfono la venta nueva sale del botón central de la barra inferior (NuevaVentaCentral): acá no se repite.
           En tablet no hay barra inferior, así que el botón sigue acá; pide elegir el cliente primero. */}
       {/* Con una venta abierta en el panel el botón taparía su barra de acciones (Cobrar, Total): se oculta. */}
-      {isTablet && !(isTabletLandscape && elegida) && canDo('MOD_VENTAS', 'create') ? <Fab accessibilityLabel="Nueva venta" label="Nueva venta" onPress={() => router.push('/(tabs)/ventas/nueva' as never)} /> : null}
+      {isTablet && !(isTabletLandscape && elegida) && canDo('MOD_VENTAS', 'create') ? <Fab accessibilityLabel="Nueva venta" label="Nueva venta" onPress={() => irA(router, '/(tabs)/ventas/nueva')} /> : null}
     </View>
   )
 }

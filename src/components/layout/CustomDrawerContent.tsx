@@ -1,10 +1,11 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
 import { iniciales } from '@/core/utils/texto'
 import { etiquetasDeRoles } from '@/core/utils/rol'
 import { View, ScrollView, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import { DrawerContentComponentProps, useDrawerStatus } from 'expo-router/drawer'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radii, space, useColors } from '@/libs/theme'
 import { DrawerExpandable, DrawerGroupTitle, DrawerHeader, DrawerItem } from '@/core/ui/fw'
@@ -91,9 +92,9 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
   }
   const esActivoElItem = (item: MenuItem) => esRutaActiva(item, rutaActual) || !!item.hijos?.some((h) => esRutaActiva(h, rutaActual))
 
-  const irA = (item: MenuItem) => {
+  const abrirItem = (item: MenuItem) => {
     safeHaptics.impact('light')
-    router.push(item.href as never)
+    irA(router, item.href as Href)
   }
   const fila = (item: MenuItem, hija = false) => (
     <DrawerItem
@@ -104,7 +105,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
       hija={hija}
       oscuro={isTablet}
       activa={esRutaActiva(item, rutaActual)}
-      onPress={() => irA(item)}
+      onPress={() => abrirItem(item)}
     />
   )
   const filaDeMenu = (item: MenuItem) =>

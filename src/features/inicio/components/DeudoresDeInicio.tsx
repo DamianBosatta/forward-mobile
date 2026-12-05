@@ -1,5 +1,6 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
 import { TarjetaDeudores } from './TarjetaDeudores'
@@ -34,7 +35,7 @@ export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor 
   const puede = canDo('MOD_PAGOS', 'read')
   const q = useDeudasResumen(puede)
   const destino = destinoDeDeudores(canDo)
-  const alIr = destino ? () => router.push(destino as never) : undefined
+  const alIr = destino ? () => irA(router, destino as Href) : undefined
   // Sin MOD_PAGOS (el vendedor típico) y con el resumen del vendedor: la misma tarjeta con sus cobros pendientes.
   if (!puede) {
     if (!respaldo) return null

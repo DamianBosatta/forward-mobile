@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
@@ -238,7 +239,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         tipo={tipo}
         onTipo={setTipo}
         onElegir={empezar}
-        onNuevoCliente={() => router.push('/(tabs)/socios/nuevo' as never)}
+        onNuevoCliente={() => irA(router, '/(tabs)/socios/nuevo')}
         onVolver={() => router.back()}
       />
     )

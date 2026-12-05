@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React from 'react'
 import { esRetiroEnLocal, etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -35,7 +36,7 @@ export function VentaGuardadaPantalla({ id, mensaje }: Props) {
   // Recién guardada: el caché trae la versión de antes del guardado; las acciones (convertir, anular, editar) usan la vigente.
   const q = useVenta(id, { fresco: true })
   const socio = useSocio(q.data?.venta.clienteId ?? '')
-  const listo = () => router.replace('/(tabs)/ventas' as never)
+  const listo = () => irA(router, '/(tabs)/ventas', 'replace')
   const vigente = q.isFetchedAfterMount && q.isSuccess ? q.data : undefined
   const h = vigente?.venta
   const tipo = h ? tipoDeVenta(h) : 'Venta'
@@ -106,12 +107,12 @@ export function VentaGuardadaPantalla({ id, mensaje }: Props) {
           {mensaje ?? (porAutorizar ? 'Falta que la autoricen. Hasta entonces no sale a reparto. Te avisamos cuando la resuelvan.' : 'Quedó guardado.')}
         </Notice>
         {!porAutorizar ? <Text style={secundario}>La factura no se hace desde el teléfono: la emite la oficina.</Text> : null}
-        <Button label="Ver la venta" onPress={() => router.push({ pathname: '/(tabs)/ventas/[id]', params: { id } } as never)} />
-        {puedeCobrar ? <Button label="Cobrar ahora" variant="secundario" onPress={() => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: h.clienteId } } as never)} /> : null}
+        <Button label="Ver la venta" onPress={() => irA(router, { pathname: '/(tabs)/ventas/[id]', params: { id } })} />
+        {puedeCobrar ? <Button label="Cobrar ahora" variant="secundario" onPress={() => irA(router, { pathname: '/(tabs)/cuentas/cobro', params: { socioId: h.clienteId } })} /> : null}
         {whatsapp ? <Button label={porAutorizar ? 'Avisar al cliente por WhatsApp' : 'Mandar por WhatsApp'} variant="secundario" onPress={mandarPorWhatsApp} /> : null}
         <AccionesVenta venta={vigente} rotulo={rotulo} />
-        <Button label="Vender a otro cliente" variant="secundario" onPress={() => router.replace('/(tabs)/ventas/nueva' as never)} />
-        <PressableFx accessibilityRole="button" accessibilityLabel="Volver a Mi día" onPress={() => router.replace('/(tabs)' as never)} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Button label="Vender a otro cliente" variant="secundario" onPress={() => irA(router, '/(tabs)/ventas/nueva', 'replace')} />
+        <PressableFx accessibilityRole="button" accessibilityLabel="Volver a Mi día" onPress={() => irA(router, '/(tabs)', 'replace')} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Volver a Mi día</Text>
         </PressableFx>
         <PressableFx accessibilityRole="button" accessibilityLabel="Listo" onPress={listo} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

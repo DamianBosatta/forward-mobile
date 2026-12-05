@@ -1,5 +1,6 @@
+import { irA } from '@/core/navigation/irA'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import * as Notifications from 'expo-notifications'
 import { ConfirmModal } from '@/core/ui/ConfirmModal'
@@ -81,7 +82,7 @@ export function PushDeAvisos() {
 
     const datos = leerDatosPush(respuesta.notification.request.content.data)
     if (datos) marcarLeidos([datos.notificacionId])
-    router.push((rutaAlTocarAviso(datos?.accion) ?? RUTA_BANDEJA) as never)
+    irA(router, (rutaAlTocarAviso(datos?.accion) ?? RUTA_BANDEJA) as Href)
   }, [marcarLeidos, router])
 
   useEffect(() => {

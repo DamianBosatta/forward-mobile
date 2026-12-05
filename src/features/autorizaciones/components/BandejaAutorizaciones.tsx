@@ -1,8 +1,9 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useCallback, useMemo, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { FlatList, Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { Button, FiltroChip, Notice, StatusChip, TopBar, TotalsRow, TwoPane, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
@@ -135,7 +136,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
   const abrir = useCallback((id: string) => {
     setAviso(null)
     if (isTabletLandscape) setElegida(id)
-    else router.push(rutaDetalle(id) as never)
+    else irA(router, rutaDetalle(id) as Href)
   }, [isTabletLandscape, router, rutaDetalle])
 
   const encabezado = (

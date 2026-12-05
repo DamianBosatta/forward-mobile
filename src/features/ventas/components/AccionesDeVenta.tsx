@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { Alert, Linking, Text, View } from 'react-native'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -69,7 +70,7 @@ export function AccionesDeVenta({ venta, acciones, onAnulada }: Props) {
       {acciones.reabrir ? (
         <Button label="Reabrir" loading={reabrir.isPending} onPress={() => void reabrir.mutateAsync(h.id).catch((e) => Alert.alert('No se pudo reabrir', mensajeDelServidor(e)))} />
       ) : null}
-      {acciones.editar ? <Button label="Editar" variant="secundario" onPress={() => router.push(`/(tabs)/ventas/nueva?editar=${h.id}` as never)} /> : null}
+      {acciones.editar ? <Button label="Editar" variant="secundario" onPress={() => irA(router, `/(tabs)/ventas/nueva?editar=${h.id}`)} /> : null}
       {a.visible ? <Button label="Anular" variant="peligroContornoNeutro" disabled={!a.habilitado} onPress={() => { setError(null); setHoja(true) }} /> : null}
       {a.visible && !a.habilitado && a.motivo ? <MotivoDeshabilitado>{a.motivo}</MotivoDeshabilitado> : null}
       <AnularVentaSheet

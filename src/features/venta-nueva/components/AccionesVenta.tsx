@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useState } from 'react'
 import { Alert, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -56,7 +57,7 @@ export function AccionesVenta({ venta, rotulo }: Props) {
   const puedeEditar = canDo('MOD_VENTAS', 'update') && esEstadoVenta(h.estado, 'Pendiente', 'Confirmada')
   const puedeDuplicar = canDo('MOD_VENTAS', 'create')
   const router = useRouter()
-  const ir = (param: 'editar' | 'duplicar') => router.push(`/(tabs)/ventas/nueva?${param}=${h.id}` as never)
+  const ir = (param: 'editar' | 'duplicar') => irA(router, `/(tabs)/ventas/nueva?${param}=${h.id}`)
 
   const compartir = async () => {
     setPdf(true)

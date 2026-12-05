@@ -1,3 +1,4 @@
+import { irA } from '@/core/navigation/irA'
 import React, { memo, useCallback, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -71,7 +72,7 @@ export function BandejaAvisos() {
       tipo="vacio"
       titulo={soloNoLeidas ? 'No tenés avisos sin leer.' : 'No tenés avisos.'}
       texto="Acá te avisamos de tus ventas, cobros y pagos, vencimientos del calendario, facturación y stock."
-      accion={soloNoLeidas ? undefined : { label: 'Crear evento en el calendario', onPress: () => router.push('/calendario?nuevo=1' as never) }}
+      accion={soloNoLeidas ? undefined : { label: 'Crear evento en el calendario', onPress: () => irA(router, '/calendario?nuevo=1') }}
     />
   )
 
@@ -83,7 +84,7 @@ export function BandejaAvisos() {
         leading={menu}
         actions={[
           { icon: CheckCheck, accessibilityLabel: 'Marcar todas como leídas', onPress: () => marcar.mutate(undefined), disabled: noLeidas === 0 || marcar.isPending },
-          { icon: Settings, accessibilityLabel: 'Preferencias de avisos', onPress: () => router.push('/avisos/preferencias' as never) },
+          { icon: Settings, accessibilityLabel: 'Preferencias de avisos', onPress: () => irA(router, '/avisos/preferencias') },
         ]}
       />
       <FlatList {...LISTA_LARGA_PROPS}
@@ -95,7 +96,7 @@ export function BandejaAvisos() {
           <View style={{ gap: space[3] }}>
             <FormContainer style={{ gap: space[3] }}>
               {/* Propuesta Cuenta, frame 8: "Calendario | Avisos N" baja al cuerpo, arriba del filtro. */}
-              <CalendarioAvisosTabs actual="avisos" sinLeer={noLeidas} onElegir={() => router.push('/calendario' as never)} />
+              <CalendarioAvisosTabs actual="avisos" sinLeer={noLeidas} onElegir={() => irA(router, '/calendario')} />
               <Segmented<Filtro>
                 accessibilityLabel="Filtrar avisos"
                 value={soloNoLeidas ? 'sinLeer' : 'todos'}
@@ -125,7 +126,7 @@ export function BandejaAvisos() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Nuevo evento"
-                onPress={() => router.push('/calendario?nuevo=1' as never)}
+                onPress={() => irA(router, '/calendario?nuevo=1')}
                 android_ripple={{ color: c.surface2 }}
                 style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
               >

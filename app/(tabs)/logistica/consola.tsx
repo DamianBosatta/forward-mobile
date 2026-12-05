@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { idDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { FileText, RefreshCw, Truck, WifiOff } from 'lucide-react-native'
@@ -195,7 +196,7 @@ export default function ConsolaChoferScreen() {
     )
   }
 
-  const leading = id ? { kind: 'atras' as const, onPress: () => router.replace(volverA as never) } : menu
+  const leading = id ? { kind: 'atras' as const, onPress: () => irA(router, volverA as Href, 'replace') } : menu
 
   if (!viaje) {
     const conError = remota.isError || rutas.isError || enCurso.isError
@@ -229,7 +230,7 @@ export default function ConsolaChoferScreen() {
           </View>
           {/* TODO API: el número de Logística no tiene campo hoy; cuando llegue de la config va "Llamar a Logística" (urlLlamar). */}
           <Button size="xl" icon={revisando ? undefined : RefreshCw} label={conError ? 'Probar de nuevo' : 'Revisar de nuevo'} loading={revisando} onPress={revisar} />
-          <Button size="xl" label="Volver" variant="secundario" onPress={() => router.replace(volverA as never)} />
+          <Button size="xl" label="Volver" variant="secundario" onPress={() => irA(router, volverA as Href, 'replace')} />
         </ScrollView>
       </View>
     )
@@ -390,7 +391,7 @@ export default function ConsolaChoferScreen() {
       if (user?.id) void terminarRegistroGps(viaje.id, user.id)
       setFinalizando(false)
       clearActiveTrip()
-      router.replace(volverA as never)
+      irA(router, volverA as Href, 'replace')
     } catch (e) {
       setFinalizando(false)
       // Un 409 puede ser que la oficina la canceló o la cambió: se vuelve a pedir lo que dice el servidor.

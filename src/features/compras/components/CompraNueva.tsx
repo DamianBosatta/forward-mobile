@@ -1,6 +1,7 @@
+import { irA } from '@/core/navigation/irA'
 import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { ChevronRight, ShoppingCart, Trash2 } from 'lucide-react-native'
 import { Button, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -91,7 +92,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
         <TopBar title="Editar compra" leading={{ kind: 'atras', onPress: volver }} />
         <View style={{ padding: space[4], gap: space[3] }}>
           <Notice tone="peligro" title="No se puede editar.">{b.error ?? 'La compra ya no está en un estado que admita cambios.'}</Notice>
-          <Button label="Volver al detalle" variant="secundario" onPress={() => router.replace(`/(tabs)/compras/${editarId}` as never)} />
+          <Button label="Volver al detalle" variant="secundario" onPress={() => irA(router, `/(tabs)/compras/${editarId}`, 'replace')} />
         </View>
       </View>
     )
@@ -144,7 +145,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
     setErrorPaso4(null)
     try {
       await accion()
-      router.replace(rutaCompraGuardada(b.compraId!) as never)
+      irA(router, rutaCompraGuardada(b.compraId!) as Href, 'replace')
     } catch (e) {
       setErrorPaso4(`${titulo}: ${mensajeDelServidor(e)}`)
     } finally {
@@ -161,11 +162,11 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
         // Sin respuesta no se sabe si se recibió: se abre la compra para revisarla (como hasta ahora).
         if (r.aviso.clave === 'incierto') {
           dejarAviso(id, r.aviso)
-          router.replace(`/(tabs)/compras/${id}?aviso=${r.aviso.clave}` as never)
+          irA(router, `/(tabs)/compras/${id}?aviso=${r.aviso.clave}`, 'replace')
           return
         }
         dejarAviso(id, await conComprobante(id, r.aviso))
-        router.replace(rutaCompraGuardada(id, r.aviso.clave) as never)
+        irA(router, rutaCompraGuardada(id, r.aviso.clave) as Href, 'replace')
         return
       }
       setErrorPaso4(r.mensaje)
