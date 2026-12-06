@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { idDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
-import { onlineManager, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEnLinea } from '@/core/network/sinConexion'
 import { FileText, RefreshCw, Truck, WifiOff } from 'lucide-react-native'
 import { RequirePermission } from '@/core/ui'
 import { BottomSheet, Button, Notice, Progress, formatImporte, TopBar, useMenuLeading, type TopBarAction } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
-import { esSinRespuesta } from '@/core/api/errores'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { safeHaptics } from '@/core/utils/haptics'
-import { useEntregarParada, useFinalizarHojaRuta, useHojaRuta, useHojasDeRuta, useIniciarHojaRuta, useReportarParada } from '@/libs/api-client'
+import { useFinalizarHojaRuta, useHojaRuta, useHojasDeRuta, useIniciarHojaRuta } from '@/libs/api-client'
 import { getManifiestoUrl } from '@/libs/api-client/logistica'
 import { getNotaEntregaUrl } from '@/libs/api-client/ventas'
 import { EstadoHojaRuta, type ParadaDto } from '@/libs/api-client/types'
@@ -24,20 +24,18 @@ import { AvisoHojaGuardada } from '@/features/logistica/components/AvisoHojaGuar
 import { HojaDeRutaVista } from '@/features/logistica/consola/HojaDeRutaVista'
 import { paradasCobroDe } from '@/features/cobros/paradaCobro'
 import { avisoDeFinalizar, paradasCobroSinResolver } from '@/features/logistica/consola/avisoFinalizar'
-import { ReportarParada, type Resultado, type ReporteParada } from '@/features/logistica/consola/ReportarParada'
+import { ReportarParada, type Resultado } from '@/features/logistica/consola/ReportarParada'
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
-import { claveDeParada, ColaConsola, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega, useColaConsola, type DatosAccion } from '@/features/logistica/cola'
+import { ColaConsola, useColaConsola } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
-import { piezasDeParada } from '@/features/logistica/consola/piezasParada'
+import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
 import { resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
-import { clasificarFalloEntrega, formatDistancia } from '@/features/logistica/consola/entrega'
-import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
-import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
+import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
@@ -84,10 +82,7 @@ export default function ConsolaChoferScreen() {
   const [llegue, setLlegue] = useState<{ parada: ParadaDto; numero: number } | null>(null)
   const [reportando, setReportando] = useState<{ parada: ParadaDto; numero: number; resultado: Resultado } | null>(null)
   // Sin señal el chofer sigue trabajando: lo que reporta queda en la cola del teléfono y sale solo (EnvioConsolaSinSenal).
-  const enLinea = useSyncExternalStore(
-    (cb) => onlineManager.subscribe(cb),
-    () => onlineManager.isOnline(),
-  )
+  const enLinea = useEnLinea()
   const [revisadoA, setRevisadoA] = useState(() => Date.now())
   /** Lámina chofer-06: la entrega que acaba de quedar registrada. */
   const [lista, setLista] = useState<{ parada: ParadaDto; cobrado: number; piezas: number; claveCola: string | null } | null>(null)
@@ -140,17 +135,7 @@ export default function ConsolaChoferScreen() {
   }, [remota.data, guardarHoja, setActiveTripId])
 
   const cola = useColaConsola()
-  const reportar = useReportarParada()
-  const entregar = useEntregarParada()
   const usuarioId = user?.id ?? ''
-  // Una clave por parada, la misma en cada reintento (también si se cierra y reabre la entrega o la app):
-  // si la respuesta se perdió, el servidor contesta lo que ya registró en vez de cargarlo dos veces.
-  // Stored on the phone, not in memory (RED-08), so it also survives an app restart.
-  const claveDe = (paradaId: string) => claveDeParada(usuarioId, usoEntrega(paradaId))
-  // Aviso "No pude entregar": una clave por intento de reporte, la misma en cada reintento (misma regla que la entrega).
-  const claveAvisoDe = (paradaId: string) => claveDeParada(usuarioId, usoAviso(paradaId))
-  // Guarda síncrona: un doble toque llega antes de que `isPending` se vea en pantalla.
-  const reportandoYa = useRef(false)
   const iniciar = useIniciarHojaRuta()
   const finalizar = useFinalizarHojaRuta()
 
@@ -158,6 +143,11 @@ export default function ConsolaChoferScreen() {
   const viaje = activeTrip && activeTrip.id === objetivo ? activeTrip : remota.data ?? null
   // El GPS es del viaje del chofer asignado: quien mira la hoja de otro no registra nada.
   const gps = useRegistroGps(viaje && viaje.choferId === user?.id ? viaje.id : undefined, user?.id, !!viaje && esEstadoHojaRuta(viaje.estado, 'EnCurso'))
+
+  const { confirmar: confirmarReporte, enviando } = useConfirmarReporte({
+    usuarioId, hojaId: viaje?.id, reportando, setReportando, setErrorReporte, setLista, setGuardado, setAvisado, setAviso,
+    alRefrescarHoja: () => { void remota.refetch() },
+  })
 
   if (!puedeVerViajes) {
     return (
@@ -274,103 +264,6 @@ export default function ConsolaChoferScreen() {
   const abrir = (url: string | null) => {
     if (!url) return
     Linking.openURL(url).catch(() => setAviso('No se pudo abrir esa aplicación en el equipo.'))
-  }
-
-  const guardarEntrega = (parada: ParadaDto, cuerpo: CuerpoEntregaParada, cobrado: number, fotoRemitoPendiente?: string) =>
-    encolarAccion(usuarioId, {
-      clave: cuerpo.claveIdempotencia ?? nuevaClaveIdempotencia(), hojaDeRutaId: viaje.id, paradaId: parada.id, clienteNombre: parada.clienteNombre,
-      tipo: 'entrega', cuerpo, cobrado, conDevolucion: !!cuerpo.devolucion, ...(fotoRemitoPendiente ? { fotoRemitoPendiente } : {}),
-    })
-
-  const confirmarReporte = async (r: ReporteParada) => {
-    if (!reportando || reportandoYa.current) return
-    reportandoYa.current = true
-    setErrorReporte(null)
-    const { parada } = reportando
-    if (r.entregado) {
-      try {
-        const cuerpo = { ...r.entrega, claveIdempotencia: claveDe(parada.id) }
-        const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
-        const piezas = piezasDeParada(parada).total
-        // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
-        // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
-        // adelantaría a las anteriores (la cola sale en orden, una por vez).
-        // MR-05: con la foto del remito todavía en el teléfono también se encola: la cola la sube y después manda la entrega.
-        const guardada = !!r.fotoRemitoPendiente || !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
-        if (guardada) guardarEntrega(parada, cuerpo, cobrado, r.fotoRemitoPendiente)
-        else {
-          await entregar.mutateAsync({ hojaDeRutaId: viaje.id, paradaId: parada.id, cuerpo })
-          olvidarClaveDeParada(usuarioId, usoEntrega(parada.id))
-          // The server has it now: whatever of this stop was left for review is stale (RED-01).
-          olvidarRevisarDeParada(usuarioId, { tipo: 'entrega', hojaDeRutaId: viaje.id, paradaId: parada.id })
-        }
-        updateStopStatus(parada.id, { delivered: true, observations: r.entrega.observaciones ?? undefined })
-        setLista({ parada, cobrado, piezas, claveCola: guardada ? cuerpo.claveIdempotencia : null })
-        setReportando(null)
-      } catch (e) {
-        if (esSinRespuesta(e)) {
-          // Sin respuesta (no llegó, o se cortó por plazo y pudo grabarse): igual que sin señal; la misma clave evita duplicar.
-          const cobrado = (r.entrega.cobro?.lineas ?? []).reduce((t, l) => t + (l.monto ?? 0), 0)
-          const cuerpo = { ...r.entrega, claveIdempotencia: claveDe(parada.id) }
-          guardarEntrega(parada, cuerpo, cobrado, r.fotoRemitoPendiente)
-          updateStopStatus(parada.id, { delivered: true, observations: r.entrega.observaciones ?? undefined })
-          setLista({ parada, cobrado, piezas: piezasDeParada(parada).total, claveCola: cuerpo.claveIdempotencia })
-          setReportando(null)
-          reportandoYa.current = false
-          return
-        }
-        const fallo = clasificarFalloEntrega(e)
-        if (fallo.tipo === 'claveUsada') olvidarClaveDeParada(usuarioId, usoEntrega(parada.id))
-        if (fallo.tipo === 'yaRegistrada') {
-          // Un intento anterior ya la registró (quizás con otros datos): manda lo que guardó el servidor.
-          olvidarRevisarDeParada(usuarioId, { tipo: 'entrega', hojaDeRutaId: viaje.id, paradaId: parada.id })
-          setReportando(null)
-          setAviso(fallo.mensaje)
-          remota.refetch()
-        } else {
-          setErrorReporte(fallo.mensaje)
-        }
-      } finally {
-        reportandoYa.current = false
-      }
-      return
-    }
-    const cuerpoCon = (claveIdempotencia: string) => ({ entregado: false as const, motivoRechazo: r.motivoRechazo, observaciones: r.observaciones, evidenciaUrl: r.evidenciaUrl, claveIdempotencia })
-    // Set inside the try: reading the key writes to the phone and a failure there must still release `reportandoYa`.
-    let cuerpo: ReturnType<typeof cuerpoCon> | undefined
-    const guardarNoEntrega = (c: ReturnType<typeof cuerpoCon>) => {
-      encolarAccion(usuarioId, {
-        clave: c.claveIdempotencia, hojaDeRutaId: viaje.id, paradaId: parada.id, clienteNombre: parada.clienteNombre,
-        tipo: 'noEntrega', cuerpo: c,
-      })
-      updateStopStatus(parada.id, { delivered: false, observations: r.observaciones, reason: r.motivoRechazo })
-      setGuardado(true)
-      setAvisado({ claveCola: c.claveIdempotencia })
-      setReportando(null)
-    }
-    try {
-      cuerpo = cuerpoCon(claveAvisoDe(parada.id))
-      if (!onlineManager.isOnline()) {
-        guardarNoEntrega(cuerpo)
-        return
-      }
-      await reportar.mutateAsync({ hojaDeRutaId: viaje.id, paradaId: parada.id, ...cuerpo })
-      olvidarClaveDeParada(usuarioId, usoAviso(parada.id))
-      olvidarRevisarDeParada(usuarioId, { tipo: 'noEntrega', hojaDeRutaId: viaje.id, paradaId: parada.id })
-      updateStopStatus(parada.id, { delivered: false, observations: r.observaciones, reason: r.motivoRechazo })
-      setGuardado(false)
-      setAvisado({ claveCola: null })
-      setReportando(null)
-    } catch (e) {
-      if (cuerpo && esSinRespuesta(e)) guardarNoEntrega(cuerpo)
-      else {
-        // La clave ya quedó con otro cuerpo (o en otra parada): no se reintenta con ella, el error se muestra.
-        if ((e as { codigo?: string } | null)?.codigo === 'ClaveIdempotenciaConOtroCuerpo') olvidarClaveDeParada(usuarioId, usoAviso(parada.id))
-        setErrorReporte(mensajeDelServidor(e, 'No se pudo reportar la parada.'))
-      }
-    } finally {
-      reportandoYa.current = false
-    }
   }
 
   const accionViaje = async (accion: 'iniciar' | 'finalizar') => {
@@ -519,7 +412,7 @@ export default function ConsolaChoferScreen() {
             hojaDeRutaId={viaje.id}
             parada={reportando.parada}
             numero={reportando.numero}
-            enviando={reportar.isPending || entregar.isPending}
+            enviando={enviando}
             exigeFotoRemito={viaje.exigeFotoRemitoAlEntregar === true}
             error={errorReporte}
             onCerrar={() => setReportando(null)}
