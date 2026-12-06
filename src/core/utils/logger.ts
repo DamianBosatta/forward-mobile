@@ -52,7 +52,11 @@ const reportToSentry = (args: unknown[]) => {
   if (err) {
     // A 4xx arrives as a numeric status or as the "API Error [4xx]" text, whether logged as a string or inside an Error.
     if (isClientError(statusOf(err)) || API_ERROR_4XX.test(String((err as { message?: unknown }).message))) return
-    Sentry.captureException(err instanceof Error ? scrubbedError(err) : err)
+    // TZ-01: the id the request carried (`ApiError.traceId`) goes on the event so it can be matched to the backend trace.
+    const traceId = (err as { traceId?: unknown }).traceId
+    const captured = err instanceof Error ? scrubbedError(err) : err
+    if (typeof traceId === 'string' && traceId) Sentry.captureException(captured, { tags: { traceId } })
+    else Sentry.captureException(captured)
     return
   }
 
