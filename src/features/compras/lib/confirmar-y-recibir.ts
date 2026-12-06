@@ -5,7 +5,7 @@ import { numeroDeCompra } from './numero'
 import { crearBuzonDeAvisos } from '@/core/navigation/buzonDeAvisos'
 
 /** Una clave por intento: el reintento (red, doble toque) de la misma confirmación manda la misma clave. */
-const intento = crearIntento()
+const intento = crearIntento('confirmar-y-recibir-compra')
 
 /** Código del 409 que da el servidor cuando la compra ya estaba recibida (reintento seguro). */
 const CODIGO_YA_RECIBIDA = 'CompraYaRecibida'

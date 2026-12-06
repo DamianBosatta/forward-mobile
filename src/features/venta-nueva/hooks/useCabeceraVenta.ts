@@ -9,7 +9,7 @@ import { METODO_ENTREGA, type MetodoEntregaValue } from '@/features/ventas/lib/v
 import { diaArgentina } from '@/core/utils/fecha'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
 import { fechaEntregaPorDefecto, tiraDeDias } from '../lib/calendario'
-import { leerNumero, mostrarNumero } from '../lib/linea'
+import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { useSocio } from '@/libs/api-client/socios'
 import { resolverCondicionPagoVenta, type CondicionPagoDto } from '@/features/clientes/lib/condicionesPago'
 import type { Cabecera } from '../lib/payload'

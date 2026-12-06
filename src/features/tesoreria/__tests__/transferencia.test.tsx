@@ -6,6 +6,7 @@ import TesoreriaScreen from '../../../../app/(tabs)/tesoreria/index'
 import { api, ApiError, leerError } from '@/core/api/client'
 import { esError } from '@/core/api/errores'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
+import { storage } from '@/core/utils/storage'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
@@ -181,6 +182,33 @@ it('sin destino la plata sale: pide quién se la lleva y no manda cuenta de dest
   await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
 
   expect(post.mock.calls[0][1]).toMatchObject({ cuentaDestinoId: null, retiradoPorNombre: 'Emanuel' })
+})
+
+it('un monto con 3 decimales no se manda: la base guarda 2 (MF-03)', async () => {
+  renderConQuery(<Transferencia onListo={jest.fn()} />)
+  await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
+  await userEvent.press(radio('Desde', /^Caja de Emanuel/))
+  await userEvent.press(radio('Hacia', /^Banco Galicia/))
+  fireEvent.changeText(screen.getByLabelText('Monto'), '10,555')
+  await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
+
+  expect(screen.getByText('El monto admite hasta 2 decimales.')).toBeTruthy()
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('la clave del movimiento se guarda en el teléfono, por usuario, antes de mandarlo (MF-01)', async () => {
+  post.mockRejectedValueOnce(new TypeError('Network request failed'))
+  renderConQuery(<Transferencia onListo={jest.fn()} />)
+  await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
+  await userEvent.press(radio('Desde', /^Caja de Emanuel/))
+  await userEvent.press(radio('Hacia', /^Banco Galicia/))
+  fireEvent.changeText(screen.getByLabelText('Monto'), '20')
+  await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
+
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+  const enviada = post.mock.calls[0][1].claveIdempotencia as string
+  const guardadas = JSON.parse(storage.getString('idempotencia:u1:movimiento-interno') ?? '{}') as Record<string, { clave: string }>
+  expect(Object.values(guardadas).map(g => g.clave)).toContain(enviada)
 })
 
 it('si el servidor rechaza, se ve su motivo', async () => {

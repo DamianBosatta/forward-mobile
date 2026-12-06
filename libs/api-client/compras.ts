@@ -135,9 +135,9 @@ export function useCompra(id: string) {
 /// ── Mutations ────────────────────────────────────────────────────────────────
 
 /** Una clave por intento (ver `crearIntento`): el reintento o el doble toque de la misma operación manda la misma. */
-const intentoCrearCompra = crearIntento()
-const intentoConfirmarCompra = crearIntento()
-const intentoRecibirCompra = crearIntento()
+const intentoCrearCompra = crearIntento('crear-compra')
+const intentoConfirmarCompra = crearIntento('confirmar-compra')
+const intentoRecibirCompra = crearIntento('recibir-compra')
 const intentoIniciarBorradorCompra = crearIntento()
 const intentoGuardarCompra = crearIntento()
 const intentoGuardarNotaPedido = crearIntento()

@@ -1,4 +1,4 @@
-import { cantidadValida, lineaDesdeDetalle, nombreDeEmpaque, pasoDeCantidad, textoDeLinea, type LineaCompra } from '../lib/lineaCompra'
+import { cantidadValida, lineaDesdeDetalle, nombreDeEmpaque, pasoDeCantidad, textoDeLinea, totalCompra, type LineaCompra } from '../lib/lineaCompra'
 
 const linea = (p: Partial<LineaCompra>): LineaCompra => ({ productoId: 'p', nombre: 'P', cantidad: 1, unidad: 'Unidad', unidadesPorUnidad: 1, costoUnitario: 10, ...p })
 
@@ -38,5 +38,24 @@ describe('medida de compra igual que venta', () => {
     expect(cantidadValida('Bulto', 1.5, f)).toBe(false)
     expect(pasoDeCantidad('Unidad', f)).toBe(8)
     expect(pasoDeCantidad('Bulto', f)).toBe(1)
+  })
+})
+
+describe('totalCompra: la misma cuenta que el servidor (TotalesCompra, como se persiste) — MA-07, X10', () => {
+  it('redondea el total a 2 decimales alejándose del cero, como lo guarda la base (fixture de TotalesCompraTests)', () => {
+    // 24 × 33,337 = 800,088 bruto; con 7,5 % queda 740,0814; + 150,50 de gastos = 890,5814 → 890,58.
+    expect(totalCompra([linea({ cantidad: 24, costoUnitario: 33.337 })], 7.5, 150.5)).toBe(890.58)
+  })
+  it('el descuento no corre un centavo por la coma flotante: 10,10 con 5 % es 9,595 → 9,60', () => {
+    expect(totalCompra([linea({ cantidad: 1, costoUnitario: 10.1 })], 5, 0)).toBe(9.6)
+  })
+  it('suma las líneas exactas antes de descontar y deja afuera las que no tienen costo', () => {
+    const lineas = [linea({ cantidad: 3, costoUnitario: 0.1 }), linea({ cantidad: 3, costoUnitario: 0.2 }), linea({ costoUnitario: null })]
+    expect(totalCompra(lineas, 0, 0)).toBe(0.9)
+  })
+  it('rounds once at the end, gastos included, and a non-finite number gives NaN instead of crashing the screen', () => {
+    expect(totalCompra([linea({ costoUnitario: 10.004 })], 0, 0.001)).toBe(10.01)
+    expect(totalCompra([linea({ costoUnitario: Number.NaN })], 0, 0)).toBeNaN()
+    expect(totalCompra([linea({})], 0, Number.POSITIVE_INFINITY)).toBeNaN()
   })
 })

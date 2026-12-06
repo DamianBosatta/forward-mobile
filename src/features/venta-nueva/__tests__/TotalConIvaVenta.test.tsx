@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { ApiError } from '@/core/api/client'
@@ -76,6 +76,8 @@ async function abrirPresupuesto() {
 }
 const cuerpoDelAlta = () => mockPost.mock.calls.find((c) => c[0] === '/api/v1/Ventas')?.[1]
 const pedidosDeVistaPrevia = () => mockPost.mock.calls.filter((c) => c[0] === '/api/v1/Ventas/vista-previa')
+/** Deja pasar el retardo de 350 ms del cuerpo de la vista previa: sin esto, "no pidió" puede ser "todavía no pidió". */
+const pasaElRetardo = () => act(() => new Promise<void>((r) => { setTimeout(r, 500) }))
 
 beforeEach(() => {
   porDefecto = { ventaConFacturaPorDefecto: true }
@@ -235,7 +237,18 @@ describe('IVA encima del neto: entrega con flete, sin señal y presupuesto (L24)
     porDefecto = { ventaConFacturaPorDefecto: false }
     await abrirPresupuesto()
     expect(await screen.findByRole('switch', { name: 'Con factura' })).not.toBeChecked()
+    await pasaElRetardo()
     expect(pedidosDeVistaPrevia()).toHaveLength(0)
+    expect(screen.queryByText('Neto')).toBeNull()
+  })
+
+  it('un Pedido sin factura sigue pidiendo la vista previa (motivos de autorización), sin filas de IVA', async () => {
+    porDefecto = { ventaConFacturaPorDefecto: false }
+    await abrirConfirmar()
+    expect(await screen.findByRole('switch', { name: 'Con factura' })).not.toBeChecked()
+    await pasaElRetardo()
+    await waitFor(() => expect(pedidosDeVistaPrevia().length).toBeGreaterThan(0))
+    expect(pedidosDeVistaPrevia()[0][1].tipoOperacion).not.toBe(1)
     expect(screen.queryByText('Neto')).toBeNull()
   })
 })
