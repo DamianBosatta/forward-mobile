@@ -271,19 +271,12 @@ export const themeColors: Record<'light' | 'dark', ForwardColors> = {
   dark: DARK_COLORS,
 }
 
-// ── Brand Constants (legado) ───────────────────────────────────────────────
-// Colores sueltos de la app vieja: no usarlos en código nuevo (usar useColors()).
+// ── Fuentes de marca ───────────────────────────────────────────────────────
+// Los colores sueltos de la app vieja (BRAND.blue, orange, green, red...) se quitaron: el color sale
+// de useColors() y el estado, de StatusChip. Quedan solo los nombres de familia.
 
 export const BRAND = {
-  blue:     '#3B82F6',
-  blueDark: '#2563EB',
-  lime:     '#A3E635',
-  limeDark: '#84cc16',
   fontSans: 'Manrope_600SemiBold', // Manrope 600/700/800 (spec §3)
-  violet:   '#8b5cf6',
-  orange:   '#f97316',
-  green:    '#10b981',
-  red:      '#ef4444',
   fontMono: 'JetBrains Mono',
 } as const
 
