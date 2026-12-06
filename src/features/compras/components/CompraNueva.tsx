@@ -10,6 +10,7 @@ import { useAsignarFotoFacturaCompra, useGuardarComprobanteCompra } from '@/libs
 import { usePuedeElegirDeposito } from '@/features/venta-nueva/hooks/useDepositoDeVenta'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
+import { sumarMontos } from '@/libs/reglas/dinero'
 import { ddmmaaaa, diaArgentina, hoyTexto } from '@/core/utils/fecha'
 import { mensajeDelServidor } from '../lib/mensaje-error'
 import { sinCosto, totalCompra, unidadesDe, type LineaCompra } from '../lib/lineaCompra'
@@ -109,7 +110,8 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   const proveedor = b.proveedor
   const faltanCostos = b.lineas.filter(sinCosto).length
   const total = totalCompra(b.lineas, b.descuentoPorcentaje, b.gastos)
-  const subtotal = total - b.gastos
+  // Exacto (libs/reglas/dinero, X10): restar en coma flotante deja restos como 10,200000000000001.
+  const subtotal = sumarMontos([total, -b.gastos])
   const gastosLeidos = gastosTexto.trim() === '' ? 0 : leerNumero(gastosTexto)
   const unidadesTotal = b.lineas.reduce((acc, l) => acc + unidadesDe(l), 0)
   const resumenProductos = `${b.lineas.length} ${b.lineas.length === 1 ? 'producto' : 'productos'} · ${mostrarNumero(unidadesTotal)} u`

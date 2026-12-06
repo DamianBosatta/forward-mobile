@@ -1,5 +1,6 @@
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { derivarFloorBroken, esPrecioValido } from '@/features/ventas/lib/descuentos'
+import { aDecimal, aNumero, dividirPorCien, multiplicarDecimales, restarDecimales } from '@/libs/reglas/dinero'
 
 /**
  * Avisos de "Editar línea" (plan 9 §2.1). Son avisos, no decisiones: comparan con los
@@ -27,6 +28,16 @@ export function avisoTope(pct: number, tope: number, exento: boolean): AvisoTope
 export type AvisoPiso = 'rojo' | 'amarillo' | null
 
 /**
+ * `base × (1 − pct / 100)` exacto y SIN redondear (libs/reglas/dinero, X10): el servidor compara así el precio efectivo
+ * contra el costo directo (ItemFloorEvaluation: "compared UNROUNDED"). En coma flotante, 0,70 con 5 % da 0,66499… y
+ * quedaba debajo de un costo de 0,665.
+ */
+function precioConDescuentoSinRedondear(base: number, pct: number): number {
+  if (!Number.isFinite(base) || !Number.isFinite(pct)) return Number.NaN
+  return aNumero(dividirPorCien(multiplicarDecimales(aDecimal(base), restarDecimales(aDecimal(100), aDecimal(pct)))))
+}
+
+/**
  * Piso de la línea con el descuento por ítem. Rojo: debajo del costo directo (el servidor
  * la rechaza; el dato solo llega con CAP_VER_COSTOS). Amarillo: debajo del precio mínimo
  * rentable (va a autorización). Piso desconocido: sin aviso (fail-open, REQ-BANDS-03).
@@ -36,7 +47,7 @@ export function avisoPiso(
   precioBase: number,
   pct: number,
 ): AvisoPiso {
-  const efectivo = precioBase * (1 - pct / 100)
+  const efectivo = precioConDescuentoSinRedondear(precioBase, pct)
   if (producto.costoDirecto != null && !esPrecioValido(efectivo, producto.costoDirecto)) return 'rojo'
   const roto = derivarFloorBroken({ descItemPct: pct, descGeneralPct: 0, precioVenta: precioBase, precioMinimo: producto.precioMinimoRentable })
   return roto ? 'amarillo' : null
