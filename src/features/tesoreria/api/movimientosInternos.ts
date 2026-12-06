@@ -19,8 +19,12 @@ export function useTiposMovimientoInterno() {
 }
 
 /** Movimiento entre cuentas propias. Sin reintentos: repetirlo movería la plata dos veces. */
-/** Una clave por intento: el reintento o el doble toque del mismo movimiento manda la misma (ver `crearIntento`). */
-const intentoMovimientoInterno = crearIntento()
+/**
+ * Una clave por intento: el reintento o el doble toque del mismo movimiento manda la misma (ver `crearIntento`). Es plata:
+ * la clave se guarda en el teléfono por usuario (MF-01), así que reenviar el mismo movimiento tras cerrar la app tampoco lo
+ * mueve dos veces.
+ */
+const intentoMovimientoInterno = crearIntento('movimiento-interno')
 
 export function useRegistrarMovimientoInterno() {
   const qc = useQueryClient()

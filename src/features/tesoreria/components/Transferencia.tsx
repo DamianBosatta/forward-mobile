@@ -8,7 +8,8 @@ import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core
 import { Button, Field, FormContainer, Notice, PieFijo, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { leerNumero } from '@/core/utils/numero'
+import { mensajeDeEscala } from '@/libs/reglas/dinero'
 import { useCuentasPropias, type CuentaParaCobrar } from '@/features/cuentas/api/cobros'
 import { useRegistrarMovimientoInterno, useSaldoRestante, useTiposMovimientoInterno, type SaldoRestante } from '../api/movimientosInternos'
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
@@ -70,11 +71,14 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
   const enviar = () => {
     if (registrar.isPending) return
     const n = leerNumero(monto)
+    // La misma escala que guarda la base (numeric(18,2), X10): el servidor rechazaría 10,555.
+    const escala = n === null ? null : mensajeDeEscala(n, 'El monto')
     const falta =
       !tipoId ? 'Elegí el tipo de movimiento.'
       : !origen ? 'Elegí la cuenta de origen.'
       : !destino ? 'Elegí la cuenta de destino (o que la plata sale).'
       : n === null || n <= 0 ? 'Ingresá el monto.'
+      : escala ? `${escala}.`
       : destino === SIN_DESTINO && !retira.trim() ? 'Decí quién se lleva la plata.'
       : null
     setAviso(falta)

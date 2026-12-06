@@ -2,6 +2,7 @@ import React from 'react'
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { RegistrarCobro } from '../components/RegistrarCobro'
 import { api } from '@/core/api/client'
+import { storage } from '@/core/utils/storage'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas } from '../__testing__/servidor'
 
@@ -90,5 +91,27 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
     expect(claves()[1]).not.toBe(claves()[0])
+  })
+
+  it('tras un corte y salir, otro cobro DISTINTO al mismo socio sale con otra clave (la clave guardada solo repite el mismo cobro)', async () => {
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    const primera = await cobrar('socio-distinto', '1.000')
+    expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+    primera.unmount()
+
+    await cobrar('socio-distinto', '2.500')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    expect(claves()[1]).toMatch(/^mobile-/)
+    expect(claves()[1]).not.toBe(claves()[0])
+  })
+
+  it('la clave del cobro se guarda en el teléfono, por usuario, antes de mandarlo: sobrevive a cerrar la app', async () => {
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    await cobrar('socio-disco', '1.000')
+    expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+
+    const guardadas = JSON.parse(storage.getString('idempotencia:u1:cobro') ?? '{}') as Record<string, { clave: string }>
+    expect(Object.values(guardadas).map(g => g.clave)).toContain(claves()[0])
   })
 })

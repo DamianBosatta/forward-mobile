@@ -1,7 +1,7 @@
 import type { RegistrarPagoMultilineaCommand } from '@/libs/api-client/types'
 import { formatImporte } from '@/core/ui/fw/formatImporte'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
-import { sumarMontos } from '@/libs/reglas/dinero'
+import { leerNumero } from '@/core/utils/numero'
+import { mensajeDeEscala, sumarMontos } from '@/libs/reglas/dinero'
 import type { MonedaPermitida } from '@/libs/reglas/monedas'
 import type { Contraparte } from './contraparte'
 
@@ -116,10 +116,21 @@ export const CHEQUE_SOLO_EN_UN_MEDIO = 'El cheque se carga en un cobro de un sol
 export const entraACaja = (f: Pick<FormCobro, 'requiereCaja' | 'otrosMedios'>) => f.requiereCaja || f.otrosMedios.some(o => o.requiereCaja)
 
 /** Las otras líneas del cobro combinado, validadas; el cheque no se combina (A-1114 en el servidor). */
+/** La misma escala que guarda la base (numeric(18,2), X10): el servidor rechazaría 10,555. */
+function escalaDeAlguno(montos: number[], nombre: string): string | null {
+  for (const m of montos) {
+    const escala = mensajeDeEscala(m, nombre)
+    if (escala) return `${escala}.`
+  }
+  return null
+}
+
 function armarOtrosMedios(f: FormCobro): { lineas: LineaCobro[] } | { error: string } {
   if (f.otrosMedios.length === 0) return { lineas: [] }
   const lineas = f.otrosMedios.map(o => ({ medioPagoId: o.medioPagoId, monto: leerNumero(o.monto) }))
   if (lineas.some(l => !l.medioPagoId || l.monto === null || l.monto <= 0)) return { error: LINEA_INCOMPLETA }
+  const escala = escalaDeAlguno(lineas.map(l => l.monto!), 'Cada monto')
+  if (escala) return { error: escala }
   if (f.esCheque || f.otrosMedios.some(o => o.esCheque)) return { error: CHEQUE_SOLO_EN_UN_MEDIO }
   return { lineas: lineas.map(l => ({ medioPagoId: l.medioPagoId!, monto: l.monto! })) }
 }
@@ -132,6 +143,8 @@ function armarImputaciones(elegidas: FormCobro['imputaciones'], total: number): 
   const imputaciones = items.flatMap(i => (i.monto !== null && i.monto > 0 ? [{ documentoId: i.documentoId, monto: i.monto }] : []))
   if (imputaciones.length !== items.length) return { error: MONTO_IMPUTADO_INVALIDO }
   if (sumarMontos(imputaciones.map(i => i.monto)) > total) return { error: IMPUTADO_DE_MAS }
+  const escala = escalaDeAlguno(imputaciones.map(i => i.monto), 'Cada monto imputado')
+  if (escala) return { error: escala }
   return { imputaciones }
 }
 
@@ -162,6 +175,8 @@ export function armarCobro(
 ): { payload: CobroPayload } | { error: string } {
   const monto = leerNumero(f.monto)
   if (monto === null || monto <= 0) return { error: 'Ingresá el monto.' }
+  const escala = escalaDeAlguno([monto], 'El monto')
+  if (escala) return { error: escala }
   if (!f.medioPagoId) return { error: 'Elegí el medio de pago.' }
   const otros = armarOtrosMedios(f)
   if ('error' in otros) return otros
