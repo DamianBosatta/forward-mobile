@@ -1,5 +1,6 @@
 import type { CompraDetalle } from '@/libs/api-client'
 import { mostrarNumero } from '@/core/utils/numero'
+import { aDecimal, aNumero, conDescuento, multiplicarDecimales, sumarDecimales, sumarMontos, type Decimal } from '@/libs/reglas/dinero'
 import { nivelesDeEmpaque, nivelInicial, pasoDeUnidad, type EmpaqueProducto, type UnidadCompra } from '@/core/utils/empaque'
 
 export type { UnidadCompra }
@@ -29,9 +30,13 @@ export function unidadesDe(l: LineaCompra): number {
   return l.cantidad * l.unidadesPorUnidad
 }
 
+/** unidades × costo en decimal exacto (sin ruido binario), como el `decimal` del servidor. */
+const subtotalExacto = (l: LineaCompra): Decimal =>
+  multiplicarDecimales(multiplicarDecimales(aDecimal(l.cantidad), aDecimal(l.unidadesPorUnidad)), aDecimal(l.costoUnitario!))
+
 /** Subtotal sin descuento global; null si la línea no tiene costo. */
 export function subtotalDe(l: LineaCompra): number | null {
-  return sinCosto(l) ? null : unidadesDe(l) * l.costoUnitario!
+  return sinCosto(l) ? null : aNumero(subtotalExacto(l))
 }
 
 /** Nombre de cada empaque, en singular y plural (la compra sí habla de bultos: es la unidad de compra). */
@@ -53,10 +58,14 @@ export function textoDeLinea(l: Pick<LineaCompra, 'cantidad' | 'unidad' | 'unida
   return `${mostrarNumero(l.cantidad)} ${EMPAQUE[l.unidad].plural.toLowerCase()} × ${mostrarNumero(l.unidadesPorUnidad)} = ${unidades} u`
 }
 
-/** Total con la misma cuenta que el servidor (TotalesCompra): bruto con descuento más gastos. */
+/**
+ * Total con la misma cuenta que el servidor (TotalesCompra, MA-07): la suma exacta de las líneas con costo, el descuento
+ * y los gastos, redondeado a 2 decimales con el medio hacia afuera del cero como lo guarda la base (`Money.ComoSePersiste`).
+ * Los gastos ya tienen 2 decimales: redondear antes o después de sumarlos da lo mismo.
+ */
 export function totalCompra(lineas: LineaCompra[], descuentoPorcentaje: number, gastos: number): number {
-  const bruto = lineas.reduce((acc, l) => acc + (subtotalDe(l) ?? 0), 0)
-  return bruto * (1 - descuentoPorcentaje / 100) + gastos
+  const bruto = lineas.reduce<Decimal>((suma, l) => (sinCosto(l) ? suma : sumarDecimales(suma, subtotalExacto(l))), { enteros: 0n, escala: 0 })
+  return sumarMontos([conDescuento(aNumero(bruto), descuentoPorcentaje), gastos])
 }
 
 /**

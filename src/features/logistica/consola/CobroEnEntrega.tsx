@@ -132,8 +132,9 @@ function CuentaDelCliente({ deudaAnterior, factura, codigoFactura }: { deudaAnte
       ) : null}
       {deuda != null && factura != null ? (
         <View accessibilityLabel="Total" style={{ ...dato, flexBasis: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', backgroundColor: c.surfaceAlt }}>
-          <Text style={rotulo}>Total con la deuda anterior</Text>
-          <Text style={{ ...typeScale.seccion, ...importe, color: c.text }}>{formatImporte(redondear2(deuda + factura))}</Text>
+          {/* MV-10: at 130 % font the label gives way and the amount shrinks to fit on its line; never cut. */}
+          <Text style={{ ...rotulo, flexShrink: 1 }} maxFontSizeMultiplier={maxFontScale}>Total con la deuda anterior</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...typeScale.seccion, ...importe, color: c.text }}>{formatImporte(redondear2(deuda + factura))}</Text>
         </View>
       ) : null}
     </View>

@@ -4,6 +4,7 @@ import { radii, space, useColors } from '@/libs/theme'
 import { MOTIVO_SIN_PERMISO_DE_SERVICIO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { Button, Field, FormContainer, Notice, PieFijo, useColumnaDeFormulario } from '@/core/ui/fw'
 import { useToast } from '@/core/ui/Toast'
+import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useCuentasPropias, useMediosDeCobro } from '@/features/cuentas/api/cobros'
@@ -37,6 +38,8 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
   const [f, setF] = useState<FormServicio>(VACIO)
   const [subiendo, setSubiendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Leaving with a half-filled payment asks first (MF-04); once it is saved it lets go.
+  const { soltar } = useCambiosSinGuardar(f)
 
   const conceptos = (tipos.data ?? []).filter(t => t.activo && t.id)
   // El cheque tiene su propio flujo (L22) y la caja es solo web (decisión del dueño): acá solo transferencia y similares.
@@ -51,6 +54,7 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
     registrar.mutate(cuerpoDelGasto(f, concepto), {
       onSuccess: () => {
         toast.show('Pago registrado', 'success')
+        soltar()
         onListo()
       },
     })
