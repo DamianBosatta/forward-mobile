@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import easConfig from "../../../eas.json";
 
 type Perfil = { environment?: string; env?: Record<string, string> };
@@ -21,5 +23,16 @@ describe("Source maps de Sentry en los builds de release", () => {
     expect(perfiles[nombre].env).not.toHaveProperty(
       "SENTRY_DISABLE_AUTO_UPLOAD",
     );
+  });
+});
+
+/** MS-02: the OTA bundles carry Debug IDs only when Metro is built with Sentry's config. */
+describe("Source maps de Sentry en las OTA", () => {
+  it("metro.config.js usa getSentryExpoConfig", () => {
+    const metro = fs.readFileSync(
+      path.resolve(__dirname, "../../../metro.config.js"),
+      "utf8",
+    );
+    expect(metro).toContain("getSentryExpoConfig");
   });
 });

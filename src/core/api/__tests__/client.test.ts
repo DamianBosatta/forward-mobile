@@ -2,8 +2,9 @@ import { api, ApiError, attemptRefresh, configureApiClient, tokenFresco } from '
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 const mockLogError = jest.fn()
+const mockLogWarn = jest.fn()
 jest.mock('@/src/core/utils/logger', () => ({
-  logger: { info: jest.fn(), warn: jest.fn(), error: (...a: unknown[]) => mockLogError(...a) },
+  logger: { info: jest.fn(), warn: (...a: unknown[]) => mockLogWarn(...a), error: (...a: unknown[]) => mockLogError(...a) },
 }))
 
 const mockFetch = jest.fn()
@@ -115,6 +116,34 @@ describe('el refresh con rechazo del servidor (MR-07)', () => {
     const onUnauthorized = sesion()
     responder(status, {})
     expect(await attemptRefresh()).toBe(false)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  // MS-04: una sesión vencida es normal; a Sentry (logger.error) solo van los 5xx y los errores de red.
+  it.each([400, 401, 403, 408, 429])('un %i se registra como aviso, no como error', async (status) => {
+    sesion()
+    mockLogError.mockClear()
+    mockLogWarn.mockClear()
+    responder(status, {})
+    await attemptRefresh()
+    expect(mockLogError).not.toHaveBeenCalled()
+    expect(mockLogWarn).toHaveBeenCalledWith('Refresh token failed:', status)
+  })
+
+  it.each([500, 503])('un %i se registra como error', async (status) => {
+    sesion()
+    mockLogError.mockClear()
+    responder(status, {})
+    await attemptRefresh()
+    expect(mockLogError).toHaveBeenCalledWith('Refresh token failed:', status)
+  })
+
+  it('un error de red se registra como error y no cierra la sesión', async () => {
+    const onUnauthorized = sesion()
+    mockLogError.mockClear()
+    mockFetch.mockRejectedValueOnce(new Error('Network request failed'))
+    expect(await attemptRefresh()).toBe(false)
+    expect(mockLogError).toHaveBeenCalledWith('Network error during token refresh (session preserved):', expect.any(Error))
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 })
