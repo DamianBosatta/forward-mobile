@@ -205,7 +205,18 @@ describe('tokens FWD de la spec', () => {
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
       ['#141213', '#2A2728', '#3A3637', '#F5F5F1', '#B5B2B3', '#454142'],
     )
-    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#E0EB3C', '#E0EB3C', '#201E1E', '#00AB96'])
+    // Decisión del dueño (2026-12-06, MV-02): el botón principal es teal en los dos temas ("principal teal"). En oscuro
+    // un teal más claro que el petróleo del claro, con texto `ink`; el lime pasa al botón flotante, como en el claro.
+    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#E0EB3C', '#00B8A1', '#201E1E', '#E0EB3C'])
+    expect([c.action, c.onAction, c.primary, c.onPrimary, c.primaryHover]).toEqual(
+      ['#00B8A1', '#201E1E', '#00B8A1', '#201E1E', '#00A18D'],
+    )
+  })
+
+  it.each(['light', 'dark'] as const)('el botón principal se distingue del fondo y de la tarjeta (3:1, contraste de control) en el tema %s', (tema) => {
+    const c = themeColors[tema]
+    expect(contraste(c.primaryBg, c.bg)).toBeGreaterThanOrEqual(3)
+    expect(contraste(c.primaryBg, c.surface)).toBeGreaterThanOrEqual(3)
   })
 
   it('success e info siguen como hoy (S5: la flecha de Tesorería conserva verde y rojo)', () => {

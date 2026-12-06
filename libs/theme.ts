@@ -52,7 +52,7 @@ export interface ForwardColors {
   accentText: string // texto de acento: petróleo en claro, lime en oscuro
   primaryBg: string // botón principal
   primaryFg: string
-  fabBg: string // "Nueva venta": lime en claro, teal en oscuro
+  fabBg: string // "Nueva venta": lime en los dos temas (el botón principal es teal en los dos; decisión del dueño 2026-12-06)
   onFab: string
   /** Relleno de estado de la spec (solo estados, texto `onState`, siempre con el estado escrito). */
   dangerFill: string
@@ -225,7 +225,7 @@ const DARK_COLORS: ForwardColors = {
   brand: '#E0EB3C',
   brandInk: '#E0EB3C',
   brandSoft: '#3A3637',
-  action: '#E0EB3C',
+  action: '#00B8A1',
   onAction: '#201E1E',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
@@ -257,10 +257,10 @@ const DARK_COLORS: ForwardColors = {
     text: '#F5F5F1',
     textSecondary: '#B5B2B3',
     accentText: '#E0EB3C',
-    primaryBg: '#E0EB3C',
+    primaryBg: '#00B8A1',
     primaryFg: '#201E1E',
-    primaryPressed: '#CAD535',
-    fabBg: '#00AB96',
+    primaryPressed: '#00A18D',
+    fabBg: '#E0EB3C',
     danger: '#FF6B5E',
     glassBg: 'rgba(42, 39, 40, 0.85)',
   }),
