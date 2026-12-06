@@ -4,6 +4,7 @@ import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
 import { Lock } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
+import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { Button, Field, FormContainer, MarcaRadio, Notice, PieFijo, formatImporte } from '@/core/ui/fw'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useSocio, useSocios } from '@/libs/api-client/socios'
@@ -130,6 +131,7 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
         <FormContainer><PasosCompra paso={1} margen={0} /></FormContainer>
       </View>
       <FlatList
+        {...LISTA_LARGA_PROPS}
         style={{ flex: 1 }}
         data={lista.length ? [lista] : []}
         keyExtractor={() => 'lista'}
