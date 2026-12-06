@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, waitFor, within } from '@testing-library/react-native'
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -25,18 +25,23 @@ const mockDims = jest.fn()
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDims() }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }) }))
 jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: jest.fn() }))
-// La lista de clientes tiene sus tests: acá solo se ve que la venta todavía no tiene cliente.
+// La lista de clientes tiene sus tests: acá solo se ve que la venta todavía no tiene cliente y se elige a Abel a mano.
 jest.mock('../components/ElegirClienteVenta', () => ({
-  ElegirClienteVenta: () => {
-    const { Text: T } = require('react-native')
-    return <T>Elegí el cliente</T>
+  ElegirClienteVenta: ({ onElegir }: { onElegir: (c: unknown) => void }) => {
+    const { Pressable: P, Text: T } = require('react-native')
+    return <P accessibilityRole="button" onPress={() => onElegir(mockSocio)}><T>Elegí el cliente</T></P>
   },
 }))
 
 jest.setTimeout(20000)
 
 const pala = producto({ precioVenta: 2600 })
-const socio = { id: 'c7', direccion: 'Tarantino 1898', nombreFantasia: 'Autoservicio Abel', razonSocial: 'Abel SRL' }
+const mockSocio = { id: 'c7', direccion: 'Tarantino 1898', nombreFantasia: 'Autoservicio Abel', razonSocial: 'Abel SRL' }
+const socio = mockSocio
+/** Sin señal: la ficha del cliente no llega (y no estaba en el teléfono). */
+const fichaSinSenal = () => mockGet.mockImplementation((url: string) => url.startsWith('/api/v1/socios-comerciales/')
+  ? Promise.reject(new TypeError('Network request failed'))
+  : url.startsWith('/api/v1/Productos/catalogo-stock') ? catalogo() : Promise.resolve(undefined))
 const guardado: CarritoSinBorrador = {
   clienteId: 'c7',
   tipoOperacion: 'Presupuesto',
@@ -60,6 +65,7 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: 'u1', roles: ['Vendedor'], permissions: [], maxDescuentoPorcentaje: 10 } as never })
   useCarritoVenta.setState({ lineas: [] })
   borrarCarritoSinBorrador()
+  storage.remove('clientes-recientes:u1')
   catalogo = () => Promise.resolve({ items: [pala], hasNextPage: false })
   // Sin señal: el borrador no nace (el POST queda en pausa).
   mockPost.mockReset().mockImplementation(() => new Promise(() => {}))
@@ -88,6 +94,31 @@ describe('venta nueva: el carrito armado sin borrador vuelve al abrirla (MR-02)'
       clienteId: 'c7', tipoOperacion: 'Presupuesto',
       valores: { descuentoGeneral: 5, metodoEntrega: 2, observaciones: 'Portón negro', items: [{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 10 }] },
     })
+  })
+
+  it('sin la ficha del cliente (sin señal), el cliente sale de los recientes del teléfono y la venta vuelve igual', async () => {
+    guardar(guardado)
+    storage.set('clientes-recientes:u1', JSON.stringify([socio]))
+    fichaSinSenal()
+    pantalla()
+
+    expect(await screen.findByText('Paso 3 de 4')).toBeTruthy()
+    expect(within(screen.getByTestId('cliente-de-la-venta')).getByText('Tarantino 1898')).toBeTruthy()
+    expect(useCarritoVenta.getState().lineas).toEqual([{ productoId: 'p1', producto: pala, cantidad: 3, descuentoPct: 10 }])
+  })
+
+  it('sin la ficha y sin recientes, elegir a mano el mismo cliente trae lo guardado, no una venta vacía', async () => {
+    guardar(guardado)
+    fichaSinSenal()
+    pantalla()
+
+    await userEvent.press(await screen.findByRole('button', { name: 'Elegí el cliente' }))
+    await userEvent.press(screen.getByRole('button', { name: /^Continuar a productos/ }))
+
+    expect(await screen.findByText('Paso 3 de 4')).toBeTruthy()
+    expect(useCarritoVenta.getState().lineas).toEqual([{ productoId: 'p1', producto: pala, cantidad: 3, descuentoPct: 10 }])
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.objectContaining({ clienteId: 'c7' })))
+    expect(leerCarritoSinBorrador()?.valores.items).toEqual([{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 10 }])
   })
 
   it('sin catálogo todavía (sin señal y sin copia) no saca nada ni borra lo guardado: espera', async () => {

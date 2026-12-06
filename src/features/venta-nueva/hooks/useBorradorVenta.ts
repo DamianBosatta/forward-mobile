@@ -153,8 +153,9 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
   const crear = async (clienteId: string, tipoOperacion: TipoOperacion) => {
     setErrorAlCrear(null)
     sinBorrador.current = { clienteId, tipoOperacion }
-    // Una venta duplicada ya trae el carrito lleno: se guarda ya, sin esperar el próximo cambio.
-    guardarCarritoSinBorrador({ clienteId, tipoOperacion, depositoId, valores, en: Date.now() })
+    // Una venta duplicada ya trae el carrito lleno: se guarda ya, sin esperar el próximo cambio. Una que arranca vacía no
+    // pisa lo guardado de antes (sin señal y sin catálogo, empezar otra venta no borra la que no se pudo restaurar).
+    if (valores.items.length > 0) guardarCarritoSinBorrador({ clienteId, tipoOperacion, depositoId, valores, en: Date.now() })
     try {
       const r = await iniciar.mutateAsync({ clienteId, depositoId, tipoOperacion })
       // El POST no devuelve el tipo: un Presupuesto no lo necesita, y para un Pedido se pregunta si el servidor lo guardó.

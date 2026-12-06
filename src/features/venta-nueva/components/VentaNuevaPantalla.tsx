@@ -9,7 +9,7 @@ import type { CatalogoStockItem } from '@/libs/api-client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
-import { aElegido, type ClienteElegido } from '@/features/clientes/lib/recientes'
+import { aElegido, leerRecientes, type ClienteElegido } from '@/features/clientes/lib/recientes'
 import { useSocio } from '@/libs/api-client/socios'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { useCabeceraVenta } from '../hooks/useCabeceraVenta'
@@ -104,6 +104,12 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // catálogo (sin catálogo no se sabe qué productos siguen: se espera, no se saca nada).
   const [aRestaurar, setARestaurar] = useState<CarritoSinBorrador | null>(() => (abrir || clienteId ? null : leerCarritoSinBorrador()))
   const socioARestaurar = useSocio(aRestaurar?.clienteId ?? '')
+  // Sin señal la ficha puede no estar en el teléfono: el cliente sale de los recientes (se guardó al elegirlo) o de
+  // elegirlo de nuevo a mano en la lista.
+  const [elegidoAMano, setElegidoAMano] = useState<ClienteElegido | null>(null)
+  const clienteGuardado = !aRestaurar ? null
+    : socioARestaurar.data ? aElegido(socioARestaurar.data)
+    : leerRecientes(user?.id).find((r) => r.id === aRestaurar.clienteId) ?? (elegidoAMano?.id === aRestaurar.clienteId ? elegidoAMano : null)
   // Cuántos productos se sacaron al restaurar (null: no se restauró nada); se avisa en el carrito.
   const [restaurada, setRestaurada] = useState<{ faltan: number } | null>(null)
   const [crearRestaurada, setCrearRestaurada] = useState(false)
@@ -162,7 +168,9 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // Elegir el cliente arranca la venta: crea el borrador del tipo elegido y abre el catálogo.
   const [arrancarDelUltimo, setArrancarDelUltimo] = useState(false)
   const empezar = (elegido: ClienteElegido, opciones?: { delUltimo?: boolean }) => {
-    // Elegir otro cliente a mano deja de lado lo guardado (el borrador nuevo lo reemplaza).
+    // El mismo cliente de lo guardado, con el catálogo a mano: vuelve lo guardado (no una venta vacía).
+    if (aRestaurar?.clienteId === elegido.id && catalogoCargado) return setElegidoAMano(elegido)
+    // Otro cliente deja de lado lo guardado (el borrador nuevo lo reemplaza).
     setARestaurar(null)
     setArrancarDelUltimo(!!opciones?.delUltimo)
     setCliente(elegido)
@@ -228,18 +236,18 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // pedir el borrador (en el render siguiente, para que `crear` guarde el carrito ya restaurado y no uno vacío).
   useEffect(() => {
     const g = aRestaurar
-    if (!g || cliente || !socioARestaurar.data || !catalogoCargado) return
+    if (!g || cliente || !clienteGuardado || !catalogoCargado) return
     setARestaurar(null)
     const r = restaurarCarritoSinBorrador(g, catalogoVenta)
     aplicar(r)
     setTipo(g.tipoOperacion)
     if (g.depositoId) elegirDeposito(g.depositoId)
-    setCliente(aElegido(socioARestaurar.data))
+    setCliente(clienteGuardado)
     setVista('carrito')
     setRestaurada({ faltan: r.faltan })
     setCrearRestaurada(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot, guarded by `aRestaurar`
-  }, [aRestaurar, cliente, socioARestaurar.data, catalogoCargado, catalogoVenta])
+  }, [aRestaurar, cliente, clienteGuardado?.id, catalogoCargado, catalogoVenta])
   useEffect(() => {
     if (!crearRestaurada || !cliente) return
     setCrearRestaurada(false)
@@ -267,7 +275,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   if (!cliente) {
     return (
       <NuevaVentaInicio
-        cargandoCliente={(!!clienteId && !preseleccionado.current && !preseleccion.isError) || (!!aRestaurar && (socioARestaurar.isLoading || catalogoCargando))}
+        cargandoCliente={(!!clienteId && !preseleccionado.current && !preseleccion.isError) || (!!aRestaurar && ((!clienteGuardado && socioARestaurar.isLoading) || catalogoCargando))}
         tipo={tipo}
         onTipo={setTipo}
         onElegir={empezar}

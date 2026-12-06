@@ -71,6 +71,20 @@ describe('carrito armado sin señal antes de que exista el borrador (MR-02)', ()
     expect(leerCarritoSinBorrador()).toBeNull()
   })
 
+  it('empezar otra venta (vacía) sin señal no pisa lo guardado de antes: sigue ahí hasta que la venta nueva tenga algo', async () => {
+    sinSenal()
+    const antes = montar()
+    act(() => { void antes.result.current.crear('cli-1', 'Pedido') })
+    antes.rerender({ v: conItems('p1') })
+    antes.unmount()
+
+    const despues = montar()
+    act(() => { void despues.result.current.crear('cli-2', 'Pedido') })
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
+    despues.rerender({ v: conItems('p9') })
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-2', valores: conItems('p9') })
+  })
+
   it('una venta duplicada (el carrito ya lleno al crear) se guarda enseguida', () => {
     sinSenal()
     const r = montar(conItems('p9'))
