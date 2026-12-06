@@ -1,7 +1,7 @@
 # CI for forward-mobile: the `check` job runs tsc and jest on every pull request to main and every push to main,
 # as a matrix over three time zones, so the required status checks are `check (UTC)`,
 # `check (America/Argentina/Buenos_Aires)` and `check (Asia/Tokyo)`. The `publish-update` job only runs on push to main
-# and is not a required check. Making the `check` entries required on `main` is done by the repository owner in GitHub branch protection.
+# and is not a required check. Each merge reaches only a share of the phones first; `ota-rollout.yml` finishes or reverts it. Making the `check` entries required on `main` is done by the repository owner in GitHub branch protection.
 name: ci
 
 on:
@@ -83,6 +83,8 @@ jobs:
           npm run check:reglas
           npm run check:validaciones
           npm run check:types
+          # MA-01: the hand-made copy of the web route rules (reglasDeRuta.ts) is compared with forward-system, not skipped.
+          npx jest src/core/auth/__tests__/reglasDeRuta.test.ts --ci --forceExit
       - name: Contract checks (hash of each copy only)
         if: env.HAS_SOURCE_TOKEN != 'true'
         run: |
@@ -90,7 +92,9 @@ jobs:
           npm run check:reglas
           npm run check:validaciones
 
-  # Publishes the JS bundle of every merge to main as an EAS Update on the `production` channel.
+  # Publishes the JS bundle of every merge to main as an EAS Update on the `production` channel, to OTA_ROLLOUT_PERCENTAGE %
+  # of the phones only (MS-01). Someone looks at Sentry and then runs the `ota-rollout` workflow to take it to 100 % or revert it.
+  # While a rollout is waiting, EAS refuses to publish another one: the job goes red on purpose until the rollout is finished or reverted.
   # The fingerprint runtime version keeps it away from builds with different native code (docs/RELEASE.md).
   publish-update:
     needs: [check, contrato]
@@ -99,6 +103,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      OTA_ROLLOUT_PERCENTAGE: '20'
     concurrency:
       group: publish-update
       cancel-in-progress: false
@@ -143,11 +149,31 @@ jobs:
           # Pinned on purpose (last green publish run); bump it deliberately in a PR.
           eas-version: 27.2.0
           token: ${{ secrets.EXPO_TOKEN }}
-      - name: Publish update to production
+      - name: Publish update to production (staged rollout)
         if: steps.token.outputs.ready == 'true'
         env:
           MSG: ${{ github.event.head_commit.message }}
-        run: eas update --channel production --environment production --message "$MSG" --non-interactive
+        run: |
+          # Never --force-end-active-rollout: it would send this update to every phone at once.
+          eas update --channel production --environment production --message "$MSG" --rollout-percentage "$OTA_ROLLOUT_PERCENTAGE" --non-interactive || {
+            echo "::error::The update was not published. If a rollout is still in progress, finish or revert it with the ota-rollout workflow and re-run this job."
+            exit 1
+          }
+      # MS-02: Debug IDs are injected by Metro (getSentryExpoConfig); this uploads the bundle and maps that `eas update` just exported to dist/.
+      # Never fails the job: the update is already out. Without SENTRY_AUTH_TOKEN it only says so.
+      - name: Upload source maps to Sentry
+        if: steps.token.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: damian-bosatta
+          SENTRY_PROJECT: forward-mobile
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is not set: the source maps of this update were not uploaded (MS-02)."
+            exit 0
+          fi
+          npx sentry-expo-upload-sourcemaps dist
       # OPS-R4-01: a fingerprint runtime with no installed build receives the update on no phone and the job stays green.
       # Compares the runtime of the latest update of the production branch (the one just published) with the one of the latest finished production Android build.
       # Warning only: never fails the job. Prints runtime versions and a verdict, nothing else from the CLI output.

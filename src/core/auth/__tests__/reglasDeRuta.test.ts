@@ -2,7 +2,8 @@
  * ARQ-04 (decisión #32 del dueño): la app usa la MISMA tabla de rutas que la web. El bloque entre
  * `<copia-de-la-web>` y `</copia-de-la-web>` de `reglasDeRuta.ts` tiene que ser, texto por texto, el de
  * forward-frontend/packages/api-client/src/permisos.ts en forward-system (FORWARD_SYSTEM_REPO, default ../fs-combo;
- * ref FORWARD_SYSTEM_REF, default origin/main), como `check:reglas`. Sin el repo a mano esa comparación se salta.
+ * ref FORWARD_SYSTEM_REF, default origin/main), como `check:reglas`. Sin el repo a mano esa comparación se salta,
+ * salvo que CHECK_REGLAS_EXIGIR_FUENTE=1 (el job `contrato` de CI, MA-01): ahí sin el repo la prueba falla en vez de saltarse.
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -31,7 +32,8 @@ function copiaLocal(): string {
 
 const git = (args: string[]) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
 const hayRepo = fs.existsSync(repo) && git(['rev-parse', '--git-dir']).status === 0
-const conRepo = hayRepo ? it : it.skip
+const exigirFuente = process.env.CHECK_REGLAS_EXIGIR_FUENTE === '1'
+const conRepo = hayRepo || exigirFuente ? it : it.skip
 
 describe('la tabla de rutas es la de la web (ARQ-04)', () => {
   it('la copia local está entera: empieza en las pestañas de Tesorería y cierra REGLAS_DE_RUTA', () => {
