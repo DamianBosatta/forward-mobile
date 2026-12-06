@@ -53,4 +53,9 @@ describe('totalCompra: la misma cuenta que el servidor (TotalesCompra, como se p
     const lineas = [linea({ cantidad: 3, costoUnitario: 0.1 }), linea({ cantidad: 3, costoUnitario: 0.2 }), linea({ costoUnitario: null })]
     expect(totalCompra(lineas, 0, 0)).toBe(0.9)
   })
+  it('rounds once at the end, gastos included, and a non-finite number gives NaN instead of crashing the screen', () => {
+    expect(totalCompra([linea({ costoUnitario: 10.004 })], 0, 0.001)).toBe(10.01)
+    expect(totalCompra([linea({ costoUnitario: Number.NaN })], 0, 0)).toBeNaN()
+    expect(totalCompra([linea({})], 0, Number.POSITIVE_INFINITY)).toBeNaN()
+  })
 })
