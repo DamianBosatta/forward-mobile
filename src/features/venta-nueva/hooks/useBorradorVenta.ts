@@ -6,7 +6,9 @@ import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { guardarBorradorVenta, servidorGuardaElTipo, useDescartarBorradorVenta, useIniciarBorradorVenta, ventasKeys } from '@/libs/api-client/ventas'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useAutoguardado } from './useAutoguardado'
-import { autoguardadoDesdeVenta } from '../lib/hidratar'
+import { autoguardadoDesdeVenta, type VentaCargada } from '../lib/hidratar'
+import type { LineaCarrito } from '../lib/carrito'
+import type { CatalogoStockItem } from '@/libs/api-client'
 import { aAutoguardado, hastaElTope, superaElTope, type AutoguardadoVenta } from '../lib/payload'
 import { marcarVieja } from '@/libs/api-client/invalidaciones'
 import { storage } from '@/core/utils/storage'
@@ -55,6 +57,24 @@ export function borrarCarritoSinBorrador(): void {
   if (clave) storage.remove(clave)
 }
 
+/**
+ * Lo guardado vuelve a la pantalla (MR-02). Se guardan solo producto, cantidad y descuento: cada línea toma la fila del
+ * catálogo de HOY (precio, piso, stock), como al retomar un borrador; lo que ya no está en el catálogo se saca y se
+ * cuenta en `faltan` para avisarlo. La cabecera es la del autoguardado (sin el tilde de factura, que no viaja en él).
+ */
+export function restaurarCarritoSinBorrador(g: CarritoSinBorrador, catalogo: CatalogoStockItem[]) {
+  const v = g.valores
+  const lineas: LineaCarrito[] = v.items.flatMap((it) => {
+    const producto = catalogo.find((p) => p.id === it.productoId)
+    return producto ? [{ productoId: it.productoId, producto, cantidad: it.cantidad, descuentoPct: it.descuentoPorcentaje }] : []
+  })
+  const cabecera: VentaCargada['cabecera'] = {
+    metodoEntrega: v.metodoEntrega, fecha: v.fechaEntrega ?? null, flete: v.cargoFlete ?? 0,
+    observaciones: v.observaciones ?? '', conFactura: false, condicionPago: v.condicionPago,
+  }
+  return { lineas, faltan: v.items.length - lineas.length, descuentoGeneral: v.descuentoGeneral, cabecera }
+}
+
 function guardarCarritoSinBorrador(c: CarritoSinBorrador): void {
   const clave = claveCarritoSinBorrador()
   if (!clave) return
@@ -74,7 +94,8 @@ function guardarCarritoSinBorrador(c: CarritoSinBorrador): void {
  * MR-02: desde `crear` hasta que el borrador existe (sin señal el POST queda en pausa; si falla, se arma sin
  * autoguardado), el carrito se guarda en el MMKV del teléfono por usuario (`leerCarritoSinBorrador`): si el sistema
  * mata la app en ese rato, lo tipeado no se pierde. Al crearse el borrador, al retomar otro, al descartar o con el
- * carrito vacío, se borra. Editar o retomar una venta nunca lo guarda (ya existe en el servidor).
+ * carrito vacío, se borra; también al terminar la venta (`cerrar`: grabada o en la cola sin señal). Editar o retomar una
+ * venta nunca lo guarda (ya existe en el servidor). La pantalla lo restaura al abrir una venta nueva (`VentaNuevaPantalla`).
  */
 export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
   // `base`: lo que tiene el servidor al nacer el borrador (vacío); sin base, lo que hay en pantalla (retomar).
@@ -163,11 +184,21 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
     setBorrador(null)
   }
 
+  /**
+   * La venta terminó (grabada, o en la cola sin señal; `useConfirmarVenta`): lo guardado en el teléfono se borra y no se
+   * vuelve a guardar, aunque el borrador nunca haya nacido. Una venta que ya está en la cola no vuelve como carrito.
+   */
+  const cerrar = () => {
+    sinBorrador.current = null
+    borrarCarritoSinBorrador()
+    autoguardado.cerrar()
+  }
+
   const etiqueta = iniciar.isPending ? 'Creando borrador…'
     : errorAlCrear ? 'Sin autoguardado'
     : !borrador ? undefined
     : autoguardado.estado === 'guardando' ? 'Guardando…'
     : autoguardado.estado === 'error' || autoguardado.estado === 'conflicto' ? 'Sin guardar' : 'Borrador guardado'
 
-  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, etiqueta, ...autoguardado }
+  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, etiqueta, ...autoguardado, cerrar }
 }

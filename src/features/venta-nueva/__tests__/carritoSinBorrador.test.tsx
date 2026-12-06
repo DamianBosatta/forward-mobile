@@ -13,7 +13,7 @@ jest.mock('@/libs/api-client/ventas', () => ({
   useIniciarBorradorVenta: jest.fn(),
   ventasKeys: { detail: (id: string) => ['ventas', id] },
 }))
-jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado' }) }))
+jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn() }) }))
 jest.mock('../hooks/useDepositoDeVenta', () => ({ useDepositoDeVenta: () => 'dep-1' }))
 
 const iniciar = useIniciarBorradorVenta as jest.Mock
@@ -90,6 +90,20 @@ describe('carrito armado sin señal antes de que exista el borrador (MR-02)', ()
     r.rerender({ v: conItems('p1') })
     expect(leerCarritoSinBorrador()).not.toBeNull()
     await act(async () => { await r.result.current.descartar() })
+    expect(leerCarritoSinBorrador()).toBeNull()
+  })
+
+  it('una venta grabada o en la cola sin señal (`cerrar`) borra lo guardado y no lo vuelve a guardar: nunca vuelve como carrito', () => {
+    sinSenal()
+    const r = montar()
+    act(() => { void r.result.current.crear('cli-1', 'Pedido') })
+    r.rerender({ v: conItems('p1') })
+    expect(leerCarritoSinBorrador()).not.toBeNull()
+
+    act(() => { r.result.current.cerrar() })
+    expect(leerCarritoSinBorrador()).toBeNull()
+    // El carrito todavía no se vació en la pantalla (o se re-renderiza con lo de antes): no se guarda otra vez.
+    r.rerender({ v: conItems('p1', 'p2') })
     expect(leerCarritoSinBorrador()).toBeNull()
   })
 
