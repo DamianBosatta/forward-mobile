@@ -244,9 +244,12 @@ export default function LoginScreen() {
       {/* En tablet los botones van en el formulario; en teléfono quedan en el pie fijo sobre el teclado. */}
       {isTablet ? <View style={{ marginTop: space[2], gap: space[3] }}>{botones}</View> : null}
 
-      <Text style={[typeScale.secundario, { color: c.textSecondary, textAlign: 'center', marginTop: space[3] }]}>
-        ¿Olvidaste la contraseña? Pedila a tu administrador.
-      </Text>
+      {/* MV-03: con el teclado abierto el pie fijo tapa media línea de esta ayuda; se oculta mientras dure. */}
+      {teclado ? null : (
+        <Text style={[typeScale.secundario, { color: c.textSecondary, textAlign: 'center', marginTop: space[3] }]}>
+          ¿Olvidaste la contraseña? Pedila a tu administrador.
+        </Text>
+      )}
     </View>
   )
 

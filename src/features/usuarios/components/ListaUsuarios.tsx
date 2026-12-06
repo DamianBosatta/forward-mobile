@@ -4,6 +4,7 @@ import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { FlatList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Notice, StatusChip, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { RequirePermission } from '@/core/auth/RequirePermission'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
@@ -73,6 +74,7 @@ function Contenido() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Usuarios" subtitle={subtitulo} leading={{ kind: 'atras', onPress: () => router.back() }} />
       <FlatList
+        {...LISTA_LARGA_PROPS}
         data={[0]}
         keyExtractor={() => 'usuarios'}
         keyboardShouldPersistTaps="handled"
