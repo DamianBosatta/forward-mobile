@@ -46,6 +46,10 @@ function pares(c: ForwardColors): Par[] {
   // Spec FWD (00-spec.md, sección 2): sobre lime, teal y estados el texto va siempre en tinta; blanco solo sobre petróleo.
   lista.push(['ink sobre lime', c.ink, c.lime])
   lista.push(['ink sobre teal', c.ink, c.teal])
+  // "Ver" de la cola sin señal (MV-09): va en tinta sobre la tarjeta teal de la consola del chofer, en los dos temas.
+  lista.push(['ink de "Ver" (cola sin señal) sobre la tarjeta teal', c.ink, c.teal])
+  // Chips de relleno de estado: confirmado y entregado usan success con el texto de estado (MV-06).
+  lista.push(['onState sobre success (chips confirmado y entregado)', c.onState, c.success])
   lista.push(['ink sobre warning', c.onState, c.warning])
   lista.push(['ink sobre dangerFill', c.onState, c.dangerFill])
   lista.push(['primaryFg sobre primaryBg', c.primaryFg, c.primaryBg])

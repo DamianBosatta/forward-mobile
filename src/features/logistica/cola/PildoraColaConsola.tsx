@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { BottomSheet, Button, formatImporte } from '@/core/ui/fw'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { partesArgentina } from '@/core/utils/fecha'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { descartarAccion, reintentarAccion, type AccionEnCola } from './colaConsola'
@@ -68,7 +68,8 @@ export function ColaConsola({ acciones }: Props) {
           onPress={() => setAbierta(true)}
           style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ ...typeScale.seccion, color: c.brandInk }}>Ver</Text>
+          {/* Va sobre la tarjeta teal de la consola: tinta (5,74:1); brandInk daba 1,84:1 en claro y 2,22:1 en oscuro. */}
+          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: c.ink }}>Ver</Text>
         </Pressable>
       </View>
       <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Acciones esperando señal">

@@ -138,11 +138,13 @@ function conLegados(t: {
     ...MARCA,
     ...ESTADOS,
     chipFill: {
-      confirmado: { bg: MARCA.lime, text: MARCA.ink },
+      // Estados con colores de estado, nunca de marca: el lima y el teal son acción y marca (MV-06). Confirmado y
+      // entregado son "bien" (success); los distingue la etiqueta, que el chip lleva siempre escrita.
+      confirmado: { bg: ESTADOS.success, text: ESTADOS.onState },
       pendiente: { bg: t.surfaceAlt, text: t.text },
       porAutorizar: { bg: ESTADOS.warning, text: ESTADOS.onState },
       enCurso: { bg: ESTADOS.info, text: ESTADOS.onState },
-      entregado: { bg: MARCA.teal, text: MARCA.ink },
+      entregado: { bg: ESTADOS.success, text: ESTADOS.onState },
       anulado: { bg: ESTADOS.dangerFill, text: ESTADOS.onState },
     },
     surfaceAlt: t.surfaceAlt,
@@ -194,7 +196,7 @@ const LIGHT_COLORS: ForwardColors = {
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#EAF4F1', text: '#00796A' },
+    confirmado: { bg: '#E4F8EC', text: '#157A3A' },
     pendiente: { bg: '#E2E3DE', text: '#5A5757' },
     porAutorizar: { bg: '#FFF1D6', text: '#8A5A00' },
     enCurso: { bg: '#E2F4FC', text: '#0D6E9C' },
@@ -239,7 +241,7 @@ const DARK_COLORS: ForwardColors = {
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#3A3637', text: '#E0EB3C' },
+    confirmado: { bg: '#113421', text: '#3BDE77' },
     pendiente: { bg: '#3A3637', text: '#B5B2B3' },
     porAutorizar: { bg: '#4A3A12', text: '#FFB020' },
     enCurso: { bg: '#0E2E3A', text: '#26B2F3' },
