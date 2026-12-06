@@ -46,6 +46,10 @@ function pares(c: ForwardColors): Par[] {
   // Spec FWD (00-spec.md, sección 2): sobre lime, teal y estados el texto va siempre en tinta; blanco solo sobre petróleo.
   lista.push(['ink sobre lime', c.ink, c.lime])
   lista.push(['ink sobre teal', c.ink, c.teal])
+  // "Ver" de la cola sin señal (MV-09): va en tinta sobre la tarjeta teal de la consola del chofer, en los dos temas.
+  lista.push(['ink de "Ver" (cola sin señal) sobre la tarjeta teal', c.ink, c.teal])
+  // Chips de relleno de estado: confirmado y entregado usan success con el texto de estado (MV-06).
+  lista.push(['onState sobre success (chips confirmado y entregado)', c.onState, c.success])
   lista.push(['ink sobre warning', c.onState, c.warning])
   lista.push(['ink sobre dangerFill', c.onState, c.dangerFill])
   lista.push(['primaryFg sobre primaryBg', c.primaryFg, c.primaryBg])
@@ -201,7 +205,18 @@ describe('tokens FWD de la spec', () => {
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
       ['#141213', '#2A2728', '#3A3637', '#F5F5F1', '#B5B2B3', '#454142'],
     )
-    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#E0EB3C', '#E0EB3C', '#201E1E', '#00AB96'])
+    // Decisión del dueño (2026-12-06, MV-02): el botón principal es teal en los dos temas ("principal teal"). En oscuro
+    // un teal más claro que el petróleo del claro, con texto `ink`; el lime pasa al botón flotante, como en el claro.
+    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#E0EB3C', '#00B8A1', '#201E1E', '#E0EB3C'])
+    expect([c.action, c.onAction, c.primary, c.onPrimary, c.primaryHover]).toEqual(
+      ['#00B8A1', '#201E1E', '#00B8A1', '#201E1E', '#00A18D'],
+    )
+  })
+
+  it.each(['light', 'dark'] as const)('el botón principal se distingue del fondo y de la tarjeta (3:1, contraste de control) en el tema %s', (tema) => {
+    const c = themeColors[tema]
+    expect(contraste(c.primaryBg, c.bg)).toBeGreaterThanOrEqual(3)
+    expect(contraste(c.primaryBg, c.surface)).toBeGreaterThanOrEqual(3)
   })
 
   it('success e info siguen como hoy (S5: la flecha de Tesorería conserva verde y rojo)', () => {

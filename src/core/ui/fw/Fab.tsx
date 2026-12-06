@@ -17,7 +17,7 @@ interface FabProps {
   style?: StyleProp<ViewStyle>
 }
 
-/** Botón flotante FWD: 56 px, `fabBg` (lime en claro, teal en oscuro) con ícono y texto `onFab` (ink) y la única sombra. */
+/** Botón flotante FWD: 56 px, `fabBg` (lime en los dos temas) con ícono y texto `onFab` (ink) y la única sombra. */
 export function Fab({ accessibilityLabel, onPress, label, icon: Icono = Plus, style }: FabProps) {
   const c = useColors()
   const inset = useInsetInferior()

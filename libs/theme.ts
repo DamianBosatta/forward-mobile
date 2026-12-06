@@ -52,7 +52,7 @@ export interface ForwardColors {
   accentText: string // texto de acento: petróleo en claro, lime en oscuro
   primaryBg: string // botón principal
   primaryFg: string
-  fabBg: string // "Nueva venta": lime en claro, teal en oscuro
+  fabBg: string // "Nueva venta": lime en los dos temas (el botón principal es teal en los dos; decisión del dueño 2026-12-06)
   onFab: string
   /** Relleno de estado de la spec (solo estados, texto `onState`, siempre con el estado escrito). */
   dangerFill: string
@@ -138,11 +138,13 @@ function conLegados(t: {
     ...MARCA,
     ...ESTADOS,
     chipFill: {
-      confirmado: { bg: MARCA.lime, text: MARCA.ink },
+      // Estados con colores de estado, nunca de marca: el lima y el teal son acción y marca (MV-06). Confirmado y
+      // entregado son "bien" (success); los distingue la etiqueta, que el chip lleva siempre escrita.
+      confirmado: { bg: ESTADOS.success, text: ESTADOS.onState },
       pendiente: { bg: t.surfaceAlt, text: t.text },
       porAutorizar: { bg: ESTADOS.warning, text: ESTADOS.onState },
       enCurso: { bg: ESTADOS.info, text: ESTADOS.onState },
-      entregado: { bg: MARCA.teal, text: MARCA.ink },
+      entregado: { bg: ESTADOS.success, text: ESTADOS.onState },
       anulado: { bg: ESTADOS.dangerFill, text: ESTADOS.onState },
     },
     surfaceAlt: t.surfaceAlt,
@@ -194,7 +196,7 @@ const LIGHT_COLORS: ForwardColors = {
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#EAF4F1', text: '#00796A' },
+    confirmado: { bg: '#E4F8EC', text: '#157A3A' },
     pendiente: { bg: '#E2E3DE', text: '#5A5757' },
     porAutorizar: { bg: '#FFF1D6', text: '#8A5A00' },
     enCurso: { bg: '#E2F4FC', text: '#0D6E9C' },
@@ -223,7 +225,7 @@ const DARK_COLORS: ForwardColors = {
   brand: '#E0EB3C',
   brandInk: '#E0EB3C',
   brandSoft: '#3A3637',
-  action: '#E0EB3C',
+  action: '#00B8A1',
   onAction: '#201E1E',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
@@ -239,7 +241,7 @@ const DARK_COLORS: ForwardColors = {
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#3A3637', text: '#E0EB3C' },
+    confirmado: { bg: '#113421', text: '#3BDE77' },
     pendiente: { bg: '#3A3637', text: '#B5B2B3' },
     porAutorizar: { bg: '#4A3A12', text: '#FFB020' },
     enCurso: { bg: '#0E2E3A', text: '#26B2F3' },
@@ -255,10 +257,10 @@ const DARK_COLORS: ForwardColors = {
     text: '#F5F5F1',
     textSecondary: '#B5B2B3',
     accentText: '#E0EB3C',
-    primaryBg: '#E0EB3C',
+    primaryBg: '#00B8A1',
     primaryFg: '#201E1E',
-    primaryPressed: '#CAD535',
-    fabBg: '#00AB96',
+    primaryPressed: '#00A18D',
+    fabBg: '#E0EB3C',
     danger: '#FF6B5E',
     glassBg: 'rgba(42, 39, 40, 0.85)',
   }),
@@ -269,19 +271,12 @@ export const themeColors: Record<'light' | 'dark', ForwardColors> = {
   dark: DARK_COLORS,
 }
 
-// ── Brand Constants (legado) ───────────────────────────────────────────────
-// Colores sueltos de la app vieja: no usarlos en código nuevo (usar useColors()).
+// ── Fuentes de marca ───────────────────────────────────────────────────────
+// Los colores sueltos de la app vieja (BRAND.blue, orange, green, red...) se quitaron: el color sale
+// de useColors() y el estado, de StatusChip. Quedan solo los nombres de familia.
 
 export const BRAND = {
-  blue:     '#3B82F6',
-  blueDark: '#2563EB',
-  lime:     '#A3E635',
-  limeDark: '#84cc16',
   fontSans: 'Manrope_600SemiBold', // Manrope 600/700/800 (spec §3)
-  violet:   '#8b5cf6',
-  orange:   '#f97316',
-  green:    '#10b981',
-  red:      '#ef4444',
   fontMono: 'JetBrains Mono',
 } as const
 

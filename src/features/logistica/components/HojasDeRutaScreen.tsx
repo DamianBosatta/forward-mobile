@@ -2,8 +2,8 @@ import React, { memo, useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
-import { importe, maxFontScale, radii, space, typeScale, useColors, type ChipEstado } from '@/libs/theme'
-import { Entrada, StatusChip, TopBar, useColumnaDeFormulario, useMenuLeading } from '@/core/ui/fw'
+import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { CHIP_DE_TONO, Entrada, StatusChip, TopBar, useColumnaDeFormulario, useMenuLeading } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
@@ -19,9 +19,6 @@ const FILTROS = [
   { clave: 'programada', label: 'Programadas', estado: ESTADO_HOJA_RUTA.Programada.valor, vacio: 'No hay hojas de ruta programadas.' },
   { clave: 'finalizada', label: 'Finalizadas', estado: ESTADO_HOJA_RUTA.Finalizada.valor, vacio: 'No hay hojas de ruta finalizadas.' },
 ] as const
-
-/** Tono de la tabla de estados a chip de la lámina F4. */
-const CHIP_DE_TONO: Record<string, ChipEstado> = { pendiente: 'pendiente', enruta: 'enCurso', entregada: 'entregado', anulada: 'anulado' }
 
 const entregas = (n: number) => `${n} ${n === 1 ? 'entrega' : 'entregas'}`
 

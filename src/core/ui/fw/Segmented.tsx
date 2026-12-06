@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface SegmentedOption<T extends string> {
@@ -66,6 +66,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             {elegido ? <Check size={16} color={textoElegido} strokeWidth={2.5} /> : null}
             <Text
               numberOfLines={1}
+              maxFontSizeMultiplier={maxFontScale}
               style={{
                 ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo),
                 color: elegido ? textoElegido : textoComun,
