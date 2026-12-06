@@ -5,7 +5,7 @@ import { useColors, useThemeStore } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { pctFromPrecio, precioFromPct } from '@/features/ventas/lib/descuentos'
 import { EditarLineaSheet } from '../components/EditarLineaSheet'
-import { leerNumero } from '../lib/linea'
+import { leerNumero } from '@/core/utils/numero'
 import type { LineaCarrito } from '../lib/carrito'
 import { cajaDe6, producto } from '../__testing__/producto'
 

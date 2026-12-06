@@ -54,4 +54,5 @@ export function avisoPiso(
 }
 
 // El parser es-AR vive en src/core/utils/numero (lo usan la venta y la compra).
+// leerNumero: re-export solo para CantidadOfertaPantalla, hasta que entre M-3; todo lo demás lo importa de @/core/utils/numero.
 export { leerNumero, mostrarNumero } from '@/core/utils/numero'

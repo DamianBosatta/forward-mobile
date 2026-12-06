@@ -1,5 +1,5 @@
 import type { components } from '@/libs/api-client/generated/schema'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { leerNumero } from '@/core/utils/numero'
 import { mensajeDeEscala } from '@/libs/reglas/dinero'
 
 /** Sin la clave: `conClave` la agrega por intento. */
