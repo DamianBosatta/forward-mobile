@@ -9,6 +9,58 @@ import { useAutoguardado } from './useAutoguardado'
 import { autoguardadoDesdeVenta } from '../lib/hidratar'
 import { aAutoguardado, hastaElTope, superaElTope, type AutoguardadoVenta } from '../lib/payload'
 import { marcarVieja } from '@/libs/api-client/invalidaciones'
+import { storage } from '@/core/utils/storage'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+
+type TipoOperacion = 'Pedido' | 'Presupuesto'
+
+/** El carrito de una venta cuyo borrador todavía no existe en el servidor (MR-02). */
+export interface CarritoSinBorrador {
+  clienteId: string
+  tipoOperacion: TipoOperacion
+  depositoId: string
+  valores: AutoguardadoVenta
+  /** Cuándo se guardó, en ms. */
+  en: number
+}
+
+/** La clave del usuario de AHORA (se lee en cada llamada: el módulo carga antes del login). Sin sesión, no se guarda. */
+const claveCarritoSinBorrador = (): string | null => {
+  const usuarioId = useAuthStore.getState().user?.id
+  return usuarioId ? `venta-nueva:carrito-sin-borrador:${usuarioId}` : null
+}
+
+const esCarritoSinBorrador = (v: unknown): v is CarritoSinBorrador => {
+  const c = v as Partial<CarritoSinBorrador> | null
+  return typeof c?.clienteId === 'string' && !!c.clienteId
+    && (c.tipoOperacion === 'Pedido' || c.tipoOperacion === 'Presupuesto')
+    && typeof c.depositoId === 'string' && typeof c.en === 'number'
+    && typeof c.valores === 'object' && c.valores !== null && Array.isArray(c.valores.items)
+}
+
+/** El carrito sin borrador del usuario; lo ilegible no se usa. */
+export function leerCarritoSinBorrador(): CarritoSinBorrador | null {
+  const clave = claveCarritoSinBorrador()
+  if (!clave) return null
+  try {
+    const v: unknown = JSON.parse(storage.getString(clave) ?? 'null')
+    return esCarritoSinBorrador(v) ? v : null
+  } catch {
+    return null
+  }
+}
+
+export function borrarCarritoSinBorrador(): void {
+  const clave = claveCarritoSinBorrador()
+  if (clave) storage.remove(clave)
+}
+
+function guardarCarritoSinBorrador(c: CarritoSinBorrador): void {
+  const clave = claveCarritoSinBorrador()
+  if (!clave) return
+  if (c.valores.items.length === 0) storage.remove(clave)
+  else storage.set(clave, JSON.stringify(c))
+}
 
 /**
  * Borrador de la venta nueva (mismo flujo que la web): nace en el servidor al elegir el cliente y
@@ -18,6 +70,11 @@ import { marcarVieja } from '@/libs/api-client/invalidaciones'
  * servidor que guarda el tipo del borrador (forward-system #883) acepta en el autoguardado de un Pedido
  * un descuento sobre el tope; uno viejo crea todo borrador como Presupuesto y lo rechaza, así que ahí el
  * autoguardado manda cada descuento hasta el tope (`retenido`) y el elegido viaja en el POST /Ventas final.
+ *
+ * MR-02: desde `crear` hasta que el borrador existe (sin señal el POST queda en pausa; si falla, se arma sin
+ * autoguardado), el carrito se guarda en el MMKV del teléfono por usuario (`leerCarritoSinBorrador`): si el sistema
+ * mata la app en ese rato, lo tipeado no se pierde. Al crearse el borrador, al retomar otro, al descartar o con el
+ * carrito vacío, se borra. Editar o retomar una venta nunca lo guarda (ya existe en el servidor).
  */
 export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
   // `base`: lo que tiene el servidor al nacer el borrador (vacío); sin base, lo que hay en pantalla (retomar).
@@ -32,6 +89,8 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
   const iniciar = useIniciarBorradorVenta()
   const descartarMut = useDescartarBorradorVenta()
   const qc = useQueryClient()
+  // El borrador que se está creando (desde `crear` hasta que existe): mientras tanto, el carrito se guarda en el teléfono.
+  const sinBorrador = useRef<{ clienteId: string; tipoOperacion: TipoOperacion } | null>(null)
   const guardar = useCallback(
     async (v: AutoguardadoVenta, version: number) => {
       const r = await guardarBorradorVenta(borrador!.id, version, { ...v })
@@ -59,14 +118,22 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
       setBorrador((b) => (b && b.id === id ? { ...b, guardaTipo } : b))
     })
   }, [borrador, topePedido, claveValores])
+  useEffect(() => {
+    const p = sinBorrador.current
+    if (borrador || !p) return
+    guardarCarritoSinBorrador({ ...p, depositoId, valores: JSON.parse(claveValores) as AutoguardadoVenta, en: Date.now() })
+  }, [borrador, claveValores, depositoId])
   const retenido = topePedido > 0 && !borrador?.guardaTipo && superaElTope(valores, topePedido)
   const autoguardado = useAutoguardado({
     borradorId: borrador?.id, versionInicial: borrador?.version ?? 0, base: borrador?.base,
     valores: retenido ? hastaElTope(valores, topePedido) : valores, guardar, releer,
   })
 
-  const crear = async (clienteId: string, tipoOperacion: 'Pedido' | 'Presupuesto') => {
+  const crear = async (clienteId: string, tipoOperacion: TipoOperacion) => {
     setErrorAlCrear(null)
+    sinBorrador.current = { clienteId, tipoOperacion }
+    // Una venta duplicada ya trae el carrito lleno: se guarda ya, sin esperar el próximo cambio.
+    guardarCarritoSinBorrador({ clienteId, tipoOperacion, depositoId, valores, en: Date.now() })
     try {
       const r = await iniciar.mutateAsync({ clienteId, depositoId, tipoOperacion })
       // El POST no devuelve el tipo: un Presupuesto no lo necesita, y para un Pedido se pregunta si el servidor lo guardó.
@@ -74,6 +141,8 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
       // Lo que se cargó mientras el POST estaba en vuelo no está en el servidor: el autoguardado lo manda.
       intentos.current = 1
       valoresDelFallo.current = guardaTipo === null ? JSON.stringify(valores) : null
+      sinBorrador.current = null
+      borrarCarritoSinBorrador()
       setBorrador({ id: r.ventaId, version: r.version, base: aAutoguardado([]), guardaTipo })
     } catch (e) {
       setErrorAlCrear(mensajeDelServidor(e, 'No se pudo crear el borrador.'))
@@ -81,12 +150,16 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0) {
   }
   /** Retoma un borrador que ya existe en el servidor (no crea otro). */
   const retomar = (id: string, version: number) => {
+    sinBorrador.current = null
+    borrarCarritoSinBorrador()
     intentos.current = 0
     valoresDelFallo.current = null
     setBorrador({ id, version })
   }
   const descartar = async () => {
     if (borrador) await descartarMut.mutateAsync(borrador.id)
+    sinBorrador.current = null
+    borrarCarritoSinBorrador()
     setBorrador(null)
   }
 
