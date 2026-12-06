@@ -1,7 +1,7 @@
 import React from 'react'
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { RegistrarCobro } from '../components/RegistrarCobro'
-import { api } from '@/core/api/client'
+import { api, ApiError } from '@/core/api/client'
 import { storage } from '@/core/utils/storage'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas } from '../__testing__/servidor'
@@ -93,7 +93,7 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
     expect(claves()[1]).not.toBe(claves()[0])
   })
 
-  it('tras un corte y salir, otro cobro DISTINTO al mismo socio sale con otra clave (la clave guardada solo repite el mismo cobro)', async () => {
+  it('tras un corte y salir, el cobro al mismo socio con OTRO monto repite la clave (si el primero se grabó, el servidor responde 409 y no carga otro)', async () => {
     post.mockRejectedValueOnce(new TypeError('Network request failed'))
     const primera = await cobrar('socio-distinto', '1.000')
     expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
@@ -103,12 +103,39 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
     expect(claves()[1]).toMatch(/^mobile-/)
+    expect(claves()[1]).toBe(claves()[0])
+  })
+
+  it('tras un cobro confirmado, el próximo cobro al mismo socio (con otro monto) sale con otra clave', async () => {
+    const primera = await cobrar('socio-siguiente', '1.000')
+    expect(await screen.findByText('Saldo nuevo', {}, ESPERA)).toBeTruthy()
+    primera.unmount()
+
+    await cobrar('socio-siguiente', '2.500')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
     expect(claves()[1]).not.toBe(claves()[0])
   })
 
-  it('editar el cobro tras un corte y reenviarlo con la clave del primero: al volver a entrar, el cobro editado repite esa clave', async () => {
-    // A no llega; el usuario lo corrige a B y lo reenvía (sale con la clave de A, la de la pantalla). Esa respuesta también
-    // se pierde y la app se cierra: B puede estar grabado con la clave de A, así que al volver B tiene que repetirla.
+  it('una clave de un cobro anulado (409 sin pago) no queda guardada: el próximo intento al mismo socio sale con otra clave', async () => {
+    post.mockRejectedValueOnce(Object.assign(new ApiError(409, 'Ese cobro se anuló; para volver a cobrar, empezá uno nuevo.'), {
+      codigo: 'ClaveIdempotenciaDePagoAnulado',
+      data: '00000000-0000-0000-0000-000000000000',
+    }))
+    const primera = await cobrar('socio-anulado', '1.000')
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    primera.unmount()
+
+    await cobrar('socio-anulado', '1.000')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    expect(claves()[1]).toMatch(/^mobile-/)
+    expect(claves()[1]).not.toBe(claves()[0])
+  })
+
+  it('editar el cobro tras un corte y reenviarlo con la misma clave: al volver a entrar, el cobro editado repite esa clave', async () => {
+    // A no llega; el usuario lo corrige a B y lo reenvía (la clave es la del socio, no la del monto). Esa respuesta también
+    // se pierde y la app se cierra: B puede estar grabado con esa clave, así que al volver tiene que repetirla.
     post.mockRejectedValueOnce(new TypeError('Network request failed'))
     post.mockRejectedValueOnce(new TypeError('Network request failed'))
     const primera = await cobrar('socio-editado', '1.000')
@@ -126,7 +153,7 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
     expect(claves()[2]).toBe(claves()[0])
   })
 
-  it('el cobro editado y confirmado no deja su huella: otro cobro idéntico después sale con otra clave', async () => {
+  it('el cobro editado y confirmado descarta la clave: otro cobro idéntico después sale con otra clave', async () => {
     post.mockRejectedValueOnce(new TypeError('Network request failed'))
     const primera = await cobrar('socio-editado-ok', '1.000')
     expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()

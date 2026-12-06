@@ -90,28 +90,20 @@ export function crearIntento(nombre?: string) {
       return nueva
     },
     /**
-     * `cuerpo` sale con una `clave` que ya existe (la de un envío anterior que el usuario editó: el cobro con la pantalla
-     * abierta conserva la clave del primer envío). Se guarda ANTES de mandarlo, como en `paraCuerpo`: si la app muere
-     * con este POST en vuelo, al volver `paraCuerpo(cuerpo)` devuelve esa misma clave y no otra (MF-01). Vence junto con
-     * la clave a la que apunta; `terminar(cuerpo)` lo descarta.
+     * Al terminar bien se descarta la clave confirmada de TODAS las huellas que la tengan, no solo la de `cuerpo`: si otra
+     * huella quedara apuntando a esa clave, un cobro nuevo e idéntico a ella la reusaría y el servidor lo tomaría por un
+     * reintento del ya grabado (devuelve ese o un 409) en vez de grabarlo.
      */
-    asociar(cuerpo: unknown, clave: string, ruta = '', ahora = Date.now()): void {
-      const h = huella(cuerpo, ruta)
-      const lista = listaEnDisco()
-      if (!lista) return guardarEnMemoria(h, clave)
-      const guardadas = leerClavesGuardadas(lista)
-      const desde = Object.values(guardadas).find(g => g.clave === clave)?.en ?? ahora
-      guardarEnDisco(lista, guardadas, h, { clave, en: desde }, ahora)
-    },
     terminar(cuerpo: unknown, ruta = '') {
       const h = huella(cuerpo, ruta)
-      enMemoria.delete(h)
+      const enMem = enMemoria.get(h)
+      if (enMem) for (const [uso, clave] of enMemoria) if (clave === enMem) enMemoria.delete(uso)
       const lista = listaEnDisco()
       if (!lista) return
       const guardadas = leerClavesGuardadas(lista)
-      if (!(h in guardadas)) return
-      delete guardadas[h]
-      escribirClavesGuardadas(lista, guardadas)
+      const confirmada = guardadas[h]?.clave
+      if (!confirmada) return
+      escribirClavesGuardadas(lista, Object.fromEntries(Object.entries(guardadas).filter(([, g]) => g.clave !== confirmada)))
     },
   }
 }

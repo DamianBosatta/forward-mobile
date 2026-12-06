@@ -95,34 +95,36 @@ describe('money operation keys are kept on the phone, per user', () => {
   })
 })
 
-describe('an edited body sent under a kept key keeps that key after the app is killed', () => {
-  it('asociar: body B sent with the key of body A gets that same key after reopening, and terminar(B) forgets it', () => {
-    const antes = reabrirApp().crearIntento('cobro')
-    const deA = antes.paraCuerpo({ monto: 1000 })
-    antes.asociar({ monto: 2500 }, deA)
+describe('a confirmed key is cleared from every fingerprint that points at it', () => {
+  it('after a restart, confirming B (stored under the key of A) leaves no fingerprint pointing at that key', () => {
+    const antes = reabrirApp()
+    const intento = antes.crearIntento('cobro')
+    const deA = intento.paraCuerpo({ monto: 1000 })
+    intento.paraCuerpo({ monto: 2500 })
+    // B is stored under the key of A (a body edited and resent under the key of the first send).
+    const lista = 'idempotencia:u1:cobro'
+    const guardadas = antes.leerClavesGuardadas(lista)
+    expect(Object.keys(guardadas)).toHaveLength(2)
+    for (const g of Object.values(guardadas)) g.clave = deA
+    antes.escribirClavesGuardadas(lista, guardadas)
 
     const despues = reabrirApp().crearIntento('cobro')
     expect(despues.paraCuerpo({ monto: 2500 })).toBe(deA)
-    expect(despues.paraCuerpo({ monto: 1000 })).toBe(deA)
-
-    despues.terminar({ monto: 2500 })
-    expect(despues.paraCuerpo({ monto: 2500 })).not.toBe(deA)
+    despues.terminar({ monto: 2500 }) // after a restart only B is known
+    expect(despues.paraCuerpo({ monto: 1000 })).not.toBe(deA)
   })
 
-  it('the associated body expires with the key it points to, not 24 h after the association', () => {
-    const intento = reabrirApp().crearIntento('cobro')
-    const deA = intento.paraCuerpo({ monto: 1000 }, '', 0)
-    intento.asociar({ monto: 2500 }, deA, '', 20 * HORA)
-    expect(intento.paraCuerpo({ monto: 2500 }, '', 23 * HORA)).toBe(deA)
-    expect(intento.paraCuerpo({ monto: 2500 }, '', 24 * HORA)).not.toBe(deA)
-  })
+  it('a fingerprint stored under another key never keeps that key past 24 h from its creation', () => {
+    const m = reabrirApp()
+    const intento = m.crearIntento('cobro')
+    const deA = intento.paraCuerpo({ monto: 1 }, '', 0)
+    intento.paraCuerpo({ monto: 2 }, '', 20 * HORA)
+    const lista = 'idempotencia:u1:cobro'
+    const guardadas = m.leerClavesGuardadas(lista)
+    for (const g of Object.values(guardadas)) Object.assign(g, { clave: deA, en: 0 })
+    m.escribirClavesGuardadas(lista, guardadas)
 
-  it('without a session the association lives in memory only, as before', () => {
-    mockUsuario = null
-    const intento = reabrirApp().crearIntento('cobro')
-    const deA = intento.paraCuerpo({ monto: 1000 })
-    intento.asociar({ monto: 2500 }, deA)
-    expect(intento.paraCuerpo({ monto: 2500 })).toBe(deA)
-    expect(mockDisco.size).toBe(0)
+    expect(intento.paraCuerpo({ monto: 2 }, '', 23 * HORA)).toBe(deA)
+    expect(intento.paraCuerpo({ monto: 2 }, '', 26 * HORA)).not.toBe(deA)
   })
 })
