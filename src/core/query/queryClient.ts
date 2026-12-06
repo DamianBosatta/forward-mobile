@@ -2,6 +2,7 @@ import { MutationCache, QueryClient, type DefaultOptions, type Query } from '@ta
 import { conectarFocoConAppState } from './focusManager'
 import { inicioKeys } from '@/core/query/inicioKeys'
 import { invalidarInicio } from '@/libs/api-client/invalidaciones'
+import { registrarClienteParaRestaurar } from './persistConfig'
 
 export { inicioKeys } from './inicioKeys'
 
@@ -41,6 +42,8 @@ export function crearQueryClient(consultas: DefaultOptions['queries'] = {}): Que
       mutations: { networkMode: 'online' },
     },
   })
+  // MP-05: el catálogo guardado entra a este cliente después del arranque (persistConfig).
+  registrarClienteParaRestaurar(queryClient)
   return queryClient
 }
 

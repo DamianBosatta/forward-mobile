@@ -1,6 +1,6 @@
 import React from 'react'
 import { act, renderHook } from '@testing-library/react-native'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import type { GestorStock, OyenteStock } from '@/core/realtime/stockEnVivo'
 import { CLAVE_CATALOGO } from '../hooks/useCatalogoVenta'
@@ -74,23 +74,80 @@ describe('useStockVivoVenta (S1, S2)', () => {
     expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(false)
   })
 
-  it('solo con el estado (sin números) vuelve a pedir el catálogo', () => {
-    const { g, gestor } = gestorFalso()
-    const lineas = [linea('p1', 5)]
-    renderHook(() => useStockVivoVenta(lineas, gestor), { wrapper })
-    act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'EnAlerta' }] }))
-    expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(true)
+  // MP-01: quien no ve cantidades recibe solo el estado; el catálogo completo (hasta 20 páginas de 1000) no se baja de nuevo.
+  describe('MP-01: aviso sin cantidades (SoloEstado)', () => {
+    const observarCatalogo = () => {
+      const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
+      const observador = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: Infinity })
+      const baja = observador.subscribe(() => undefined)
+      return { pedidos, baja }
+    }
+    const filas = () => qc.getQueryData<{ items: { id: string; puedeVenderse: boolean; disponible: number }[] }>(CLAVE_CATALOGO)!.items
+
+    it('no vuelve a pedir el catálogo: parchea la fila de ese producto', async () => {
+      const { g, gestor } = gestorFalso()
+      const { pedidos, baja } = observarCatalogo()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
+      await act(async () => { await Promise.resolve() })
+      expect(pedidos).not.toHaveBeenCalled()
+      expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(false)
+      baja()
+    })
+
+    it('SinStock deja la fila sin disponibilidad y ConStock la vuelve a dejar vender; las otras filas no cambian', () => {
+      const { g, gestor } = gestorFalso()
+      const antes = filas()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
+      expect(filas().find((p) => p.id === 'p1')!.puedeVenderse).toBe(false)
+      expect(filas().find((p) => p.id === 'p2')).toBe(antes.find((p) => p.id === 'p2'))
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'EnAlerta' }] }))
+      expect(filas().find((p) => p.id === 'p1')!.puedeVenderse).toBe(true)
+    })
+
+    it('sin números no inventa un disponible: el de la fila queda como estaba', () => {
+      const { g, gestor } = gestorFalso()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
+      expect(filas().find((p) => p.id === 'p1')!.disponible).toBe(9)
+    })
+
+    it('un aviso que mezcla filas con y sin cantidades parchea cada una con lo que trae', () => {
+      const { g, gestor } = gestorFalso()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'EnAlerta', disponible: 2, stockMinimo: 5 }, { productoId: 'p2', estado: 'SinStock' }] }))
+      expect(filas().find((p) => p.id === 'p1')!.disponible).toBe(2)
+      expect(filas().find((p) => p.id === 'p2')!.puedeVenderse).toBe(false)
+    })
   })
 
-  it('al (re)conectar invalida el catálogo y descarta los avisos viejos', () => {
-    const { g, gestor } = gestorFalso()
-    const lineas = [linea('p1', 5)]
-    const { result } = renderHook(() => useStockVivoVenta(lineas, gestor), { wrapper })
-    act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
-    expect(result.current.avisos.p1).toBeDefined()
-    act(() => g.oyente!.alConectar())
-    expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(true)
-    expect(result.current.avisos).toEqual({})
+  describe('MP-01: al (re)conectar', () => {
+    it('descarta los avisos viejos y no baja de nuevo un catálogo que sigue fresco', async () => {
+      const { g, gestor } = gestorFalso()
+      const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
+      const baja = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: 60_000 }).subscribe(() => undefined)
+      const { result } = renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
+      expect(result.current.avisos.p1).toBeDefined()
+      act(() => g.oyente!.alConectar())
+      await act(async () => { await Promise.resolve() })
+      expect(result.current.avisos).toEqual({})
+      expect(pedidos).not.toHaveBeenCalled()
+      baja()
+    })
+
+    it('si el catálogo ya venció, lo vuelve a pedir (pudo perderse algún aviso)', async () => {
+      const { g, gestor } = gestorFalso()
+      const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
+      const baja = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: 0 }).subscribe(() => undefined)
+      pedidos.mockClear()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      act(() => g.oyente!.alConectar())
+      await act(async () => { await Promise.resolve() })
+      expect(pedidos).toHaveBeenCalledTimes(1)
+      baja()
+    })
   })
 
   it('informa si hay conexión', () => {
