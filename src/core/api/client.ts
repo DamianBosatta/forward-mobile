@@ -162,7 +162,9 @@ export async function attemptRefresh(): Promise<boolean> {
       })
 
       if (!response.ok) {
-        logger.error('Refresh token failed:', response.status)
+        // MS-04: a 4xx is an expired session (normal): only 5xx goes to Sentry as an error.
+        if (response.status >= 500) logger.error('Refresh token failed:', response.status)
+        else logger.warn('Refresh token failed:', response.status)
         // Solo forzar re-login si el refresh token es inválido/expirado (4xx).
         // Ante errores transitorios (5xx, server caído, 408 y 429) NO deslogueamos: se
         // preserva la sesión para reintentar; un bajón momentáneo no debe echar
