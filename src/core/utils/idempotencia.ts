@@ -58,6 +58,18 @@ export function crearIntento(nombre?: string) {
     const usuarioId = useAuthStore.getState().user?.id
     return usuarioId ? `idempotencia:${usuarioId}:${nombre}` : null
   }
+  const guardarEnMemoria = (h: string, clave: string) => {
+    enMemoria.set(h, clave)
+    if (enMemoria.size > MAX_INTENTOS) enMemoria.delete(enMemoria.keys().next().value as string)
+  }
+  /** Guarda `h → entrada` con las vigentes, las más nuevas primero, dejando lugar para la nueva. */
+  const guardarEnDisco = (lista: string, guardadas: ClavesGuardadas, h: string, entrada: ClavesGuardadas[string], ahora: number) => {
+    const vigentes = Object.entries(guardadas)
+      .filter(([uso, g]) => uso !== h && ahora - g.en < VIGENCIA_INTENTO_MS)
+      .sort(([, a], [, b]) => b.en - a.en)
+      .slice(0, MAX_INTENTOS - 1)
+    escribirClavesGuardadas(lista, { ...Object.fromEntries(vigentes), [h]: entrada })
+  }
   return {
     paraCuerpo(cuerpo: unknown, ruta = '', ahora = Date.now()): string {
       const h = huella(cuerpo, ruta)
@@ -66,22 +78,30 @@ export function crearIntento(nombre?: string) {
         const guardada = enMemoria.get(h)
         if (guardada) return guardada
         const nueva = nuevaClaveIdempotencia()
-        enMemoria.set(h, nueva)
-        if (enMemoria.size > MAX_INTENTOS) enMemoria.delete(enMemoria.keys().next().value as string)
+        guardarEnMemoria(h, nueva)
         return nueva
       }
       const guardadas = leerClavesGuardadas(lista)
       const ya = guardadas[h]
       if (ya && ahora - ya.en < VIGENCIA_INTENTO_MS) return ya.clave
-      // Las vigentes, las más nuevas primero, dejando lugar para la nueva.
-      const vigentes = Object.entries(guardadas)
-        .filter(([uso, g]) => uso !== h && ahora - g.en < VIGENCIA_INTENTO_MS)
-        .sort(([, a], [, b]) => b.en - a.en)
-        .slice(0, MAX_INTENTOS - 1)
       const nueva = nuevaClaveIdempotencia()
       // Se guarda ANTES de devolverla: si la app muere con el POST en vuelo, la clave ya está en el teléfono.
-      escribirClavesGuardadas(lista, { ...Object.fromEntries(vigentes), [h]: { clave: nueva, en: ahora } })
+      guardarEnDisco(lista, guardadas, h, { clave: nueva, en: ahora }, ahora)
       return nueva
+    },
+    /**
+     * `cuerpo` sale con una `clave` que ya existe (la de un envío anterior que el usuario editó: el cobro con la pantalla
+     * abierta conserva la clave del primer envío). Se guarda ANTES de mandarlo, como en `paraCuerpo`: si la app muere
+     * con este POST en vuelo, al volver `paraCuerpo(cuerpo)` devuelve esa misma clave y no otra (MF-01). Vence junto con
+     * la clave a la que apunta; `terminar(cuerpo)` lo descarta.
+     */
+    asociar(cuerpo: unknown, clave: string, ruta = '', ahora = Date.now()): void {
+      const h = huella(cuerpo, ruta)
+      const lista = listaEnDisco()
+      if (!lista) return guardarEnMemoria(h, clave)
+      const guardadas = leerClavesGuardadas(lista)
+      const desde = Object.values(guardadas).find(g => g.clave === clave)?.en ?? ahora
+      guardarEnDisco(lista, guardadas, h, { clave, en: desde }, ahora)
     },
     terminar(cuerpo: unknown, ruta = '') {
       const h = huella(cuerpo, ruta)

@@ -18,8 +18,12 @@ const huellaDelCobro = (socioId: string, contraparte: Contraparte, p: CobroPaylo
   lineas: p.lineas.map(l => ({ medioPagoId: l.medioPagoId, monto: l.monto })),
   imputaciones: p.imputaciones ?? null,
 })
-/** El intento en curso en esta pantalla: la clave del primer envío y la huella con la que quedó guardada. */
-interface EnCurso { socioId: string; contraparte: Contraparte; huella: ReturnType<typeof huellaDelCobro>; clave: string }
+type Huella = ReturnType<typeof huellaDelCobro>
+/**
+ * El intento en curso en esta pantalla: la clave del primer envío y cada huella que salió con ella (la del primer envío
+ * y las de los reenvíos editados, todas guardadas en el teléfono apuntando a esa clave).
+ */
+interface EnCurso { socioId: string; contraparte: Contraparte; huellas: Huella[]; clave: string }
 
 /**
  * El envío de un cobro, compartido por el formulario de siempre (`RegistrarCobro`) y el cobro en pasos
@@ -54,7 +58,7 @@ export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = fal
   const enCurso = useRef<EnCurso | null>(null)
   /** Descarta la clave del intento en curso: lo próximo es otro cobro. */
   const terminarIntento = () => {
-    if (enCurso.current) intentoCobro.terminar(enCurso.current.huella)
+    enCurso.current?.huellas.forEach(h => intentoCobro.terminar(h))
     enCurso.current = null
   }
 
@@ -67,10 +71,17 @@ export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = fal
     if ('error' in r) return setAviso(r.error)
     setAviso(null)
     const previo = enCurso.current
-    const intento = previo && previo.socioId === socioId && previo.contraparte === contraparte ? previo : (() => {
-      const huella = huellaDelCobro(socioId, contraparte, r.payload)
-      return { socioId, contraparte, huella, clave: intentoCobro.paraCuerpo(huella) }
-    })()
+    const huella = huellaDelCobro(socioId, contraparte, r.payload)
+    const mismo = previo && previo.socioId === socioId && previo.contraparte === contraparte
+    let intento: EnCurso
+    if (!mismo) intento = { socioId, contraparte, huellas: [huella], clave: intentoCobro.paraCuerpo(huella) }
+    else if (previo.huellas.some(h => JSON.stringify(h) === JSON.stringify(huella))) intento = previo
+    else {
+      // Reenvío editado con la clave del primero: el servidor puede grabarlo con ella, así que su huella también la
+      // guarda en el teléfono ANTES del POST (si la app muere ahora, al volver este cobro repite la clave; MF-01).
+      intentoCobro.asociar(huella, previo.clave)
+      intento = { ...previo, huellas: [...previo.huellas, huella] }
+    }
     enCurso.current = intento
     registrar.mutate({ ...r.payload, claveIdempotencia: intento.clave }, {
       onSuccess: respuesta => { terminarIntento(); setCobro(respuesta) },

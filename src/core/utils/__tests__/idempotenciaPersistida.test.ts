@@ -94,3 +94,35 @@ describe('money operation keys are kept on the phone, per user', () => {
     expect(mockDisco.size).toBe(0)
   })
 })
+
+describe('an edited body sent under a kept key keeps that key after the app is killed', () => {
+  it('asociar: body B sent with the key of body A gets that same key after reopening, and terminar(B) forgets it', () => {
+    const antes = reabrirApp().crearIntento('cobro')
+    const deA = antes.paraCuerpo({ monto: 1000 })
+    antes.asociar({ monto: 2500 }, deA)
+
+    const despues = reabrirApp().crearIntento('cobro')
+    expect(despues.paraCuerpo({ monto: 2500 })).toBe(deA)
+    expect(despues.paraCuerpo({ monto: 1000 })).toBe(deA)
+
+    despues.terminar({ monto: 2500 })
+    expect(despues.paraCuerpo({ monto: 2500 })).not.toBe(deA)
+  })
+
+  it('the associated body expires with the key it points to, not 24 h after the association', () => {
+    const intento = reabrirApp().crearIntento('cobro')
+    const deA = intento.paraCuerpo({ monto: 1000 }, '', 0)
+    intento.asociar({ monto: 2500 }, deA, '', 20 * HORA)
+    expect(intento.paraCuerpo({ monto: 2500 }, '', 23 * HORA)).toBe(deA)
+    expect(intento.paraCuerpo({ monto: 2500 }, '', 24 * HORA)).not.toBe(deA)
+  })
+
+  it('without a session the association lives in memory only, as before', () => {
+    mockUsuario = null
+    const intento = reabrirApp().crearIntento('cobro')
+    const deA = intento.paraCuerpo({ monto: 1000 })
+    intento.asociar({ monto: 2500 }, deA)
+    expect(intento.paraCuerpo({ monto: 2500 })).toBe(deA)
+    expect(mockDisco.size).toBe(0)
+  })
+})

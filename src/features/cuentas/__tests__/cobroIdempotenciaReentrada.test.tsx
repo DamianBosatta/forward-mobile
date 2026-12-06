@@ -106,6 +106,41 @@ describe('la clave de idempotencia del cobro sobrevive a salir de la pantalla', 
     expect(claves()[1]).not.toBe(claves()[0])
   })
 
+  it('editar el cobro tras un corte y reenviarlo con la clave del primero: al volver a entrar, el cobro editado repite esa clave', async () => {
+    // A no llega; el usuario lo corrige a B y lo reenvía (sale con la clave de A, la de la pantalla). Esa respuesta también
+    // se pierde y la app se cierra: B puede estar grabado con la clave de A, así que al volver B tiene que repetirla.
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    const primera = await cobrar('socio-editado', '1.000')
+    expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+    fireEvent.changeText(screen.getByLabelText('Monto'), '2.500')
+    await registrar()
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    expect(JSON.stringify(post.mock.calls[1][1])).toContain('2500')
+    expect(claves()[1]).toBe(claves()[0])
+    primera.unmount()
+
+    await cobrar('socio-editado', '2.500')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3))
+    expect(claves()[2]).toBe(claves()[0])
+  })
+
+  it('el cobro editado y confirmado no deja su huella: otro cobro idéntico después sale con otra clave', async () => {
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    const primera = await cobrar('socio-editado-ok', '1.000')
+    expect(await screen.findByText('Sin conexión. Revisá tu red e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+    fireEvent.changeText(screen.getByLabelText('Monto'), '2.500')
+    await registrar()
+    expect(await screen.findByText('Saldo nuevo', {}, ESPERA)).toBeTruthy()
+    primera.unmount()
+
+    await cobrar('socio-editado-ok', '2.500')
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3))
+    expect(claves()[2]).not.toBe(claves()[0])
+  })
+
   it('la clave del cobro se guarda en el teléfono, por usuario, antes de mandarlo: sobrevive a cerrar la app', async () => {
     post.mockRejectedValueOnce(new TypeError('Network request failed'))
     await cobrar('socio-disco', '1.000')
