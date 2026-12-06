@@ -7,6 +7,7 @@ import { Button, Segmented, formatImporte } from '@/core/ui/fw'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { Redondo } from '@/features/venta-nueva/components/ProductoCatalogoCard'
 import { getFullImageUrl } from '@/libs/api-client'
+import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import { mostrarNumero } from '@/core/utils/numero'
 import { presentacionEmpaque, type EmpaqueProducto } from '@/core/utils/empaque'
 import { ajustarAlPaso, opcionesDeCompra, pasoDeCantidad, sinCosto, textoDeLinea, type LineaCompra, type UnidadCompra } from '../lib/lineaCompra'
@@ -63,7 +64,7 @@ export function StockYVentas({ producto: p, sobreTeal = false }: { producto: Pro
  */
 export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p, linea, onAgregar, onCambiar, onQuitar, onAbrir }: Props) {
   const c = useColors()
-  const img = getFullImageUrl(p.imageUrl ?? undefined)
+  const img = urlMiniaturaDeProducto(getFullImageUrl(p.imageUrl ?? undefined))
   const empaque = presentacionEmpaque(p)
   const enCompra = !!linea
   const falta = linea ? sinCosto(linea) : false

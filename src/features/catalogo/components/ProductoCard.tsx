@@ -6,6 +6,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ProductoIdentidad, StatusChip, formatImporte } from '@/core/ui/fw'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { chipDeTarjeta, detalleDeTarjeta, textoVariacion, type ProductoDeTarjeta } from '../lib/presentacion'
+import { urlMiniaturaDeProducto } from '../lib/miniaturaDeProducto'
 
 interface ProductoCardProps {
   producto: ProductoDeTarjeta
@@ -27,7 +28,7 @@ export const ProductoCard = memo(function ProductoCard({ producto, disponible, g
   const sinStock = producto.novedad === 'SinStock'
   const conNovedad = !!producto.novedad && producto.novedad !== 'Ninguna'
   const detalle = detalleDeTarjeta(producto)
-  const foto = getFullImageUrl(producto.imageUrl)
+  const foto = urlMiniaturaDeProducto(getFullImageUrl(producto.imageUrl))
   const ladoFoto = grilla ? undefined : 84
 
   return (

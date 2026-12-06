@@ -11,6 +11,7 @@ import { mostrarNumero } from '../lib/linea'
 import { convertirModo, modoDeCantidad, presentacionDe, rotuloPresentacion, unidadesDe, valorEn, type ModoCantidad } from '../lib/presentacion'
 import { TOPE_CANTIDAD } from '../lib/teclado'
 import { SeVendePor } from './SeVendePor'
+import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 
 interface ProductoCatalogoCardProps {
   producto: CatalogoStockItem
@@ -62,7 +63,7 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
     >
       <View style={{ width: 76, height: 76, borderRadius: radii.fila, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {p.imageUrl ? (
-          <Image source={{ uri: p.imageUrl }} style={{ width: 76, height: 76 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={p.id} accessibilityIgnoresInvertColors />
+          <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 76, height: 76 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={p.id} accessibilityIgnoresInvertColors />
         ) : (
           <Package size={28} color={c.textSecondary} />
         )}
