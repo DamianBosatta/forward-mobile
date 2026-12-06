@@ -121,6 +121,38 @@ describe('venta nueva: el carrito armado sin borrador vuelve al abrirla (MR-02)'
     expect(leerCarritoSinBorrador()?.valores.items).toEqual([{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 10 }])
   })
 
+  it('con el catálogo truncado, lo que no aparece en él no se saca ni se avisa como dado de baja: vuelve como se guardó', async () => {
+    const balde = producto({ id: 'p-balde', nombre: 'Balde 10 L', precioVenta: 1800 })
+    catalogo = () => Promise.resolve({ items: [pala, balde], hasNextPage: false })
+    const primera = pantalla()
+    await userEvent.press(await screen.findByRole('button', { name: 'Elegí el cliente' }))
+    await userEvent.press(screen.getByRole('button', { name: /^Continuar a productos/ }))
+    useCarritoVenta.setState({ lineas: [
+      { productoId: 'p1', producto: pala, cantidad: 3, descuentoPct: 0 },
+      { productoId: 'p-balde', producto: balde, cantidad: 2, descuentoPct: 0 },
+    ] })
+    // El guardado lo escribe la pantalla (sin señal el borrador no nace), no el test.
+    await waitFor(() => expect(leerCarritoSinBorrador()?.valores.items).toHaveLength(2))
+    primera.unmount()
+
+    useCarritoVenta.setState({ lineas: [] })
+    // Truncado: 20 páginas llenas y todavía hay más; el balde no llegó a bajarse.
+    catalogo = () => Promise.resolve({ items: [pala], hasNextPage: true })
+    mockPost.mockClear()
+    pantalla()
+
+    expect(await screen.findByText('Paso 3 de 4')).toBeTruthy()
+    expect(useCarritoVenta.getState().lineas).toEqual([
+      { productoId: 'p1', producto: pala, cantidad: 3, descuentoPct: 0 },
+      { productoId: 'p-balde', producto: balde, cantidad: 2, descuentoPct: 0 },
+    ])
+    expect(screen.getByText('Balde 10 L')).toBeTruthy()
+    expect(screen.queryByText(/ya no está/)).toBeNull()
+    expect(screen.getByText('Recuperamos la venta que estabas armando.')).toBeTruthy()
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.objectContaining({ clienteId: 'c7' })))
+    expect(leerCarritoSinBorrador()?.valores.items.map((i) => i.productoId)).toEqual(['p1', 'p-balde'])
+  })
+
   it('sin catálogo todavía (sin señal y sin copia) no saca nada ni borra lo guardado: espera', async () => {
     guardar(guardado)
     catalogo = () => Promise.reject(new TypeError('Network request failed'))

@@ -83,7 +83,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const { lineas: lineasCarrito, vaciar, reemplazar, quitar } = useCarritoVenta()
   const verCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
   // Las líneas guardan la fila del catálogo de cuando se cargaron: lo que se ve y se confirma lleva el stock vivo.
-  const { productos: catalogoVenta, cargado: catalogoCargado, isLoading: catalogoCargando } = useCatalogoVenta('')
+  const { productos: catalogoVenta, cargado: catalogoCargado, isLoading: catalogoCargando, truncado: catalogoTruncado } = useCatalogoVenta('')
   const lineas = useMemo(() => conStockFresco(lineasCarrito, catalogoVenta), [lineasCarrito, catalogoVenta])
   const user = useAuthStore((s) => s.user)
   const depositoId = useDepositoDeVenta()
@@ -119,7 +119,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const paraGuardar = aAutoguardado(lineas, descuentoValido, cab.cabecera)
   // Pedido sobre el tope (el del perfil rige también a quien está exento): con un servidor que no guarda el tipo
   // del borrador, éste (Presupuesto allá) guarda hasta el tope y lo demás va al confirmar (ver useBorradorVenta).
-  const b = useBorradorVenta(paraGuardar, tipo === 'Pedido' ? tope : 0)
+  const b = useBorradorVenta(paraGuardar, tipo === 'Pedido' ? tope : 0, lineas)
   const comision = useComisionEstimada(lineas, descuentoValido, cab.cabecera.flete, cab.porcentajeCedido)
   const [edicion, setEdicion] = useState<{ ventaId: string; version: number; codigo: string } | null>(null)
   // Editar: lo que la venta ya tenía por producto. El servidor ya lo descontó del `disponible`; sin esto la revisión avisa de más.
@@ -238,7 +238,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     const g = aRestaurar
     if (!g || cliente || !clienteGuardado || !catalogoCargado) return
     setARestaurar(null)
-    const r = restaurarCarritoSinBorrador(g, catalogoVenta)
+    const r = restaurarCarritoSinBorrador(g, catalogoVenta, catalogoTruncado)
     aplicar(r)
     setTipo(g.tipoOperacion)
     if (g.depositoId) elegirDeposito(g.depositoId)
@@ -247,7 +247,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     setRestaurada({ faltan: r.faltan })
     setCrearRestaurada(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot, guarded by `aRestaurar`
-  }, [aRestaurar, cliente, clienteGuardado?.id, catalogoCargado, catalogoVenta])
+  }, [aRestaurar, cliente, clienteGuardado?.id, catalogoCargado, catalogoVenta, catalogoTruncado])
   useEffect(() => {
     if (!crearRestaurada || !cliente) return
     setCrearRestaurada(false)
