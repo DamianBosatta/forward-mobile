@@ -15,14 +15,25 @@ import type { Permisos } from '@/features/auth/lib/permisos'
 type AppGrantable = string
 type Accion = 'read' | 'create' | 'update' | 'delete'
 
-export interface Requisito {
+export interface RequisitoDePermisos {
   /** Uno o más otorgables aceptados (OR): alcanza con la acción en cualquiera de ellos. */
   modulo: AppGrantable | readonly AppGrantable[]
   /** Acción pedida sobre `modulo`; lectura por defecto. */
   accion?: Accion
   /** Y además (AND), cada uno de estos otorgables en lectura. */
   ademas?: readonly AppGrantable[]
+  sesion?: undefined
 }
+
+/** Solo una sesión iniciada, sin módulo ni capacidad (copia de la web: audit 10, WS-04). */
+export interface RequisitoDeSesion {
+  sesion: true
+  modulo?: undefined
+  accion?: undefined
+  ademas?: undefined
+}
+
+export type Requisito = RequisitoDePermisos | RequisitoDeSesion
 
 export interface ReglaDeRuta {
   prefix?: string
@@ -81,6 +92,10 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
     prefix: '/configuracion/listas-precios',
     requiere: { modulo: 'CAP_ADMINISTRAR_LISTAS_PRECIOS' },
   },
+  // The rest of Configuración (empresa, facturacion, ofertas and any new page): ConfiguracionController,
+  // ConfiguracionFacturacionController and OfertasController read with MOD_CONFIGURACION (audit 8,
+  // WF-04/WS-05). After importaciones and listas-precios, which keep their own rules (first match wins).
+  { prefix: '/configuracion', requiere: { modulo: 'MOD_CONFIGURACION' } },
   // Historial de pagos de Tesorería.
   { prefix: '/finanzas/pagos', requiere: { modulo: 'MOD_PAGOS', ademas: ['CAP_VER_TESORERIA'] } },
   // La caja con saldos, movimientos y cierres (GetAbiertas, GetMovimientos, GetCerradas) pide
@@ -158,11 +173,25 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
   { prefix: '/usuarios', requiere: { modulo: 'MOD_USUARIOS' } },
   { prefix: '/reportes', requiere: { modulo: 'MOD_REPORTES' } },
   { prefix: '/auditoria', requiere: { modulo: 'MOD_USUARIOS' } },
+  // Pages of the signed-in user (audit 10, WS-04, owner decision 2026-12-04: one rule each). They
+  // ask only for a session, which is who opens them today, and match their exact path: a new page
+  // under the same prefix needs a rule of its own.
+  // Inicio: the middleware sends here whoever cannot open a route, so every session opens it. The
+  // page picks its variant from the permissions (dashboard/page.tsx).
+  { pattern: /^\/dashboard\/?$/, requiere: { sesion: true } },
+  // Calendario: CalendarioController is `[Authorize]` only; the API decides which events each one sees.
+  { pattern: /^\/calendario\/?$/, requiere: { sesion: true } },
+  // Notificaciones: the inbox of the signed-in user; NotificacionesController is `[Authorize]` only.
+  { pattern: /^\/notificaciones\/?$/, requiere: { sesion: true } },
+  // Own commission account: GET CuentasCorrientes/vendedores/mi-cuenta is `[Authorize]` only and takes
+  // the account from the token. The menu item also asks for a vendedor (sidebar `soloVendedor`).
+  { pattern: /^\/mi-cuenta-comisiones\/?$/, requiere: { sesion: true } },
 ]
 // </copia-de-la-web>
 
 /** ¿`permisos` cumple el requisito? (copia de `cumple` de la web) */
 export function cumple(permisos: Permisos, requisito: Requisito): boolean {
+  if (requisito.sesion) return true
   const alguno = Array.isArray(requisito.modulo) ? requisito.modulo : [requisito.modulo]
   const accion = requisito.accion ?? 'read'
   const puede = (m: AppGrantable, a: Accion) => permisos.puede(m as Parameters<Permisos['puede']>[0], a)

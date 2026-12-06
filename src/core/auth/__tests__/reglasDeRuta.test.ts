@@ -55,8 +55,25 @@ describe('se decide igual que en la web', () => {
   it('gana la primera regla que coincide y una ruta sin regla queda abierta', () => {
     expect(reglaDeRuta('/ventas/v9/editar')?.requiere).toEqual({ modulo: 'MOD_VENTAS', accion: 'update' })
     expect(reglaDeRuta('/ventas/nueva')?.requiere).toEqual({ modulo: 'MOD_VENTAS', accion: 'create' })
-    expect(reglaDeRuta('/calendario')).toBeUndefined()
-    expect(puedeAbrir(filas(), '/calendario')).toBe(true)
+    expect(reglaDeRuta('/ruta-sin-regla')).toBeUndefined()
+    expect(puedeAbrir(filas(), '/ruta-sin-regla')).toBe(true)
+  })
+
+  // MA-01: la copia estaba atrasada respecto de la web (audit 10, WS-04 y WF-04/WS-05).
+  it('/configuracion exige MOD_CONFIGURACION; las listas de precios e importaciones mantienen su regla propia', () => {
+    expect(reglaDeRuta('/configuracion')?.requiere).toEqual({ modulo: 'MOD_CONFIGURACION' })
+    expect(puedeAbrir(filas(), '/configuracion/empresa')).toBe(false)
+    expect(puedeAbrir(filas('MOD_CONFIGURACION'), '/configuracion/empresa')).toBe(true)
+    expect(reglaDeRuta('/configuracion/listas-precios')?.requiere).toEqual({ modulo: 'CAP_ADMINISTRAR_LISTAS_PRECIOS' })
+  })
+
+  it('las pantallas del usuario con sesión (dashboard, calendario, notificaciones, mi cuenta) se abren sin ningún permiso', () => {
+    for (const ruta of ['/dashboard', '/calendario', '/notificaciones', '/mi-cuenta-comisiones']) {
+      expect(reglaDeRuta(ruta)?.requiere).toEqual({ sesion: true })
+      expect(puedeAbrir(filas(), ruta)).toBe(true)
+    }
+    // Una página nueva bajo el mismo prefijo necesita su propia regla: no hereda la de sesión.
+    expect(reglaDeRuta('/calendario/otra')).toBeUndefined()
   })
 
   it('`ademas` exige también la capacidad: Pagos sin CAP_VER_TESORERIA no abre', () => {
