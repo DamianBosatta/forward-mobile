@@ -30,7 +30,8 @@ export function useTotalConIva(d: Datos) {
     })
     : null
   const cuerpo = useDebouncedValue(inmediato)
-  const vistaPrevia = useVistaPreviaVenta(cuerpo, d.habilitado)
+  // Un Presupuesto sin factura no pide la vista previa: no tiene motivos de autorización ni IVA que mostrar.
+  const vistaPrevia = useVistaPreviaVenta(cuerpo, d.habilitado && (d.esPedido || d.cabecera.conFactura === true))
   const reintentar = () => { void vistaPrevia.refetch() }
   const conIva = d.cabecera.conFactura === true && !!inmediato && d.habilitado
   const totalConIva = ((): TotalConIva => {
