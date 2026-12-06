@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
-import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarVencidas } from '../invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarVencidas } from '../invalidaciones'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -136,6 +136,30 @@ describe('refrescarVencidas', () => {
     await refrescarVencidas(qc)
     expect(vencida).toHaveBeenCalledTimes(1)
     expect(fresca).not.toHaveBeenCalled()
+    u1(); u2()
+  })
+})
+
+// MP-03: reconectar el aviso en vivo ya no baja de nuevo todo lo que está montado: solo lo que venció; lo que
+// no está montado queda marcado para pedirse al volver a abrirlo (no cuesta red).
+describe('refrescarAlReconectar', () => {
+  it('pide de nuevo lo montado que venció, no lo montado fresco, y marca vieja la consulta sin pantalla sin pedirla', async () => {
+    const qc = nuevo()
+    const vencida = jest.fn().mockResolvedValue(1)
+    const fresca = jest.fn().mockResolvedValue(1)
+    const sinPantalla = jest.fn().mockResolvedValue(1)
+    const u1 = new QueryObserver(qc, { queryKey: ['a'], queryFn: vencida, staleTime: 0 }).subscribe(() => undefined)
+    const u2 = new QueryObserver(qc, { queryKey: ['b'], queryFn: fresca, staleTime: 60_000 }).subscribe(() => undefined)
+    await qc.fetchQuery({ queryKey: ['c'], queryFn: sinPantalla, staleTime: 60_000 })
+    await new Promise((r) => setImmediate(r))
+    vencida.mockClear(); fresca.mockClear(); sinPantalla.mockClear()
+
+    await refrescarAlReconectar(qc)
+
+    expect(vencida).toHaveBeenCalledTimes(1)
+    expect(fresca).not.toHaveBeenCalled()
+    expect(sinPantalla).not.toHaveBeenCalled()
+    expect(vieja(qc, ['c'])).toBe(true)
     u1(); u2()
   })
 })

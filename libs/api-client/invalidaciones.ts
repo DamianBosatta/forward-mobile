@@ -73,6 +73,19 @@ export async function refrescarVencidas(queryClient: Qc, claves?: readonly Query
   )
 }
 
+/**
+ * El aviso en vivo volvió a conectar y pudo perderse algún aviso (MP-03). Antes se invalidaba toda la caché y se
+ * volvía a pedir todo lo montado, aunque estuviera fresco (20 páginas de catálogo incluidas). Ahora: lo montado se
+ * pide de nuevo solo si ya venció (`staleTime`), y lo que no tiene pantalla se marca vieja sin pedirlo, así se baja
+ * recién al volver a abrirlo.
+ */
+export async function refrescarAlReconectar(queryClient: Qc): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({ type: 'inactive', refetchType: 'none' }),
+    refrescarVencidas(queryClient),
+  ])
+}
+
 /** Vuelve a pedir una consulta exacta aunque su pantalla esté desactivada pero montada (revalidar el stock antes de confirmar). */
 export function refrescarExacta(queryClient: Qc, queryKey: QueryKey): Promise<void> {
   return queryClient.refetchQueries({ queryKey, exact: true })

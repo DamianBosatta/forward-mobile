@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { invalidarPorAvisos, invalidarTodo } from '@/libs/api-client/invalidaciones'
+import { invalidarPorAvisos, refrescarAlReconectar } from '@/libs/api-client/invalidaciones'
 import { gestorStock, type GestorStock } from './stockEnVivo'
 
 /**
  * Avisos en vivo de cambios de datos: mientras `activo` (hay sesión) se escucha `EntidadCambio` en la
  * conexión de `/hubs/stock` y cada aviso refresca lo afectado por la regla central. Al reconectar o
- * volver de segundo plano pudo perderse algún aviso: se marca vieja toda la caché una vez y se vuelven
- * a pedir las consultas activas.
+ * volver de segundo plano pudo perderse algún aviso: se vuelven a pedir las consultas montadas que ya vencieron y
+ * se marca vieja la caché sin pantalla (MP-03).
  *
  * `refrescarSesion` vuelve a pedir el perfil y los permisos al reconectar: el servidor corta el hub cuando cambian los
  * permisos o el depósito del usuario (F300), y con el depósito nuevo las pantallas se unen a los grupos de ahora.
@@ -26,7 +26,7 @@ export function useAvisosEnVivo(
     return gestor.suscribirAvisos({
       alAvisos: (avisos) => { void invalidarPorAvisos(queryClient, avisos) },
       alReconectar: () => {
-        void invalidarTodo(queryClient)
+        void refrescarAlReconectar(queryClient)
         sesion.current?.()
       },
     })
