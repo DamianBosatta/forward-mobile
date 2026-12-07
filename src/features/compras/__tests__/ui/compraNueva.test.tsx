@@ -37,6 +37,7 @@ let mockAlBloquear: ((o: { data: { action: unknown }; repeat: () => void }) => v
 const mockDesactivar = jest.fn()
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevenir: boolean, cb: typeof mockAlBloquear) => { mockPrevenir = prevenir; mockAlBloquear = cb; return mockDesactivar },
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }))
 
 const ESPERA = { timeout: 3000 }

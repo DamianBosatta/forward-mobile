@@ -1,11 +1,14 @@
-import { Alert } from 'react-native'
+import { Alert, BackHandler } from 'react-native'
+import { router } from 'expo-router'
 import { act, renderHook } from '@testing-library/react-native'
 
 let mockAlBloquear: ((o: { data: { action: unknown }; repeat: () => void }) => void) | null = null
 let mockPrevenir: boolean | null = null
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevenir: boolean, cb: typeof mockAlBloquear) => { mockPrevenir = prevenir; mockAlBloquear = cb; return jest.fn() },
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }))
+jest.mock('expo-router', () => ({ router: { back: jest.fn() } }))
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
 import { useCambiosSinGuardar } from '../useCambiosSinGuardar'
 import { puedeIrA } from '@/core/borradores/salidaConTrabajo'
@@ -110,5 +113,86 @@ describe('cambiar de sección desde el menú o la barra con una operación abier
     montar(false, '/(tabs)/ventas/nueva')
     await expect(puedeIrA('/(tabs)/socios')).resolves.toBe(true)
     expect(alerta).not.toHaveBeenCalled()
+  })
+})
+
+describe('el atrás de Android y la flecha con una operación abierta (S2)', () => {
+  let alerta: jest.SpyInstance
+  let oyentes: Array<() => boolean>
+  /** El atrás de Android: manda el último oyente que lo atiende, como el sistema. */
+  const atrasDeAndroid = () => [...oyentes].reverse().some((f) => f())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    oyentes = []
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, f) => { const g = f as () => boolean; oyentes.push(g); return { remove: () => { oyentes = oyentes.filter((x) => x !== g) } } })
+    alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  it('con datos, el atrás de Android pregunta «¿Querés guardar antes de salir?» aunque el navegador no avise', () => {
+    montar(true)
+    act(() => { atrasDeAndroid() })
+    expect(alerta).toHaveBeenCalledTimes(1)
+    expect(alerta.mock.calls[0][0]).toBe('¿Querés guardar antes de salir?')
+    expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it('Guardar deja el borrador y sale', async () => {
+    montar(true)
+    act(() => { atrasDeAndroid() })
+    await act(async () => { botones(alerta).Guardar.onPress() })
+    expect(guardar).toHaveBeenCalledTimes(1)
+    expect(router.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('Seguir editando se queda', async () => {
+    montar(true)
+    act(() => { atrasDeAndroid() })
+    await act(async () => { botones(alerta)['Seguir editando'].onPress() })
+    expect(router.back).not.toHaveBeenCalled()
+    expect(guardar).not.toHaveBeenCalled()
+  })
+
+  it('sin datos el atrás de Android no se intercepta', () => {
+    montar(false)
+    expect(atrasDeAndroid()).toBe(false)
+    expect(alerta).not.toHaveBeenCalled()
+    expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it('un paso atrás dentro de la pantalla no pregunta; el que sale, sí', () => {
+    let dentro = true
+    renderHook(() => useCambiosSinGuardar(null, { hayDatos: true, borrador: { guardar, descartar }, atrasInterno: () => dentro }))
+    act(() => { atrasDeAndroid() })
+    expect(alerta).not.toHaveBeenCalled()
+    dentro = false
+    act(() => { atrasDeAndroid() })
+    expect(alerta).toHaveBeenCalledTimes(1)
+  })
+
+  it('la flecha de la barra pregunta con datos y, tras Descartar, ejecuta la salida', async () => {
+    const { result } = montar(true)
+    const alSalir = jest.fn()
+    act(() => { result.current.atras(alSalir) })
+    expect(alerta.mock.calls[0][0]).toBe('¿Querés guardar antes de salir?')
+    expect(alSalir).not.toHaveBeenCalled()
+    await act(async () => { botones(alerta).Descartar.onPress() })
+    expect(alSalir).toHaveBeenCalledTimes(1)
+  })
+
+  it('la flecha sin datos sale directo', () => {
+    const { result } = montar(false)
+    const alSalir = jest.fn()
+    act(() => { result.current.atras(alSalir) })
+    expect(alerta).not.toHaveBeenCalled()
+    expect(alSalir).toHaveBeenCalledTimes(1)
+  })
+
+  it('un formulario sin borrador sigue con el aviso «Salir sin guardar» y no toma el atrás de Android', () => {
+    renderHook(() => useCambiosSinGuardar('x', { hayDatos: true }))
+    expect(atrasDeAndroid()).toBe(false)
+    mockAlBloquear!({ data: { action: {} }, repeat: jest.fn() })
+    expect(alerta.mock.calls[0][0]).toBe('Salir sin guardar')
+    expect(alerta.mock.calls[0][2].map((b: { text: string }) => b.text)).toEqual(['Seguir editando', 'Salir'])
   })
 })

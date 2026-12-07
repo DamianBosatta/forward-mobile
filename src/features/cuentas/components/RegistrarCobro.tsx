@@ -80,7 +80,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
     if (r.cambios.length > 0 || r.f.depositoId !== f.depositoId) setF(r.f)
   }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrado, no hay nada que perder.
-  useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
   // Tesorería > "Cargar un cheque": el cobro abre con el medio Cheque ya elegido (una sola vez, el usuario puede cambiarlo).
@@ -300,7 +300,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
 
   return (
     <View style={{ flex: 1 }}>
-      {conBarra ? <TopBar lineasMultiples title="Cobrar" subtitle={estado.data ? `${direccionDeEntrega(cliente)} · Saldo ${formatImporte(estado.data.saldoActual)}` : direccionDeEntrega(cliente)} leading={{ kind: 'atras', onPress: onVolver }} /> : null}
+      {conBarra ? <TopBar lineasMultiples title="Cobrar" subtitle={estado.data ? `${direccionDeEntrega(cliente)} · Saldo ${formatImporte(estado.data.saldoActual)}` : direccionDeEntrega(cliente)} leading={{ kind: 'atras', onPress: () => salida.atras(onVolver) }} /> : null}
       <ScrollView style={enPanel ? { flex: 1 } : undefined} contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         {enPanel ? (
           // MP-23 A: en el panel de Cuentas (tablet horizontal) las dos columnas usan todo el ancho del panel, no los 640 del formulario.

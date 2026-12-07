@@ -96,7 +96,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   // La flecha, el atrás de Android y el gesto pasan por el mismo aviso (una compra se edita con cambios sin guardar).
   // Compra nueva: con datos cargados, salir pregunta «¿Querés guardar antes de salir?» (Guardar deja el borrador, Descartar lo borra).
   const hayDatos = b.lineas.length > 0 || b.gastos > 0
-  const { soltar } = useCambiosSinGuardar(edicion && b.hayCambios, edicion ? {} : {
+  const { soltar, atras } = useCambiosSinGuardar(edicion && b.hayCambios, edicion ? {} : {
     hayDatos, ruta: RUTA_COMPRA_NUEVA,
     borrador: {
       guardar: async () => { await b.guardarPendiente() },
@@ -104,7 +104,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
     },
   })
   const cerrarCompra = () => { soltar(); olvidarPuntero() }
-  const volver = () => router.back()
+  const volver = () => atras(() => router.back())
 
   if (b.cargando) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center' }}><ActivityIndicator color={c.brand} /></View>
   if (edicion && b.noEditable) {

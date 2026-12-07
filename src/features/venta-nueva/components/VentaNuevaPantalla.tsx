@@ -164,6 +164,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const salida = useCambiosSinGuardar(lineas, {
     activo: !edicion && abrirEf?.modo !== 'editar', hayDatos: lineas.length > 0, ruta: RUTA_VENTA_NUEVA,
     borrador: { guardar: guardarParaDespues, descartar: descartarTodo },
+    atrasInterno: () => atrasDentroDeLaVenta(),
   })
   soltarSalida.current = salida.soltar
   // `editando`: una fragancia suelta, que se edita en el detalle (tope por stock); el resto va a la pantalla de oferta.
@@ -177,21 +178,25 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const editarLinea = (l: LineaCarrito) => (l.producto.productoPadreId ? setEditando(l) : setOferta(l.producto))
   const ofertaVivo = oferta ? catalogoVenta.find((p) => p.id === oferta.id) ?? oferta : null
   const llevo = useLoQueLlevo(cliente?.id)
-  const volver = { kind: 'atras' as const, onPress: () => router.back() }
+  const volver = { kind: 'atras' as const, onPress: () => salida.atras(() => router.back()) }
   // Sin productos no hay entrega: el paso 4 no se muestra aunque la vista lo pida (se vació el carrito).
   const vistaActual: VistaVenta = vista === 'entrega' && lineas.length === 0 ? 'carrito' : vista
   // El atrás de Android va un paso atrás, igual que la flecha de la barra; donde la flecha sale de la venta (el
-  // cliente, el catálogo de una venta nueva, el carrito de una abierta) no se intercepta y sale como siempre.
+  // cliente, el catálogo de una venta nueva, el carrito de una abierta) `useCambiosSinGuardar` pregunta si hay
+  // datos y, si no, sale como siempre.
+  function atrasDentroDeLaVenta(): boolean {
+    if (!activa || !cliente) return false
+    if (vistaActual === 'entrega') { setVista('carrito'); return true }
+    if (vistaActual === 'carrito' && !abrir) { setVista('catalogo'); return true }
+    if (vistaActual === 'catalogo' && abrir) { setVista('carrito'); return true }
+    return false
+  }
+  // Este oyente y el de `useCambiosSinGuardar` (que llama a lo mismo por `atrasInterno`) atienden el mismo atrás: el
+  // sistema le da el botón al último registrado, así que el paso atrás no depende de quién se anotó después.
   useEffect(() => {
-    if (!activa || !cliente) return
-    const oyente = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (vistaActual === 'entrega') { setVista('carrito'); return true }
-      if (vistaActual === 'carrito' && !abrir) { setVista('catalogo'); return true }
-      if (vistaActual === 'catalogo' && abrir) { setVista('carrito'); return true }
-      return false
-    })
+    const oyente = BackHandler.addEventListener('hardwareBackPress', atrasDentroDeLaVenta)
     return () => oyente.remove()
-  }, [activa, cliente, vistaActual, abrir])
+  }, [activa, cliente, vistaActual, abrir]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Elegir el cliente arranca la venta: crea el borrador del tipo elegido y abre el catálogo.
   const [arrancarDelUltimo, setArrancarDelUltimo] = useState(false)

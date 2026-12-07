@@ -90,5 +90,5 @@ jest.mock('@/core/hooks/useRefrescarAlEnfocar', () => ({
 // useCambiosSinGuardar usa usePreventRemove y necesita un navegador: en los tests de pantallas no frena nada.
 // Su propio test usa la implementación real (jest.unmock).
 jest.mock('@/core/hooks/useCambiosSinGuardar', () => ({
-  useCambiosSinGuardar: jest.fn(() => ({ hayCambios: false, soltar: jest.fn() })),
+  useCambiosSinGuardar: jest.fn(() => ({ hayCambios: false, soltar: jest.fn(), atras: (alSalir: () => void) => alSalir() })),
 }))

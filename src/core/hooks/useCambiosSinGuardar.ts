@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Alert } from 'react-native'
-import { usePreventRemove } from 'expo-router/react-navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert, BackHandler } from 'react-native'
+import { router } from 'expo-router'
+import { useFocusEffect, usePreventRemove } from 'expo-router/react-navigation'
 import { preguntarGuardarAntesDeSalir, registrarPantallaConTrabajo, type AccionesDeBorrador } from '@/core/borradores/salidaConTrabajo'
 
 export const TITULO_SALIR_SIN_GUARDAR = 'Salir sin guardar'
@@ -21,6 +22,11 @@ type Opciones = {
   hayDatos?: boolean
   /** Con `borrador`: la ruta de la pantalla, para no preguntar al ir a ella misma. */
   ruta?: string
+  /**
+   * Con `borrador`: el atrás de Android primero prueba esto (un paso atrás dentro de la pantalla). Si devuelve `true`
+   * lo resolvió y no se pregunta; si devuelve `false` el atrás saldría de la pantalla y ahí se pregunta.
+   */
+  atrasInterno?: () => boolean
 }
 
 /**
@@ -28,7 +34,7 @@ type Opciones = {
  * gesto pasan por el mismo aviso. Los cambios son lo que difiere de `valor` tal como estaba cuando `listo`
  * se hizo verdadero. Tras guardar, `soltar()` deja navegar sin preguntar.
  */
-export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = true, borrador, hayDatos, ruta }: Opciones = {}) {
+export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = true, borrador, hayDatos, ruta, atrasInterno }: Opciones = {}) {
   const base = useRef<string | null>(null)
   const actual = JSON.stringify(valor)
   if (listo && base.current === null) base.current = actual
@@ -39,6 +45,8 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
   const acciones = useRef(borrador)
   acciones.current = borrador
   const conBorrador = !!borrador
+  const atrasInternoRef = useRef(atrasInterno)
+  atrasInternoRef.current = atrasInterno
   const desactivar = usePreventRemove(prevenir, ({ repeat }) => {
     if (acciones.current) {
       void preguntarGuardarAntesDeSalir(acciones.current).then((sale) => { if (sale) { setSuelto(true); repeat() } })
@@ -56,11 +64,31 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
     return registrarPantallaConTrabajo({ ruta, pedirSalida: () => preguntarGuardarAntesDeSalir(acciones.current!).then((sale) => { if (sale) setSuelto(true); return sale }) })
   }, [prevenir, conBorrador, ruta])
 
+  // Con borrador, salir nunca depende de que el navegador dispare `beforeRemove`: si la pantalla es la única de su
+  // sección (se abrió desde Inicio), el atrás de Android y la flecha cambian de sección en vez de cerrarla y ese
+  // evento no llega. Por eso el atrás de Android y `atras()` preguntan acá, y al elegir Guardar o Descartar se sale.
+  const salirPreguntando = (alSalir: () => void) => {
+    void preguntarGuardarAntesDeSalir(acciones.current!).then((sale) => { if (sale) { setSuelto(true); desactivar(); alSalir() } })
+  }
+  const salirRef = useRef(salirPreguntando)
+  salirRef.current = salirPreguntando
+  useFocusEffect(useCallback(() => {
+    if (!prevenir || !conBorrador) return undefined
+    const oyente = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (atrasInternoRef.current?.()) return true
+      salirRef.current(() => router.back())
+      return true
+    })
+    return () => oyente.remove()
+  }, [prevenir, conBorrador]))
+
   // Un cambio nuevo después de soltar (formulario que sigue abierto) vuelve a avisar.
   useEffect(() => { if (suelto) setSuelto(false) }, [actual]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     hayCambios,
     soltar: () => { setSuelto(true); desactivar() },
+    /** La flecha de la barra: pregunta si hay datos (con `borrador`) y después ejecuta `alSalir`; sin datos, `alSalir` directo. */
+    atras: (alSalir: () => void) => { if (prevenir && conBorrador) salirRef.current(alSalir); else alSalir() },
   }
 }

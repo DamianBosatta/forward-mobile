@@ -109,7 +109,7 @@ interface PropsDelCliente {
   onSalir: () => void
 }
 
-function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onVolver, onSalir }: PropsDelCliente) {
+function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onVolver: volverCrudo, onSalir }: PropsDelCliente) {
   const c = useColors()
   const t = textosDe(contraparte)
   const aProveedor = contraparte === 'proveedor'
@@ -155,7 +155,8 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     if (r.cambios.length > 0 && paso > 3) onPaso(3)
   }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?» (flecha, atrás de Android, menú o barra); registrado, no hay nada que perder.
-  useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
+  const onVolver = () => salida.atras(volverCrudo)
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
 
