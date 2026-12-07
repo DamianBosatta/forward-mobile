@@ -12,6 +12,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
+import { useMediosOperables } from '../hooks/useMediosOperables'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { armarCobro, type FormCobro } from '../lib/cobro'
 import {
@@ -117,6 +118,8 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
   const aperturas = useRef(0)
   const [subiendo, setSubiendo] = useState(false)
   const medioInicialAplicado = useRef(false)
+  // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
+  const { operables } = useMediosOperables(medios.data, contraparte, editor?.borrador.medioPagoId)
   const { registrar, cajaDelCobro, sinCajaUtil, aviso, cobro, enviar, reiniciar } = useEnvioDelCobro(socioId, f, !!editor?.borrador.requiereCaja, contraparte)
   // Un cobro a medio cargar avisa antes de irse (flecha, atrás de Android o gesto); registrado, ya no hay nada que perder.
   useCambiosSinGuardar(f, { activo: !cobro })
@@ -185,7 +188,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     if (indice === null) {
       // El objetivo precarga el monto (lo que falta para cubrirlo), como el formulario precarga el del primer medio.
       if (falta > 0) b = { ...b, monto: mostrarNumero(falta) }
-      const cheque = medioInicial === 'cheque' && !medioInicialAplicado.current && esPrimeraLinea(f, null) ? medios.data?.find(m => m.activo && m.id && m.esCheque) : undefined
+      const cheque = medioInicial === 'cheque' && !medioInicialAplicado.current && esPrimeraLinea(f, null) ? operables.find(m => m.activo && m.id && m.esCheque) : undefined
       if (cheque) {
         medioInicialAplicado.current = true
         b = { ...b, medioPagoId: cheque.id!, esCheque: true, requiereCaja: !!cheque.requiereCaja }
@@ -202,7 +205,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     const motivo = errorDelBorrador(f, indice, borrador) ?? motivoCaja ?? (subiendo ? 'Esperá a que termine de subir la foto.' : null)
     return (
       <MedioYMonto
-        medios={medios.data ?? []}
+        medios={operables}
         cargandoMedios={medios.isLoading}
         errorMedios={medios.error}
         borrador={borrador}

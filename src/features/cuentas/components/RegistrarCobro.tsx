@@ -11,6 +11,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useMediosDeCobro } from '../api/cobros'
+import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
@@ -43,6 +44,8 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const estado = useEstadoCuentaSocio(socioId, !!socio.data?.puedeVerCuentaCorriente)
   const medios = useMediosDeCobro()
   const [f, setF] = useState<FormCobro>(formVacio)
+  // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
+  const { operables, cargando: cargandoCuentas } = useMediosOperables(medios.data, 'cliente', f.medioPagoId)
   // La clave de idempotencia, la caja del depósito de la sesión y el POST: los mismos que el cobro en pasos (ver useEnvioDelCobro).
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
   const [subiendo, setSubiendo] = useState(false)
@@ -54,12 +57,12 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   // Tesorería > "Cargar un cheque": el cobro abre con el medio Cheque ya elegido (una sola vez, el usuario puede cambiarlo).
   const medioInicialAplicado = useRef(false)
   useEffect(() => {
-    if (medioInicial !== 'cheque' || medioInicialAplicado.current || !medios.data) return
-    const m = medios.data.find(x => x.activo && x.id && x.esCheque)
+    if (medioInicial !== 'cheque' || medioInicialAplicado.current || !medios.data || cargandoCuentas) return
+    const m = operables.find(x => x.activo && x.id && x.esCheque)
     if (!m) return
     medioInicialAplicado.current = true
     setF(p => ({ ...p, medioPagoId: m.id!, esCheque: true, requiereCaja: !!m.requiereCaja }))
-  }, [medioInicial, medios.data])
+  }, [medioInicial, medios.data, operables, cargandoCuentas])
   const cheque = (campo: keyof FormCobro['cheque']) => (v: string) => setF(p => ({ ...p, cheque: { ...p.cheque, [campo]: v } }))
 
   if (socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
@@ -169,7 +172,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         {medios.isLoading ? <ActivityIndicator color={c.brandInk} /> : null}
         <ElegirChip
           titulo="Medio"
-          opciones={(medios.data ?? []).filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
+          opciones={operables.filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
           valor={f.medioPagoId}
           onCambio={id => setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!medios.data?.find(m => m.id === id)?.esCheque, requiereCaja: !!medios.data?.find(m => m.id === id)?.requiereCaja }))}
         />
@@ -216,7 +219,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         ) : null}
 
         <OtrosMediosDelCobro
-          medios={medios.data ?? []}
+          medios={operables}
           valor={f.otrosMedios}
           onCambio={otrosMedios => setF(p => ({ ...p, otrosMedios }))}
           disabled={registrar.isPending || subiendo}
