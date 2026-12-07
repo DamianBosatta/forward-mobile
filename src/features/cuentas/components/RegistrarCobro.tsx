@@ -10,7 +10,13 @@ import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
-import { useMediosDeCobro } from '../api/cobros'
+import { useCuentasDeDestino, useMediosDeCobro } from '../api/cobros'
+import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { leerBorrador } from '@/core/borradores/almacen'
+import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
+import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
+import { claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, rutaDelCobro, type BorradorDeCobro, type Objetivo } from '../hooks/borradorDelCobro'
+import { revalidarCobro } from '../hooks/revalidarCobro'
 import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, totalDelCobro } from '../lib/lineasCobro'
@@ -43,15 +49,38 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const socio = useSocio(socioId)
   const estado = useEstadoCuentaSocio(socioId, !!socio.data?.puedeVerCuentaCorriente)
   const medios = useMediosDeCobro()
-  const [f, setF] = useState<FormCobro>(formVacio)
+  // Lo que quedó a medias de este cliente (el mismo borrador que el cobro en pasos), si no venció.
+  const clave = claveDelCobro('cliente', socioId)
+  const [previo] = useState(() => leerBorrador<BorradorDeCobro>(clave)?.valor ?? null)
+  const [f, setF] = useState<FormCobro>(() => previo?.f ?? formVacio())
   // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
   const { operables, cargando: cargandoCuentas } = useMediosOperables(medios.data, 'cliente', f.medioPagoId)
   // La clave de idempotencia, la caja del depósito de la sesión y el POST: los mismos que el cobro en pasos (ver useEnvioDelCobro).
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
   const [subiendo, setSubiendo] = useState(false)
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
-  const [objetivo, setObjetivo] = useState<'vencido' | 'saldo' | null>(null)
+  const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
   const { hasCapability, canDo } = usePermissions()
+  const cuentasDestino = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
+  // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
+  const hayDatos = hayDatosEnCobro(f, objetivo)
+  const borradorLocal = useBorradorLocal<BorradorDeCobro>(clave, { f, objetivo, paso: previo?.paso ?? 2 }, hayDatos, { activo: !cobro })
+  const [cambiosAlRetomar, setCambiosAlRetomar] = useState<string[]>([])
+  const olvidar = () => { borradorLocal.borrar(); olvidarUltimoCobro('cliente') }
+  const descartar = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formVacio()); setObjetivo(null) }
+  useEffect(() => { if (cobro) olvidar() }, [cobro]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Plata: lo retomado se revisa contra lo de hoy (medios que ya no se operan, cuenta que ya no está) y se cuenta qué se sacó.
+  const revisado = useRef(false)
+  const listoParaRevisar = !!previo && !revisado.current && !!medios.data && !medios.isFetching && !cuentasDestino.isLoading
+  useEffect(() => {
+    if (!listoParaRevisar) return
+    revisado.current = true
+    const r = revalidarCobro(f, { medios: new Set(operables.flatMap(m => (m.id ? [m.id] : []))), cuentas: cuentasDestino.data ? new Set(cuentasDestino.data.map(k => k.id)) : undefined })
+    setCambiosAlRetomar(r.cambios)
+    if (r.cambios.length > 0 || r.f.depositoId !== f.depositoId) setF(r.f)
+  }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrado, no hay nada que perder.
+  useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
   // Tesorería > "Cargar un cheque": el cobro abre con el medio Cheque ya elegido (una sola vez, el usuario puede cambiarlo).
@@ -246,6 +275,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const enPanel = isTabletLandscape && !conBarra
   const contenido = (
     <>
+      {borradorLocal.retomado ? <AvisoDeBorrador que="el cobro" cambios={cambiosAlRetomar} onDescartar={descartar} /> : null}
       {encabezado}
       {isTabletLandscape ? (
         <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>

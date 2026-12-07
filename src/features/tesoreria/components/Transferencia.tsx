@@ -1,7 +1,10 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { ArrowDown, Check } from 'lucide-react-native'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { leerBorrador } from '@/core/borradores/almacen'
+import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
+import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -25,6 +28,15 @@ export const AVISO_COBRO_DE_CLIENTE = 'Si un cliente te transfirió, cargalo con
 
 /** Línea de la lámina tesoreria-transferencia: dice por qué no aparecen clientes ni cartera de cheques. */
 export const AVISO_SOLO_CUENTAS_PROPIAS = 'Solo se eligen cuentas propias: los clientes y la cartera de cheques no aparecen.'
+
+/** Un solo borrador de transferencia por usuario (cada pantalla abierta es la misma operación). */
+export const CLAVE_BORRADOR_TRANSFERENCIA = 'transferencia'
+export const RUTA_TRANSFERENCIA = '/(tabs)/tesoreria/transferencia'
+
+interface BorradorDeTransferencia { tipoId: string | null; origen: string | null; destino: string | null; monto: string; observaciones: string; operacion: string; retira: string }
+const VACIA: BorradorDeTransferencia = { tipoId: null, origen: null, destino: null, monto: '', observaciones: '', operacion: '', retira: '' }
+/** Hay algo cargado que se pierde al irse. */
+const hayDatosEnTransferencia = (b: BorradorDeTransferencia) => !!(b.tipoId || b.origen || b.destino || b.monto || b.observaciones || b.operacion || b.retira)
 
 /** Espera antes de preguntar el saldo que queda, para no pedirlo con cada tecla del monto. */
 const ESPERA_SALDO_MS = 400
@@ -51,20 +63,43 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
   const puedeRegistrar = canDo('MOD_PAGOS', 'create')
   const cuentas = useCuentasPropias(puedeRegistrar, canRead('MOD_CC'))
   const registrar = useRegistrarMovimientoInterno()
-  const [tipoId, setTipoId] = useState<string | null>(null)
-  const [origen, setOrigen] = useState<string | null>(null)
-  const [destino, setDestino] = useState<string | null>(null)
-  const [monto, setMonto] = useState('')
-  const [observaciones, setObservaciones] = useState('')
-  const [operacion, setOperacion] = useState('')
-  const [retira, setRetira] = useState('')
+  // Lo que quedó a medias, si no venció: el formulario arranca ahí, no vacío.
+  const [previo] = useState(() => leerBorrador<BorradorDeTransferencia>(CLAVE_BORRADOR_TRANSFERENCIA)?.valor ?? null)
+  const inicial = previo ?? VACIA
+  const [tipoId, setTipoId] = useState<string | null>(inicial.tipoId)
+  const [origen, setOrigen] = useState<string | null>(inicial.origen)
+  const [destino, setDestino] = useState<string | null>(inicial.destino)
+  const [monto, setMonto] = useState(inicial.monto)
+  const [observaciones, setObservaciones] = useState(inicial.observaciones)
+  const [operacion, setOperacion] = useState(inicial.operacion)
+  const [retira, setRetira] = useState(inicial.retira)
   const [aviso, setAviso] = useState<string | null>(null)
   const [hecho, setHecho] = useState(false)
   const montoConsultado = useDebouncedValue(leerNumero(monto), ESPERA_SALDO_MS)
   const restante = useSaldoRestante(origen, montoConsultado, canRead('MOD_CC'))
 
-  // Con la transferencia a medio cargar, salir avisa; registrada (`hecho`) ya no hay nada que perder.
-  useCambiosSinGuardar({ tipoId, origen, destino, monto, observaciones, operacion, retira }, { activo: !hecho })
+  // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
+  const valor: BorradorDeTransferencia = { tipoId, origen, destino, monto, observaciones, operacion, retira }
+  const hayDatos = hayDatosEnTransferencia(valor)
+  const borradorLocal = useBorradorLocal<BorradorDeTransferencia>(CLAVE_BORRADOR_TRANSFERENCIA, valor, hayDatos, { activo: !hecho })
+  const descartar = () => {
+    borradorLocal.borrar()
+    setTipoId(null); setOrigen(null); setDestino(null); setMonto(''); setObservaciones(''); setOperacion(''); setRetira(''); setAviso(null)
+  }
+  // Plata: una cuenta retomada que ya no existe entre las propias se saca (no se manda a una cuenta que hoy no está).
+  const [cuentasQuitadas, setCuentasQuitadas] = useState(false)
+  useEffect(() => {
+    if (!previo || !cuentas.data) return
+    const ids = new Set(cuentas.data.map(k => k.id))
+    const sinOrigen = !!origen && !ids.has(origen)
+    const sinDestino = !!destino && destino !== SIN_DESTINO && !ids.has(destino)
+    if (sinOrigen) setOrigen(null)
+    if (sinDestino) setDestino(null)
+    if (sinOrigen || sinDestino) setCuentasQuitadas(true)
+  }, [cuentas.data]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (hecho) borradorLocal.borrar() }, [hecho]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrada (`hecho`) no hay nada que perder.
+  useCambiosSinGuardar(valor, { activo: !hecho, hayDatos, ruta: RUTA_TRANSFERENCIA, borrador: { guardar: borradorLocal.guardarAhora, descartar: borradorLocal.borrar } })
 
   if (hecho) return <MovimientoRegistrado onVolver={onListo} />
 
@@ -107,6 +142,7 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
       <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         {/* Propuesta "Finanzas como venta", frames 10 a 12: monto grande y tarjetas sin borde, como Entrega y facturación de la venta. */}
         <FormContainer style={{ gap: space[4] }}>
+          {borradorLocal.retomado ? <AvisoDeBorrador que="la transferencia" cambios={cuentasQuitadas ? ['Sacamos una cuenta que ya no está disponible.'] : []} onDescartar={descartar} /> : null}
           {tipos.isLoading || cuentas.isLoading ? <Esqueletos bloques={[{ alto: 76 }]} /> : null}
           {tipos.error ? <Notice tone="peligro">{mensajeDelServidor(tipos.error, 'No se pudieron cargar los tipos.')}</Notice> : null}
           {cuentas.error ? <Notice tone="peligro">{mensajeDelServidor(cuentas.error, 'No se pudieron cargar las cuentas.')}</Notice> : null}

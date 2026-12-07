@@ -27,6 +27,7 @@ const cuenta = (id: string, nombre: string, saldoActual: number) => ({
 
 beforeEach(() => {
   jest.clearAllMocks()
+  storage.clearAll() // el borrador de la transferencia no pasa de un test al otro
   conPermisos([{ module: 'MOD_PAGOS', canRead: true, canCreate: true }, { module: 'MOD_CC', canRead: true }])
   get.mockImplementation(async (url: string) => {
     if (url === '/api/v1/movimientos-internos/tipos') return [{ id: 't-tr', nombre: 'Transferencia', activo: true }, { id: 't-re', nombre: 'Retiro', activo: true }]

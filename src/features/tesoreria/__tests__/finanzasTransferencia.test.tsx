@@ -1,4 +1,5 @@
 import React from 'react'
+import { storage } from '@/core/utils/storage'
 import { StyleSheet } from 'react-native'
 import { fireEvent, screen, userEvent, within } from '@testing-library/react-native'
 import { Transferencia } from '../components/Transferencia'
@@ -18,6 +19,7 @@ const liviana = (id: string, nombre: string) => ({ id, nombre, moneda: 'ARS', es
 
 beforeEach(() => {
   jest.clearAllMocks()
+  storage.clearAll() // el borrador de la transferencia no pasa de un test al otro
   conPermisos([{ module: 'MOD_PAGOS', canRead: true, canCreate: true }, { module: 'MOD_CC', canRead: true }])
   get.mockImplementation(async (url: string) => {
     if (url === '/api/v1/movimientos-internos/tipos') return [{ id: 't-tr', nombre: 'Transferencia', activo: true }, { id: 't-re', nombre: 'Retiro', activo: true }]
