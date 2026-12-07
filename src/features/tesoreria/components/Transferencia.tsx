@@ -8,7 +8,7 @@ import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
-import { Button, Field, FormContainer, Notice, PieFijo, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { Button, Field, FormContainer, Notice, PieFijo, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { leerNumero } from '@/core/utils/numero'
@@ -54,7 +54,8 @@ export function observacionesConOperacion(operacion: string, nota: string): stri
  * Las cuentas salen de la lista liviana (`propias/para-cobrar`, sin saldos; con un servidor anterior,
  * de `propias` con su saldo) y lo que queda en la de origen lo calcula el servidor (`saldo-restante`).
  */
-export function Transferencia({ onListo }: { onListo: () => void }) {
+/** `onVolver`: con él la pantalla dibuja la barra y su flecha pasa por el mismo aviso «¿Querés guardar antes de salir?». */
+export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVolver?: () => void }) {
   const c = useColors()
   const columna = useColumnaDeFormulario()
   const tipos = useTiposMovimientoInterno()
@@ -99,9 +100,10 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
   }, [cuentas.data]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (hecho) borradorLocal.borrar() }, [hecho]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrada (`hecho`) no hay nada que perder.
-  useCambiosSinGuardar(valor, { activo: !hecho, hayDatos, ruta: RUTA_TRANSFERENCIA, borrador: { guardar: borradorLocal.guardarAhora, descartar: borradorLocal.borrar } })
+  const salida = useCambiosSinGuardar(valor, { activo: !hecho, hayDatos, ruta: RUTA_TRANSFERENCIA, borrador: { guardar: borradorLocal.guardarAhora, descartar: borradorLocal.borrar } })
 
-  if (hecho) return <MovimientoRegistrado onVolver={onListo} />
+  const barra = onVolver ? <TopBar title="Transferencia entre cuentas" leading={{ kind: 'atras', onPress: () => salida.atras(onVolver) }} /> : null
+  if (hecho) return <View style={{ flex: 1 }}>{barra}<MovimientoRegistrado onVolver={onListo} /></View>
 
   const enviar = () => {
     if (registrar.isPending) return
@@ -139,6 +141,7 @@ export function Transferencia({ onListo }: { onListo: () => void }) {
   const tarjeta = { borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
   return (
     <View style={{ flex: 1 }}>
+      {barra}
       <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         {/* Propuesta "Finanzas como venta", frames 10 a 12: monto grande y tarjetas sin borde, como Entrega y facturación de la venta. */}
         <FormContainer style={{ gap: space[4] }}>

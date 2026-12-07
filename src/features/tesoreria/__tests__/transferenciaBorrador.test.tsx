@@ -83,3 +83,24 @@ describe.each(['light', 'dark'])('transferencia con borrador (%s) (S1, S2)', () 
     await waitFor(() => expect(guardado()).toBeUndefined(), ESPERA)
   })
 })
+
+describe('la flecha de la barra de la transferencia (S2)', () => {
+  it('pasa por el aviso de salir del hook y, aprobado, vuelve', async () => {
+    const atras = jest.fn((alSalir: () => void) => alSalir())
+    ;(useCambiosSinGuardar as jest.Mock).mockReturnValue({ hayCambios: false, soltar: jest.fn(), atras })
+    const onVolver = jest.fn()
+    renderConQuery(<Transferencia onListo={jest.fn()} onVolver={onVolver} />)
+    await userEvent.press(await screen.findByLabelText('Volver', {}, ESPERA))
+    expect(atras).toHaveBeenCalledTimes(1)
+    expect(onVolver).toHaveBeenCalledTimes(1)
+  })
+
+  it('si la persona elige Seguir editando, no vuelve', async () => {
+    const atras = jest.fn()
+    ;(useCambiosSinGuardar as jest.Mock).mockReturnValue({ hayCambios: false, soltar: jest.fn(), atras })
+    const onVolver = jest.fn()
+    renderConQuery(<Transferencia onListo={jest.fn()} onVolver={onVolver} />)
+    await userEvent.press(await screen.findByLabelText('Volver', {}, ESPERA))
+    expect(onVolver).not.toHaveBeenCalled()
+  })
+})
