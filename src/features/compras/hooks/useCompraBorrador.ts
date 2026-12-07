@@ -278,6 +278,8 @@ export function useCompraBorrador(borradorInicial?: string, opciones: { edicion?
     compraId, proveedor, faltantes, depositoId, setDepositoId, lineas, setLineas, gastos, setGastos,
     descuentoPorcentaje, estado, error, cargando, hayCambios, guardarCambios, noEditable,
     elegirProveedor, setCantidadProducto, reintentar,
+    /** Manda lo pendiente ahora (salir guardando): el borrador queda en el servidor con lo último de pantalla. */
+    guardarPendiente: () => guardarAhora().then(() => {}),
     recargar: () => (compraId ? cargar(compraId) : Promise.resolve()),
     guardarNota: () => terminar((id, v) => borradorCompraApi.guardarNota(id, v)).then(() => {}),
     confirmar: () => terminar((id) => borradorCompraApi.confirmar(id)).then(() => {}),

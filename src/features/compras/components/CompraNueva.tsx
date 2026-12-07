@@ -19,6 +19,7 @@ import { fechaIso, franjaTexto } from '../lib/fecha'
 import { calcularVencimiento } from '../lib/recepcion'
 import { formNuevo } from '../lib/comprobante'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { borrarBorrador, guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useCompraBorrador, type EstadoGuardado } from '../hooks/useCompraBorrador'
 import { ElegirProveedor } from './ElegirProveedor'
 import { PasosCompra } from './PasosCompra'
@@ -50,11 +51,22 @@ interface Props {
  * Recepción, como borrador con autoguardado. Al confirmar abre "Compra guardada". Con `editarId` edita una compra ya
  * guardada con el mismo catálogo y carrito, sin autoguardado ni paso 4: un solo "Guardar cambios".
  */
+/** Puntero a la compra a medias: el borrador vive en el servidor, acá solo se anota cuál es para retomarla al volver. */
+export const CLAVE_COMPRA_EN_CURSO = 'compra:en-curso'
+export const RUTA_COMPRA_NUEVA = '/(tabs)/compras/nueva'
+interface CompraEnCurso { compraId: string }
+
 export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   const c = useColors()
   const router = useRouter()
   const edicion = !!editarId
-  const b = useCompraBorrador(editarId ?? borradorId, { edicion })
+  // Compra nueva sin borrador pedido: si había una a medias, se retoma (el servidor ya la tiene).
+  const [enCurso] = useState<string | null>(() => (borradorId || editarId || proveedorId ? null : leerBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO)?.valor.compraId ?? null))
+  const b = useCompraBorrador(editarId ?? borradorId ?? enCurso ?? undefined, { edicion })
+  const olvidarPuntero = () => borrarBorrador(CLAVE_COMPRA_EN_CURSO)
+  useEffect(() => { if (b.compraId && !edicion) guardarBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO, { compraId: b.compraId }) }, [b.compraId, edicion])
+  // El borrador que apuntaba el puntero ya no existe: se olvida y la pantalla vuelve a pedir proveedor.
+  useEffect(() => { if (enCurso && !b.cargando && b.error && !b.proveedor) olvidarPuntero() }, [enCurso, b.cargando, b.error, b.proveedor])
   // 2 = productos, 3 = carrito, 4 = recepción. El paso 1 (proveedor) es mientras no haya proveedor.
   const [paso, setPaso] = useState<2 | 3 | 4>(2)
   const [gastosTexto, setGastosTexto] = useState('')
@@ -82,7 +94,16 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   const puedeElegirDeposito = usePuedeElegirDeposito()
 
   // La flecha, el atrás de Android y el gesto pasan por el mismo aviso (una compra se edita con cambios sin guardar).
-  const { soltar } = useCambiosSinGuardar(edicion && b.hayCambios)
+  // Compra nueva: con datos cargados, salir pregunta «¿Querés guardar antes de salir?» (Guardar deja el borrador, Descartar lo borra).
+  const hayDatos = b.lineas.length > 0 || b.gastos > 0
+  const { soltar } = useCambiosSinGuardar(edicion && b.hayCambios, edicion ? {} : {
+    hayDatos, ruta: RUTA_COMPRA_NUEVA,
+    borrador: {
+      guardar: async () => { await b.guardarPendiente() },
+      descartar: async () => { await b.descartar(); olvidarPuntero() },
+    },
+  })
+  const cerrarCompra = () => { soltar(); olvidarPuntero() }
   const volver = () => router.back()
 
   if (b.cargando) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center' }}><ActivityIndicator color={c.brand} /></View>
@@ -146,6 +167,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
     setErrorPaso4(null)
     try {
       await accion()
+      cerrarCompra()
       router.replace(rutaCompraGuardada(b.compraId!) as never)
     } catch (e) {
       setErrorPaso4(`${titulo}: ${mensajeDelServidor(e)}`)
@@ -163,10 +185,12 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
         // Sin respuesta no se sabe si se recibió: se abre la compra para revisarla (como hasta ahora).
         if (r.aviso.clave === 'incierto') {
           dejarAviso(id, r.aviso)
+          cerrarCompra()
           router.replace(`/(tabs)/compras/${id}?aviso=${r.aviso.clave}` as never)
           return
         }
         dejarAviso(id, await conComprobante(id, r.aviso))
+        cerrarCompra()
         router.replace(rutaCompraGuardada(id, r.aviso.clave) as never)
         return
       }
@@ -196,7 +220,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   }
   const descartar = () => Alert.alert('Descartar la compra', 'Se borra este borrador. No se puede deshacer.', [
     { text: 'Volver', style: 'cancel' },
-    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { soltar(); volver() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
+    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); volver() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
   ])
 
   const avisoGuardado = b.estado === 'conflicto' ? (

@@ -1,3 +1,4 @@
+import { storage } from '@/core/utils/storage'
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
@@ -57,6 +58,7 @@ function pantalla(props: { borradorId?: string; editarId?: string; proveedorId?:
 const puts = () => mockPut.mock.calls.map(([, body]) => body as { detalles: { costoUnitario: number; cantidad: number; unidadCompra: string }[] })
 
 beforeEach(() => {
+  storage.clearAll() // el puntero a la compra a medias no pasa de un test al otro
   jest.clearAllMocks()
   mockPuedeModificar = true
   mockConectado = true
