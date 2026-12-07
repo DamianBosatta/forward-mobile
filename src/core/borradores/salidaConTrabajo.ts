@@ -57,6 +57,8 @@ export function registrarPantallaConTrabajo(p: { ruta?: string; pedirSalida: () 
   }
 }
 
+export const hayTrabajoAbierto = () => abiertas.length > 0
+
 /** Una pantalla con trabajo ya anotada con esa ruta: no hace falta preguntar al volver a ella. */
 const esLaMisma = (p: Pantalla, destino: string) => !!p.ruta && destino.split('?')[0] === p.ruta
 

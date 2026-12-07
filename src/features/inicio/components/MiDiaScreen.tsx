@@ -1,3 +1,4 @@
+import { irASeccion } from '@/core/borradores/irASeccion'
 import { plural } from '@/core/ui/plural'
 import React, { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
@@ -91,7 +92,7 @@ export function MiDiaScreen() {
     setRefrescando(false)
   }, [resumen, pendientes, recientesServidor])
 
-  const ir = (ruta: string) => () => router.push(ruta as never)
+  const ir = (ruta: string) => () => irASeccion(router, ruta)
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra y va en el hero.
   // Dentro del hero (lima en claro y en oscuro) el botón va "secundario": el primario también es lima y desaparece (F720).
   const nuevaVenta = (variant: 'primario' | 'secundario') =>

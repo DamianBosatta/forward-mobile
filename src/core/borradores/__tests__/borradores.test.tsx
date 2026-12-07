@@ -91,3 +91,14 @@ describe('useBorradorLocal', () => {
     expect(leerBorrador('op')).toBeNull()
   })
 })
+
+describe('dos copias de la misma pantalla', () => {
+  it('la copia vieja, sin cambios, no pisa al desmontar lo que la nueva guardó después', () => {
+    const vieja = renderHook(() => useBorradorLocal('op', { m: '1' }, true))
+    act(() => { jest.advanceTimersByTime(500) })
+    const nueva = renderHook(() => useBorradorLocal('op', { m: '2' }, true))
+    nueva.unmount()
+    vieja.unmount()
+    expect(leerBorrador('op')?.valor).toEqual({ m: '2' })
+  })
+})

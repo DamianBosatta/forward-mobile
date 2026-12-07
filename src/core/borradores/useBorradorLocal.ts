@@ -20,18 +20,21 @@ interface Opciones {
 export function useBorradorLocal<T>(clave: string, valor: T, hayDatos: boolean, { activo = true, esperaMs = ESPERA_MS }: Opciones = {}) {
   const [restaurado] = useState<T | null>(() => leerBorrador<T>(clave)?.valor ?? null)
   const [retomado, setRetomado] = useState(restaurado !== null)
+  // Lo último que ESTA instancia dejó guardado: una copia vieja de la pantalla no pisa con lo suyo lo que otra guardó después.
+  const escrito = useRef<string | null>(restaurado === null ? null : JSON.stringify(restaurado))
+  const escribir = (k: string, v: T) => { escrito.current = JSON.stringify(v); guardarBorrador(k, v) }
   const ultimo = useRef({ valor, hayDatos, activo, clave })
   ultimo.current = { valor, hayDatos, activo, clave }
   const serializado = JSON.stringify(valor)
   // Tras `borrar()` (descartar o confirmar) el guardado al desmontar no lo devuelve; un cambio nuevo vuelve a guardar.
   const borrado = useRef(false)
-  const espera = useRef<ReturnType<typeof setTimeout>>()
+  const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     if (!activo) return undefined
     borrado.current = false
     if (!hayDatos) { borrarBorrador(clave); return undefined }
-    espera.current = setTimeout(() => guardarBorrador(clave, valor), esperaMs)
+    espera.current = setTimeout(() => escribir(clave, valor), esperaMs)
     return () => clearTimeout(espera.current)
     // `valor` entra por su serialización: un objeto nuevo igual al anterior no reinicia la espera.
   }, [serializado, hayDatos, activo, clave, esperaMs]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -39,14 +42,14 @@ export function useBorradorLocal<T>(clave: string, valor: T, hayDatos: boolean, 
   // Al salir queda guardado lo último, sin esperar.
   useEffect(() => () => {
     const u = ultimo.current
-    if (u.activo && u.hayDatos && !borrado.current) guardarBorrador(u.clave, u.valor)
+    if (u.activo && u.hayDatos && !borrado.current && JSON.stringify(u.valor) !== escrito.current) escribir(u.clave, u.valor)
   }, [])
 
   const guardarAhora = useCallback(() => {
     const u = ultimo.current
-    if (u.hayDatos && u.activo) { borrado.current = false; guardarBorrador(u.clave, u.valor) }
+    if (u.hayDatos && u.activo && JSON.stringify(u.valor) !== escrito.current) { borrado.current = false; escribir(u.clave, u.valor) }
   }, [])
-  const borrar = useCallback(() => { borrado.current = true; clearTimeout(espera.current); borrarBorrador(ultimo.current.clave); setRetomado(false) }, [])
+  const borrar = useCallback(() => { borrado.current = true; escrito.current = null; clearTimeout(espera.current); borrarBorrador(ultimo.current.clave); setRetomado(false) }, [])
 
   return { restaurado, retomado, guardarAhora, borrar, olvidarAviso: () => setRetomado(false) }
 }

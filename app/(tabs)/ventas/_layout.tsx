@@ -6,5 +6,10 @@ import { Stack } from 'expo-router'
 export const unstable_settings = { initialRouteName: 'index' }
 
 export default function SectionLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />
+  // «nueva» es singular: entrar de nuevo vuelve a la misma pantalla en vez de apilar otra copia de la operación.
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="nueva" dangerouslySingular />
+    </Stack>
+  )
 }

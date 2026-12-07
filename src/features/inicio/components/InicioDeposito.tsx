@@ -1,3 +1,4 @@
+import { irASeccion } from '@/core/borradores/irASeccion'
 import { plural } from '@/core/ui/plural'
 import React, { useCallback, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
@@ -51,7 +52,7 @@ export function InicioDeposito() {
     setRefrescando(false)
   }, [dashboard, pendientes, veStock])
 
-  const ir = (ruta: string) => () => router.push(ruta as never)
+  const ir = (ruta: string) => () => irASeccion(router, ruta)
   const alertas = dashboard.data?.lowStockAlerts ?? null
   const porRecibir = pendientes.compras?.porRecibir.cantidad ?? null
 
