@@ -69,8 +69,13 @@ jest.mock('react-native-mmkv', () => {
 
 
 // Los filtros de las listas viven en memoria toda la sesión (useFiltroPersistente): cada test arranca limpio.
+// Local drafts (src/core/borradores) live in MMKV for the whole run: every test starts without drafts.
 beforeEach(() => {
   require('@/core/hooks/useFiltroPersistente').olvidarFiltros()
+  const { storage } = require('@/core/utils/storage')
+  for (const clave of storage.getAllKeys() as string[]) {
+    if (clave.startsWith('borradores:')) storage.remove(clave)
+  }
 })
 
 // useRefrescarAlEnfocar usa useFocusEffect y necesita un navegador: en los tests de pantallas es un no-op.

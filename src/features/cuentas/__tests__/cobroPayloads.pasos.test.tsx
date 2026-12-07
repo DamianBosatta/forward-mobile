@@ -160,11 +160,10 @@ describe('idempotencia del cobro en pasos', () => {
     await screen.findByText('Paso 1 de 4', {}, ESPERA)
     await presionar(/^Av\. del Valle 89/)
     await presionar('Continuar a qué se cobra')
-    // El formulario arranca vacío, pero el cobro es el mismo: la clave sobrevive a la pantalla (ver `useEnvioDelCobro`).
+    // The draft keeps what was loaded (S1), and the cobro is the same one: the key survives the screen
+    // (see `useEnvioDelCobro`), so re-sending must not create a second cobro.
     await presionar('Continuar a medios')
-    expect(await screen.findByRole('button', { name: 'Agregar un medio' }, ESPERA)).toBeTruthy()
-    await userEvent.press(screen.getByLabelText('Volver'))
-    await llenar(ESCENARIOS[0])
+    await presionar('Continuar a confirmar')
     await registrar()
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2), ESPERA)
 
