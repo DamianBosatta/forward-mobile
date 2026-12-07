@@ -72,8 +72,11 @@ jest.mock('react-native-mmkv', () => {
 // Local drafts (src/core/borradores) live in MMKV for the whole run: every test starts without drafts.
 beforeEach(() => {
   require('@/core/hooks/useFiltroPersistente').olvidarFiltros()
+  // Some suites mock '@/core/utils/storage' with a partial object (no getAllKeys): those hold no drafts.
   const { storage } = require('@/core/utils/storage')
-  for (const clave of storage.getAllKeys() as string[]) {
+  const claves: unknown = typeof storage?.getAllKeys === 'function' ? storage.getAllKeys() : undefined
+  if (!Array.isArray(claves)) return
+  for (const clave of claves as string[]) {
     if (clave.startsWith('borradores:')) storage.remove(clave)
   }
 })
