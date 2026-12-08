@@ -157,12 +157,18 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     borrarBorrador(CLAVE_VENTA_EN_CURSO)
     setEnCurso(null)
     vaciar()
+    // La pantalla vive en el cajón y no se desmonta al salir: lo que tenía (cliente, paso, tipo) se suelta acá, y la
+    // ruta la monta de cero (`alTerminar`), así volver a abrirla parte vacía en el paso 1.
+    setCliente(null)
+    setVista('catalogo')
+    setTipo('Pedido')
+    alTerminar?.()
   }
   const guardarParaDespues = async () => {
     if (b.borrador) { await b.flush(); guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId: b.borrador.id, tipo }) }
   }
   const salida = useCambiosSinGuardar(lineas, {
-    activo: !edicion && abrirEf?.modo !== 'editar', hayDatos: lineas.length > 0, ruta: RUTA_VENTA_NUEVA,
+    activo: !edicion && abrirEf?.modo !== 'editar', hayDatos: lineas.length > 0 || !!cliente, ruta: RUTA_VENTA_NUEVA,
     borrador: { guardar: guardarParaDespues, descartar: descartarTodo },
     atrasInterno: () => atrasDentroDeLaVenta(),
   })
@@ -187,8 +193,8 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   function atrasDentroDeLaVenta(): boolean {
     if (!activa || !cliente) return false
     if (vistaActual === 'entrega') { setVista('carrito'); return true }
-    if (vistaActual === 'carrito' && !abrir) { setVista('catalogo'); return true }
-    if (vistaActual === 'catalogo' && abrir) { setVista('carrito'); return true }
+    if (vistaActual === 'carrito' && !abrirEf) { setVista('catalogo'); return true }
+    if (vistaActual === 'catalogo' && abrirEf) { setVista('carrito'); return true }
     return false
   }
   // Este oyente y el de `useCambiosSinGuardar` (que llama a lo mismo por `atrasInterno`) atienden el mismo atrás: el
@@ -196,7 +202,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   useEffect(() => {
     const oyente = BackHandler.addEventListener('hardwareBackPress', atrasDentroDeLaVenta)
     return () => oyente.remove()
-  }, [activa, cliente, vistaActual, abrir]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activa, cliente, vistaActual, !!abrirEf]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Elegir el cliente arranca la venta: crea el borrador del tipo elegido y abre el catálogo.
   const [arrancarDelUltimo, setArrancarDelUltimo] = useState(false)
@@ -325,7 +331,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     {
       text: 'Descartar',
       style: 'destructive',
-      onPress: () => b.descartar().then(() => { borrarBorrador(CLAVE_VENTA_EN_CURSO); vaciar(); router.back() }, () =>
+      onPress: () => descartarTodo().then(() => router.back(), () =>
         Alert.alert('No se pudo descartar el borrador', 'Probá de nuevo; si no, se descarta solo a las 48 h sin cambios.')),
     },
   ])
@@ -344,7 +350,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   }
   const superaTope = superaElTope(lineas, descuentoValido, tope, exento)
   // En una venta nueva la flecha del carrito vuelve al catálogo; en las que se abren, sale de la pantalla.
-  const volverDelCarrito = abrir ? volver : { kind: 'atras' as const, onPress: () => setVista('catalogo') }
+  const volverDelCarrito = abrirEf ? volver : { kind: 'atras' as const, onPress: () => setVista('catalogo') }
 
   // El estado del autoguardado se ve en las dos vistas: un guardado rechazado o un borrador que no nació no pasan en silencio.
   const avisoDelBorrador = aviso ? (
@@ -448,7 +454,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     <>
       <TopBar
         title="Nueva venta"
-        leading={abrir ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
+        leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
         syncLabel={b.etiqueta}
       />
       <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />

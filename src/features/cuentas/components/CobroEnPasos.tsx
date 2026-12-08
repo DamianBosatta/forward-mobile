@@ -14,7 +14,7 @@ import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
 import { useMediosOperables } from '../hooks/useMediosOperables'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
-import { leerBorrador } from '@/core/borradores/almacen'
+import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
 import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import {
@@ -70,16 +70,30 @@ export function CobroEnPasos({ socioId: socioInicial, medioInicial, contraparte 
   const [paso, setPaso] = useState<PasoCobro>(() => (socioInicial ? pasoGuardadoDelCobro(contraparte, socioInicial) ?? 2 : previo?.paso ?? 1))
   const puedeCobrar = usePuedeCobrar()
   const t = textosDe(contraparte)
+  // En el paso 1 (sin cliente de antemano) lo cargado de ese cliente ya quedó guardado al salir del paso 2: sigue siendo
+  // trabajo a medias, y salir de acá pregunta igual que desde cualquier otro paso.
+  const [datosGuardados, setDatosGuardados] = useState(!!previo)
+  const enElPaso1 = paso === 1 || !socioId
+  const elegir = (id: string | null) => { setSocioId(id); setDatosGuardados(!!id && !!leerBorrador(claveDelCobro(contraparte, id))) }
+  const salidaDelPaso1 = useCambiosSinGuardar(null, {
+    activo: enElPaso1, hayDatos: !!socioId && datosGuardados, ruta: rutaDelCobro(contraparte),
+    borrador: {
+      guardar: () => undefined,
+      descartar: () => { if (socioId) borrarBorrador(claveDelCobro(contraparte, socioId)); olvidarUltimoCobro(contraparte); elegir(null) },
+    },
+  })
+  // Descartar desde el aviso de salida: se suelta todo lo de esta operación, no solo el borrador, y se sale.
+  const alDescartar = () => { setPaso(socioInicial ? 2 : 1); if (!socioInicial) elegir(null) }
 
-  if (paso === 1 || !socioId) {
+  if (enElPaso1) {
     return (
       <View style={{ flex: 1 }}>
-        <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: onVolver }} />
+        <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: () => salidaDelPaso1.atras(onVolver) }} />
         <PasosCobro paso={1} nombres={t.pasos} />
         {contraparte === 'proveedor' ? (
-          <ElegirProveedorPago seleccionadoId={socioId} onElegir={setSocioId} puedePagar={puedeCobrar} onContinuar={() => setPaso(2)} />
+          <ElegirProveedorPago seleccionadoId={socioId} onElegir={elegir} puedePagar={puedeCobrar} onContinuar={() => setPaso(2)} />
         ) : (
-          <ElegirClienteCobro seleccionadoId={socioId} onElegir={setSocioId} puedeCobrar={puedeCobrar} onContinuar={() => setPaso(2)} />
+          <ElegirClienteCobro seleccionadoId={socioId} onElegir={elegir} puedeCobrar={puedeCobrar} onContinuar={() => setPaso(2)} />
         )}
       </View>
     )
@@ -92,7 +106,9 @@ export function CobroEnPasos({ socioId: socioInicial, medioInicial, contraparte 
       contraparte={contraparte}
       paso={paso}
       onPaso={setPaso}
-      onVolver={socioInicial ? onVolver : () => setPaso(1)}
+      primero={!!socioInicial}
+      alElegirOtro={(hayDatos) => { setDatosGuardados(hayDatos); setPaso(1) }}
+      alDescartar={alDescartar}
       onSalir={onVolver}
     />
   )
@@ -104,12 +120,16 @@ interface PropsDelCliente {
   contraparte: Contraparte
   paso: PasoCobro
   onPaso: (p: PasoCobro) => void
-  /** Atrás desde el paso 2: sale (cliente ya elegido) o vuelve a elegir cliente. */
-  onVolver: () => void
+  /** El paso 2 es el primero de la operación (el cliente vino elegido): atrás desde ahí sale. Si no, vuelve a elegir cliente. */
+  primero: boolean
+  /** Atrás desde el paso 2 sin cliente de antemano: vuelve al paso 1 (con o sin lo cargado guardado). */
+  alElegirOtro: (hayDatos: boolean) => void
+  /** La operación se descartó: el paso 1 vuelve a empezar vacío. */
+  alDescartar: () => void
   onSalir: () => void
 }
 
-function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onVolver: volverCrudo, onSalir }: PropsDelCliente) {
+function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, primero, alElegirOtro, alDescartar, onSalir }: PropsDelCliente) {
   const c = useColors()
   const t = textosDe(contraparte)
   const aProveedor = contraparte === 'proveedor'
@@ -155,8 +175,17 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     if (r.cambios.length > 0 && paso > 3) onPaso(3)
   }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?» (flecha, atrás de Android, menú o barra); registrado, no hay nada que perder.
-  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
-  const onVolver = () => salida.atras(volverCrudo)
+  // Una sola regla para la flecha y el atrás de Android: en un paso posterior al primero va un paso atrás, sin preguntar;
+  // en el primero (el 2 con cliente de antemano, el 1 si no) pregunta si hay algo cargado y, si no, sale.
+  const atrasDeUnPaso = (): boolean => {
+    if (editor) { setEditor(null); return true }
+    if (paso > 2) { onPaso((paso - 1) as PasoCobro); return true }
+    if (!primero) { alElegirOtro(hayDatos); return true }
+    return false
+  }
+  const descartarYSalir = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formCobroVacio()); setObjetivo(null); alDescartar() }
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: descartarYSalir }, atrasInterno: atrasDeUnPaso })
+  const onVolver = () => salida.atras(onSalir)
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
 
@@ -442,7 +471,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     )
   }
 
-  const atras = () => (paso === 2 ? onVolver() : onPaso((paso - 1) as PasoCobro))
+  const atras = () => { if (!atrasDeUnPaso()) onVolver() }
   return (
     <View style={{ flex: 1 }}>
       <TopBar
