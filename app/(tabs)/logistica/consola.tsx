@@ -32,6 +32,7 @@ import { ColaConsola, useColaConsola } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
+import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
 import { resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
@@ -189,6 +190,7 @@ export default function ConsolaChoferScreen() {
   const revisando = rutas.isRefetching || enCurso.isRefetching || remota.isRefetching
   const revisar = async () => {
     safeHaptics.impact('light')
+    void gps.reintentar()
     await Promise.all([rutas.refetch(), enCurso.refetch(), remota.refetch()])
     setRevisadoA(Date.now())
   }
@@ -330,7 +332,7 @@ export default function ConsolaChoferScreen() {
       {viaje.rutaCalculada === false && !finalizada && !cancelada ? (
         <Notice tone="info" title="Ruta sin recalcular.">La oficina cambió las paradas: el orden puede no ser el más corto.</Notice>
       ) : null}
-      {gps.sinUbicacion ? <Notice tone="info" title="Viaje sin ubicación.">La oficina no ve el camión en el mapa. El viaje sigue igual.</Notice> : null}
+      {gps.sinUbicacion ? <AvisoSinRegistro alReintentar={() => { void gps.reintentar() }} /> : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
     </View>
   )

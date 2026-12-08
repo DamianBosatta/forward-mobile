@@ -131,6 +131,27 @@ describe('al iniciar el recorrido', () => {
     await expect(comenzarRegistroGps('h2', USUARIO)).resolves.toBe('preguntar')
   })
 
+  it('previo: con la tarea ya registrada no la toca (ni frena ni arranca)', async () => {
+    registrando = true
+    await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('registrando')
+    expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
+  it('S3: con `reiniciar` y la tarea registrada (quizá vencida tras cerrar la app) la frena y la arranca de nuevo', async () => {
+    registrando = true
+    await expect(comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })).resolves.toBe('registrando')
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('S3: `reiniciar` no salta "Ahora no"', async () => {
+    registrando = true
+    rechazarPermisoGps(HOJA, USUARIO)
+    await expect(comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })).resolves.toBe('omitido')
+    expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
   it('dos pedidos a la vez arrancan una sola vez', async () => {
     await Promise.all([comenzarRegistroGps(HOJA, USUARIO), comenzarRegistroGps(HOJA, USUARIO)])
     expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1)

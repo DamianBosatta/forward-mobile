@@ -102,7 +102,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     iniciarResponde()
     pintar()
     await userEvent.press(await screen.findByLabelText('Iniciar recorrido'))
-    expect(await screen.findByText('Viaje sin ubicación.')).toBeTruthy()
+    expect(await screen.findByText(/No se está registrando el recorrido/)).toBeTruthy()
     expect(await screen.findByLabelText('Cerrar viaje')).toBeTruthy()
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
     expect(loc.requestForegroundPermissionsAsync).not.toHaveBeenCalled()
@@ -152,7 +152,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     iniciarResponde()
     pintar()
     await userEvent.press(await screen.findByLabelText('Iniciar recorrido'))
-    expect(await screen.findByText('Viaje sin ubicación.')).toBeTruthy()
+    expect(await screen.findByText(/No se está registrando el recorrido/)).toBeTruthy()
     expect(await screen.findByLabelText('Cerrar viaje')).toBeTruthy()
   })
 

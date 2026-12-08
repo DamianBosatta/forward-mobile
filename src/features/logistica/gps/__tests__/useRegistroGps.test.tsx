@@ -1,0 +1,130 @@
+import { act, renderHook } from '@testing-library/react-native'
+import { AppState } from 'react-native'
+import { useRegistroGps } from '../useRegistroGps'
+import { aceptarPermisoGps, comenzarRegistroGps, rechazarPermisoGps } from '../registroGps'
+
+let mockEnfocar: (() => void | (() => void)) | null = null
+jest.mock('expo-router/react-navigation', () => ({
+  useFocusEffect: (cb: () => void | (() => void)) => { mockEnfocar = cb },
+}))
+jest.mock('../registroGps', () => ({
+  comenzarRegistroGps: jest.fn(),
+  aceptarPermisoGps: jest.fn(),
+  rechazarPermisoGps: jest.fn(),
+}))
+
+const comenzar = comenzarRegistroGps as jest.Mock
+const flush = () => act(async () => { await new Promise((r) => setImmediate(r)) })
+let cambioDeEstado: ((s: string) => void) | null = null
+let bajaAppState: jest.Mock
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockEnfocar = null
+  cambioDeEstado = null
+  bajaAppState = jest.fn()
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, cb: (s: string) => void) => {
+    cambioDeEstado = cb
+    return { remove: bajaAppState }
+  }) as never)
+  comenzar.mockResolvedValue('registrando')
+})
+
+const montar = (enCurso = true) => renderHook(() => useRegistroGps('h1', 'u1', enCurso))
+
+describe('useRegistroGps', () => {
+  it('previo: al abrir un viaje en curso arranca una vez, sin reiniciar nada más que en el primer intento', async () => {
+    montar()
+    await flush()
+    expect(comenzar).toHaveBeenCalledTimes(1)
+    expect(comenzar).toHaveBeenCalledWith('h1', 'u1', { reiniciar: true })
+  })
+
+  it('S3: solo el primer intento del proceso reinicia la tarea; los siguientes no', async () => {
+    const { result } = montar()
+    await flush()
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: false })
+  })
+
+  it('S1: reintentar vuelve a intentar arrancar', async () => {
+    const { result } = montar()
+    await flush()
+    comenzar.mockClear()
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenCalledTimes(1)
+  })
+
+  it('S2: al volver el foco a la pantalla reintenta; el primer foco no', async () => {
+    montar()
+    await flush()
+    comenzar.mockClear()
+    mockEnfocar!()
+    await flush()
+    expect(comenzar).not.toHaveBeenCalled()
+    mockEnfocar!()
+    await flush()
+    expect(comenzar).toHaveBeenCalledTimes(1)
+  })
+
+  it('S2: al volver la app a primer plano reintenta; en segundo plano no', async () => {
+    montar()
+    await flush()
+    comenzar.mockClear()
+    cambioDeEstado!('background')
+    await flush()
+    expect(comenzar).not.toHaveBeenCalled()
+    cambioDeEstado!('active')
+    await flush()
+    expect(comenzar).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin viaje en curso no intenta nada', async () => {
+    const { result } = montar(false)
+    await flush()
+    mockEnfocar?.(); mockEnfocar?.()
+    await act(async () => { await result.current.reintentar() })
+    cambioDeEstado?.('active')
+    await flush()
+    expect(comenzar).not.toHaveBeenCalled()
+  })
+
+  it('S4: sinPermiso muestra el aviso y un reintento que registra lo oculta', async () => {
+    comenzar.mockResolvedValue('sinPermiso')
+    const { result } = montar()
+    await flush()
+    expect(result.current.sinUbicacion).toBe(true)
+    comenzar.mockResolvedValue('registrando')
+    await act(async () => { await result.current.reintentar() })
+    expect(result.current.sinUbicacion).toBe(false)
+  })
+
+  it('S3: si el primer intento no registró (sin permiso), el reinicio sigue pendiente', async () => {
+    comenzar.mockResolvedValueOnce('sinPermiso')
+    const { result } = montar()
+    await flush()
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: true })
+  })
+
+  it('previo: "Ahora no" no vuelve a preguntar ni muestra aviso', async () => {
+    comenzar.mockResolvedValue('omitido')
+    const { result } = montar()
+    await flush()
+    await act(async () => { await result.current.reintentar() })
+    expect(result.current.preguntar).toBe(false)
+    expect(result.current.sinUbicacion).toBe(false)
+    expect(aceptarPermisoGps).not.toHaveBeenCalled()
+    expect(rechazarPermisoGps).not.toHaveBeenCalled()
+  })
+
+  it('previo: contestada la pregunta, un reintento no la reabre', async () => {
+    comenzar.mockResolvedValue('preguntar')
+    const { result } = montar()
+    await flush()
+    expect(result.current.preguntar).toBe(true)
+    act(() => result.current.rechazar())
+    await act(async () => { await result.current.reintentar() })
+    expect(result.current.preguntar).toBe(false)
+  })
+})

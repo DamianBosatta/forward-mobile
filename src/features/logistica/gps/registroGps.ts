@@ -49,11 +49,15 @@ async function frenarTarea(): Promise<void> {
   }
 }
 
-async function arrancarTarea(hojaDeRutaId: string, usuarioId: string): Promise<ResultadoRegistro> {
+async function arrancarTarea(hojaDeRutaId: string, usuarioId: string, reiniciar = false): Promise<ResultadoRegistro> {
   // Antes de arrancar: la primera lectura ya tiene que saber de qué viaje es.
   storage.set(CLAVE_ACTIVO, JSON.stringify({ hojaDeRutaId, usuarioId } satisfies ViajeActivo))
   try {
-    if (await Location.hasStartedLocationUpdatesAsync(TAREA_GPS)) return 'registrando'
+    if (await Location.hasStartedLocationUpdatesAsync(TAREA_GPS)) {
+      if (!reiniciar) return 'registrando'
+      // Tras cerrar y reabrir la app la tarea figura como arrancada pero el servicio puede no correr: se rearma.
+      await Location.stopLocationUpdatesAsync(TAREA_GPS)
+    }
     await Location.startLocationUpdatesAsync(TAREA_GPS, {
       accuracy: Location.Accuracy.Balanced,
       timeInterval: INTERVALO_MS,
@@ -73,11 +77,11 @@ async function arrancarTarea(hojaDeRutaId: string, usuarioId: string): Promise<R
   }
 }
 
-async function evaluar(hojaDeRutaId: string, usuarioId: string): Promise<ResultadoRegistro> {
+async function evaluar(hojaDeRutaId: string, usuarioId: string, reiniciar: boolean): Promise<ResultadoRegistro> {
   if (seOmite(hojaDeRutaId, usuarioId)) return 'omitido'
   try {
     const permiso = await Location.getForegroundPermissionsAsync()
-    if (permiso.granted) return await arrancarTarea(hojaDeRutaId, usuarioId)
+    if (permiso.granted) return await arrancarTarea(hojaDeRutaId, usuarioId, reiniciar)
     return permiso.canAskAgain ? 'preguntar' : 'sinPermiso'
   } catch (e) {
     logger.warn('No se pudo leer el permiso de ubicación', e)
@@ -90,9 +94,10 @@ let comenzando: Promise<ResultadoRegistro> | null = null
 /**
  * Al iniciar el recorrido, y cada vez que la consola muestra un viaje en curso del chofer (un reinicio del teléfono o
  * volver a entrar lo había frenado). No pide nada al sistema: si falta preguntar, devuelve `preguntar`.
+ * `reiniciar`: si la tarea figura arrancada, la frena y la arranca de nuevo (el primer intento tras abrir la app).
  */
-export function comenzarRegistroGps(hojaDeRutaId: string, usuarioId: string): Promise<ResultadoRegistro> {
-  comenzando ??= evaluar(hojaDeRutaId, usuarioId).finally(() => { comenzando = null })
+export function comenzarRegistroGps(hojaDeRutaId: string, usuarioId: string, { reiniciar = false } = {}): Promise<ResultadoRegistro> {
+  comenzando ??= evaluar(hojaDeRutaId, usuarioId, reiniciar).finally(() => { comenzando = null })
   return comenzando
 }
 
