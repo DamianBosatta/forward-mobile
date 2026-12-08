@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import { useRegistroGps } from '../useRegistroGps'
-import { aceptarPermisoGps, comenzarRegistroGps, rechazarPermisoGps } from '../registroGps'
+import { aceptarPermisoGps, comenzarRegistroGps, pedirEncenderUbicacion, rechazarPermisoGps } from '../registroGps'
 
 let mockEnfocar: (() => void | (() => void)) | null = null
 jest.mock('expo-router/react-navigation', () => ({
@@ -11,6 +11,7 @@ jest.mock('../registroGps', () => ({
   comenzarRegistroGps: jest.fn(),
   aceptarPermisoGps: jest.fn(),
   rechazarPermisoGps: jest.fn(),
+  pedirEncenderUbicacion: jest.fn().mockResolvedValue(undefined),
 }))
 
 const comenzar = comenzarRegistroGps as jest.Mock
@@ -105,6 +106,42 @@ describe('useRegistroGps', () => {
     await flush()
     await act(async () => { await result.current.reintentar() })
     expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: true })
+  })
+
+  it('ubicación apagada (sinServicio): muestra el aviso y todo reintento reinicia hasta que uno registre', async () => {
+    comenzar.mockResolvedValue('sinServicio')
+    const { result } = montar()
+    await flush()
+    expect(result.current.sinUbicacion).toBe(true)
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: true })
+    mockEnfocar!(); mockEnfocar!()
+    await flush()
+    cambioDeEstado!('active')
+    await flush()
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: true })
+    comenzar.mockResolvedValue('registrando')
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: true })
+    expect(result.current.sinUbicacion).toBe(false)
+    await act(async () => { await result.current.reintentar() })
+    expect(comenzar).toHaveBeenLastCalledWith('h1', 'u1', { reiniciar: false })
+  })
+
+  it('"Reintentar" del aviso ofrece prender la ubicación y después reintenta', async () => {
+    const { result } = montar()
+    await flush()
+    comenzar.mockClear()
+    await act(async () => { await result.current.reintentarConDialogo() })
+    expect(pedirEncenderUbicacion).toHaveBeenCalledTimes(1)
+    expect(comenzar).toHaveBeenCalledTimes(1)
+  })
+
+  it('reintentar a secas (refresco, foco) no abre el diálogo del sistema', async () => {
+    const { result } = montar()
+    await flush()
+    await act(async () => { await result.current.reintentar() })
+    expect(pedirEncenderUbicacion).not.toHaveBeenCalled()
   })
 
   it('previo: "Ahora no" no vuelve a preguntar ni muestra aviso', async () => {

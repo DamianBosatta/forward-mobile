@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -21,7 +22,7 @@ const CLAVE_ACTIVO = 'gps-viaje:activo'
 const claveSinRegistro = (usuarioId: string) => `gps-viaje:sin-registro:${usuarioId}`
 
 /** `omitido`: este viaje ya no se registra (terminó, el servidor lo cerró o el chofer dijo "Ahora no"). */
-export type ResultadoRegistro = 'registrando' | 'preguntar' | 'sinPermiso' | 'omitido'
+export type ResultadoRegistro = 'registrando' | 'preguntar' | 'sinPermiso' | 'sinServicio' | 'omitido'
 
 interface ViajeActivo {
   hojaDeRutaId: string
@@ -49,7 +50,22 @@ async function frenarTarea(): Promise<void> {
   }
 }
 
+/** Con la ubicación del teléfono apagada el servicio nativo arranca igual pero sin proveedor: no registra nada. */
+async function ubicacionApagada(): Promise<boolean> {
+  try {
+    return !(await Location.hasServicesEnabledAsync())
+  } catch (e) {
+    logger.warn('No se pudo leer si la ubicación del teléfono está prendida', e)
+    return false
+  }
+}
+
 async function arrancarTarea(hojaDeRutaId: string, usuarioId: string, reiniciar = false): Promise<ResultadoRegistro> {
+  if (await ubicacionApagada()) {
+    // Una tarea arrancada sin proveedor no se recupera sola al prender la ubicación: se frena para rearmarla después.
+    await frenarTarea()
+    return 'sinServicio'
+  }
   // Antes de arrancar: la primera lectura ya tiene que saber de qué viaje es.
   storage.set(CLAVE_ACTIVO, JSON.stringify({ hojaDeRutaId, usuarioId } satisfies ViajeActivo))
   try {
@@ -109,6 +125,19 @@ function pedirPermisoDeAvisos(): void {
   Promise.resolve()
     .then(() => Notifications.requestPermissionsAsync())
     .catch((e) => logger.warn('No se pudo pedir el permiso de notificaciones', e))
+}
+
+/**
+ * Android: muestra el diálogo del sistema "prender la ubicación". Si el chofer lo rechaza o falla, no pasa nada: el
+ * aviso sigue y el próximo reintento vuelve a mirar.
+ */
+export async function pedirEncenderUbicacion(): Promise<void> {
+  if (Platform.OS !== 'android') return
+  try {
+    await Location.enableNetworkProviderAsync()
+  } catch (e) {
+    logger.warn('El chofer no prendió la ubicación desde el diálogo del sistema', e)
+  }
 }
 
 /** El chofer leyó la explicación y aceptó: recién ahora sale el pedido del sistema. */
