@@ -69,8 +69,16 @@ jest.mock('react-native-mmkv', () => {
 
 
 // Los filtros de las listas viven en memoria toda la sesión (useFiltroPersistente): cada test arranca limpio.
+// Local drafts (src/core/borradores) live in MMKV for the whole run: every test starts without drafts.
 beforeEach(() => {
   require('@/core/hooks/useFiltroPersistente').olvidarFiltros()
+  // Some suites mock '@/core/utils/storage' with a partial object (no getAllKeys): those hold no drafts.
+  const { storage } = require('@/core/utils/storage')
+  const claves: unknown = typeof storage?.getAllKeys === 'function' ? storage.getAllKeys() : undefined
+  if (!Array.isArray(claves)) return
+  for (const clave of claves as string[]) {
+    if (clave.startsWith('borradores:')) storage.remove(clave)
+  }
 })
 
 // useRefrescarAlEnfocar usa useFocusEffect y necesita un navegador: en los tests de pantallas es un no-op.
@@ -82,5 +90,5 @@ jest.mock('@/core/hooks/useRefrescarAlEnfocar', () => ({
 // useCambiosSinGuardar usa usePreventRemove y necesita un navegador: en los tests de pantallas no frena nada.
 // Su propio test usa la implementación real (jest.unmock).
 jest.mock('@/core/hooks/useCambiosSinGuardar', () => ({
-  useCambiosSinGuardar: jest.fn(() => ({ hayCambios: false, soltar: jest.fn() })),
+  useCambiosSinGuardar: jest.fn(() => ({ hayCambios: false, soltar: jest.fn(), atras: (alSalir: () => void) => alSalir() })),
 }))

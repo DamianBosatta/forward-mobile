@@ -1,3 +1,4 @@
+import { storage } from '@/core/utils/storage'
 import React from 'react'
 import { fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -72,6 +73,7 @@ const RECIBIR = {
 }
 
 beforeEach(() => {
+  storage.clearAll() // el puntero a la compra a medias no pasa de un test al otro
   jest.clearAllMocks()
   mockLog.length = 0
   mockPuedeModificar = true

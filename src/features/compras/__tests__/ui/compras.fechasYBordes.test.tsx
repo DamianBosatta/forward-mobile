@@ -31,7 +31,11 @@ describe('fechaHoraTexto', () => {
 })
 
 describe.each(['light', 'dark'] as const)('tarjeta de compra (%s)', (modo) => {
-  beforeEach(() => { useThemeStore.setState({ mode: modo }) })
+  beforeEach(() => {
+    useThemeStore.setState({ mode: modo })
+    // DocumentCard reads the system font scale (MV-08).
+    mockDims.mockReturnValue({ width: 360, height: 800, scale: 2, fontScale: 1 })
+  })
 
   it.each([360, 768])('a %i dp: el importe va formateado, en su propia celda a la derecha, y se ven fecha y hora del pedido', () => {
     render(plano())

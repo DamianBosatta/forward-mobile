@@ -23,17 +23,24 @@ interface Catalogo {
   truncado: boolean
 }
 
-/** El catálogo de venta con el disponible nuevo de las filas que llegaron con cantidades. */
+/**
+ * El catálogo de venta con lo que trae el aviso en cada fila (MP-01): con cantidades, el `disponible` nuevo y
+ * `puedeVenderse` derivado igual que en el servidor (disponible > 0); sin cantidades (usuario sin
+ * `CAP_VER_CANTIDADES_STOCK`), solo el yes/no que dice el estado y `disponible` queda como estaba. Un producto que
+ * no está en el catálogo no cambia nada, y sin filas afectadas se devuelve el mismo catálogo.
+ */
 export function aplicarCambiosAlCatalogo(datos: Catalogo | CatalogoStockItem[], cambios: CambioProducto[]): Catalogo {
   const catalogo: Catalogo = Array.isArray(datos) ? { items: datos, truncado: false } : datos
-  const nuevos = new Map(cambios.filter((c) => c.disponible !== undefined).map((c) => [c.productoId, c.disponible as number]))
-  if (nuevos.size === 0) return catalogo
-  // `puedeVenderse` se deriva igual que en el servidor (disponible > 0): si no, el parche dejaría el yes/no viejo.
-  const conNuevo = (p: CatalogoStockItem) => {
-    const disponible = nuevos.get(p.id) as number
-    return { ...p, disponible, puedeVenderse: disponible > 0 }
-  }
-  return { ...catalogo, items: catalogo.items.map((p) => (nuevos.has(p.id) ? conNuevo(p) : p)) }
+  const porId = new Map(cambios.map((c) => [c.productoId, c]))
+  let toco = false
+  const items = catalogo.items.map((p) => {
+    const c = porId.get(p.id)
+    if (!c) return p
+    toco = true
+    if (c.disponible !== undefined) return { ...p, disponible: c.disponible, puedeVenderse: c.disponible > 0 }
+    return { ...p, puedeVenderse: c.estado !== 'SinStock' }
+  })
+  return toco ? { ...catalogo, items } : catalogo
 }
 
 const CAMPOS_STOCK = ['deposito', 'reservado', 'real', 'disponible', 'virtual', 'puedeVenderse'] as const

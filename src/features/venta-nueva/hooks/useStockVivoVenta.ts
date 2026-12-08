@@ -4,9 +4,9 @@ import { gestorStock, type CambioProducto, type GestorStock, type MensajeStock }
 import { useStockEnVivo } from '@/core/realtime/useStockEnVivo'
 import type { LineaCarrito } from '../lib/carrito'
 import { aplicarCambiosAlCatalogo, avisoDeStock } from '../lib/avisoStockVivo'
-import { claveCatalogo } from './useCatalogoVenta'
+import { CLAVE_CATALOGO, claveCatalogo } from './useCatalogoVenta'
 import { useDepositoAjenoDeVenta, useDepositoDeVenta } from './useDepositoDeVenta'
-import { invalidarCatalogoDeVenta, invalidarStock } from '@/libs/api-client/invalidaciones'
+import { invalidarStock, refrescarVencidas } from '@/libs/api-client/invalidaciones'
 
 /**
  * Stock en vivo de la venta nueva (F4, S1/S2): mantiene fresco el catálogo que muestra la venta y avisa,
@@ -21,21 +21,19 @@ export function useStockVivoVenta(lineas: LineaCarrito[], gestor: GestorStock = 
   const [cambios, setCambios] = useState<Record<string, CambioProducto>>({})
 
   const alRefrescar = useCallback(() => {
-    // Lo que cambió con la conexión cortada no se avisó: se vuelve a pedir y los avisos viejos ya no valen.
+    // Lo que cambió con la conexión cortada no se avisó: los avisos viejos ya no valen. El catálogo (hasta 20 páginas)
+    // se vuelve a pedir solo si venció; uno recién bajado no se repite (MP-01).
     setCambios({})
     void invalidarStock(qc)
-    void invalidarCatalogoDeVenta(qc)
+    void refrescarVencidas(qc, [CLAVE_CATALOGO])
   }, [qc])
 
   const alCambio = useCallback((m: MensajeStock) => {
     setCambios((previos) => ({ ...previos, ...Object.fromEntries(m.productos.map((p) => [p.productoId, p])) }))
-    if (m.productos.every((p) => p.disponible !== undefined)) {
-      qc.setQueryData(claveCatalogo(ajeno), (d: Parameters<typeof aplicarCambiosAlCatalogo>[0] | undefined) => (d ? aplicarCambiosAlCatalogo(d, m.productos) : d))
-    } else {
-      // Sin números no hay qué poner en la fila: se vuelve a pedir.
-      void invalidarStock(qc)
-      void invalidarCatalogoDeVenta(qc)
-    }
+    // Con o sin cantidades se parchea la fila: nunca se baja el catálogo entero por un aviso (MP-01).
+    qc.setQueryData(claveCatalogo(ajeno), (d: Parameters<typeof aplicarCambiosAlCatalogo>[0] | undefined) => (d ? aplicarCambiosAlCatalogo(d, m.productos) : d))
+    // Las demás pantallas de stock sí necesitan números: sin ellos se vuelven a pedir.
+    if (m.productos.some((p) => p.disponible === undefined)) void invalidarStock(qc)
   }, [qc, ajeno])
 
   const { enVivo, conexion } = useStockEnVivo({ depositoIds: depositos, alRefrescar, alCambio, gestor })

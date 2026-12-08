@@ -6,6 +6,7 @@ import { FONT, importe, radii, space, typeScale, useColors, useSombraTarjeta } f
 import { Button, Field, Notice, PieFijo, Segmented, TopBar, formatImporte } from '@/core/ui/fw'
 import { Redondo } from '@/features/venta-nueva/components/ProductoCatalogoCard'
 import { getFullImageUrl } from '@/libs/api-client'
+import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import { useProducto } from '@/libs/api-client/productos'
 import { leerNumero, mostrarNumero, numeroCompleto } from '@/core/utils/numero'
 import { presentacionEmpaque } from '@/core/utils/empaque'
@@ -65,7 +66,7 @@ function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: Linea
   const marca = [ficha?.marca, ficha?.codigoPropio].filter(Boolean).join(' · ').toUpperCase()
   const empaque = presentacionEmpaque(ficha)
   const detalle = [...empaque, ultimo ? `último costo ${formatImporte(ultimo)}` : null].filter(Boolean).join(' · ')
-  const img = getFullImageUrl(ficha?.imageUrl ?? undefined)
+  const img = urlMiniaturaDeProducto(getFullImageUrl(ficha?.imageUrl ?? undefined))
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
 
   return (

@@ -10,6 +10,7 @@ import { ReportarParada } from '../consola/ReportarParada'
 let mockPrevenir: boolean | null = null
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevenir: boolean) => { mockPrevenir = prevenir; return jest.fn() },
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }))
 jest.mock('@/core/api/client', () => ({
   API_URL: 'http://api.test',

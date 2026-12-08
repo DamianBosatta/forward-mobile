@@ -1,6 +1,6 @@
 import { iniciales } from '@/core/utils/texto'
 import React from 'react'
-import { Text, View } from 'react-native'
+import { Text, View, useWindowDimensions } from 'react-native'
 import { importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 import { StatusChip } from './StatusChip'
@@ -34,12 +34,21 @@ interface DocumentCardProps {
   ultimoCambio?: string | null
 }
 
+/**
+ * Desde esta escala de fuente del sistema, la cabecera (número y usuario) y el pie (hora y fecha de entrega) pasan
+ * a dos líneas en vez de cortarse con puntos suspensivos (MV-08). El texto es el mismo: el número va primero, así
+ * que si algo no entra lo último en perderse es el usuario.
+ */
+const FUENTE_GRANDE = 1.15
+
 /** Iniciales (dos letras) para el avatar: la misma regla que las del cliente (`core/utils/texto`). */
 export { iniciales }
 
 /** Tarjeta de documento FWD (lista de ventas y compras): radio de fila, `surface` sin borde ni sombra. En compras el título es el proveedor. */
 export function DocumentCard(p: DocumentCardProps) {
   const c = useColors()
+  const { fontScale } = useWindowDimensions()
+  const lineasCorte = fontScale > FUENTE_GRANDE ? 2 : 1
   const encabezado = `${p.numero} · ${p.vendedor}`
   const pie = p.detalle ? `${p.hora} · ${p.detalle}` : p.hora
   const total = formatImporte(p.importe)
@@ -65,7 +74,7 @@ export function DocumentCard(p: DocumentCardProps) {
         <Text numberOfLines={2} style={secundario}>{p.nombre || encabezado}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2], paddingTop: space[1] }}>
           {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
-          <Text numberOfLines={1} style={[secundario, { flexShrink: 1 }]}>{p.detalle || p.hora}</Text>
+          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{p.detalle || p.hora}</Text>
         </View>
         {fechas.map((f) => <Text key={f} numberOfLines={1} style={[secundario, cifras]}>{f}</Text>)}
       </PressableFx>
@@ -103,7 +112,7 @@ export function DocumentCard(p: DocumentCardProps) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-          <Text numberOfLines={1} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
+          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
           {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
         </View>
         <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: c.text }]}>{p.direccion}</Text>
@@ -111,7 +120,7 @@ export function DocumentCard(p: DocumentCardProps) {
           <Text numberOfLines={1} style={[typeScale.secundario, { color: c.text }]}>{p.nombre}</Text>
         ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-          <Text numberOfLines={1} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
+          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
           <Text style={[typeScale.titulo, cifras, { color: c.text, textAlign: 'right' }]}>{total}</Text>
         </View>
       </View>

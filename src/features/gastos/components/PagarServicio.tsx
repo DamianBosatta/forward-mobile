@@ -4,9 +4,10 @@ import { radii, space, useColors } from '@/libs/theme'
 import { MOTIVO_SIN_PERMISO_DE_SERVICIO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { Button, Field, FormContainer, Notice, PieFijo, useColumnaDeFormulario } from '@/core/ui/fw'
 import { useToast } from '@/core/ui/Toast'
-import { usePermissions } from '@/core/auth/RequirePermission'
+import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { useCuentasPropias, useMediosDeCobro } from '@/features/cuentas/api/cobros'
+import { useCuentasDeDestino, useMediosDeCobro } from '@/features/cuentas/api/cobros'
+import { useMediosOperables } from '@/features/cuentas/hooks/useMediosOperables'
 import { subirComprobanteCobro } from '@/features/cuentas/api/fotos'
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { FotoDelCobro } from '@/features/cuentas/components/FotoDelCobro'
@@ -28,19 +29,22 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
   const c = useColors()
   const columna = useColumnaDeFormulario()
   const toast = useToast()
-  const { canRead } = usePermissions()
   const puede = usePuedePagarServicio()
   const tipos = useTiposGasto(puede)
   const medios = useMediosDeCobro()
-  const cuentas = useCuentasPropias(puede, canRead('MOD_CC'))
+  const cuentas = useCuentasDeDestino(puede)
   const registrar = useRegistrarGasto()
   const [f, setF] = useState<FormServicio>(VACIO)
+  // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no puede pagar desde un banco.
+  const { operables } = useMediosOperables(medios.data, 'proveedor', f.medioPagoId)
   const [subiendo, setSubiendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Leaving with a half-filled payment asks first (MF-04); once it is saved it lets go.
+  const { soltar } = useCambiosSinGuardar(f)
 
   const conceptos = (tipos.data ?? []).filter(t => t.activo && t.id)
   // El cheque tiene su propio flujo (L22) y la caja es solo web (decisión del dueño): acá solo transferencia y similares.
-  const mediosDePago = (medios.data ?? []).filter(m => m.activo && m.id && !m.esCheque && !m.requiereCaja)
+  const mediosDePago = operables.filter(m => m.activo && m.id && !m.esCheque && !m.requiereCaja)
 
   const enviar = () => {
     if (registrar.isPending || subiendo) return
@@ -51,6 +55,7 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
     registrar.mutate(cuerpoDelGasto(f, concepto), {
       onSuccess: () => {
         toast.show('Pago registrado', 'success')
+        soltar()
         onListo()
       },
     })

@@ -65,3 +65,22 @@ describe('moneda del cobro (MF-06: "No, solo pesos")', () => {
     expect('payload' in r && r.payload.moneda).toBe('ARS')
   })
 })
+
+describe('escala del cobro: hasta 2 decimales, como guarda la base (MF-03)', () => {
+  it('el monto con 3 decimales no se manda: lo dice antes del servidor', () => {
+    expect(armarCobro('c1', form('10,555'))).toEqual({ error: 'El monto admite hasta 2 decimales.' })
+  })
+
+  it('una línea de otro medio con 3 decimales tampoco', () => {
+    expect(armarCobro('c1', form('10', ['0,005']))).toEqual({ error: 'Cada monto admite hasta 2 decimales.' })
+  })
+
+  it('un monto imputado con 3 decimales tampoco', () => {
+    expect(armarCobro('c1', form('10', [], { imputaciones: { d1: '1,005' } }))).toEqual({ error: 'Cada monto imputado admite hasta 2 decimales.' })
+  })
+
+  it('con 2 decimales se arma como siempre', () => {
+    const r = armarCobro('c1', form('10,55', ['0,05'], { imputaciones: { d1: '1,05' } }))
+    expect(r).toMatchObject({ payload: { lineas: [{ monto: 10.55 }, { monto: 0.05 }], imputaciones: [{ documentoId: 'd1', monto: 1.05 }] } })
+  })
+})

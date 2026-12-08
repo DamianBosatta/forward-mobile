@@ -120,17 +120,17 @@ describe('cuenta donde entrÃ³', () => {
     expect(get.mock.calls.some(([url]) => url === '/api/v1/cuentas-corrientes/propias')).toBe(false)
   })
 
-  it('con un servidor anterior (404) y MOD_CC:Read usa la lista de cuentas propias de siempre', async () => {
+  it('con un servidor anterior (404) no cae en la lista de todas las cuentas propias, ni con MOD_CC:Read (auditoría 11)', async () => {
     conPermisos([PAGOS, CC])
     servidor({ paraCobrar: VIEJO })
     renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
     await cargarMontoYMedio('86.400', 'Transferencia')
-    await userEvent.press(await screen.findByRole('radio', { name: 'Mercado Pago' }, ESPERA))
-    expect(screen.queryByRole('radio', { name: 'Caja central' })).toBeNull()
+    await waitFor(() => expect(pidio('/propias/para-cobrar')).toBe(true))
     await tocarRegistrar()
 
     await waitFor(() => expect(registrar).toHaveBeenCalledTimes(1))
-    expect(cuerpo().lineas).toEqual([{ medioPagoId: 'm-tr', monto: 86400, cuentaPropiaId: 'cp-mp' }])
+    expect(get.mock.calls.some(([url]) => url === '/api/v1/cuentas-corrientes/propias')).toBe(false)
+    expect(cuerpo().lineas).toEqual([{ medioPagoId: 'm-tr', monto: 86400 }])
   })
 
   it('con un servidor anterior y sin MOD_CC:Read no hay lista ni cuenta: el servidor usa la del medio, como antes', async () => {

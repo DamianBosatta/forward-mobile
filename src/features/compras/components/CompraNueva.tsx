@@ -10,6 +10,7 @@ import { useAsignarFotoFacturaCompra, useGuardarComprobanteCompra } from '@/libs
 import { usePuedeElegirDeposito } from '@/features/venta-nueva/hooks/useDepositoDeVenta'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
+import { sumarMontos } from '@/libs/reglas/dinero'
 import { ddmmaaaa, diaArgentina, hoyTexto } from '@/core/utils/fecha'
 import { mensajeDelServidor } from '../lib/mensaje-error'
 import { sinCosto, totalCompra, unidadesDe, type LineaCompra } from '../lib/lineaCompra'
@@ -18,6 +19,7 @@ import { fechaIso, franjaTexto } from '../lib/fecha'
 import { calcularVencimiento } from '../lib/recepcion'
 import { formNuevo } from '../lib/comprobante'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { borrarBorrador, guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useCompraBorrador, type EstadoGuardado } from '../hooks/useCompraBorrador'
 import { ElegirProveedor } from './ElegirProveedor'
 import { PasosCompra } from './PasosCompra'
@@ -49,11 +51,31 @@ interface Props {
  * Recepción, como borrador con autoguardado. Al confirmar abre "Compra guardada". Con `editarId` edita una compra ya
  * guardada con el mismo catálogo y carrito, sin autoguardado ni paso 4: un solo "Guardar cambios".
  */
-export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
+/** Puntero a la compra a medias: el borrador vive en el servidor, acá solo se anota cuál es para retomarla al volver. */
+export const CLAVE_COMPRA_EN_CURSO = 'compra:en-curso'
+export const RUTA_COMPRA_NUEVA = '/(tabs)/compras/nueva'
+interface CompraEnCurso { compraId: string }
+
+/**
+ * Envoltorio que remonta la pantalla al descartar: Descartar borra el borrador y TODO lo cargado en memoria, y reabrir parte vacío
+ * (la ruta no se remonta sola: su clave es el borrador o el proveedor pedidos, no el que se descartó).
+ */
+export function CompraNueva(props: Props) {
+  const [vez, setVez] = useState(0)
+  return <CompraNuevaPantalla key={vez} {...props} alDescartar={() => setVez((v) => v + 1)} />
+}
+
+function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }: Props & { alDescartar: () => void }) {
   const c = useColors()
   const router = useRouter()
   const edicion = !!editarId
-  const b = useCompraBorrador(editarId ?? borradorId, { edicion })
+  // Compra nueva sin borrador pedido: si había una a medias, se retoma (el servidor ya la tiene).
+  const [enCurso] = useState<string | null>(() => (borradorId || editarId || proveedorId ? null : leerBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO)?.valor.compraId ?? null))
+  const b = useCompraBorrador(editarId ?? borradorId ?? enCurso ?? undefined, { edicion })
+  const olvidarPuntero = () => borrarBorrador(CLAVE_COMPRA_EN_CURSO)
+  useEffect(() => { if (b.compraId && !edicion) guardarBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO, { compraId: b.compraId }) }, [b.compraId, edicion])
+  // El borrador que apuntaba el puntero ya no existe: se olvida y la pantalla vuelve a pedir proveedor.
+  useEffect(() => { if (enCurso && !b.cargando && b.error && !b.proveedor) olvidarPuntero() }, [enCurso, b.cargando, b.error, b.proveedor])
   // 2 = productos, 3 = carrito, 4 = recepción. El paso 1 (proveedor) es mientras no haya proveedor.
   const [paso, setPaso] = useState<2 | 3 | 4>(2)
   const [gastosTexto, setGastosTexto] = useState('')
@@ -81,8 +103,34 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   const puedeElegirDeposito = usePuedeElegirDeposito()
 
   // La flecha, el atrás de Android y el gesto pasan por el mismo aviso (una compra se edita con cambios sin guardar).
-  const { soltar } = useCambiosSinGuardar(edicion && b.hayCambios)
-  const volver = () => router.back()
+  // Compra nueva: con datos cargados, salir pregunta «¿Querés guardar antes de salir?» (Guardar deja el borrador, Descartar lo borra).
+  // Con proveedor elegido ya hay un borrador (también uno reabierto sin tocar): hay datos aunque no tenga productos todavía.
+  const hayDatos = !!b.proveedor || b.lineas.length > 0 || b.gastos > 0
+  // El atrás de Android y la flecha van un paso atrás (o cierran lo abierto) sin preguntar; el primer paso (productos) pregunta.
+  const atrasInterno = () => {
+    if (comprobanteAbierto) { setComprobanteAbierto(false); return true }
+    if (editando) { setEditando(null); return true }
+    if (paso > 2) { setPaso(paso === 4 ? 3 : 2); return true }
+    return false
+  }
+  const { soltar, atras } = useCambiosSinGuardar(edicion && b.hayCambios, edicion ? {} : {
+    hayDatos, ruta: RUTA_COMPRA_NUEVA, atrasInterno,
+    borrador: {
+      guardar: async () => { await b.guardarPendiente() },
+      resumen: () => ({
+        etiqueta: 'Compra',
+        principal: b.proveedor?.nombre,
+        detalle: b.lineas.length > 0 ? `${b.lineas.length} ${b.lineas.length === 1 ? 'producto' : 'productos'}` : undefined,
+        monto: b.lineas.length > 0 ? totalCompra(b.lineas, b.descuentoPorcentaje, b.gastos) : undefined,
+        retomaEn: 'Compras',
+      }),
+      descartar: async () => { await b.descartar(); olvidarPuntero(); alDescartar() },
+    },
+  })
+  const cerrarCompra = () => { soltar(); olvidarPuntero() }
+  const volver = () => atras(() => router.back())
+  /** La flecha de la barra: lo mismo que el atrás de Android (un paso atrás o cerrar lo abierto; en el primero, salir). */
+  const flecha = () => { if (!atrasInterno()) volver() }
 
   if (b.cargando) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center' }}><ActivityIndicator color={c.brand} /></View>
   if (edicion && b.noEditable) {
@@ -109,7 +157,8 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   const proveedor = b.proveedor
   const faltanCostos = b.lineas.filter(sinCosto).length
   const total = totalCompra(b.lineas, b.descuentoPorcentaje, b.gastos)
-  const subtotal = total - b.gastos
+  // Exacto (libs/reglas/dinero, X10): restar en coma flotante deja restos como 10,200000000000001.
+  const subtotal = sumarMontos([total, -b.gastos])
   const gastosLeidos = gastosTexto.trim() === '' ? 0 : leerNumero(gastosTexto)
   const unidadesTotal = b.lineas.reduce((acc, l) => acc + unidadesDe(l), 0)
   const resumenProductos = `${b.lineas.length} ${b.lineas.length === 1 ? 'producto' : 'productos'} · ${mostrarNumero(unidadesTotal)} u`
@@ -144,6 +193,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
     setErrorPaso4(null)
     try {
       await accion()
+      cerrarCompra()
       router.replace(rutaCompraGuardada(b.compraId!) as never)
     } catch (e) {
       setErrorPaso4(`${titulo}: ${mensajeDelServidor(e)}`)
@@ -161,10 +211,12 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
         // Sin respuesta no se sabe si se recibió: se abre la compra para revisarla (como hasta ahora).
         if (r.aviso.clave === 'incierto') {
           dejarAviso(id, r.aviso)
+          cerrarCompra()
           router.replace(`/(tabs)/compras/${id}?aviso=${r.aviso.clave}` as never)
           return
         }
         dejarAviso(id, await conComprobante(id, r.aviso))
+        cerrarCompra()
         router.replace(rutaCompraGuardada(id, r.aviso.clave) as never)
         return
       }
@@ -194,7 +246,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   }
   const descartar = () => Alert.alert('Descartar la compra', 'Se borra este borrador. No se puede deshacer.', [
     { text: 'Volver', style: 'cancel' },
-    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { soltar(); volver() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
+    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); alDescartar(); router.back() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
   ])
 
   const avisoGuardado = b.estado === 'conflicto' ? (
@@ -227,7 +279,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
     cuerpo = (
       <>
         <TopBar title={edicion ? 'Editar compra' : proveedor.nombre} subtitle={proveedor.condicion ? `Plazo de pago ${proveedor.condicion}` : undefined}
-          leading={{ kind: 'atras', onPress: volver }} syncLabel={sync} actions={descartarAccion} />
+          leading={{ kind: 'atras', onPress: flecha }} syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={2} />}
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
         <CatalogoCompra proveedor={proveedor} lineas={b.lineas} onAgregar={agregar} onCambiar={reemplazarLinea} onQuitar={quitarLinea} onAbrir={setEditando} />
@@ -247,7 +299,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
   } else if (paso === 3) {
     cuerpo = (
       <>
-        <TopBar title={edicion ? 'Editar compra' : 'Carrito'} subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: () => setPaso(2) }}
+        <TopBar title={edicion ? 'Editar compra' : 'Carrito'} subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: flecha }}
           syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={3} />}
         <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }} keyboardShouldPersistTaps="handled">
@@ -271,7 +323,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
   } else {
     cuerpo = (
       <>
-        <TopBar title="Recepción" subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: () => setPaso(3) }} syncLabel={sync} actions={descartarAccion} />
+        <TopBar title="Recepción" subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: flecha }} syncLabel={sync} actions={descartarAccion} />
         <PasosCompra paso={4} />
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
         <RecepcionCompra

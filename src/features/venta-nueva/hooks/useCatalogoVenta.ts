@@ -143,6 +143,8 @@ export function useCatalogoVenta(busqueda: string) {
     // Mientras se ve la respuesta del término anterior, todavía no se sabe si hay resultados.
     isLoading: query.isLoading || (alServidor && (servidor.isLoading || servidor.isPlaceholderData)),
     cargado: query.data !== undefined,
+    /** El catálogo llegó al tope de páginas: lo que no está en `productos` puede existir igual. */
+    truncado: query.data?.truncado === true,
     isError: query.data === undefined && query.isError,
     /** Por qué falló el catálogo (sólo si `isError`): la pantalla lo pasa por `mensajeDeError`. */
     error: query.error,

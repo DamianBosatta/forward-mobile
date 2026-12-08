@@ -71,6 +71,14 @@ describe('logger', () => {
       expect(Sentry.captureException).toHaveBeenCalledWith(err)
     })
 
+    it('tags the Sentry event with the traceId of the failed request (TZ-01)', () => {
+      setDev(false)
+      const logger = loadLogger()
+      const err = Object.assign(new Error('boom'), { status: 500, traceId: 'mobile-abc-123' })
+      logger.error('CRITICAL_CRASH:', err)
+      expect(Sentry.captureException).toHaveBeenCalledWith(err, { tags: { traceId: 'mobile-abc-123' } })
+    })
+
     it('never reports a 4xx to Sentry', () => {
       setDev(false)
       const logger = loadLogger()

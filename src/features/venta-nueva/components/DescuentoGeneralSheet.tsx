@@ -6,7 +6,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import type { LineaCarrito } from '../lib/carrito'
 import { totalesEstimados } from '../lib/avisos'
-import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoTope, leerNumero, mostrarNumero } from '../lib/linea'
+import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoTope } from '../lib/linea'
+import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { chipsDeDescuento } from '../lib/presentacion'
 
 interface Props {

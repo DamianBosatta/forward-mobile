@@ -6,7 +6,9 @@ let mockAlBloquear: ((o: { data: { action: unknown }; repeat: () => void }) => v
 const mockDisable = jest.fn()
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevenir: boolean, cb: typeof mockAlBloquear) => { mockPrevenir = prevenir; mockAlBloquear = cb; return mockDisable },
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }))
+jest.mock('expo-router', () => ({ router: { back: jest.fn() } }))
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
 import { useCambiosSinGuardar } from '../useCambiosSinGuardar'
 

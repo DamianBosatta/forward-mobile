@@ -19,6 +19,17 @@ export const CHIP_LABEL: Record<ChipEstado, string> = {
   anulado: 'Anulado',
 }
 
+/**
+ * Tono de la tabla de estados (libs/reglas/estados) → chip de la lámina F4. Lo usan las pantallas de
+ * hojas de ruta (lista de Logística y selector del chofer): un solo mapa, no una copia por pantalla.
+ */
+export const CHIP_DE_TONO: Record<string, ChipEstado> = {
+  pendiente: 'pendiente',
+  enruta: 'enCurso',
+  entregada: 'entregado',
+  anulada: 'anulado',
+}
+
 const chip = (estado: ChipEstado, label = CHIP_LABEL[estado]): ChipInfo => ({ estado, label })
 
 // Mapeo ÚNICO estado del backend → chip. Clave: nombre del enum (exhaustivo: un estado nuevo sin

@@ -5,6 +5,7 @@ import { cuerpoDelGasto, validarServicio, type FormServicio } from '../lib/servi
 import { MOTIVO_SIN_PERMISO_DE_SERVICIO } from '@/core/ui/fw/MotivoDeshabilitado'
 import { api } from '@/core/api/client'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
+import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 
 const mockShow = jest.fn()
 jest.mock('@/core/ui/Toast', () => ({ useToast: () => ({ show: mockShow }) }))
@@ -56,6 +57,10 @@ describe('validación', () => {
   it('la cuenta de origen es siempre obligatoria (la caja es solo web)', () => {
     expect(validarServicio({ ...completo, cuentaOrigenId: null })).toBe('Elegí la cuenta de origen.')
   })
+  it('the amount takes at most 2 decimals, the same scale the server stores (MF-03, X10)', () => {
+    expect(validarServicio({ ...completo, monto: '10,555' })).toBe('El monto admite hasta 2 decimales.')
+    expect(validarServicio({ ...completo, monto: '10,55' })).toBeNull()
+  })
   it('un formulario completo es válido', () => {
     expect(validarServicio(completo)).toBeNull()
     expect(validarServicio(vacio)).not.toBeNull()
@@ -91,6 +96,22 @@ describe('pantalla', () => {
     }), ESPERA)
     await waitFor(() => expect(onListo).toHaveBeenCalled(), ESPERA)
     expect(mockShow).toHaveBeenCalledWith('Pago registrado', 'success')
+  })
+
+  it('warns before leaving with unsaved changes and lets go once the payment is saved (MF-04)', async () => {
+    const hook = useCambiosSinGuardar as jest.Mock
+    const soltar = jest.fn()
+    hook.mockImplementation(() => ({ hayCambios: false, soltar }))
+    const onListo = jest.fn(() => expect(soltar).toHaveBeenCalled())
+    renderConQuery(<PagarServicio onListo={onListo} />)
+    fireEvent.changeText(await screen.findByLabelText('Monto', {}, ESPERA), '1.500,50')
+    expect(hook).toHaveBeenLastCalledWith(expect.objectContaining({ monto: '1.500,50' }))
+    await userEvent.press(await screen.findByRole('radio', { name: 'Luz' }, ESPERA))
+    await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
+    await userEvent.press(await screen.findByRole('radio', { name: /^Banco Galicia/ }, ESPERA))
+    await userEvent.press(screen.getByRole('button', { name: 'Pagar un servicio' }))
+    await waitFor(() => expect(onListo).toHaveBeenCalled(), ESPERA)
+    expect(onListo).toHaveReturned()
   })
 
   it('sin concepto no llama al servidor y dice qué falta', async () => {

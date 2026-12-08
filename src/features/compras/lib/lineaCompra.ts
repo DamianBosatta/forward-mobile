@@ -1,5 +1,6 @@
 import type { CompraDetalle } from '@/libs/api-client'
 import { mostrarNumero } from '@/core/utils/numero'
+import { aDecimal, aNumero, dividirPorCien, multiplicarDecimales, redondearDecimal, restarDecimales, sumarDecimales, type Decimal } from '@/libs/reglas/dinero'
 import { nivelesDeEmpaque, nivelInicial, pasoDeUnidad, type EmpaqueProducto, type UnidadCompra } from '@/core/utils/empaque'
 
 export type { UnidadCompra }
@@ -29,9 +30,19 @@ export function unidadesDe(l: LineaCompra): number {
   return l.cantidad * l.unidadesPorUnidad
 }
 
+const finitos = (...ns: number[]) => ns.every(Number.isFinite)
+
+/** unidades × costo en decimal exacto (sin ruido binario), como el `decimal` del servidor; null con un número no finito. */
+const subtotalExacto = (l: LineaCompra): Decimal | null =>
+  finitos(l.cantidad, l.unidadesPorUnidad, l.costoUnitario!)
+    ? multiplicarDecimales(multiplicarDecimales(aDecimal(l.cantidad), aDecimal(l.unidadesPorUnidad)), aDecimal(l.costoUnitario!))
+    : null
+
 /** Subtotal sin descuento global; null si la línea no tiene costo. */
 export function subtotalDe(l: LineaCompra): number | null {
-  return sinCosto(l) ? null : unidadesDe(l) * l.costoUnitario!
+  if (sinCosto(l)) return null
+  const exacto = subtotalExacto(l)
+  return exacto ? aNumero(exacto) : Number.NaN
 }
 
 /** Nombre de cada empaque, en singular y plural (la compra sí habla de bultos: es la unidad de compra). */
@@ -53,10 +64,23 @@ export function textoDeLinea(l: Pick<LineaCompra, 'cantidad' | 'unidad' | 'unida
   return `${mostrarNumero(l.cantidad)} ${EMPAQUE[l.unidad].plural.toLowerCase()} × ${mostrarNumero(l.unidadesPorUnidad)} = ${unidades} u`
 }
 
-/** Total con la misma cuenta que el servidor (TotalesCompra): bruto con descuento más gastos. */
+/**
+ * Total con la misma cuenta que el servidor (TotalesCompra, MA-07): la suma exacta de las líneas con costo, con el
+ * descuento, más los gastos, todo en decimal exacto y redondeado UNA vez a 2 decimales con el medio hacia afuera del cero,
+ * como lo guarda la base (`Money.ComoSePersiste`). Con un número no finito da `NaN`, como los helpers de dinero.
+ */
 export function totalCompra(lineas: LineaCompra[], descuentoPorcentaje: number, gastos: number): number {
-  const bruto = lineas.reduce((acc, l) => acc + (subtotalDe(l) ?? 0), 0)
-  return bruto * (1 - descuentoPorcentaje / 100) + gastos
+  if (!finitos(descuentoPorcentaje, gastos)) return Number.NaN
+  let bruto: Decimal = { enteros: 0n, escala: 0 }
+  for (const l of lineas) {
+    if (sinCosto(l)) continue
+    const exacto = subtotalExacto(l)
+    if (!exacto) return Number.NaN
+    bruto = sumarDecimales(bruto, exacto)
+  }
+  const factor = restarDecimales(aDecimal(100), aDecimal(descuentoPorcentaje))
+  const neto = dividirPorCien(multiplicarDecimales(bruto, factor))
+  return aNumero(redondearDecimal(sumarDecimales(neto, aDecimal(gastos))))
 }
 
 /**

@@ -19,6 +19,7 @@ import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoPiso, avisoTope, leerNumero, mostrarN
 import { MAX_DIGITOS, TOPE_CANTIDAD, errorDeCantidad, limitarDigitos } from '../lib/teclado'
 import { chipsDeDescuento, presentacionDe, rotuloPresentacion, unidadesDe, valorEn, convertirModo, modoInicialDeVenta, type ModoCantidad } from '../lib/presentacion'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
+import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 
 interface Props {
   /** Abierta o cerrada; al cerrarse se descarta lo tipeado. */
@@ -139,7 +140,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
           <FormContainer style={{ gap: space[4] }}>
           <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
             <View style={{ width: 84, height: 84, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
+              {p.imageUrl ? <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>

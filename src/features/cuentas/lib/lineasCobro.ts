@@ -1,5 +1,5 @@
 import { diaArgentina } from '@/core/utils/fecha'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
+import { leerNumero } from '@/core/utils/numero'
 import { redondear2, sumarMontos } from '@/libs/reglas/dinero'
 import { armarCobro, mostrarFecha, type FormCobro, type OtroMedio } from './cobro'
 

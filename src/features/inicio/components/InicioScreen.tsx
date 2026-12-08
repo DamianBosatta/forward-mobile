@@ -1,3 +1,4 @@
+import { irASeccion } from '@/core/borradores/irASeccion'
 import React, { useCallback, useEffect, useState } from 'react'
 import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -78,10 +79,10 @@ export function InicioScreen() {
     setRefrescando(false)
   }, [pendientes, recientes, dia])
 
-  const aVentas = () => router.push('/(tabs)/ventas')
+  const aVentas = () => irASeccion(router, '/(tabs)/ventas')
   // Cada fila abre su lista filtrada por lo mismo que cuenta el resumen (InicioResumenDto), sin fecha.
-  const ir = (ruta: string) => () => router.push(ruta as never)
-  const aAutorizaciones = () => router.push('/(tabs)/autorizaciones')
+  const ir = (ruta: string) => () => irASeccion(router, ruta)
+  const aAutorizaciones = () => irASeccion(router, '/(tabs)/autorizaciones')
   const nombre = [user?.nombre, user?.apellido].filter(Boolean).join(' ') || user?.username || ''
 
   const porAutorizar = pendientes.ventas?.porAutorizar
@@ -102,7 +103,7 @@ export function InicioScreen() {
   ]
 
   // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra, así que va acá.
-  const nuevaVentaEnTablet = isTablet && canDo('MOD_VENTAS', 'create') ? <Button label="Nueva venta" icon={Plus} onPress={() => router.push('/(tabs)/ventas/nueva' as never)} /> : null
+  const nuevaVentaEnTablet = isTablet && canDo('MOD_VENTAS', 'create') ? <Button label="Nueva venta" icon={Plus} onPress={() => irASeccion(router, '/(tabs)/ventas/nueva')} /> : null
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -127,8 +128,8 @@ export function InicioScreen() {
             pedidosPendientes={pendientes.ventas?.pedidos.cantidad ?? null}
             rutasActivas={rutas.data?.length ?? null}
             debo={cifras.debo}
-            onPedidos={() => router.push('/(tabs)/ventas?tipo=pedidos&estado=Confirmada' as never)}
-            onRutas={canDo('MOD_VIAJES', 'read') ? () => router.push('/(tabs)/logistica/hojas' as never) : undefined}
+            onPedidos={() => irASeccion(router, '/(tabs)/ventas?tipo=pedidos&estado=Confirmada')}
+            onRutas={canDo('MOD_VIAJES', 'read') ? () => irASeccion(router, '/(tabs)/logistica/hojas') : undefined}
           >
             {nuevaVentaEnTablet}
           </PulsoDelNegocio>

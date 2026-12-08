@@ -88,14 +88,14 @@ export function pctFromPrecio(precioVenta: number, precioFinal: number): number 
  * Two-way binding helper (ADR-5): editing the % field calls this to update
  * the price field.
  *
- * price = precioVenta * (1 - pct / 100), rounded to 2 decimal places.
+ * price = precioVenta * (1 - pct / 100), rounded half away from zero to 2 decimal places (`conDescuento`).
  *
  * @param precioVenta  - Base selling price
  * @param pct          - Discount percentage (0–100)
  */
 export function precioFromPct(precioVenta: number, pct: number): number {
-  const raw = precioVenta * (1 - pct / 100)
-  return redondear2(raw)
+  // Exact decimal math (libs/reglas/dinero, X10): 0.70 at 5 % is 0.67, not the float 0.66.
+  return conDescuento(precioVenta, pct)
 }
 
 /**

@@ -1,4 +1,5 @@
 import { storage } from '@/core/utils/storage'
+import { respaldarLoRoto } from '@/core/storage/respaldarLoRoto'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import type { CuerpoCobroParada, CuerpoNoCobroParada } from '@/features/cobros/paradaCobro'
 import { borrarFotoPendiente } from './fotoPendiente'
@@ -87,6 +88,8 @@ export const leerCola = (usuarioId: string | undefined): AccionEnCola[] => parse
 
 function escribir(usuarioId: string, lista: AccionEnCola[]): void {
   const antes = leerCola(usuarioId)
+  // What cannot be read is backed up before it is overwritten (MF-02); its photos stay, `antes` only has valid actions.
+  respaldarLoRoto(claveDeCola(usuarioId), esAccion, 'Cola de la consola sin señal')
   storage.set(claveDeCola(usuarioId), JSON.stringify(lista))
   // A photo waiting on the phone leaves with its action (sent, already recorded, discarded or replaced): MR-05.
   const siguen = new Set(lista.map(fotoDe))

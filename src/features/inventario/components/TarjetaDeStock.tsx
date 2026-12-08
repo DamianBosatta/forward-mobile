@@ -7,13 +7,14 @@ import { StatusChip } from '@/core/ui/fw'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { mostrarNumero } from '@/core/utils/numero'
 import { getFullImageUrl } from '@/libs/api-client/media'
+import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import type { StockItem } from '@/libs/api-client/types'
 import { chipDeFilaStock, leyendaDeDisponible, textoReservadas, textoStockReal } from '../lib/stock-presentacion'
 
 /** Foto del producto o, sin foto, el ícono de paquete (web ProductoCard). */
 export function FotoDeProducto({ imageUrl, alto }: { imageUrl?: string | null; alto: number }) {
   const c = useColors()
-  const foto = getFullImageUrl(imageUrl)
+  const foto = urlMiniaturaDeProducto(getFullImageUrl(imageUrl))
   return (
     <View
       accessible={false}

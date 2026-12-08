@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { maxFontScale } from '@/libs/theme'
 import { Segmented } from '../index'
 
 const OPCIONES = [
@@ -17,6 +18,16 @@ describe('Segmented: ancho por contenido', () => {
       expect(seg.flex).toBeUndefined()
       expect(seg.flexGrow).toBe(1)
       expect(seg.flexShrink).toBe(0)
+    }
+  })
+})
+
+// MV-07: con la fuente del sistema al máximo (2,0) la pestaña se recortaba; el resto de la app topa en maxFontScale.
+describe('Segmented: tope de fuente', () => {
+  it('cada etiqueta lleva maxFontSizeMultiplier = maxFontScale, elegida o no', () => {
+    render(<Segmented accessibilityLabel="Tema" options={[...OPCIONES]} value="dark" onChange={jest.fn()} />)
+    for (const op of OPCIONES) {
+      expect(screen.getByText(op.label).props.maxFontSizeMultiplier).toBe(maxFontScale)
     }
   })
 })

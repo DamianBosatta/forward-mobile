@@ -54,6 +54,19 @@ describe('aplicarCambiosAlCatalogo', () => {
   })
 })
 
+describe('aplicarCambiosAlCatalogo: aviso sin cantidades (MP-01)', () => {
+  it('SinStock deja puedeVenderse en false y EnAlerta o ConStock en true, sin tocar disponible', () => {
+    const items = [producto({ id: 'p1', disponible: 5, puedeVenderse: true }), producto({ id: 'p2', disponible: 0, puedeVenderse: false })]
+    const r = aplicarCambiosAlCatalogo({ items, truncado: false }, [{ productoId: 'p1', estado: 'SinStock' }, { productoId: 'p2', estado: 'EnAlerta' }])
+    expect(r.items[0]).toMatchObject({ disponible: 5, puedeVenderse: false })
+    expect(r.items[1]).toMatchObject({ disponible: 0, puedeVenderse: true })
+  })
+  it('un producto que no está en el catálogo se ignora y el catálogo queda igual', () => {
+    const catalogo = { items: [producto({ id: 'p1' })], truncado: false }
+    expect(aplicarCambiosAlCatalogo(catalogo, [{ productoId: 'otro', estado: 'SinStock' }]).items[0]).toBe(catalogo.items[0])
+  })
+})
+
 describe('aplicarCambiosAlCatalogo: puedeVenderse (S6)', () => {
   const cambio = (disponible: number) => [{ productoId: 'p1', estado: 'ConStock' as const, disponible, stockMinimo: 0 }]
   it('deriva puedeVenderse de disponible > 0, igual que el servidor', () => {

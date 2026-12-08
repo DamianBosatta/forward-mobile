@@ -73,8 +73,24 @@ Los dos canales apuntan a la API de producción (no hay entorno de staging). El 
 El job `publish-update` de `.github/workflows/ci.yml` corre en cada push a `main`, después de que el job `check` termina en verde, y publica en el canal `production`:
 
 ```
-eas update --channel production --environment production --message "<mensaje del commit>" --non-interactive
+eas update --channel production --environment production --message "<mensaje del commit>" --rollout-percentage 20 --non-interactive
 ```
+
+### Rollout por etapas (MS-01)
+
+Cada merge llega primero al 20 % de los teléfonos (`OTA_ROLLOUT_PERCENTAGE` en el job `publish-update`), no a todos. El resto sigue con la actualización anterior hasta que alguien decide. El flujo es:
+
+1. Se mergea a `main` y `publish-update` publica al 20 %.
+2. Se mira Sentry un rato (errores nuevos en los teléfonos que ya la tienen).
+3. En GitHub → Actions → `ota-rollout` → "Run workflow":
+   - `promover` con `porcentaje` 100 la manda a todos (con un número menor la sube de a poco).
+   - `revertir` la saca de los teléfonos que ya la tenían.
+
+Mientras una actualización espera esa decisión, EAS no deja publicar otra: el job `publish-update` de un segundo merge queda en rojo con un mensaje que lo dice, hasta que se promueva o se revierta la primera. Es a propósito: el CI nunca usa `--force-end-active-rollout`, que mandaría la nueva a todos de golpe. `ota-rollout` necesita el mismo secreto `EXPO_TOKEN`.
+
+### Sourcemaps de las OTA en Sentry (MS-02)
+
+`metro.config.js` usa `getSentryExpoConfig`, que agrega Debug IDs a cada bundle. Después de publicar, `publish-update` sube lo exportado en `dist/` con `sentry-expo-upload-sourcemaps` y el secreto `SENTRY_AUTH_TOKEN` (`gh secret set SENTRY_AUTH_TOKEN --repo DamianBosatta/forward-mobile`). Sin ese secreto el paso solo avisa, y si falla no tumba el job: la actualización ya salió.
 
 Antes de publicar carga las variables `EXPO_PUBLIC_*` del perfil `production` de `eas.json` (URL de la API, de SignalR y Sentry), porque `eas update` no lee el `env` de los perfiles de build. Si en el futuro se crean variables de entorno en EAS (expo.dev → proyecto → Environment variables, entorno `production`) con el mismo nombre, esas tienen prioridad.
 

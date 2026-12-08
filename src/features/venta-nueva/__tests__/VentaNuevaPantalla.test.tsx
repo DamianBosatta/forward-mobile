@@ -124,6 +124,7 @@ const TODOS = { lunes: true, martes: true, miercoles: true, jueves: true, vierne
 const calendario = (url: string) => url.includes('dias-entrega') ? TODOS : url.includes('feriados') ? [] : undefined
 
 beforeEach(() => {
+  storage.clearAll() // el puntero a la venta a medias no pasa de un test al otro
   mockPost.mockReset().mockResolvedValue({ ventaId: 'b1', version: 7, message: 'Borrador creado.' })
   mockPut.mockReset().mockImplementation((_u: string, body: { version: number }) => Promise.resolve({ ventaId: 'b1', version: body.version + 1, message: 'ok' }))
   mockBack.mockReset()

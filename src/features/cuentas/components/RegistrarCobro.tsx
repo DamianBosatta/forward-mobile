@@ -4,18 +4,25 @@ import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { mostrarNumero } from '@/core/utils/numero'
+import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { Button, Field, FormContainer, Notice, PieFijo, Progress, TopBar, TotalsRow, formatImporte, formatPorcentaje } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
-import { useMediosDeCobro } from '../api/cobros'
+import { useCuentasDeDestino, useMediosDeCobro } from '../api/cobros'
+import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
+import { leerBorrador } from '@/core/borradores/almacen'
+import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
+import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
+import { claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, rutaDelCobro, type BorradorDeCobro, type Objetivo } from '../hooks/borradorDelCobro'
+import { revalidarCobro } from '../hooks/revalidarCobro'
+import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
-import { faltaParaLaMeta, formCobroVacio as formVacio, totalDelCobro } from '../lib/lineasCobro'
+import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { subirFotoCheque } from '../api/fotos'
 import { CajaDelCobroInline } from './CajaDelCobroInline'
@@ -43,24 +50,60 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const socio = useSocio(socioId)
   const estado = useEstadoCuentaSocio(socioId, !!socio.data?.puedeVerCuentaCorriente)
   const medios = useMediosDeCobro()
-  const [f, setF] = useState<FormCobro>(formVacio)
+  // Lo que quedó a medias de este cliente (el mismo borrador que el cobro en pasos), si no venció.
+  const clave = claveDelCobro('cliente', socioId)
+  const [previo] = useState(() => leerBorrador<BorradorDeCobro>(clave)?.valor ?? null)
+  const [f, setF] = useState<FormCobro>(() => previo?.f ?? formVacio())
+  // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
+  const { operables, cargando: cargandoCuentas } = useMediosOperables(medios.data, 'cliente', f.medioPagoId)
   // La clave de idempotencia, la caja del depósito de la sesión y el POST: los mismos que el cobro en pasos (ver useEnvioDelCobro).
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
   const [subiendo, setSubiendo] = useState(false)
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
-  const [objetivo, setObjetivo] = useState<'vencido' | 'saldo' | null>(null)
+  const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
   const { hasCapability, canDo } = usePermissions()
+  const cuentasDestino = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
+  // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
+  const hayDatos = hayDatosEnCobro(f, objetivo)
+  const borradorLocal = useBorradorLocal<BorradorDeCobro>(clave, { f, objetivo, paso: previo?.paso ?? 2 }, hayDatos, { activo: !cobro })
+  const [cambiosAlRetomar, setCambiosAlRetomar] = useState<string[]>([])
+  const olvidar = () => { borradorLocal.borrar(); olvidarUltimoCobro('cliente') }
+  const descartar = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formVacio()); setObjetivo(null) }
+  useEffect(() => { if (cobro) olvidar() }, [cobro]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Plata: lo retomado se revisa contra lo de hoy (medios que ya no se operan, cuenta que ya no está) y se cuenta qué se sacó.
+  const revisado = useRef(false)
+  const listoParaRevisar = !!previo && !revisado.current && !!medios.data && !medios.isFetching && !cuentasDestino.isLoading
+  useEffect(() => {
+    if (!listoParaRevisar) return
+    revisado.current = true
+    const r = revalidarCobro(f, { medios: new Set(operables.flatMap(m => (m.id ? [m.id] : []))), cuentas: cuentasDestino.data ? new Set(cuentasDestino.data.map(k => k.id)) : undefined })
+    setCambiosAlRetomar(r.cambios)
+    if (r.cambios.length > 0 || r.f.depositoId !== f.depositoId) setF(r.f)
+  }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrado, no hay nada que perder.
+  // Lo que muestra el aviso de salida: el cliente (por su dirección), los medios cargados y lo que se cobra.
+  const resumenDelCobro = (): ResumenDeBorrador => {
+    const nombres = lineasDelCobro(f).map(l => medios.data?.find(m => m.id === l.medioPagoId)?.nombre ?? '').filter(Boolean).join(' + ')
+    return {
+      etiqueta: 'Cobro',
+      principal: socio.data ? direccionDeEntrega(socio.data) : undefined,
+      detalle: nombres || undefined,
+      monto: totalDelCobro(f) > 0 ? totalDelCobro(f) : undefined,
+      retomaEn: 'Cuentas',
+    }
+  }
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar, resumen: resumenDelCobro } })
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
   // Tesorería > "Cargar un cheque": el cobro abre con el medio Cheque ya elegido (una sola vez, el usuario puede cambiarlo).
   const medioInicialAplicado = useRef(false)
   useEffect(() => {
-    if (medioInicial !== 'cheque' || medioInicialAplicado.current || !medios.data) return
-    const m = medios.data.find(x => x.activo && x.id && x.esCheque)
+    if (medioInicial !== 'cheque' || medioInicialAplicado.current || !medios.data || cargandoCuentas) return
+    const m = operables.find(x => x.activo && x.id && x.esCheque)
     if (!m) return
     medioInicialAplicado.current = true
     setF(p => ({ ...p, medioPagoId: m.id!, esCheque: true, requiereCaja: !!m.requiereCaja }))
-  }, [medioInicial, medios.data])
+  }, [medioInicial, medios.data, operables, cargandoCuentas])
   const cheque = (campo: keyof FormCobro['cheque']) => (v: string) => setF(p => ({ ...p, cheque: { ...p.cheque, [campo]: v } }))
 
   if (socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
@@ -170,7 +213,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         {medios.isLoading ? <ActivityIndicator color={c.brandInk} /> : null}
         <ElegirChip
           titulo="Medio"
-          opciones={(medios.data ?? []).filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
+          opciones={operables.filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
           valor={f.medioPagoId}
           onCambio={id => setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!medios.data?.find(m => m.id === id)?.esCheque, requiereCaja: !!medios.data?.find(m => m.id === id)?.requiereCaja }))}
         />
@@ -217,7 +260,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         ) : null}
 
         <OtrosMediosDelCobro
-          medios={medios.data ?? []}
+          medios={operables}
           valor={f.otrosMedios}
           onCambio={otrosMedios => setF(p => ({ ...p, otrosMedios }))}
           disabled={registrar.isPending || subiendo}
@@ -244,6 +287,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const enPanel = isTabletLandscape && !conBarra
   const contenido = (
     <>
+      {borradorLocal.retomado ? <AvisoDeBorrador que="el cobro" cambios={cambiosAlRetomar} onDescartar={descartar} /> : null}
       {encabezado}
       {isTabletLandscape ? (
         <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>
@@ -268,7 +312,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
 
   return (
     <View style={{ flex: 1 }}>
-      {conBarra ? <TopBar lineasMultiples title="Cobrar" subtitle={estado.data ? `${direccionDeEntrega(cliente)} · Saldo ${formatImporte(estado.data.saldoActual)}` : direccionDeEntrega(cliente)} leading={{ kind: 'atras', onPress: onVolver }} /> : null}
+      {conBarra ? <TopBar lineasMultiples title="Cobrar" subtitle={estado.data ? `${direccionDeEntrega(cliente)} · Saldo ${formatImporte(estado.data.saldoActual)}` : direccionDeEntrega(cliente)} leading={{ kind: 'atras', onPress: () => salida.atras(onVolver) }} /> : null}
       <ScrollView style={enPanel ? { flex: 1 } : undefined} contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         {enPanel ? (
           // MP-23 A: en el panel de Cuentas (tablet horizontal) las dos columnas usan todo el ancho del panel, no los 640 del formulario.

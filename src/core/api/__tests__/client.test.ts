@@ -2,8 +2,9 @@ import { api, ApiError, attemptRefresh, configureApiClient, tokenFresco } from '
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 const mockLogError = jest.fn()
+const mockLogWarn = jest.fn()
 jest.mock('@/src/core/utils/logger', () => ({
-  logger: { info: jest.fn(), warn: jest.fn(), error: (...a: unknown[]) => mockLogError(...a) },
+  logger: { info: jest.fn(), warn: (...a: unknown[]) => mockLogWarn(...a), error: (...a: unknown[]) => mockLogError(...a) },
 }))
 
 const mockFetch = jest.fn()
@@ -115,6 +116,34 @@ describe('el refresh con rechazo del servidor (MR-07)', () => {
     const onUnauthorized = sesion()
     responder(status, {})
     expect(await attemptRefresh()).toBe(false)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  // MS-04: una sesión vencida es normal; a Sentry (logger.error) solo van los 5xx y los errores de red.
+  it.each([400, 401, 403, 408, 429])('un %i se registra como aviso, no como error', async (status) => {
+    sesion()
+    mockLogError.mockClear()
+    mockLogWarn.mockClear()
+    responder(status, {})
+    await attemptRefresh()
+    expect(mockLogError).not.toHaveBeenCalled()
+    expect(mockLogWarn).toHaveBeenCalledWith('Refresh token failed:', status)
+  })
+
+  it.each([500, 503])('un %i se registra como error', async (status) => {
+    sesion()
+    mockLogError.mockClear()
+    responder(status, {})
+    await attemptRefresh()
+    expect(mockLogError).toHaveBeenCalledWith('Refresh token failed:', status)
+  })
+
+  it('un error de red se registra como error y no cierra la sesión', async () => {
+    const onUnauthorized = sesion()
+    mockLogError.mockClear()
+    mockFetch.mockRejectedValueOnce(new Error('Network request failed'))
+    expect(await attemptRefresh()).toBe(false)
+    expect(mockLogError).toHaveBeenCalledWith('Network error during token refresh (session preserved):', expect.any(Error))
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 })
@@ -324,5 +353,63 @@ describe('tokenFresco (token vigente para el hub de stock)', () => {
     expect(t).toBe(nuevo)
     expect(estado.token).toBe(nuevo)
     expect(refrescos()).toHaveLength(1)
+  })
+})
+
+// TZ-01: el teléfono manda un id de correlación por pedido y conserva el `traceId` que el servidor devuelve, para que
+// soporte pueda buscar el pedido que falló en Seq y Tempo.
+describe('TZ-01: id de correlación', () => {
+  const encabezadosDe = (llamada: number) => new Headers((mockFetch.mock.calls[llamada][1] as RequestInit).headers)
+
+  it('cada pedido manda X-Correlation-ID, y dos pedidos mandan ids distintos', async () => {
+    responder(200, { ok: 1 })
+    responder(200, { ok: 2 })
+    await api.get('/a')
+    await api.get('/b')
+    const a = encabezadosDe(0).get('X-Correlation-ID')
+    const b = encabezadosDe(1).get('X-Correlation-ID')
+    expect(a).toMatch(/^[A-Za-z0-9-]{8,128}$/)
+    expect(b).toMatch(/^[A-Za-z0-9-]{8,128}$/)
+    expect(a).not.toBe(b)
+  })
+
+  it('un id puesto a mano por quien llama no se pisa', async () => {
+    responder(200, {})
+    await api.get('/a', { headers: { 'X-Correlation-ID': 'mio-123' } })
+    expect(encabezadosDe(0).get('X-Correlation-ID')).toBe('mio-123')
+  })
+
+  it('el reintento tras renovar el token conserva el mismo id (es el mismo pedido)', async () => {
+    let token = 'viejo'
+    configureApiClient({ getToken: () => token, getRefreshToken: () => 'r1', onTokensRefreshed: (t) => { token = t.accessToken }, onUnauthorized: jest.fn() })
+    responder(401, {})
+    responder(200, { accessToken: 'nuevo', refreshToken: 'r2' })
+    responder(200, { ok: true })
+    await api.get('/a')
+    const pedidos = mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/a'))
+    expect(pedidos).toHaveLength(2)
+    const ids = pedidos.map(([, o]) => new Headers((o as RequestInit).headers).get('X-Correlation-ID'))
+    expect(ids[0]).toBeTruthy()
+    expect(ids[1]).toBe(ids[0])
+  })
+
+  it('el ApiError guarda el traceId del cuerpo (ProblemDetails y sobre)', async () => {
+    responder(500, { codigo: 'ErrorInterno', traceId: 'traza-del-servidor' })
+    expect((await fallo(api.get('/x'))).traceId).toBe('traza-del-servidor')
+    responder(200, SOBRE_409)
+    expect((await fallo(api.post('/api/v1/Ventas', {}))).traceId).toBe('t1')
+  })
+
+  it('si el cuerpo no trae traceId, el error conserva el id que mandó el teléfono', async () => {
+    responder(502, 'no es json')
+    const e = await fallo(api.get('/x'))
+    expect(e.traceId).toBe(encabezadosDe(0).get('X-Correlation-ID'))
+  })
+
+  it('el error que se registra lleva el id para buscarlo', async () => {
+    mockLogError.mockClear()
+    responder(500, { traceId: 'traza-9' })
+    await fallo(api.get('/x'))
+    expect(JSON.stringify(mockLogError.mock.calls)).toContain('traza-9')
   })
 })

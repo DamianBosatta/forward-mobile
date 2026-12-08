@@ -296,7 +296,7 @@ describe('MiDiaScreen', () => {
     pintar()
     const hero = await screen.findByTestId('mi-dia-hero')
     await userEvent.setup().press(within(hero).getByLabelText('Nueva venta'))
-    expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/ventas/nueva')
+    expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 
   describe.each(['light', 'dark'] as const)('en tablet (%s)', (modo) => {

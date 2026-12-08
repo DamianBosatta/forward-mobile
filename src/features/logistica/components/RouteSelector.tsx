@@ -1,10 +1,12 @@
 import React, { useCallback } from 'react'
-import { View, Text, TouchableOpacity } from 'react-native'
+import { View, Text } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { MotiView } from 'moti'
 import { ChevronRight, MapPin, Truck } from 'lucide-react-native'
 import { useReducedMotion } from 'react-native-reanimated'
-import { useColors, BRAND, radii, space, typeScale } from '@/libs/theme'
+import { useColors, maxFontScale, radii, space, typeScale } from '@/libs/theme'
+import { CHIP_DE_TONO, StatusChip } from '@/core/ui/fw'
+import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { HojaRutaListItemDto } from '@/libs/api-client/types'
 import { esEstadoHojaRuta, type EstadoHojaRutaNombre } from '@/core/constants/estados'
 import { resolverEstadoHojaRuta } from '@/libs/reglas/estados'
@@ -18,24 +20,32 @@ interface RouteSelectorProps {
   onSelect: (id: string) => void
 }
 
-/** Etiqueta y color de cada estado en el selector de rutas (exhaustivo por nombre del enum). */
+/** Etiqueta de cada estado en el selector de rutas (exhaustivo por nombre del enum). El color lo pone el StatusChip. */
 const ESTADO_SELECTOR = {
-  Programada: { label: 'PROGRAMADA', color: (_p: string) => BRAND.orange },
-  Documentada: { label: 'DOCUMENTADA', color: (_p: string) => BRAND.blue },
-  EnCurso: { label: 'EN RUTA', color: (p: string) => p },
-  Finalizada: { label: 'FINALIZADA', color: (_p: string) => BRAND.green },
-  Cancelada: { label: 'CANCELADA', color: (_p: string) => BRAND.red },
-  Rendida: { label: 'RENDIDA', color: (_p: string) => BRAND.green }, // tono 'entregada' de libs/reglas/estados: el mismo verde que Finalizada
-} satisfies Record<EstadoHojaRutaNombre, { label: string; color: (primary: string) => string }>
+  Programada: 'PROGRAMADA',
+  Documentada: 'DOCUMENTADA',
+  EnCurso: 'EN RUTA',
+  Finalizada: 'FINALIZADA',
+  Cancelada: 'CANCELADA',
+  Rendida: 'RENDIDA',
+} satisfies Record<EstadoHojaRutaNombre, string>
 
 export function estatoLabel(estado: number | undefined): string {
   const r = resolverEstadoHojaRuta(estado)
-  return r ? ESTADO_SELECTOR[r.nombre].label : 'DESCONOCIDO'
+  return r ? ESTADO_SELECTOR[r.nombre] : 'DESCONOCIDO'
 }
 
-export function estadoColor(estado: number | undefined, primary: string): string {
+/** Chip de la fila: tono de la tabla de estados → chip del sistema (nunca la paleta de marca). */
+export function chipDeHojaRuta(estado: number | undefined) {
   const r = resolverEstadoHojaRuta(estado)
-  return r ? ESTADO_SELECTOR[r.nombre].color(primary) : BRAND.orange
+  return r ? (CHIP_DE_TONO[r.info.tono] ?? 'pendiente') : 'pendiente'
+}
+
+/** Etiqueta accesible de la fila: código, cantidad de entregas y estado dicho con palabras. */
+export function etiquetaDeFila(codigo: string, entregas: number, estado: number | undefined): string {
+  const r = resolverEstadoHojaRuta(estado)
+  const dicho = r ? r.info.etiqueta.toLowerCase() : 'estado desconocido'
+  return `Hoja de ruta ${codigo}, ${entregas} ${entregas === 1 ? 'entrega' : 'entregas'}, ${dicho}`
 }
 
 /** "Por hacer" = las que todavía no se cerraron: las finalizadas, rendidas y canceladas se ven en la lista pero no cuentan. */
@@ -50,7 +60,6 @@ type Colores = ReturnType<typeof useColors>
 const FilaRuta = React.memo(function FilaRuta({ item, index, colors, onSelect }: { item: HojaRutaListItemDto; index: number; colors: Colores; onSelect: (id: string) => void }) {
   const reducir = useReducedMotion()
   const stopCount = item.cantidadParadas
-  const color = estadoColor(item.estado, colors.primary)
 
   return (
     <MotiView
@@ -59,16 +68,19 @@ const FilaRuta = React.memo(function FilaRuta({ item, index, colors, onSelect }:
       transition={{ delay: reducir ? 0 : Math.min(index, 5) * 80 }}
       style={{ marginBottom: space[3] }}
     >
-      <TouchableOpacity
-        activeOpacity={0.8}
+      <PressableFx
+        accessibilityRole="button"
+        accessibilityLabel={etiquetaDeFila(item.codigo, stopCount, item.estado)}
+        android_ripple={{ color: colors.border }}
         onPress={() => onSelect(item.id)}
+        style={{ minHeight: 44, borderRadius: radii.tarjeta, overflow: 'hidden' }}
       >
         <View style={{ padding: 20, borderRadius: radii.tarjeta, backgroundColor: colors.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Truck size={18} color={color} />
-                <Text style={{ ...typeScale.cuerpoDestacado, color: colors.text }}>
+                <Truck size={18} color={colors.textSecondary} />
+                <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: colors.text }}>
                   {item.codigo}
                 </Text>
               </View>
@@ -82,21 +94,12 @@ const FilaRuta = React.memo(function FilaRuta({ item, index, colors, onSelect }:
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{
-                backgroundColor: color + '20',
-                paddingHorizontal: 10, paddingVertical: 6,
-                borderRadius: 10,
-                borderWidth: 1, borderColor: color,
-              }}>
-                <Text style={{ ...typeScale.etiqueta, color }}>
-                  {estatoLabel(item.estado)}
-                </Text>
-              </View>
+              <StatusChip estado={chipDeHojaRuta(item.estado)} label={estatoLabel(item.estado)} />
               <ChevronRight size={20} color={colors.textMuted} />
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </PressableFx>
     </MotiView>
   )
 })

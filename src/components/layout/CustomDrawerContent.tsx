@@ -1,3 +1,4 @@
+import { irASeccion } from '@/core/borradores/irASeccion'
 import React from 'react'
 import { iniciales } from '@/core/utils/texto'
 import { etiquetasDeRoles } from '@/core/utils/rol'
@@ -93,7 +94,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
 
   const irA = (item: MenuItem) => {
     safeHaptics.impact('light')
-    router.push(item.href as never)
+    void irASeccion(router, item.href)
   }
   const fila = (item: MenuItem, hija = false) => (
     <DrawerItem

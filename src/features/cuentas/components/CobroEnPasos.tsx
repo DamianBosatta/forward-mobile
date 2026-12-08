@@ -1,19 +1,28 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { ChevronRight, Plus, X } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { mostrarNumero } from '@/core/utils/numero'
+import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { Button, Field, FormContainer, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
-import { leerNumero } from '@/features/venta-nueva/lib/linea'
 import { useEstadoCuentaSocio } from '../api/queries'
-import { useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
+import { useCuentasDeDestino, useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
+import { useMediosOperables } from '../hooks/useMediosOperables'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
+import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
+import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
+import {
+  claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, pasoGuardadoDelCobro, recordarUltimoCobro, rutaDelCobro, ultimoCobroGuardado,
+  type BorradorDeCobro, type Objetivo,
+} from '../hooks/borradorDelCobro'
+import { revalidarCobro } from '../hooks/revalidarCobro'
 import { armarCobro, type FormCobro } from '../lib/cobro'
 import {
   aplicarBorrador, borradorDe, errorDelBorrador, esPrimeraLinea, faltaParaLaMeta, formCobroVacio, hayCheque, lineasDelCobro, quitarLinea, totalDelCobro,
@@ -35,7 +44,6 @@ import { PasosCobro, type PasoCobro } from './PasosCobro'
 export const SIN_MEDIOS = 'Agregá al menos un medio.'
 
 const IMPUTACION = [{ id: 'automatica', label: 'Automática' }, { id: 'manual', label: 'Elegir comprobantes' }]
-type Objetivo = 'vencido' | 'saldo'
 
 interface Props {
   /** El cliente ya elegido (lista de Cuentas, cuenta corriente, ficha, "Cobrar ahora", calendario): el paso 1 se salta. */
@@ -56,21 +64,37 @@ interface Props {
  * comprobantes pendientes y el cheque es propio (`armarCobro`); el resto del flujo es el mismo.
  */
 export function CobroEnPasos({ socioId: socioInicial, medioInicial, contraparte = 'cliente', onVolver }: Props) {
-  const [socioId, setSocioId] = useState<string | null>(socioInicial ?? null)
+  // Sin cliente elegido, el cobro (o pago) que quedó a medias vuelve solo, en su paso (borrador local por usuario).
+  const [previo] = useState(() => (socioInicial ? null : ultimoCobroGuardado(contraparte)))
+  const [socioId, setSocioId] = useState<string | null>(socioInicial ?? previo?.socioId ?? null)
   // Cambiar de cliente es otro cobro: se monta de nuevo, con otra clave (como el panel de la tablet, `key={socio}`).
-  const [paso, setPaso] = useState<PasoCobro>(socioInicial ? 2 : 1)
+  const [paso, setPaso] = useState<PasoCobro>(() => (socioInicial ? pasoGuardadoDelCobro(contraparte, socioInicial) ?? 2 : previo?.paso ?? 1))
   const puedeCobrar = usePuedeCobrar()
   const t = textosDe(contraparte)
+  // En el paso 1 (sin cliente de antemano) lo cargado de ese cliente ya quedó guardado al salir del paso 2: sigue siendo
+  // trabajo a medias, y salir de acá pregunta igual que desde cualquier otro paso.
+  const [datosGuardados, setDatosGuardados] = useState(!!previo)
+  const enElPaso1 = paso === 1 || !socioId
+  const elegir = (id: string | null) => { setSocioId(id); setDatosGuardados(!!id && !!leerBorrador(claveDelCobro(contraparte, id))) }
+  const salidaDelPaso1 = useCambiosSinGuardar(null, {
+    activo: enElPaso1, hayDatos: !!socioId && datosGuardados, ruta: rutaDelCobro(contraparte),
+    borrador: {
+      guardar: () => undefined,
+      descartar: () => { if (socioId) borrarBorrador(claveDelCobro(contraparte, socioId)); olvidarUltimoCobro(contraparte); elegir(null) },
+    },
+  })
+  // Descartar desde el aviso de salida: se suelta todo lo de esta operación, no solo el borrador, y se sale.
+  const alDescartar = () => { setPaso(socioInicial ? 2 : 1); if (!socioInicial) elegir(null) }
 
-  if (paso === 1 || !socioId) {
+  if (enElPaso1) {
     return (
       <View style={{ flex: 1 }}>
-        <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: onVolver }} />
+        <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: () => salidaDelPaso1.atras(onVolver) }} />
         <PasosCobro paso={1} nombres={t.pasos} />
         {contraparte === 'proveedor' ? (
-          <ElegirProveedorPago seleccionadoId={socioId} onElegir={setSocioId} puedePagar={puedeCobrar} onContinuar={() => setPaso(2)} />
+          <ElegirProveedorPago seleccionadoId={socioId} onElegir={elegir} puedePagar={puedeCobrar} onContinuar={() => setPaso(2)} />
         ) : (
-          <ElegirClienteCobro seleccionadoId={socioId} onElegir={setSocioId} puedeCobrar={puedeCobrar} onContinuar={() => setPaso(2)} />
+          <ElegirClienteCobro seleccionadoId={socioId} onElegir={elegir} puedeCobrar={puedeCobrar} onContinuar={() => setPaso(2)} />
         )}
       </View>
     )
@@ -83,7 +107,9 @@ export function CobroEnPasos({ socioId: socioInicial, medioInicial, contraparte 
       contraparte={contraparte}
       paso={paso}
       onPaso={setPaso}
-      onVolver={socioInicial ? onVolver : () => setPaso(1)}
+      primero={!!socioInicial}
+      alElegirOtro={(hayDatos) => { setDatosGuardados(hayDatos); setPaso(1) }}
+      alDescartar={alDescartar}
       onSalir={onVolver}
     />
   )
@@ -95,12 +121,16 @@ interface PropsDelCliente {
   contraparte: Contraparte
   paso: PasoCobro
   onPaso: (p: PasoCobro) => void
-  /** Atrás desde el paso 2: sale (cliente ya elegido) o vuelve a elegir cliente. */
-  onVolver: () => void
+  /** El paso 2 es el primero de la operación (el cliente vino elegido): atrás desde ahí sale. Si no, vuelve a elegir cliente. */
+  primero: boolean
+  /** Atrás desde el paso 2 sin cliente de antemano: vuelve al paso 1 (con o sin lo cargado guardado). */
+  alElegirOtro: (hayDatos: boolean) => void
+  /** La operación se descartó: el paso 1 vuelve a empezar vacío. */
+  alDescartar: () => void
   onSalir: () => void
 }
 
-function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onVolver, onSalir }: PropsDelCliente) {
+function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, primero, alElegirOtro, alDescartar, onSalir }: PropsDelCliente) {
   const c = useColors()
   const t = textosDe(contraparte)
   const aProveedor = contraparte === 'proveedor'
@@ -109,19 +139,66 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
   // Lo que se le debe al proveedor: la suma de sus comprobantes pendientes (los mismos de la imputación manual).
   const pendientes = useDocumentosPendientes(socioId, aProveedor)
   const medios = useMediosDeCobro()
-  const [f, setF] = useState<FormCobro>(formCobroVacio)
+  // Lo que quedó a medias de este cliente (o proveedor), si no venció: el formulario arranca ahí, no vacío.
+  const clave = claveDelCobro(contraparte, socioId)
+  const [previo] = useState(() => leerBorrador<BorradorDeCobro>(clave)?.valor ?? null)
+  const [f, setF] = useState<FormCobro>(() => previo?.f ?? formCobroVacio())
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
-  const [objetivo, setObjetivo] = useState<Objetivo | null>(null)
+  const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
   // "Medio y monto" abierto: la línea que se edita (null = una nueva) y su borrador.
   // `vez` distingue cada apertura: lo que llega tarde (una foto que termina de subir) no reabre uno cerrado.
   const [editor, setEditor] = useState<{ indice: number | null; borrador: BorradorMedio; vez: number } | null>(null)
   const aperturas = useRef(0)
   const [subiendo, setSubiendo] = useState(false)
   const medioInicialAplicado = useRef(false)
+  // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
+  const { operables } = useMediosOperables(medios.data, contraparte, editor?.borrador.medioPagoId)
   const { registrar, cajaDelCobro, sinCajaUtil, aviso, cobro, enviar, reiniciar } = useEnvioDelCobro(socioId, f, !!editor?.borrador.requiereCaja, contraparte)
-  // Un cobro a medio cargar avisa antes de irse (flecha, atrás de Android o gesto); registrado, ya no hay nada que perder.
-  useCambiosSinGuardar(f, { activo: !cobro })
   const { hasCapability, canDo } = usePermissions()
+  const cuentasDestino = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
+  // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
+  const hayDatos = hayDatosEnCobro(f, objetivo)
+  const borradorLocal = useBorradorLocal<BorradorDeCobro>(clave, { f, objetivo, paso }, hayDatos, { activo: !cobro })
+  const [cambiosAlRetomar, setCambiosAlRetomar] = useState<string[]>([])
+  const olvidar = () => { borradorLocal.borrar(); olvidarUltimoCobro(contraparte) }
+  const descartar = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formCobroVacio()); setObjetivo(null); onPaso(2) }
+  useEffect(() => { if (hayDatos && !cobro) recordarUltimoCobro(contraparte, socioId) }, [hayDatos, cobro, contraparte, socioId])
+  useEffect(() => { if (cobro) olvidar() }, [cobro]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Plata: lo retomado se revisa contra lo de hoy (medios que ya no se operan, cuenta que ya no está) y se cuenta qué se sacó.
+  const revisado = useRef(false)
+  const listoParaRevisar = !!previo && !revisado.current && !!medios.data && !medios.isFetching && !cuentasDestino.isLoading
+  useEffect(() => {
+    if (!listoParaRevisar) return
+    revisado.current = true
+    const r = revalidarCobro(f, { medios: new Set(operables.flatMap(m => (m.id ? [m.id] : []))), cuentas: cuentasDestino.data ? new Set(cuentasDestino.data.map(k => k.id)) : undefined })
+    setCambiosAlRetomar(r.cambios)
+    if (r.cambios.length > 0 || r.f.depositoId !== f.depositoId) setF(r.f)
+    if (r.cambios.length > 0 && paso > 3) onPaso(3)
+  }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?» (flecha, atrás de Android, menú o barra); registrado, no hay nada que perder.
+  // Una sola regla para la flecha y el atrás de Android: en un paso posterior al primero va un paso atrás, sin preguntar;
+  // en el primero (el 2 con cliente de antemano, el 1 si no) pregunta si hay algo cargado y, si no, sale.
+  const atrasDeUnPaso = (): boolean => {
+    if (editor) { setEditor(null); return true }
+    if (paso > 2) { onPaso((paso - 1) as PasoCobro); return true }
+    if (!primero) { alElegirOtro(hayDatos); return true }
+    return false
+  }
+  const descartarYSalir = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formCobroVacio()); setObjetivo(null); alDescartar() }
+  // Lo que muestra el aviso de salida: el cliente (por su dirección) o el proveedor, los medios cargados y lo que se cobra o paga.
+  const resumenDelCobro = (): ResumenDeBorrador => {
+    const quien = socio.data
+    const medios = lineasDelCobro(f).map(l => nombreMedio(l.medioPagoId)).filter(Boolean).join(' + ')
+    return {
+      etiqueta: aProveedor ? 'Pago a proveedor' : 'Cobro',
+      principal: quien ? (aProveedor ? quien.razonSocial : direccionDeEntrega(quien)) : undefined,
+      detalle: medios || undefined,
+      monto: totalDelCobro(f) > 0 ? totalDelCobro(f) : undefined,
+      retomaEn: aProveedor ? 'Pagos' : 'Cuentas',
+    }
+  }
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: descartarYSalir, resumen: resumenDelCobro }, atrasInterno: atrasDeUnPaso })
+  const onVolver = () => salida.atras(onSalir)
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
 
@@ -186,7 +263,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     if (indice === null) {
       // El objetivo precarga el monto (lo que falta para cubrirlo), como el formulario precarga el del primer medio.
       if (falta > 0) b = { ...b, monto: mostrarNumero(falta) }
-      const cheque = medioInicial === 'cheque' && !medioInicialAplicado.current && esPrimeraLinea(f, null) ? medios.data?.find(m => m.activo && m.id && m.esCheque) : undefined
+      const cheque = medioInicial === 'cheque' && !medioInicialAplicado.current && esPrimeraLinea(f, null) ? operables.find(m => m.activo && m.id && m.esCheque) : undefined
       if (cheque) {
         medioInicialAplicado.current = true
         b = { ...b, medioPagoId: cheque.id!, esCheque: true, requiereCaja: !!cheque.requiereCaja }
@@ -203,7 +280,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     const motivo = errorDelBorrador(f, indice, borrador) ?? motivoCaja ?? (subiendo ? 'Esperá a que termine de subir la foto.' : null)
     return (
       <MedioYMonto
-        medios={medios.data ?? []}
+        medios={operables}
         cargandoMedios={medios.isLoading}
         errorMedios={medios.error}
         borrador={borrador}
@@ -407,7 +484,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
     )
   }
 
-  const atras = () => (paso === 2 ? onVolver() : onPaso((paso - 1) as PasoCobro))
+  const atras = () => { if (!atrasDeUnPaso()) onVolver() }
   return (
     <View style={{ flex: 1 }}>
       <TopBar
@@ -418,7 +495,10 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, onV
       />
       <PasosCobro paso={paso} nombres={t.pasos} />
       <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
-        <FormContainer style={{ gap: space[4] }}>{cuerpo}</FormContainer>
+        <FormContainer style={{ gap: space[4] }}>
+          {borradorLocal.retomado ? <AvisoDeBorrador que={aProveedor ? 'el pago' : 'el cobro'} cambios={cambiosAlRetomar} onDescartar={descartar} /> : null}
+          {cuerpo}
+        </FormContainer>
       </ScrollView>
       {pieDelPaso}
     </View>

@@ -1,5 +1,5 @@
 import { storage } from '@/core/utils/storage'
-import { logger } from '@/core/utils/logger'
+import { respaldarLoRoto } from '@/core/storage/respaldarLoRoto'
 import { diaArgentina } from '@/core/utils/fecha'
 import { redondear2 } from '@/libs/reglas/dinero'
 import { errorDeAltaVenta, type AltaVenta } from '@/features/venta-nueva/lib/payload'
@@ -134,34 +134,9 @@ export function leerCola(usuarioId: string | undefined): VentaEnCola[] {
   return parsearCola(textoDeCola(usuarioId))
 }
 
-const claveDeRotas = (usuarioId: string) => `${claveDeCola(usuarioId)}:rotas`
-
-/**
- * Antes de pisar la cola, lo que no se puede leer (texto roto o entradas inválidas) se guarda aparte y se avisa:
- * la cola sigue andando con lo válido y lo roto queda para revisarlo, en vez de perderse en silencio.
- */
-function respaldarLoRoto(usuarioId: string): void {
-  const texto = textoDeCola(usuarioId)
-  if (texto === undefined) return
-  let rotas: unknown[]
-  try {
-    const lista: unknown = JSON.parse(texto)
-    rotas = Array.isArray(lista) ? lista.filter((v) => !esVentaEnCola(v)) : [texto]
-  } catch {
-    rotas = [texto]
-  }
-  if (rotas.length === 0) return
-  let previas: unknown[] = []
-  try {
-    const p: unknown = JSON.parse(storage.getString(claveDeRotas(usuarioId)) ?? '[]')
-    if (Array.isArray(p)) previas = p
-  } catch { /* el respaldo anterior también estaba roto: se reemplaza */ }
-  storage.set(claveDeRotas(usuarioId), JSON.stringify([...previas, ...rotas]))
-  logger.warn('Cola de ventas sin señal: se respaldaron entradas ilegibles', { cantidad: rotas.length })
-}
-
 function escribir(usuarioId: string, lista: VentaEnCola[]): void {
-  respaldarLoRoto(usuarioId)
+  // Antes de pisar la cola, lo ilegible se respalda aparte y se avisa (una sola copia para todas las colas).
+  respaldarLoRoto(claveDeCola(usuarioId), esVentaEnCola, 'Cola de ventas sin señal')
   storage.set(claveDeCola(usuarioId), JSON.stringify(lista))
   oyentes.forEach((o) => o())
 }

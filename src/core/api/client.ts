@@ -68,6 +68,15 @@ const REQUEST_TIMEOUT_MS = 15_000
 /** Plazo de una descarga de archivo (PDF / Excel): en React Native el fetch responde recién con el cuerpo entero, así que el plazo cubre la descarga. Igual que la web (`TIEMPO_LIMITE_ARCHIVOS_MS`). */
 export const DESCARGA_TIMEOUT_MS = 120_000
 
+/** Encabezado que el backend lee (`CorrelationIdMiddleware`, hasta 128 caracteres) y devuelve como `traceId`. */
+const ENCABEZADO_CORRELACION = 'X-Correlation-ID'
+
+/** Un id por pedido (TZ-01): `mobile-<hora en base 36>-<azar>`, solo letras, números y guiones. */
+function nuevoIdDeCorrelacion(): string {
+  const azar = Array.from({ length: 3 }, () => Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')).join('')
+  return `mobile-${Date.now().toString(36)}-${azar}`
+}
+
 class ApiError extends Error {
   constructor(
     public status: number,
@@ -81,6 +90,11 @@ class ApiError extends Error {
     public codigo?: CodigoError | 'Desconocido',
     /** `data` del sobre de error: lo que el servidor adjunta al rechazo (p. ej. la venta ya grabada en un 409). */
     public data?: unknown,
+    /**
+     * Id de correlación del pedido (TZ-01): el `traceId` que devolvió el servidor o, si no vino en el cuerpo, el
+     * `X-Correlation-ID` que mandó el teléfono. Con él se encuentra el pedido en la traza del backend.
+     */
+    public traceId?: string,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -162,7 +176,9 @@ export async function attemptRefresh(): Promise<boolean> {
       })
 
       if (!response.ok) {
-        logger.error('Refresh token failed:', response.status)
+        // MS-04: a 4xx is an expired session (normal): only 5xx goes to Sentry as an error.
+        if (response.status >= 500) logger.error('Refresh token failed:', response.status)
+        else logger.warn('Refresh token failed:', response.status)
         // Solo forzar re-login si el refresh token es inválido/expirado (4xx).
         // Ante errores transitorios (5xx, server caído, 408 y 429) NO deslogueamos: se
         // preserva la sesión para reintentar; un bajón momentáneo no debe echar
@@ -347,6 +363,7 @@ export function leerError(cuerpo: unknown, status: number): ApiError {
     mensajesDe(c.errors),
     codigo === undefined ? undefined : esCodigoConocido(codigo) ? codigo : 'Desconocido',
     c.data ?? undefined,
+    texto(c.traceId),
   )
 }
 
@@ -387,6 +404,8 @@ export async function reintentarTrasRenovar<T>(
  * caller) and retries with it. If the renewal fails it throws ApiError(401). Returns the final response, ok or not.
  */
 async function enviarConRenovacion(url: string, options: RequestInit, headers: Headers, timeoutMs?: number): Promise<Response> {
+  // El mismo id en el reintento: es el mismo pedido (TZ-01). Uno puesto a mano por quien llama no se pisa.
+  if (!headers.has(ENCABEZADO_CORRELACION)) headers.set(ENCABEZADO_CORRELACION, nuevoIdDeCorrelacion())
   return reintentarTrasRenovar(
     async (esReintento) => {
       // Reintentar con el nuevo token
@@ -447,9 +466,10 @@ async function fetchWithAuth<T>(
         errorData = await response.json()
       } catch {}
       const error = leerError(errorData, response.status)
+      error.traceId ??= headers.get(ENCABEZADO_CORRELACION) ?? undefined
       if (estadosEsperados?.includes(response.status)) logger.info(`API [${response.status}] esperado ${endpoint}`)
-      else logger.error(`API Error [${response.status}] ${endpoint}:`, textoCrudo(errorData))
-      
+      else logger.error(`API Error [${response.status}] ${endpoint} traceId=${error.traceId ?? '-'}:`, textoCrudo(errorData))
+
       throw error
     }
 
@@ -457,7 +477,12 @@ async function fetchWithAuth<T>(
   if (response.status === 204) return undefined as T
 
   const result = await response.json()
-  return leer(result, response.status)
+  try {
+    return leer(result, response.status)
+  } catch (e) {
+    if (e instanceof ApiError) e.traceId ??= headers.get(ENCABEZADO_CORRELACION) ?? undefined
+    throw e
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

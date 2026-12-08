@@ -73,6 +73,10 @@ describe.each([
     await api.post('/api/v1/Ventas', { a: 1 })
     await new Promise((r) => setTimeout(r, 400))
     expect(pedidos().map((p) => p.linea)).toEqual(antes(esperado))
-    for (const p of pedidos()) expect(p.headers).toEqual({ 'content-type': 'application/json' })
+    for (const p of pedidos()) {
+      expect(Object.keys(p.headers).map((k) => k.toLowerCase())).not.toContain('x-deposito-sesion')
+      expect(p.headers['content-type']).toBe('application/json')
+      expect(p.headers['x-correlation-id']).toBeTruthy()
+    }
   })
 })

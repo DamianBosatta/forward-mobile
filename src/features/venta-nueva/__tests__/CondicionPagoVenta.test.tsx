@@ -1,4 +1,5 @@
 import React from 'react'
+import { storage } from '@/core/utils/storage'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -63,6 +64,7 @@ const cuerpoDelAlta = () => mockPost.mock.calls.find((c) => c[0] === '/api/v1/Ve
 
 describe.each([['light', 390], ['dark', 390], ['light', 820], ['dark', 820]] as const)('condición de pago de la venta, tema %s, ancho %s', (modo, ancho) => {
   beforeEach(() => {
+    storage.clearAll() // el puntero a la venta a medias no pasa de un test al otro
     useThemeStore.setState({ mode: modo })
     condiciones = [{ tipo: 'DiasDesdeEntrega', dias: 15, predeterminada: true }, { tipo: 'DiasDesdeFactura', dias: 30, predeterminada: false }]
     mockPost.mockReset().mockResolvedValue({ ventaId: 'b1', version: 7, message: 'Borrador creado.' })

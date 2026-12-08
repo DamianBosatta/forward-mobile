@@ -1,3 +1,4 @@
+import { irASeccion } from '@/core/borradores/irASeccion'
 import React from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -22,7 +23,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
 
   const ir = (ruta: string) => () => {
     safeHaptics.impact('light')
-    router.push(ruta as never)
+    void irASeccion(router, ruta)
   }
 
   // El chofer (D12, maqueta A): "Mi ruta" y "Cobros"; sin ventas ni clientes. El resto: Mi día, Ventas, Clientes y Cobros.

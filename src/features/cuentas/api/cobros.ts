@@ -48,13 +48,40 @@ export type CajaDelCobro = ReturnType<typeof useCajaDelCobro>
 export type CuentaParaCobrar = Pick<CuentaCorrienteResumenDto, 'id' | 'nombre' | 'esCuentaCajaEfectivo' | 'esCuentaCarteraCheques'>
   & Partial<Pick<CuentaCorrienteResumenDto, 'saldoActual'>>
 
+const URL_PARA_COBRAR = '/api/v1/cuentas-corrientes/propias/para-cobrar'
 const sinCajaNiCartera = (cuentas: CuentaParaCobrar[]) => cuentas.filter(c => !c.esCuentaCajaEfectivo && !c.esCuentaCarteraCheques)
 
 /**
- * Cuentas propias donde puede entrar una transferencia o un depósito: `GET /cuentas-corrientes/propias/para-cobrar`,
- * para quien puede cobrar (MOD_PAGOS:Create), sin saldos y solo las activas. Ni la caja de efectivo ni la
- * cartera de cheques: esos medios tienen su propio camino. Con un servidor anterior (404) se usa
- * `GET /cuentas-corrientes/propias`, que pide MOD_CC:Read (`conCuentasCorrientes`); sin ese permiso, no hay lista.
+ * Las cuentas propias que el usuario puede operar: `GET /cuentas-corrientes/propias/para-cobrar` (MOD_PAGOS:Create), sin
+ * saldos y solo las activas. El servidor la recorta por usuario: quien está limitado a su depósito (sin
+ * CAP_VER_TODOS_LOS_DEPOSITOS) recibe solo el efectivo de su depósito, porque cobrar o pagar contra un banco, una
+ * tarjeta o la cartera de cheques le da 403 (auditoría 11). Es la lista completa, con la caja de efectivo y la cartera:
+ * de ella sale qué medios se ofrecen (`useMediosOperables`) y adónde puede entrar una transferencia (`useCuentasDeDestino`).
+ * Un 404 (servidor anterior) no tiene respaldo: no hay lista y decide el servidor. Antes caía en
+ * `GET /cuentas-corrientes/propias`, que devuelve todas las cuentas y ya no se usa para cobrar.
+ */
+export function useCuentasOperables(enabled: boolean) {
+  return useQuery({
+    queryKey: [...cuentasKeys.all, 'propias', 'operables'],
+    enabled,
+    queryFn: async (): Promise<CuentaParaCobrar[]> => {
+      const lista = await api.get<CuentaParaCobrar[]>(URL_PARA_COBRAR, { estadosEsperados: [404] })
+      return Array.isArray(lista) ? lista : [] // un 404 o una respuesta rara: sin lista, decide el servidor
+    },
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** Las cuentas operables donde puede entrar una transferencia o un depósito: ni la caja de efectivo ni la cartera de cheques, que tienen su propio camino. */
+export function useCuentasDeDestino(enabled: boolean) {
+  const cuentas = useCuentasOperables(enabled)
+  return { ...cuentas, data: cuentas.data ? sinCajaNiCartera(cuentas.data) : undefined }
+}
+
+/**
+ * Cuentas propias con respaldo, para la transferencia entre cuentas (no es un cobro ni un pago): `GET
+ * /cuentas-corrientes/propias/para-cobrar` y, con un servidor anterior (404) y `conCuentasCorrientes` (MOD_CC:Read),
+ * `GET /cuentas-corrientes/propias`. Los cobros y los pagos no la usan: ver `useCuentasDeDestino`.
  */
 export function useCuentasPropias(enabled: boolean, conCuentasCorrientes: boolean) {
   return useQuery({
@@ -62,7 +89,7 @@ export function useCuentasPropias(enabled: boolean, conCuentasCorrientes: boolea
     enabled,
     queryFn: async (): Promise<CuentaParaCobrar[]> => {
       try {
-        return await api.get<CuentaParaCobrar[]>('/api/v1/cuentas-corrientes/propias/para-cobrar', { estadosEsperados: [404] })
+        return await api.get<CuentaParaCobrar[]>(URL_PARA_COBRAR, { estadosEsperados: [404] })
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 404) || !conCuentasCorrientes) throw e
         const todas = await api.get<CuentaCorrienteResumenDto[]>('/api/v1/cuentas-corrientes/propias')

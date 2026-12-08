@@ -1,0 +1,70 @@
+# Finishes or reverts the staged rollout that `publish-update` (ci.yml) starts on every merge to main (MS-01).
+# Run it by hand from the Actions tab after looking at Sentry: "promover" raises the rollout to the given percentage
+# (100 finishes it); "revertir" takes the update back from the phones that already got it.
+# Needs the EXPO_TOKEN secret, like publish-update. Only people with write access to the repository can run it.
+name: ota-rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: 'promover (raise the percentage) or revertir (undo the rollout)'
+        type: choice
+        options: [promover, revertir]
+        default: promover
+      porcentaje:
+        description: 'Percentage of phones when promoting (1 to 100; 100 finishes the rollout)'
+        type: string
+        default: '100'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-update
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACCION: ${{ inputs.accion }}
+      PORCENTAJE: ${{ inputs.porcentaje }}
+    steps:
+      - name: Check inputs and EXPO_TOKEN
+        env:
+          HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then echo "::error::EXPO_TOKEN is not set."; exit 1; fi
+          case "$ACCION" in promover|revertir) ;; *) echo "::error::accion must be promover or revertir."; exit 1 ;; esac
+          if [ "$ACCION" = "promover" ]; then
+            case "$PORCENTAJE" in ''|*[!0-9]*) echo "::error::porcentaje must be an integer from 1 to 100."; exit 1 ;; esac
+            if [ "$PORCENTAJE" -lt 1 ] || [ "$PORCENTAJE" -gt 100 ]; then echo "::error::porcentaje must be from 1 to 100."; exit 1; fi
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          # Same pin as publish-update in ci.yml.
+          eas-version: 27.2.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Revert the rollout
+        if: inputs.accion == 'revertir'
+        run: eas update:revert-update-rollout --channel production --non-interactive
+      - name: Change the rollout percentage
+        if: inputs.accion == 'promover'
+        run: |
+          # The rollout is the newest update group of the production branch.
+          eas update:list --branch production --platform android --limit 1 --json --non-interactive > "$RUNNER_TEMP/update.json"
+          GROUP=$(node -e '
+            const j = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/update.json", "utf8"))
+            const item = Array.isArray(j) ? j[0] : j && Array.isArray(j.currentPage) ? j.currentPage[0] : null
+            if (!item || typeof item.group !== "string") process.exit(1)
+            console.log(item.group)
+          ') || { echo "::error::Could not read the update group of the production branch."; exit 1; }
+          eas update:edit "$GROUP" --rollout-percentage "$PORCENTAJE" --non-interactive
