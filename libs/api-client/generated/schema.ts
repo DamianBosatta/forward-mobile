@@ -16379,7 +16379,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DuplicarProductoCommand"];
+                    "text/json": components["schemas"]["DuplicarProductoCommand"];
+                    "application/*+json": components["schemas"]["DuplicarProductoCommand"];
+                };
+            };
             responses: {
                 /** @description Created */
                 201: {
@@ -16390,6 +16396,28 @@ export interface paths {
                         "text/plain": components["schemas"]["GuidResponse"];
                         "application/json": components["schemas"]["GuidResponse"];
                         "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -23526,6 +23554,7 @@ export interface components {
             } | null;
         };
         AnularDevolucionProveedorCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             compraId?: string;
             /** Format: uuid */
@@ -23535,6 +23564,7 @@ export interface components {
             motivo?: string | null;
         };
         AnularFacturaCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             id?: string;
             motivo?: string | null;
@@ -23588,6 +23618,7 @@ export interface components {
             usuarioId?: string;
         };
         AnularVentaCommand: {
+            claveIdempotencia: string | null;
             /** Format: uuid */
             ventaId?: string;
             /** Format: int32 */
@@ -25231,6 +25262,7 @@ export interface components {
             politicaDuplicados?: components["schemas"]["PoliticaDuplicados"];
         };
         ConfirmarRetiroCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             ventaId?: string;
             /** Format: int32 */
@@ -26303,6 +26335,11 @@ export interface components {
             tipo?: components["schemas"]["TipoDocumentoPendiente"];
             numeroFactura?: string | null;
         };
+        DuplicarProductoCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            productoId?: string;
+        };
         EdicionVentaDto: {
             /** Format: uuid */
             id: string;
@@ -26508,6 +26545,7 @@ export interface components {
             resueltaEn?: string | null;
         };
         EntregarVentaCommand: {
+            claveIdempotencia: string | null;
             /** Format: uuid */
             ventaId?: string;
             /** Format: int32 */
@@ -29573,6 +29611,7 @@ export interface components {
             apellido?: string | null;
         };
         RegistrarCaeFacturaCommand: {
+            claveIdempotencia?: string | null;
             /** Format: uuid */
             id?: string;
             /** Format: int64 */
@@ -32251,6 +32290,7 @@ export interface components {
             /** Format: uuid */
             productoPadreId?: string | null;
             productoPadreNombre?: string | null;
+            productoPadreCodigo?: string | null;
             /** Format: double */
             cantidad: number;
             /** Format: double */
