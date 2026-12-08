@@ -14,6 +14,7 @@ import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
 import { useMediosOperables } from '../hooks/useMediosOperables'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
 import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
@@ -184,7 +185,19 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
     return false
   }
   const descartarYSalir = () => { olvidar(); setCambiosAlRetomar([]); reiniciar(); setF(formCobroVacio()); setObjetivo(null); alDescartar() }
-  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: descartarYSalir }, atrasInterno: atrasDeUnPaso })
+  // Lo que muestra el aviso de salida: el cliente (por su dirección) o el proveedor, los medios cargados y lo que se cobra o paga.
+  const resumenDelCobro = (): ResumenDeBorrador => {
+    const quien = socio.data
+    const medios = lineasDelCobro(f).map(l => nombreMedio(l.medioPagoId)).filter(Boolean).join(' + ')
+    return {
+      etiqueta: aProveedor ? 'Pago a proveedor' : 'Cobro',
+      principal: quien ? (aProveedor ? quien.razonSocial : direccionDeEntrega(quien)) : undefined,
+      detalle: medios || undefined,
+      monto: totalDelCobro(f) > 0 ? totalDelCobro(f) : undefined,
+      retomaEn: aProveedor ? 'Pagos' : 'Cuentas',
+    }
+  }
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro(contraparte), borrador: { guardar: borradorLocal.guardarAhora, descartar: descartarYSalir, resumen: resumenDelCobro }, atrasInterno: atrasDeUnPaso })
   const onVolver = () => salida.atras(onSalir)
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')

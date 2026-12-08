@@ -82,6 +82,21 @@ describe.each(['light', 'dark'])('transferencia con borrador (%s) (S1, S2)', () 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1), ESPERA)
     await waitFor(() => expect(guardado()).toBeUndefined(), ESPERA)
   })
+
+  it('el resumen del aviso de salida: origen → destino por nombre, el monto y desde dónde se retoma', async () => {
+    guardarBorrador(CLAVE_BORRADOR_TRANSFERENCIA, { tipoId: 't-tr', origen: 'caja', destino: 'gal', monto: '1.500', observaciones: '', operacion: '', retira: '' })
+    abrir()
+    await screen.findByLabelText('Monto', {}, ESPERA)
+    await waitFor(() => expect(opciones().borrador.resumen()).toMatchObject({ principal: 'Caja de Emanuel → Banco Galicia' }), ESPERA)
+    expect(opciones().borrador.resumen()).toEqual({ etiqueta: 'Transferencia', principal: 'Caja de Emanuel → Banco Galicia', monto: 1500, retomaEn: 'Tesorería' })
+  })
+
+  it('el resumen sin cuentas ni monto cargados no inventa líneas', async () => {
+    guardarBorrador(CLAVE_BORRADOR_TRANSFERENCIA, { tipoId: 't-tr', origen: null, destino: null, monto: '', observaciones: 'x', operacion: '', retira: '' })
+    abrir()
+    await screen.findByLabelText('Monto', {}, ESPERA)
+    expect(opciones().borrador.resumen()).toEqual({ etiqueta: 'Transferencia', principal: undefined, monto: undefined, retomaEn: 'Tesorería' })
+  })
 })
 
 describe('la flecha de la barra de la transferencia (S2)', () => {

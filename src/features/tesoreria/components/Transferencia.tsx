@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { ArrowDown, Check } from 'lucide-react-native'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { leerBorrador } from '@/core/borradores/almacen'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
 import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
@@ -99,8 +100,16 @@ export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVo
     if (sinOrigen || sinDestino) setCuentasQuitadas(true)
   }, [cuentas.data]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (hecho) borradorLocal.borrar() }, [hecho]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Lo que muestra el aviso de salida: origen → destino (por nombre) y el monto cargado. La línea que falta no se muestra.
+  const resumenDeTransferencia = (): ResumenDeBorrador => {
+    const nombre = (id: string | null) => (id ? cuentas.data?.find(k => k.id === id)?.nombre : undefined)
+    const de = nombre(origen)
+    const a = nombre(destino)
+    const importeCargado = leerNumero(monto)
+    return { etiqueta: 'Transferencia', principal: de && a ? `${de} → ${a}` : de ?? a, monto: importeCargado && importeCargado > 0 ? importeCargado : undefined, retomaEn: 'Tesorería' }
+  }
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrada (`hecho`) no hay nada que perder.
-  const salida = useCambiosSinGuardar(valor, { activo: !hecho, hayDatos, ruta: RUTA_TRANSFERENCIA, borrador: { guardar: borradorLocal.guardarAhora, descartar: borradorLocal.borrar } })
+  const salida = useCambiosSinGuardar(valor, { activo: !hecho, hayDatos, ruta: RUTA_TRANSFERENCIA, borrador: { guardar: borradorLocal.guardarAhora, descartar: borradorLocal.borrar, resumen: resumenDeTransferencia } })
 
   const barra = onVolver ? <TopBar title="Transferencia entre cuentas" leading={{ kind: 'atras', onPress: () => salida.atras(onVolver) }} /> : null
   if (hecho) return <View style={{ flex: 1 }}>{barra}<MovimientoRegistrado onVolver={onListo} /></View>

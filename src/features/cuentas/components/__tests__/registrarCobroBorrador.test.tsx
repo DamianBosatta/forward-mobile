@@ -65,4 +65,13 @@ describe.each(['light', 'dark'])('RegistrarCobro con borrador (%s) (S1, S2)', ()
     opciones().borrador.descartar()
     expect(guardado()).toBeUndefined()
   })
+
+  it('el resumen del aviso de salida: el cliente, el medio, el monto y desde dónde se retoma', async () => {
+    guardarBorrador('cobro:c1', { f: { ...formCobroVacio(), monto: '300', medioPagoId: 'm-tr' }, objetivo: null, paso: 2 })
+    abrir()
+    await screen.findByLabelText('Monto', {}, ESPERA)
+    await waitFor(() => expect(opciones().borrador.resumen()).toMatchObject({ detalle: 'Transferencia' }), ESPERA)
+    expect(opciones().borrador.resumen()).toMatchObject({ etiqueta: 'Cobro', monto: 300, retomaEn: 'Cuentas' })
+    expect(opciones().borrador.resumen().principal).toBeTruthy()
+  })
 })

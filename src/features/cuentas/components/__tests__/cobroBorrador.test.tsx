@@ -105,7 +105,7 @@ describe.each([
     expect(opcionesDelAviso()).toMatchObject({ hayDatos: false })
     await cargarTransferencia('1.000')
     await waitFor(() => expect(opcionesDelAviso()).toMatchObject({ hayDatos: true, ruta: contraparte === 'proveedor' ? '/(tabs)/tesoreria/pagos/pagar' : '/(tabs)/cuentas/cobro' }), ESPERA)
-    expect(opcionesDelAviso().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function) })
+    expect(opcionesDelAviso().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function), resumen: expect.any(Function) })
   })
 
   it('A: Guardar deja el borrador ya mismo; Descartar lo borra', async () => {

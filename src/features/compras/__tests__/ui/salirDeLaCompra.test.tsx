@@ -7,6 +7,7 @@ import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
 
 // El atrás de Android y la flecha de la barra pasan por el hook real (S2): acá se prueba la regla de salida de la compra.
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
@@ -165,5 +166,19 @@ describe('salir de la compra: una sola regla para el atrás de Android y la flec
     // La pantalla no se desmonta sola con la ruta: queda sin proveedor ni productos, pidiendo proveedor otra vez.
     expect(await screen.findByRole('radio', { name: 'Insumos del Sur SA' }, ESPERA)).toBeTruthy()
     expect(screen.queryByText('Paso 2 de 4')).toBeNull()
+  })
+})
+
+describe('el resumen que muestra el aviso de salida de la compra', () => {
+  it('lleva la etiqueta, el proveedor, los productos, el total y desde dónde se retoma', async () => {
+    let pedido: PedidoDeAviso | undefined
+    const soltar = registrarAnfitrionDeAviso((p) => { pedido = p })
+    try {
+      await alCarrito()
+      atrasDeAndroid()
+      await screen.findByText('Paso 2 de 4', {}, ESPERA)
+      atrasDeAndroid()
+      expect(pedido?.acciones.resumen?.()).toEqual({ etiqueta: 'Compra', principal: 'Insumos del Sur SA', detalle: '1 producto', monto: 1020, retomaEn: 'Compras' })
+    } finally { soltar() }
   })
 })

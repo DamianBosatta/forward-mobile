@@ -75,7 +75,7 @@ describe.each(['light', 'dark'])('venta con borrador (%s) (S1, S2)', () => {
     const p = retomar()
     await screen.findByText('Paso 3 de 4', {}, { timeout: 5000 })
     await waitFor(() => expect(opciones()).toMatchObject({ hayDatos: true, ruta: '/(tabs)/ventas/nueva' }))
-    expect(opciones().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function) })
+    expect(opciones().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function), resumen: expect.any(Function) })
     p.unmount()
   })
 

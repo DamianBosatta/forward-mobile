@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
 import { CLAVE_VENTA_EN_CURSO, VentaNuevaPantalla } from '../components/VentaNuevaPantalla'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { producto } from '../__testing__/producto'
@@ -178,5 +179,19 @@ describe('salir de la venta: una sola regla para el atrás de Android y la flech
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
     expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
     expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/b9/descartar-borrador', expect.anything())
+  })
+})
+
+describe('el resumen que muestra el aviso de salida de la venta', () => {
+  it('lleva el tipo, la dirección del cliente, los productos, el total estimado y desde dónde se retoma', async () => {
+    let pedido: PedidoDeAviso | undefined
+    const soltar = registrarAnfitrionDeAviso((p) => { pedido = p })
+    try {
+      await alCarrito()
+      atrasDeAndroid()
+      await screen.findByText('Paso 2 de 4')
+      atrasDeAndroid()
+      expect(pedido?.acciones.resumen?.()).toEqual({ etiqueta: 'Venta · Pedido', principal: 'Tarantino 1898', detalle: '1 producto', monto: 2496, retomaEn: 'Ventas' })
+    } finally { soltar() }
   })
 })

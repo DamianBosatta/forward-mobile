@@ -70,7 +70,7 @@ describe.each(['light', 'dark'])('compra con borrador (%s) (S1, S2)', () => {
   it('con productos cargados pregunta al salir', async () => {
     await conCompraCargada()
     expect(opciones()).toMatchObject({ hayDatos: true, ruta: RUTA_COMPRA_NUEVA })
-    expect(opciones().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function) })
+    expect(opciones().borrador).toEqual({ guardar: expect.any(Function), descartar: expect.any(Function), resumen: expect.any(Function) })
   })
 
   it('Guardar deja el borrador y al volver la compra está', async () => {

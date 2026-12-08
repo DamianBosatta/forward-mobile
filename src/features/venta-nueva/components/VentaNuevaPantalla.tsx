@@ -13,6 +13,8 @@ import { aElegido, leerRecientes, type ClienteElegido } from '@/features/cliente
 import { useSocio } from '@/libs/api-client/socios'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
+import { direccionDeEntrega } from '@/features/clientes/lib/cliente'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { useCabeceraVenta } from '../hooks/useCabeceraVenta'
 import { useConfirmarVenta } from '../hooks/useConfirmarVenta'
@@ -22,7 +24,7 @@ import { aAutoguardado } from '../lib/payload'
 import { useTotalConIva } from '../hooks/useTotalConIva'
 import { MOTIVO_CALCULANDO_IVA } from './TotalConIvaVista'
 import { useDepositoDeVenta, useDepositoElegidoStore } from '../hooks/useDepositoDeVenta'
-import { avisosVenta, superaElTope, type YaReservadas } from '../lib/avisos'
+import { avisosVenta, superaElTope, totalesEstimados, type YaReservadas } from '../lib/avisos'
 import { mostrarNumero } from '../lib/linea'
 import type { LineaCarrito } from '../lib/carrito'
 import { useLoQueLlevo } from '../hooks/useLoQueLlevo'
@@ -167,9 +169,17 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const guardarParaDespues = async () => {
     if (b.borrador) { await b.flush(); guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId: b.borrador.id, tipo }) }
   }
+  // Lo que muestra el aviso de salida: el cliente (por su dirección de entrega), los productos y el total estimado (el mismo que el pie).
+  const resumenDeLaVenta = (): ResumenDeBorrador => ({
+    etiqueta: `Venta · ${tipo}`,
+    principal: cliente ? direccionDeEntrega(cliente) : undefined,
+    detalle: lineas.length > 0 ? `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'}` : undefined,
+    monto: lineas.length > 0 ? totalesEstimados(lineas, descuentoValido, cab.cabecera.flete).total : undefined,
+    retomaEn: 'Ventas',
+  })
   const salida = useCambiosSinGuardar(lineas, {
     activo: !edicion && abrirEf?.modo !== 'editar', hayDatos: lineas.length > 0 || !!cliente, ruta: RUTA_VENTA_NUEVA,
-    borrador: { guardar: guardarParaDespues, descartar: descartarTodo },
+    borrador: { guardar: guardarParaDespues, descartar: descartarTodo, resumen: resumenDeLaVenta },
     atrasInterno: () => atrasDentroDeLaVenta(),
   })
   soltarSalida.current = salida.soltar

@@ -7,6 +7,7 @@ import { storage } from '@/core/utils/storage'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas } from '../../__testing__/servidor'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { formCobroVacio } from '../../lib/lineasCobro'
 
@@ -218,5 +219,25 @@ describe.each([
     await waitFor(() => expect(onVolver).toHaveBeenCalledTimes(1))
     expect(guardado(clave)).toBeUndefined()
     expect(leerBorrador(claveUltimo)).toBeNull()
+  })
+
+  it('el resumen del aviso: operación, a quién, medios cargados, monto y desde dónde se retoma', async () => {
+    let pedido: PedidoDeAviso | undefined
+    const soltar = registrarAnfitrionDeAviso((p) => { pedido = p })
+    try {
+      guardarBorrador(clave, conDatos(2))
+      conSocio()
+      await screen.findByText('Paso 2 de 4', {}, ESPERA)
+      await waitFor(() => expect(get).toHaveBeenCalledWith(expect.stringContaining('/api/v1/gastos/medios-pago')))
+      atrasDeAndroid()
+      const resumen = pedido?.acciones.resumen?.()
+      expect(resumen).toMatchObject({
+        etiqueta: contraparte === 'proveedor' ? 'Pago a proveedor' : 'Cobro',
+        monto: 500,
+        retomaEn: contraparte === 'proveedor' ? 'Pagos' : 'Cuentas',
+      })
+      expect(resumen?.principal).toBeTruthy()
+      expect(resumen?.detalle).toBe('Transferencia')
+    } finally { soltar() }
   })
 })

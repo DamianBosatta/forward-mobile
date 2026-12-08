@@ -117,6 +117,13 @@ function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }:
     hayDatos, ruta: RUTA_COMPRA_NUEVA, atrasInterno,
     borrador: {
       guardar: async () => { await b.guardarPendiente() },
+      resumen: () => ({
+        etiqueta: 'Compra',
+        principal: b.proveedor?.nombre,
+        detalle: b.lineas.length > 0 ? `${b.lineas.length} ${b.lineas.length === 1 ? 'producto' : 'productos'}` : undefined,
+        monto: b.lineas.length > 0 ? totalCompra(b.lineas, b.descuentoPorcentaje, b.gastos) : undefined,
+        retomaEn: 'Compras',
+      }),
       descartar: async () => { await b.descartar(); olvidarPuntero(); alDescartar() },
     },
   })

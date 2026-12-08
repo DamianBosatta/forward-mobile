@@ -12,6 +12,7 @@ import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cl
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useMediosDeCobro } from '../api/cobros'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { leerBorrador } from '@/core/borradores/almacen'
 import { useBorradorLocal } from '@/core/borradores/useBorradorLocal'
 import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
@@ -19,7 +20,7 @@ import { claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, rutaDelCobro, type 
 import { revalidarCobro } from '../hooks/revalidarCobro'
 import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
-import { faltaParaLaMeta, formCobroVacio as formVacio, totalDelCobro } from '../lib/lineasCobro'
+import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -80,7 +81,18 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
     if (r.cambios.length > 0 || r.f.depositoId !== f.depositoId) setF(r.f)
   }, [listoParaRevisar]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con algo cargado, irse pregunta siempre «¿Querés guardar antes de salir?»; registrado, no hay nada que perder.
-  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar } })
+  // Lo que muestra el aviso de salida: el cliente (por su dirección), los medios cargados y lo que se cobra.
+  const resumenDelCobro = (): ResumenDeBorrador => {
+    const nombres = lineasDelCobro(f).map(l => medios.data?.find(m => m.id === l.medioPagoId)?.nombre ?? '').filter(Boolean).join(' + ')
+    return {
+      etiqueta: 'Cobro',
+      principal: socio.data ? direccionDeEntrega(socio.data) : undefined,
+      detalle: nombres || undefined,
+      monto: totalDelCobro(f) > 0 ? totalDelCobro(f) : undefined,
+      retomaEn: 'Cuentas',
+    }
+  }
+  const salida = useCambiosSinGuardar(f, { activo: !cobro, hayDatos, ruta: rutaDelCobro('cliente'), borrador: { guardar: borradorLocal.guardarAhora, descartar: olvidar, resumen: resumenDelCobro } })
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
   // Tesorería > "Cargar un cheque": el cobro abre con el medio Cheque ya elegido (una sola vez, el usuario puede cambiarlo).
