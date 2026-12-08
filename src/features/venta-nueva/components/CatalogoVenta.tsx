@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { ScanBarcode, Search } from 'lucide-react-native'
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ScanBarcode } from 'lucide-react-native'
 import { FlashList } from '@shopify/flash-list'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice } from '@/core/ui/fw'
+import { CampoBuscador, Notice } from '@/core/ui/fw'
 import { conexionDeBooleano, type ConexionStockVivo } from '@/core/realtime/stockEnVivo'
 import { EstadoDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { mensajeDeError } from '@/core/api/errores'
@@ -123,21 +123,17 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   const lista = (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View testID="catalogo-encabezado" style={{ paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}>
-          <Search size={20} color={c.textSecondary} />
-          <TextInput
-            value={busqueda}
-            onChangeText={setBusqueda}
-            placeholder="Producto, marca o código"
-            placeholderTextColor={c.textSecondary}
-            accessibilityLabel="Producto, marca o código"
-            autoCorrect={false}
-            style={{ ...typeScale.cuerpo, flex: 1, color: c.text, paddingVertical: 0 }}
-          />
+        <CampoBuscador
+          value={busqueda}
+          onChangeText={setBusqueda}
+          label="Producto, marca o código"
+          placeholder="Producto, marca o código"
+          style={{ height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
+        >
           <Pressable accessibilityRole="button" accessibilityLabel="Escanear código de barras" onPress={() => setEscaneando(true)} android_ripple={{ color: c.surfaceAlt }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <ScanBarcode size={22} color={c.text} />
           </Pressable>
-        </View>
+        </CampoBuscador>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
           <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
           {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}

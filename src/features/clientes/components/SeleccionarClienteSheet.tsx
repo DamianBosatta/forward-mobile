@@ -1,12 +1,12 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import type { SocioListDto } from '@/libs/api-client/types'
-import { Plus, Search } from 'lucide-react-native'
+import { Plus } from 'lucide-react-native'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { useQueryClient } from '@tanstack/react-query'
 import { fetchSocio, sociosKeys, useClientesRecientes } from '@/libs/api-client/socios'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { BottomSheet, Notice, Segmented, StatusChip, pesoSemibold } from '@/core/ui/fw'
+import { BottomSheet, CampoBuscador, Notice, Segmented, StatusChip, pesoSemibold } from '@/core/ui/fw'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useCartera } from '../hooks/useCartera'
@@ -146,18 +146,13 @@ export function SeleccionarClienteSheet({ visible, onClose, onSelect, onNuevoCli
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Tu cartera, por dirección de entrega</Text>
       </View>
       <Segmented options={TIPOS} value={tipo} onChange={setTipo} accessibilityLabel="Tipo de documento" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: space[12], borderRadius: radii.pastilla, backgroundColor: c.surface2, paddingHorizontal: space[3] }}>
-        <Search size={20} color={c.textSecondary} />
-        <TextInput
-          accessibilityLabel="Buscar cliente"
-          placeholder="Dirección, nombre o CUIT"
-          placeholderTextColor={c.textSecondary}
-          value={busqueda}
-          onChangeText={setBusqueda}
-          autoCorrect={false}
-          style={{ ...typeScale.cuerpo, flex: 1, color: c.text, paddingVertical: 0 }}
-        />
-      </View>
+      <CampoBuscador
+        value={busqueda}
+        onChangeText={setBusqueda}
+        label="Buscar cliente"
+        placeholder="Dirección, nombre o CUIT"
+        style={{ height: space[12], borderRadius: radii.pastilla, backgroundColor: c.surface2, paddingHorizontal: space[3] }}
+      />
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
       {error ? <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice> : null}
       <FlatList {...LISTA_LARGA_PROPS}

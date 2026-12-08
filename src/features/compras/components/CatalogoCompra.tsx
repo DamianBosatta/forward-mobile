@@ -83,7 +83,7 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
             {condicion('Plazo de pago', proveedor.condicion ?? '—')}
             {puedeVerCompras ? condicion('Última compra', textoUltima) : null}
           </View>
-          <Field label="Buscar producto" placeholder="Producto, marca o código" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} />
+          <Field limpiable label="Buscar producto" placeholder="Producto, marca o código" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} />
           <View accessibilityRole="radiogroup" accessibilityLabel="Filtrar productos" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {FILTROS.map((f) => {
               const sel = f.value === filtro
