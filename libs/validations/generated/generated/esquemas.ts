@@ -158,6 +158,7 @@ export const AnalizarImportacionCommandSchema = z.object({
 })
 
 export const AnularDevolucionProveedorCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
   devolucionId: z.string().optional(),
   motivo: z.string().min(1).max(280).nullable().optional(),
@@ -165,6 +166,7 @@ export const AnularDevolucionProveedorCommandSchema = z.object({
 })
 
 export const AnularFacturaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   id: z.string().optional(),
   motivo: z.string().min(1).max(500).nullable().optional(),
 })
@@ -209,6 +211,7 @@ export const AnularTransaccionCommandSchema = z.object({
 })
 
 export const AnularVentaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   motivoAnulacion: z.string().min(1).max(500).nullable().optional(),
   usuarioModificadorId: z.string().optional(),
   ventaId: z.string().optional(),
@@ -519,6 +522,7 @@ export const ConfirmarImportacionCommandSchema = z.object({
 })
 
 export const ConfirmarRetiroCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   dni: z.string().max(20).nullable().optional(),
   fotoUrl: z.string().max(500).nullable().optional(),
   nombreRetira: z.string().min(1).max(160).nullable().optional(),
@@ -1070,6 +1074,11 @@ export const DespacharTransferenciaStockCommandSchema = z.object({
   version: z.number().int().nullable().optional(),
 })
 
+export const DuplicarProductoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  productoId: z.string().optional(),
+})
+
 export const EditarEventoCommandSchema = z.object({
   asignadosIds: z.array(z.string()).nullable().optional(),
   avisarDiasAntes: z.number().int().min(0).max(30).optional(),
@@ -1176,6 +1185,7 @@ export const EntregarParadaCommandSchema = z.object({
 })
 
 export const EntregarVentaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
   usuarioModificadorId: z.string().optional(),
   ventaId: z.string().optional(),
   version: z.number().int().optional(),
@@ -1400,6 +1410,7 @@ export const RegisterUserCommandSchema = z.object({
 export const RegistrarCaeFacturaCommandSchema = z.object({
   cae: z.string().min(1).nullable().optional(),
   caeVencimiento: z.string().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
   fechaComprobante: z.string().optional(),
   id: z.string().optional(),
   numero: z.number().int().min(1).max(99999999).optional(),
