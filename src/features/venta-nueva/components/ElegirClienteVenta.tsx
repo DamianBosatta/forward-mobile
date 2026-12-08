@@ -1,13 +1,13 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { FlashList } from '@shopify/flash-list'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
-import { Plus, Search } from 'lucide-react-native'
+import { Plus } from 'lucide-react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { fetchSocio, sociosKeys, useClientesRecientes } from '@/libs/api-client/socios'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice, StatusChip, formatImporte } from '@/core/ui/fw'
+import { CampoBuscador, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
 import { partesArgentina, parseDateSafe } from '@/core/utils/fecha'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -136,18 +136,13 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FiltrosCartera valor={filtros} onCambio={setFiltros} totalCartera={totalCount} sobre="pantalla" />
       <View style={{ padding: space[4], gap: space[3] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingHorizontal: space[4] }}>
-          <Search size={20} color={c.textSecondary} />
-          <TextInput
-            accessibilityLabel="Buscar cliente"
-            placeholder="Dirección, nombre o código"
-            placeholderTextColor={c.textSecondary}
-            value={busqueda}
-            onChangeText={setBusqueda}
-            autoCorrect={false}
-            style={{ ...typeScale.cuerpo, flex: 1, color: c.text, paddingVertical: 0 }}
-          />
-        </View>
+        <CampoBuscador
+          value={busqueda}
+          onChangeText={setBusqueda}
+          label="Buscar cliente"
+          placeholder="Dirección, nombre o código"
+          style={{ height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingHorizontal: space[4] }}
+        />
         {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
         {error ? <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice> : null}
       </View>

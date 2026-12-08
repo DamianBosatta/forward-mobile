@@ -100,7 +100,7 @@ function Contenido({ padreId, onClose, llevo }: { padreId: string; onClose: () =
       {!isLoading && variantes.length === 0 ? (
         <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Esta línea no tiene fragancias a la venta.</Text>
       ) : null}
-      {conBuscador ? <Field label="Buscar fragancia" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} /> : null}
+      {conBuscador ? <Field limpiable label="Buscar fragancia" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} /> : null}
       {conBuscador && buscado && visibles.length === 0 ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Ninguna fragancia coincide con la búsqueda.</Text> : null}
       <ScrollView ref={scrollRef} style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
         {visibles.map((v, i) => {

@@ -141,7 +141,7 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
         ListHeaderComponent={
           <FormContainer style={{ gap: space[3] }}>
             <Text style={secundario}>Elegí el proveedor para ver sus condiciones.</Text>
-            <Field label="Buscar proveedor" placeholder="Nombre, CUIT o código" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} />
+            <Field limpiable label="Buscar proveedor" placeholder="Nombre, CUIT o código" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} />
             {faltantes ? (
               <Notice tone="advertencia" title={`A ${faltantes.nombre} le falta ${faltantes.lista.join(' y ')}.`}>Completá las condiciones para poder comprarle.</Notice>
             ) : null}
