@@ -4,9 +4,10 @@ import { act, renderHook } from '@testing-library/react-native'
 
 let mockAlBloquear: ((o: { data: { action: unknown }; repeat: () => void }) => void) | null = null
 let mockPrevenir: boolean | null = null
+let mockFoco = 0
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevenir: boolean, cb: typeof mockAlBloquear) => { mockPrevenir = prevenir; mockAlBloquear = cb; return jest.fn() },
-  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb, mockFoco]),
 }))
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }))
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
@@ -216,5 +217,32 @@ describe('el atrás de Android y la flecha con una operación abierta (S2)', () 
     mockAlBloquear!({ data: { action: {} }, repeat: jest.fn() })
     expect(alerta.mock.calls[0][0]).toBe('Salir sin guardar')
     expect(alerta.mock.calls[0][2].map((b: { text: string }) => b.text)).toEqual(['Seguir editando', 'Salir'])
+  })
+})
+
+describe('volver a abrir una operación guardada que sigue montada en el cajón (S2)', () => {
+  let alerta: jest.SpyInstance
+  beforeEach(() => { jest.clearAllMocks(); mockFoco = 0; alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined) })
+  afterEach(() => jest.restoreAllMocks())
+  /** Pierde y recupera el foco sin desmontar: la misma instancia, como al cambiar de sección del cajón. */
+  const reenfocar = (r: { rerender: (p: { d: boolean }) => void }) => act(() => { mockFoco += 1; r.rerender({ d: true }) })
+
+  it('tras Guardar, al volver a abrirla sin tocar nada, salir vuelve a preguntar', async () => {
+    const r = montar(true)
+    mockAlBloquear!({ data: { action: {} }, repeat: jest.fn() })
+    await act(async () => { botones(alerta).Guardar.onPress() })
+    expect(mockPrevenir).toBe(false)
+    reenfocar(r)
+    expect(mockPrevenir).toBe(true)
+    alerta.mockClear()
+    mockAlBloquear!({ data: { action: {} }, repeat: jest.fn() })
+    expect(alerta.mock.calls[0][0]).toBe('¿Querés guardar antes de salir?')
+  })
+
+  it('tras soltar() con la operación registrada, sin cambiar de foco, no pregunta', () => {
+    const r = montar(true)
+    act(() => { r.result.current.soltar() })
+    r.rerender({ d: true })
+    expect(mockPrevenir).toBe(false)
   })
 })

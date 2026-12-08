@@ -92,6 +92,10 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
     return () => oyente.remove()
   }, [escuchaAtras]))
 
+  // La pantalla vive en el cajón y no se desmonta al cambiar de sección (Guardar, menú): al volver a abrirla sin tocar
+  // nada, el «suelto» de la salida anterior no vale y salir vuelve a preguntar.
+  useFocusEffect(useCallback(() => { setSuelto(false) }, []))
+
   // Un cambio nuevo después de soltar (formulario que sigue abierto) vuelve a avisar.
   useEffect(() => { if (suelto) setSuelto(false) }, [actual]) // eslint-disable-line react-hooks/exhaustive-deps
 

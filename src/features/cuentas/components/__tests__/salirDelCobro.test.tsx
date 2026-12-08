@@ -14,8 +14,16 @@ import { formCobroVacio } from '../../lib/lineasCobro'
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: () => jest.fn(),
-  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(() => {
+    let limpiar = cb()
+    const volver = () => { limpiar?.(); limpiar = cb() }
+    mockEnfocables.add(volver)
+    return () => { mockEnfocables.delete(volver); limpiar?.() }
+  }, [cb]),
 }))
+const mockEnfocables = new Set<() => void>()
+/** Pierde y recupera el foco sin desmontar: la pantalla del cajón vuelve a abrirse con la misma instancia. */
+const reenfocar = () => act(() => { [...mockEnfocables].forEach((f) => f()) })
 const mockBack = jest.fn()
 jest.mock('expo-router', () => ({ router: { back: (...a: unknown[]) => mockBack(...a) } }))
 jest.mock('@/core/api/client', () => ({
@@ -162,6 +170,23 @@ describe.each([
     expect(titulos()).toEqual([SALIR])
     alerta.mockClear()
     await flecha()
+    expect(titulos()).toEqual([SALIR])
+    expect(onVolver).not.toHaveBeenCalled()
+  })
+
+  it('regla 3: guardado desde el paso 1 y vuelto a abrir sin tocar nada (misma pantalla del cajón), vuelve a preguntar', async () => {
+    const { onVolver } = sinSocio(2)
+    await screen.findByText('Paso 2 de 4', {}, ESPERA)
+    await flecha()
+    await screen.findByText('Paso 1 de 4', {}, ESPERA)
+    await flecha()
+    expect(titulos()).toEqual([SALIR])
+    await act(async () => { botones().Guardar.onPress() })
+    await waitFor(() => expect(onVolver).toHaveBeenCalledTimes(1))
+    alerta.mockClear()
+    onVolver.mockClear()
+    reenfocar()
+    atrasDeAndroid()
     expect(titulos()).toEqual([SALIR])
     expect(onVolver).not.toHaveBeenCalled()
   })

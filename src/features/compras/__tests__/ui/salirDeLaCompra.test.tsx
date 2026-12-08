@@ -12,8 +12,16 @@ import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: () => jest.fn(),
-  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(() => {
+    let limpiar = cb()
+    const volver = () => { limpiar?.(); limpiar = cb() }
+    mockEnfocables.add(volver)
+    return () => { mockEnfocables.delete(volver); limpiar?.() }
+  }, [cb]),
 }))
+const mockEnfocables = new Set<() => void>()
+/** Pierde y recupera el foco sin desmontar: la pantalla del cajón vuelve a abrirse con la misma instancia. */
+const reenfocar = () => act(() => { [...mockEnfocables].forEach((f) => f()) })
 const mockBack = jest.fn()
 jest.mock('expo-router', () => ({
   router: { back: (...a: unknown[]) => mockBack(...a) },
@@ -127,6 +135,21 @@ describe('salir de la compra: una sola regla para el atrás de Android y la flec
     alerta.mockClear()
     await flecha()
     await waitFor(() => expect(titulos()).toEqual([SALIR]))
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it('regla 3: guardado con Guardar y vuelto a abrir sin tocar nada (misma pantalla del cajón), vuelve a preguntar', async () => {
+    await soloElProveedor()
+    await waitFor(() => expect(leerBorrador(CLAVE_COMPRA_EN_CURSO)).toBeTruthy(), ESPERA)
+    atrasDeAndroid()
+    expect(titulos()).toEqual([SALIR])
+    await act(async () => { botones().Guardar.onPress() })
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    alerta.mockClear()
+    mockBack.mockClear()
+    reenfocar()
+    atrasDeAndroid()
+    expect(titulos()).toEqual([SALIR])
     expect(mockBack).not.toHaveBeenCalled()
   })
 
