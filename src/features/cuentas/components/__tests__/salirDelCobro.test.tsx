@@ -96,6 +96,17 @@ describe.each([
     expect(onVolver).not.toHaveBeenCalled()
   })
 
+  it('regla 1: en el paso 3 sin datos cargados el atrás de Android también va al paso 2', async () => {
+    const { onVolver } = conSocio()
+    await presionar('Continuar a medios')
+    await screen.findByText('Paso 3 de 4', {}, ESPERA)
+    atrasDeAndroid()
+    expect(await screen.findByText('Paso 2 de 4', {}, ESPERA)).toBeTruthy()
+    expect(titulos()).toEqual([])
+    expect(onVolver).not.toHaveBeenCalled()
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
   it('regla 1: sin cliente de antemano, atrás desde el paso 2 vuelve al paso 1 sin preguntar', async () => {
     const { onVolver } = sinSocio(2)
     await screen.findByText('Paso 2 de 4', {}, ESPERA)

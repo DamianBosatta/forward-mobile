@@ -72,15 +72,25 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
   }
   const salirRef = useRef(salirPreguntando)
   salirRef.current = salirPreguntando
+  // El atrás de Android y la flecha se comportan igual aunque no haya datos: un paso atrás interno se atiende siempre.
+  const prevenirRef = useRef(prevenir)
+  prevenirRef.current = prevenir
+  const conBorradorRef = useRef(conBorrador)
+  conBorradorRef.current = conBorrador
+  const conAtrasInterno = !!atrasInterno
+  const escuchaAtras = (prevenir && conBorrador) || (conAtrasInterno && activo && !suelto)
   useFocusEffect(useCallback(() => {
-    if (!prevenir || !conBorrador) return undefined
+    if (!escuchaAtras) return undefined
     const oyente = BackHandler.addEventListener('hardwareBackPress', () => {
       if (atrasInternoRef.current?.()) return true
-      salirRef.current(() => router.back())
-      return true
+      if (prevenirRef.current && conBorradorRef.current) {
+        salirRef.current(() => router.back())
+        return true
+      }
+      return false
     })
     return () => oyente.remove()
-  }, [prevenir, conBorrador]))
+  }, [escuchaAtras]))
 
   // Un cambio nuevo después de soltar (formulario que sigue abierto) vuelve a avisar.
   useEffect(() => { if (suelto) setSuelto(false) }, [actual]) // eslint-disable-line react-hooks/exhaustive-deps

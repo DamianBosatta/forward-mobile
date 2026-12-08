@@ -170,6 +170,28 @@ describe('el atrás de Android y la flecha con una operación abierta (S2)', () 
     expect(alerta).toHaveBeenCalledTimes(1)
   })
 
+  it('sin datos, un paso atrás dentro de la pantalla lo atiende atrasInterno: no sale ni pregunta', () => {
+    const atrasInterno = jest.fn(() => true)
+    renderHook(() => useCambiosSinGuardar(null, { hayDatos: false, borrador: { guardar, descartar }, atrasInterno }))
+    let atendido = false
+    act(() => { atendido = atrasDeAndroid() })
+    expect(atendido).toBe(true)
+    expect(atrasInterno).toHaveBeenCalledTimes(1)
+    expect(router.back).not.toHaveBeenCalled()
+    expect(alerta).not.toHaveBeenCalled()
+  })
+
+  it('sin datos y sin paso atrás interno, el atrás de Android no se intercepta ni pregunta', () => {
+    const atrasInterno = jest.fn(() => false)
+    renderHook(() => useCambiosSinGuardar(null, { hayDatos: false, borrador: { guardar, descartar }, atrasInterno }))
+    let atendido = true
+    act(() => { atendido = atrasDeAndroid() })
+    expect(atendido).toBe(false)
+    expect(atrasInterno).toHaveBeenCalledTimes(1)
+    expect(alerta).not.toHaveBeenCalled()
+    expect(router.back).not.toHaveBeenCalled()
+  })
+
   it('la flecha de la barra pregunta con datos y, tras Descartar, ejecuta la salida', async () => {
     const { result } = montar(true)
     const alSalir = jest.fn()
