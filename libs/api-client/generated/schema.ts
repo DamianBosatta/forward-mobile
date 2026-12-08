@@ -32238,6 +32238,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             nombre: string;
+            esVendedor: boolean;
         };
         VentaActionResponseDto: {
             /** Format: uuid */

@@ -1,4 +1,4 @@
-// Start-up wiring of app/_layout.tsx: the legacy fingerprint credential is cleaned on the first start.
+// Start-up wiring of app/_layout.tsx: the legacy fingerprint credential is cleaned on the first start, and screen capture is never blocked.
 const mockStore = new Map<string, string>()
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (k: string) => mockStore.get(k) ?? null),
@@ -9,6 +9,13 @@ jest.mock('expo-secure-store', () => ({
 }))
 jest.mock('expo-local-authentication', () => ({}))
 jest.mock('../../global.css', () => ({}))
+// Owner's decision 2026-12-08 ("Permitir en toda la app"): screenshots are allowed everywhere.
+const mockPrevenirCaptura = jest.fn(async () => undefined)
+const mockProtegerSelector = jest.fn(async () => undefined)
+jest.mock('expo-screen-capture', () => ({
+  preventScreenCaptureAsync: () => mockPrevenirCaptura(),
+  enableAppSwitcherProtectionAsync: () => mockProtegerSelector(),
+}))
 
 // Importing the whole root layout is slow the first time.
 jest.setTimeout(60_000)
@@ -24,7 +31,17 @@ const arrancar = async () => {
 }
 
 describe('app start', () => {
-  beforeEach(() => mockStore.clear())
+  beforeEach(() => {
+    mockStore.clear()
+    mockPrevenirCaptura.mockClear()
+    mockProtegerSelector.mockClear()
+  })
+
+  it('does not block screen capture or hide the app switcher snapshot', async () => {
+    await arrancar()
+    expect(mockPrevenirCaptura).not.toHaveBeenCalled()
+    expect(mockProtegerSelector).not.toHaveBeenCalled()
+  })
 
   it('deletes a legacy fingerprint credential that has no saved marker', async () => {
     mockStore.set(CREDENCIAL, JSON.stringify({ username: 'a', password: 'b' }))

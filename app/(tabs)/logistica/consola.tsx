@@ -32,6 +32,7 @@ import { ColaConsola, useColaConsola } from '@/features/logistica/cola'
 import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
+import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
 import { resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
@@ -185,21 +186,23 @@ export default function ConsolaChoferScreen() {
 
   const leading = id ? { kind: 'atras' as const, onPress: () => router.replace(volverA as never) } : menu
 
+  // One refetch for the empty screen and the trip view (pull to refresh): a stale trip never starts GPS tracking.
+  const revisando = rutas.isRefetching || enCurso.isRefetching || remota.isRefetching
+  const revisar = async () => {
+    safeHaptics.impact('light')
+    void gps.reintentar()
+    await Promise.all([rutas.refetch(), enCurso.refetch(), remota.refetch()])
+    setRevisadoA(Date.now())
+  }
+
   if (!viaje) {
     const conError = remota.isError || rutas.isError || enCurso.isError
-    // The button shows the spinner or the icon, never both.
-    const revisando = rutas.isRefetching || enCurso.isRefetching
-    const revisar = async () => {
-      safeHaptics.impact('light')
-      await Promise.all([rutas.refetch(), enCurso.refetch(), remota.refetch()])
-      setRevisadoA(Date.now())
-    }
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <TopBar title={tituloDeBarra} leading={leading} actions={[accionAvisos]} />
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space[4], gap: space[4] }}
-          refreshControl={<RefreshControl refreshing={rutas.isRefetching || enCurso.isRefetching} onRefresh={revisar} />}
+          refreshControl={<RefreshControl refreshing={revisando} onRefresh={revisar} />}
         >
           <View accessibilityRole={conError ? 'alert' : undefined} style={{ alignItems: 'center', gap: space[3] }}>
             <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
@@ -329,7 +332,7 @@ export default function ConsolaChoferScreen() {
       {viaje.rutaCalculada === false && !finalizada && !cancelada ? (
         <Notice tone="info" title="Ruta sin recalcular.">La oficina cambió las paradas: el orden puede no ser el más corto.</Notice>
       ) : null}
-      {gps.sinUbicacion ? <Notice tone="info" title="Viaje sin ubicación.">La oficina no ve el camión en el mapa. El viaje sigue igual.</Notice> : null}
+      {gps.sinUbicacion ? <AvisoSinRegistro alReintentar={() => { void gps.reintentarConDialogo() }} /> : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
     </View>
   )
@@ -388,6 +391,8 @@ export default function ConsolaChoferScreen() {
           onNota={compartirNota}
           notaCargando={notaCargando}
           pie={pie}
+          refrescando={revisando}
+          onRefrescar={revisar}
         />
         {llegue ? (
           <LlegueParada

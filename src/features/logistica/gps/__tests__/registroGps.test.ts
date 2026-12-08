@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { leerPosiciones, descartarPosicionesDelViaje } from '../colaPosiciones'
 import { MAX_POSICIONES_POR_LOTE } from '../enviarPosiciones'
 import {
-  TAREA_GPS, aceptarPermisoGps, comenzarRegistroGps, enviarPosiciones, rechazarPermisoGps, terminarRegistroGps,
+  TAREA_GPS, aceptarPermisoGps, comenzarRegistroGps, enviarPosiciones, pedirEncenderUbicacion, rechazarPermisoGps, terminarRegistroGps,
 } from '../registroGps'
 
 jest.mock('expo-location', () => ({
@@ -16,6 +16,8 @@ jest.mock('expo-location', () => ({
   startLocationUpdatesAsync: jest.fn(),
   stopLocationUpdatesAsync: jest.fn(),
   hasStartedLocationUpdatesAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
 }))
 jest.mock('expo-notifications', () => ({ requestPermissionsAsync: jest.fn() }))
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }))
@@ -54,6 +56,8 @@ beforeEach(async () => {
   loc.requestForegroundPermissionsAsync.mockReset()
   loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))
   loc.requestForegroundPermissionsAsync.mockResolvedValue(permiso(true))
+  loc.hasServicesEnabledAsync.mockReset()
+  loc.hasServicesEnabledAsync.mockResolvedValue(true)
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => registrando)
   loc.startLocationUpdatesAsync.mockImplementation(async () => { registrando = true })
   loc.stopLocationUpdatesAsync.mockImplementation(async () => { registrando = false })
@@ -129,6 +133,81 @@ describe('al iniciar el recorrido', () => {
     rechazarPermisoGps(HOJA, USUARIO)
     await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('omitido')
     await expect(comenzarRegistroGps('h2', USUARIO)).resolves.toBe('preguntar')
+  })
+
+  it('previo: con la tarea ya registrada no la toca (ni frena ni arranca)', async () => {
+    registrando = true
+    await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('registrando')
+    expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
+  it('S3: con `reiniciar` y la tarea registrada (quizá vencida tras cerrar la app) la frena y la arranca de nuevo', async () => {
+    registrando = true
+    await expect(comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })).resolves.toBe('registrando')
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('S3: `reiniciar` no salta "Ahora no"', async () => {
+    registrando = true
+    rechazarPermisoGps(HOJA, USUARIO)
+    await expect(comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })).resolves.toBe('omitido')
+    expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
+  it('con la ubicación del teléfono apagada no dice "registrando": no arranca y frena una tarea vieja', async () => {
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    registrando = true
+    await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('sinServicio')
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(registrando).toBe(false)
+  })
+
+  it('al prender la ubicación, el reintento arranca la tarea', async () => {
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    await comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })
+    loc.hasServicesEnabledAsync.mockResolvedValue(true)
+    await expect(comenzarRegistroGps(HOJA, USUARIO, { reiniciar: true })).resolves.toBe('registrando')
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('si no se puede saber si la ubicación está prendida, se intenta igual', async () => {
+    loc.hasServicesEnabledAsync.mockRejectedValue(new Error('boom'))
+    await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('registrando')
+  })
+
+  it('aceptar el permiso con la ubicación apagada devuelve sinServicio', async () => {
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false))
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    await expect(aceptarPermisoGps(HOJA, USUARIO)).resolves.toBe('sinServicio')
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
+  it('pedirEncenderUbicacion abre el diálogo del sistema en Android y no falla si se rechaza', async () => {
+    const { Platform } = jest.requireActual('react-native')
+    const antes = Platform.OS
+    Platform.OS = 'android'
+    try {
+      loc.enableNetworkProviderAsync.mockRejectedValueOnce(new Error('declined'))
+      await expect(pedirEncenderUbicacion()).resolves.toBeUndefined()
+      expect(loc.enableNetworkProviderAsync).toHaveBeenCalledTimes(1)
+    } finally {
+      Platform.OS = antes
+    }
+  })
+
+  it('pedirEncenderUbicacion no hace nada fuera de Android', async () => {
+    const { Platform } = jest.requireActual('react-native')
+    const antes = Platform.OS
+    Platform.OS = 'ios'
+    try {
+      await pedirEncenderUbicacion()
+      expect(loc.enableNetworkProviderAsync).not.toHaveBeenCalled()
+    } finally {
+      Platform.OS = antes
+    }
   })
 
   it('dos pedidos a la vez arrancan una sola vez', async () => {

@@ -33,6 +33,8 @@ jest.mock('expo-location', () => ({
   startLocationUpdatesAsync: jest.fn(),
   stopLocationUpdatesAsync: jest.fn(),
   hasStartedLocationUpdatesAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
 }))
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }))
 
@@ -77,6 +79,7 @@ beforeEach(() => {
   // Como el módulo real: una vez arrancada, la tarea figura arrancada.
   loc.startLocationUpdatesAsync.mockImplementation(async () => { loc.hasStartedLocationUpdatesAsync.mockResolvedValue(true) })
   loc.stopLocationUpdatesAsync.mockResolvedValue(undefined)
+  loc.hasServicesEnabledAsync.mockResolvedValue(true)
   conTema('light')
 })
 
@@ -97,12 +100,23 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     expect(screen.queryByLabelText('Activar ubicación')).toBeNull()
   })
 
+  it('con la ubicación del teléfono apagada el viaje arranca, avisa y no deja una tarea sin proveedor', async () => {
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    iniciarResponde()
+    pintar()
+    await userEvent.press(await screen.findByLabelText('Iniciar recorrido'))
+    expect(await screen.findByText(/No se está registrando el recorrido/)).toBeTruthy()
+    expect(screen.getByText('Reintentar')).toBeTruthy()
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+  })
+
   it('con el permiso negado en el sistema el viaje arranca igual y se avisa, sin pedir nada', async () => {
     loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false, false))
     iniciarResponde()
     pintar()
     await userEvent.press(await screen.findByLabelText('Iniciar recorrido'))
-    expect(await screen.findByText('Viaje sin ubicación.')).toBeTruthy()
+    expect(await screen.findByText(/No se está registrando el recorrido/)).toBeTruthy()
     expect(await screen.findByLabelText('Cerrar viaje')).toBeTruthy()
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
     expect(loc.requestForegroundPermissionsAsync).not.toHaveBeenCalled()
@@ -152,7 +166,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     iniciarResponde()
     pintar()
     await userEvent.press(await screen.findByLabelText('Iniciar recorrido'))
-    expect(await screen.findByText('Viaje sin ubicación.')).toBeTruthy()
+    expect(await screen.findByText(/No se está registrando el recorrido/)).toBeTruthy()
     expect(await screen.findByLabelText('Cerrar viaje')).toBeTruthy()
   })
 

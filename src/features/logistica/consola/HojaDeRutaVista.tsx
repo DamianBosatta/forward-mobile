@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, Navigation } from 'lucide-react-native'
 import { useResponsive } from '@/libs/useResponsive'
@@ -39,10 +39,13 @@ interface Props {
   hojaDeRutaId?: string
   /** Paradas de solo cobro de la hoja. Una hoja vieja no las trae: sin ellas la vista queda como siempre. */
   paradasCobro?: ParadaCobro[]
+  /** Pull to refresh: el spinner refleja el refetch de la hoja. */
+  refrescando?: boolean
+  onRefrescar?: () => void
 }
 
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
-export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onLlamar, puedeLlamar, onNota, notaCargando, cabecera, avisos, pie, hojaDeRutaId, paradasCobro }: Props) {
+export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onLlamar, puedeLlamar, onNota, notaCargando, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const { proxima, despues, reportadas } = resumen
@@ -101,7 +104,10 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], ...columna }}>
+      <ScrollView
+        contentContainerStyle={{ padding: space[4], gap: space[3], ...columna }}
+        refreshControl={onRefrescar ? <RefreshControl refreshing={refrescando} onRefresh={onRefrescar} /> : undefined}
+      >
         {cabecera}
         {avisos}
         {dosColumnas ? (
