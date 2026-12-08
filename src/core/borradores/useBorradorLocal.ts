@@ -22,7 +22,7 @@ export function useBorradorLocal<T>(clave: string, valor: T, hayDatos: boolean, 
   const [retomado, setRetomado] = useState(restaurado !== null)
   // Lo último que ESTA instancia dejó guardado: una copia vieja de la pantalla no pisa con lo suyo lo que otra guardó después.
   const escrito = useRef<string | null>(restaurado === null ? null : JSON.stringify(restaurado))
-  const escribir = (k: string, v: T) => { escrito.current = JSON.stringify(v); guardarBorrador(k, v) }
+  const escribir = useCallback((k: string, v: T) => { escrito.current = JSON.stringify(v); guardarBorrador(k, v) }, [])
   const ultimo = useRef({ valor, hayDatos, activo, clave })
   ultimo.current = { valor, hayDatos, activo, clave }
   const serializado = JSON.stringify(valor)
@@ -43,12 +43,12 @@ export function useBorradorLocal<T>(clave: string, valor: T, hayDatos: boolean, 
   useEffect(() => () => {
     const u = ultimo.current
     if (u.activo && u.hayDatos && !borrado.current && JSON.stringify(u.valor) !== escrito.current) escribir(u.clave, u.valor)
-  }, [])
+  },[escribir])
 
   const guardarAhora = useCallback(() => {
     const u = ultimo.current
     if (u.hayDatos && u.activo && JSON.stringify(u.valor) !== escrito.current) { borrado.current = false; escribir(u.clave, u.valor) }
-  }, [])
+  },[escribir])
   const borrar = useCallback(() => { borrado.current = true; escrito.current = null; clearTimeout(espera.current); borrarBorrador(ultimo.current.clave); setRetomado(false) }, [])
 
   return { restaurado, retomado, guardarAhora, borrar, olvidarAviso: () => setRetomado(false) }
