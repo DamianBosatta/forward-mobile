@@ -56,7 +56,16 @@ export const CLAVE_COMPRA_EN_CURSO = 'compra:en-curso'
 export const RUTA_COMPRA_NUEVA = '/(tabs)/compras/nueva'
 interface CompraEnCurso { compraId: string }
 
-export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
+/**
+ * Envoltorio que remonta la pantalla al descartar: Descartar borra el borrador y TODO lo cargado en memoria, y reabrir parte vacío
+ * (la ruta no se remonta sola: su clave es el borrador o el proveedor pedidos, no el que se descartó).
+ */
+export function CompraNueva(props: Props) {
+  const [vez, setVez] = useState(0)
+  return <CompraNuevaPantalla key={vez} {...props} alDescartar={() => setVez((v) => v + 1)} />
+}
+
+function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }: Props & { alDescartar: () => void }) {
   const c = useColors()
   const router = useRouter()
   const edicion = !!editarId
@@ -95,16 +104,26 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
 
   // La flecha, el atrás de Android y el gesto pasan por el mismo aviso (una compra se edita con cambios sin guardar).
   // Compra nueva: con datos cargados, salir pregunta «¿Querés guardar antes de salir?» (Guardar deja el borrador, Descartar lo borra).
-  const hayDatos = b.lineas.length > 0 || b.gastos > 0
+  // Con proveedor elegido ya hay un borrador (también uno reabierto sin tocar): hay datos aunque no tenga productos todavía.
+  const hayDatos = !!b.proveedor || b.lineas.length > 0 || b.gastos > 0
+  // El atrás de Android y la flecha van un paso atrás (o cierran lo abierto) sin preguntar; el primer paso (productos) pregunta.
+  const atrasInterno = () => {
+    if (comprobanteAbierto) { setComprobanteAbierto(false); return true }
+    if (editando) { setEditando(null); return true }
+    if (paso > 2) { setPaso(paso === 4 ? 3 : 2); return true }
+    return false
+  }
   const { soltar, atras } = useCambiosSinGuardar(edicion && b.hayCambios, edicion ? {} : {
-    hayDatos, ruta: RUTA_COMPRA_NUEVA,
+    hayDatos, ruta: RUTA_COMPRA_NUEVA, atrasInterno,
     borrador: {
       guardar: async () => { await b.guardarPendiente() },
-      descartar: async () => { await b.descartar(); olvidarPuntero() },
+      descartar: async () => { await b.descartar(); olvidarPuntero(); alDescartar() },
     },
   })
   const cerrarCompra = () => { soltar(); olvidarPuntero() }
   const volver = () => atras(() => router.back())
+  /** La flecha de la barra: lo mismo que el atrás de Android (un paso atrás o cerrar lo abierto; en el primero, salir). */
+  const flecha = () => { if (!atrasInterno()) volver() }
 
   if (b.cargando) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center' }}><ActivityIndicator color={c.brand} /></View>
   if (edicion && b.noEditable) {
@@ -220,7 +239,7 @@ export function CompraNueva({ borradorId, editarId, proveedorId }: Props) {
   }
   const descartar = () => Alert.alert('Descartar la compra', 'Se borra este borrador. No se puede deshacer.', [
     { text: 'Volver', style: 'cancel' },
-    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); volver() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
+    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); alDescartar(); router.back() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
   ])
 
   const avisoGuardado = b.estado === 'conflicto' ? (
@@ -253,7 +272,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
     cuerpo = (
       <>
         <TopBar title={edicion ? 'Editar compra' : proveedor.nombre} subtitle={proveedor.condicion ? `Plazo de pago ${proveedor.condicion}` : undefined}
-          leading={{ kind: 'atras', onPress: volver }} syncLabel={sync} actions={descartarAccion} />
+          leading={{ kind: 'atras', onPress: flecha }} syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={2} />}
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
         <CatalogoCompra proveedor={proveedor} lineas={b.lineas} onAgregar={agregar} onCambiar={reemplazarLinea} onQuitar={quitarLinea} onAbrir={setEditando} />
@@ -273,7 +292,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
   } else if (paso === 3) {
     cuerpo = (
       <>
-        <TopBar title={edicion ? 'Editar compra' : 'Carrito'} subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: () => setPaso(2) }}
+        <TopBar title={edicion ? 'Editar compra' : 'Carrito'} subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: flecha }}
           syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={3} />}
         <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }} keyboardShouldPersistTaps="handled">
@@ -297,7 +316,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
   } else {
     cuerpo = (
       <>
-        <TopBar title="Recepción" subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: () => setPaso(3) }} syncLabel={sync} actions={descartarAccion} />
+        <TopBar title="Recepción" subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: flecha }} syncLabel={sync} actions={descartarAccion} />
         <PasosCompra paso={4} />
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
         <RecepcionCompra
