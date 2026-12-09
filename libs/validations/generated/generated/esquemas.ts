@@ -494,6 +494,7 @@ export const CompletarPendienteRendicionRequestSchema = z.object({
   cheques: z.array(ChequeDetalleItemSchema).nullable().optional(),
   claveIdempotencia: z.string().nullable().optional(),
   cuentaPropiaId: z.string().nullable().optional(),
+  proveedorDestinoId: z.string().nullable().optional(),
 })
 
 export const ConciliacionDtoSchema = z.object({
@@ -1588,6 +1589,7 @@ export const ChequeRendidoInputSchema = z.object({
 export const TransferenciaRendidaInputSchema = z.object({
   cuentaPropiaId: z.string().nullable().optional(),
   pagoLineaId: z.string().optional(),
+  proveedorDestinoId: z.string().nullable().optional(),
   verificada: z.boolean().optional(),
 })
 
