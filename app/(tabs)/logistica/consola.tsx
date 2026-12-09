@@ -29,7 +29,7 @@ import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
 import { ColaConsola, useColaConsola } from '@/features/logistica/cola'
-import { conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
+import { conAccionesCobroEnCola, conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
@@ -233,7 +233,9 @@ export default function ConsolaChoferScreen() {
   const enRevision = deEsteViaje.length - esperando
   const sinMandar = esperando + enRevision
   const detalles = conAccionesEnCola((viaje.detalles ?? []) as ParadaDto[], deEsteViaje)
-  const resumen = resumenRuta(detalles)
+  const paradasCobro = paradasCobroDe(viaje)
+  // Lo cobrado sin señal también cuenta como hecho: la próxima parada sale de la lista ya con eso aplicado.
+  const resumen = resumenRuta(detalles, paradasCobro ? conAccionesCobroEnCola(paradasCobro, deEsteViaje) : [])
   const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada')
   // Documentada (confirmada con remitos, sin salir) se inicia igual que Programada.
   const programada = esEstadoHojaRuta(viaje.estado, 'Programada', 'Documentada')
@@ -342,7 +344,6 @@ export default function ConsolaChoferScreen() {
     enRevision === 1 ? '1 acción para revisar: reintentala o descartala para cerrar el viaje.' : '',
     enRevision > 1 ? `${enRevision} acciones para revisar: reintentalas o descartalas para cerrar el viaje.` : '',
   ].filter(Boolean).join(' ')
-  const paradasCobro = paradasCobroDe(viaje)
   // Se puede finalizar con cobros sin resolver (el servidor lo permite): se avisa cuántos y que vuelven a pendientes.
   const avisoCobros = avisoDeFinalizar(paradasCobroSinResolver(paradasCobro))
   // Una parada de solo cobro pendiente no frena el finalizar (contrato S9): solo cuentan las entregas.
@@ -386,6 +387,7 @@ export default function ConsolaChoferScreen() {
             setLlegue({ parada: p, numero: resumen.proxima?.numero ?? 0 })
           }}
           onComoLlegar={(p) => abrir(urlComoLlegar(p.direccion))}
+          onComoLlegarCobro={(p) => abrir(urlComoLlegar(p.direccion ?? p.clienteNombre))}
           onLlamar={(p) => abrir(urlLlamar(p.telefono))}
           puedeLlamar={(p) => urlLlamar(p.telefono) !== null}
           onNota={compartirNota}

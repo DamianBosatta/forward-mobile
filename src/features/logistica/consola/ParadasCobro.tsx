@@ -26,6 +26,13 @@ interface Props {
   paradas: ParadaCobro[]
   /** Cuántas paradas de entrega tiene la ruta: las de solo cobro vienen después y siguen su numeración. */
   paradasDeEntrega: number
+  /**
+   * Con el orden compartido (entregas y cobros en una sola lista) la hoja dibuja las filas ella misma: acá van el número de
+   * cada parada, cuántas hay en total y las filas en sí (con `abrir` para empezar un cobro). Sin esto, la sección aparte de siempre.
+   */
+  numeros?: ReadonlyMap<string, number>
+  totalParadas?: number
+  filas?: (ctx: { abrir: (id: string) => void }) => React.ReactNode
   /** Antes de iniciar el recorrido (o en solo lectura) se ven, pero no se reportan. */
   puedeReportar: boolean
 }
@@ -38,7 +45,7 @@ const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
  * chip "Solo cobro". Cobrar y "No cobré" usan la cola sin señal de la consola (misma FIFO), con la clave de idempotencia
  * del cobro guardada por parada: reintentar manda la misma clave. Una parada pendiente no frena el finalizar el viaje.
  */
-export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeReportar }: Props) {
+export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, puedeReportar }: Props) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const qc = useQueryClient()
@@ -56,7 +63,8 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
   if (paradas.length === 0) return null
   // Lo cobrado o cerrado sin señal ya cuenta como hecho aunque el servidor todavía no lo sepa.
   const lista = conAccionesCobroEnCola(paradas, items.filter((a) => a.hojaDeRutaId === hojaDeRutaId))
-  const total = paradasDeEntrega + lista.length
+  const total = totalParadas ?? paradasDeEntrega + lista.length
+  const numeroDe = (id: string, i: number) => numeros?.get(id) ?? paradasDeEntrega + i + 1
   const seleccionada = lista.findIndex((p) => p.id === abierta)
 
   // The cobro key lives on the phone, not in memory (RED-08): closing the app keeps it, so a retry never collects twice.
@@ -128,6 +136,23 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
     }
   }
 
+  const pantalla = seleccionada >= 0 ? (
+    <ParadaCobroPantalla
+      key={lista[seleccionada].id}
+      parada={lista[seleccionada]}
+      numero={numeroDe(lista[seleccionada].id, seleccionada)}
+      total={total}
+      enviando={cobrar.isPending || noCobrar.isPending}
+      error={error}
+      resultado={resultado}
+      onCerrar={cerrar}
+      onCobrar={(form) => alCobrar(lista[seleccionada], form)}
+      onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
+    />
+  ) : null
+
+  if (filas) return <>{filas({ abrir })}{pantalla}</>
+
   return (
     <>
       <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{`Solo cobro (${lista.length})`}</Text>
@@ -136,28 +161,26 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
           <FilaCobro
             key={p.id}
             parada={p}
-            numero={paradasDeEntrega + i + 1}
+            numero={numeroDe(p.id, i)}
             ultima={i === lista.length - 1}
             puedeCobrar={puedeReportar && p.estado === PARADA_COBRO_PENDIENTE}
             onCobrar={() => abrir(p.id)}
           />
         ))}
       </View>
-      {seleccionada >= 0 ? (
-        <ParadaCobroPantalla
-          key={lista[seleccionada].id}
-          parada={lista[seleccionada]}
-          numero={paradasDeEntrega + seleccionada + 1}
-          total={total}
-          enviando={cobrar.isPending || noCobrar.isPending}
-          error={error}
-          resultado={resultado}
-          onCerrar={cerrar}
-          onCobrar={(form) => alCobrar(lista[seleccionada], form)}
-          onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
-        />
-      ) : null}
+      {pantalla}
     </>
+  )
+}
+
+/** Un cobro suelto en la lista mezclada: la misma tarjeta de siempre (ícono de billetes, chip "Solo cobro", Cobrar). */
+export function TarjetaCobro({ parada, numero, puedeCobrar, onCobrar }: { parada: ParadaCobro; numero: number; puedeCobrar: boolean; onCobrar: () => void }) {
+  const c = useColors()
+  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
+  return (
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, ...sombra }}>
+      <FilaCobro parada={parada} numero={numero} ultima puedeCobrar={puedeCobrar} onCobrar={onCobrar} />
+    </View>
   )
 }
 
