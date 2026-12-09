@@ -299,6 +299,23 @@ describe('Catálogo: fichas de /catalogo', () => {
   })
 })
 
+describe('Catálogo: identidad del producto', () => {
+  it('cada tarjeta muestra marca, nombre y código (la marca viene de la ficha del servidor)', async () => {
+    api.get.mockImplementation((url: string) =>
+      url.startsWith('/api/v1/catalogo?')
+        ? Promise.resolve(paginaDeCatalogo([fichaDeCatalogo(AER, { marca: 'Saphirus' }), fichaDeCatalogo(TEX)]))
+        : servidor(url),
+    )
+    renderPantalla()
+
+    expect(await screen.findByText('Saphirus')).toBeTruthy()
+    expect(screen.getByText('Saphirus Aerosol 250 ml')).toBeTruthy()
+    expect(screen.getByText('SAP-AER-250')).toBeTruthy()
+    // Sin marca en la ficha no se inventa el renglón.
+    expect(screen.getAllByText('Saphirus')).toHaveLength(1)
+  })
+})
+
 describe('Catálogo: novedades', () => {
   it('pide las novedades de los últimos 30 días y pinta cada tarjeta con la marca del servidor', async () => {
     const NUE = { id: 'p-nue', nombre: 'Balde 10 L con tapa', codigoPropio: 'NUV-BAL-10', precioVenta: 4850 }
