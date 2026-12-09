@@ -40,6 +40,10 @@ interface CatalogoVentaProps {
   conexion?: ConexionStockVivo
   /** Abre la pantalla de cantidad y oferta del producto ("Agregar" y el chip de edición de la tarjeta). */
   onAbrirOferta: (producto: CatalogoStockItem) => void
+  /** El foco entra (true) o sale (false) del buscador: la pantalla lo cruza con el teclado para achicar el encabezado. */
+  onBuscando?: (buscando: boolean) => void
+  /** Teclado abierto por el buscador: sin la barra del carrito ni la línea de conexión, para que entre una tarjeta. El buscador no se mueve del árbol. */
+  compacto?: boolean
 }
 
 /**
@@ -47,7 +51,7 @@ interface CatalogoVentaProps {
  * Tablet vertical: dos columnas. Tablet horizontal (≥ 900): grilla de 3 con la venta en curso fija a la derecha.
  * Filtros con lo que ya manda el servidor (oferta, stock) y con el último pedido; escáner de código de barras.
  */
-export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta }: CatalogoVentaProps) {
+export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta, onBuscando, compacto = false }: CatalogoVentaProps) {
   const c = useColors()
   const estadoConexion = conexion ?? conexionDeBooleano(enVivo)
   const { formFactor, isTabletLandscape } = useResponsive()
@@ -127,6 +131,8 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           value={busqueda}
           onChangeText={setBusqueda}
           label="Producto, marca o código"
+          onFocus={() => onBuscando?.(true)}
+          onBlur={() => onBuscando?.(false)}
           placeholder="Producto, marca o código"
           style={{ height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
         >
@@ -134,13 +140,13 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
             <ScanBarcode size={22} color={c.text} />
           </Pressable>
         </CampoBuscador>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
           <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
           {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
           <FiltroChip label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
           <FiltroChip label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
         </ScrollView>
-        {estadoConexion === undefined ? null : (
+        {estadoConexion === undefined || compacto ? null : (
           <View accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ alignSelf: 'flex-start', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
             {/* Es un estado, no un filtro: punto (o rueda de carga) y texto suelto, sin la forma de pastilla de los chips de arriba. */}
             {estadoConexion === 'conectando' ? (
@@ -156,6 +162,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
       <FlashList
         onLayout={(e) => setAnchoLista(Math.round(e.nativeEvent.layout.width))}
         data={productos}
+        keyboardShouldPersistTaps="handled"
         numColumns={columnas}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: space[4] }}
@@ -176,7 +183,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         }
         renderItem={renderItem}
       />
-      {!isTabletLandscape && <CarritoFlotante lineas={lineas} onVerVenta={onVerVenta} />}
+      {!isTabletLandscape && !compacto && <CarritoFlotante lineas={lineas} onVerVenta={onVerVenta} />}
     </View>
   )
 

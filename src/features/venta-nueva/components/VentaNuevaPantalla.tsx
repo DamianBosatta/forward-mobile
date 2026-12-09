@@ -12,6 +12,7 @@ import type { TipoDocumento } from '@/features/clientes/components/SeleccionarCl
 import { aElegido, leerRecientes, type ClienteElegido } from '@/features/clientes/lib/recientes'
 import { useSocio } from '@/libs/api-client/socios'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { useTecladoVisible } from '@/core/utils/useTecladoVisible'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { direccionDeEntrega } from '@/features/clientes/lib/cliente'
@@ -188,6 +189,10 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // `oferta`: el producto abierto en "Cantidad y oferta"; con línea en el carrito es una edición, sin ella un alta.
   const [oferta, setOferta] = useState<CatalogoStockItem | null>(null)
   const [fragancias, setFragancias] = useState<string | null>(null)
+  // El teclado abierto por el buscador del catálogo se queda con el alto: el encabezado se achica, pero nada se desmonta.
+  const [buscando, setBuscando] = useState(false)
+  const tecladoVisible = useTecladoVisible()
+  const compacto = buscando && tecladoVisible
   const stockVivo = useStockVivoVenta(lineas)
   const conLoVivo = (l: LineaCarrito | null) => (l ? lineas.find((x) => x.productoId === l.productoId) ?? l : null)
   // Una fragancia suelta se edita en el detalle; cualquier otra línea o producto, en la pantalla de oferta.
@@ -468,10 +473,10 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         syncLabel={b.etiqueta}
       />
       <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />
-      <PasosVenta paso={2} />
-      <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />
+      {compacto ? null : <PasosVenta paso={2} />}
+      {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
       {avisoDelBorrador}
-      <CatalogoVenta onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
+      <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
     </>
   )
 

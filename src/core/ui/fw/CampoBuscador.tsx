@@ -20,7 +20,7 @@ export function BotonLimpiar({ onPress, color, style }: { onPress: () => void; c
   )
 }
 
-interface CampoBuscadorProps extends Pick<TextInputProps, 'autoFocus' | 'returnKeyType' | 'autoCapitalize' | 'onSubmitEditing'> {
+interface CampoBuscadorProps extends Pick<TextInputProps, 'autoFocus' | 'returnKeyType' | 'autoCapitalize' | 'onSubmitEditing' | 'onFocus' | 'onBlur'> {
   value: string
   onChangeText: (texto: string) => void
   /** Etiqueta de accesibilidad del campo. */
@@ -36,7 +36,7 @@ interface CampoBuscadorProps extends Pick<TextInputProps, 'autoFocus' | 'returnK
 }
 
 /** Campo de búsqueda con lupa y "X" para limpiar (visible solo con texto). La única copia: todos los buscadores de la app lo usan. */
-export function CampoBuscador({ value, onChangeText, label, placeholder, style, colores, testID, children, autoFocus, returnKeyType = 'search', autoCapitalize, onSubmitEditing }: CampoBuscadorProps) {
+export function CampoBuscador({ value, onChangeText, label, placeholder, style, colores, testID, children, autoFocus, returnKeyType = 'search', autoCapitalize, onSubmitEditing, onFocus, onBlur }: CampoBuscadorProps) {
   const c = useColors()
   const input = useRef<TextInputInstance>(null)
   const icono = colores?.icono ?? c.textSecondary
@@ -56,6 +56,8 @@ export function CampoBuscador({ value, onChangeText, label, placeholder, style, 
         autoCapitalize={autoCapitalize}
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}
+        onFocus={onFocus}
+        onBlur={onBlur}
         style={{ ...typeScale.cuerpo, flex: 1, color: colores?.texto ?? c.text, paddingVertical: 0 }}
       />
       {value.length > 0 ? (
