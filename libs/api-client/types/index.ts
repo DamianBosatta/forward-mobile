@@ -203,6 +203,10 @@ export type VentaDetalleDto = Omit<components['schemas']['VentaDetalleDto'], 've
 export interface MotivoAutorizacionDetalle {
   motivo: string
   texto: string
+  /** La línea de la venta (margen y descuento). Null en los motivos de la venta entera. */
+  detalleId?: string | null
+  /** El producto (stock agrupado por producto, y también las líneas). Null en los motivos de la venta entera. */
+  productoId?: string | null
   productoNombre?: string | null
   topeCredito?: number | null
   saldoDeudor?: number | null

@@ -72,7 +72,7 @@ export function DevolucionEnEntrega({ renglones, cargando, conError, valores, on
       <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text }}>¿Qué devuelve?</Text>
       {cargando ? <ActivityIndicator color={c.brand} accessibilityLabel="Cargando los productos del pedido" /> : null}
       {conError ? <Notice tone="peligro">No se pudieron cargar los productos del pedido.</Notice> : null}
-      {conBuscador ? <Field label="Buscar producto o marca" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} /> : null}
+      {conBuscador ? <Field limpiable label="Buscar producto o marca" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} /> : null}
       {visibles.map((r) => {
         const id = r.ventaDetalleId ?? ''
         const nombre = r.productoNombre ?? 'Producto'

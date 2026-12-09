@@ -29,20 +29,22 @@ function creditoDelSocio(s: SocioDetailDto): DatosDeCredito {
  * dice `puedeVerSaldo`: sin eso el saldo llega redactado en 0 y mostrarlo sería mentir. Lo que un
  * servidor anterior no manda no se muestra; el teléfono no calcula vencimientos ni topes.
  */
-export function ClienteParaAutorizar({ socio, enlace }: {
+export function ClienteParaAutorizar({ socio, enlace, embebido = false }: {
   socio: SocioDetailDto | null | undefined
   /** "Ver cuenta corriente del cliente" como fila con flecha dentro de la misma tarjeta (propuesta "Finanzas como venta", frame 19). */
   enlace?: { label: string; onPress: () => void }
+  /** Dentro de la tarjeta de resumen del detalle: sin tarjeta propia ni título. */
+  embebido?: boolean
 }) {
   const c = useColors()
   const fila = enlace ? <EnlaceConFlecha {...enlace} /> : null
-  const tarjeta = { padding: space[5], gap: space[2], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
+  const tarjeta = embebido ? { gap: space[2] } : { padding: space[5], gap: space[2], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
   // Sin la ficha no hay datos del cliente, pero el enlace a su cuenta sigue (como hoy).
   if (!socio) return fila ? <View testID="enlace-cuenta" style={{ ...tarjeta, paddingVertical: space[1] }}>{fila}</View> : null
   const veImportes = socio.puedeVerSaldo === true
   return (
     <View testID="bloque-cliente" style={tarjeta}>
-      <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text }]}>Cliente</Text>
+      {embebido ? null : <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text }]}>Cliente</Text>}
       <Fila etiqueta="Condición de pago" valor={textoCondicionPago(socio.condicionPago as CondicionPago | null | undefined)} />
       {veImportes && typeof socio.saldoAmount === 'number' ? <Fila etiqueta="Saldo" valor={formatImporte(socio.saldoAmount)} /> : null}
       {veImportes ? <CreditoDelCliente estado={creditoDelSocio(socio)} sinAviso /> : null}

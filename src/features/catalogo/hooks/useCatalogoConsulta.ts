@@ -15,6 +15,7 @@ export function aTarjeta(item: CatalogoComercialItem): ProductoDeTarjeta {
     id: item.productoId,
     nombre: item.nombre,
     codigoPropio: item.codigoPropio,
+    marca: item.marca,
     precioVenta: item.precioVenta,
     imageUrl: item.imageUrl,
     esPadreDeVariantes: fragancias > 0,

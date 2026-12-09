@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { Button, Notice, StatusChip, TopBar, chipForEstado, formatImporte, iniciales, useInsetInferior } from '@/core/ui/fw'
+import { Button, CampoBuscador, Notice, StatusChip, TopBar, chipForEstado, formatImporte, iniciales, useInsetInferior } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useInfiniteVentas } from '@/libs/api-client/ventas'
@@ -46,21 +46,15 @@ export function BuscarScreen() {
         title="Buscar"
         leading={{ kind: 'atras', onPress: () => router.back() }}
         campo={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: space[12] + space[1], borderRadius: radii.pastilla, backgroundColor: c.surface, paddingHorizontal: space[4] }}>
-            <Search size={20} color={c.onTopBarStrong} />
-            <TextInput
-              accessibilityLabel="Buscar"
-              placeholder="Cliente, venta o cuenta"
-              placeholderTextColor={c.onTopBar}
-              cursorColor={c.onTopBarStrong}
-              value={texto}
-              onChangeText={setTexto}
-              autoFocus
-              autoCorrect={false}
-              returnKeyType="search"
-              style={{ ...typeScale.cuerpo, flex: 1, color: c.onTopBarStrong, paddingVertical: 0 }}
-            />
-          </View>
+          <CampoBuscador
+            value={texto}
+            onChangeText={setTexto}
+            label="Buscar"
+            placeholder="Cliente, venta o cuenta"
+            autoFocus
+            colores={{ icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.onTopBarStrong }}
+            style={{ height: space[12] + space[1], borderRadius: radii.pastilla, backgroundColor: c.surface, paddingHorizontal: space[4] }}
+          />
         }
       />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], gap: space[4], paddingBottom: space[12] + insetInferior }}>

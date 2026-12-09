@@ -1,6 +1,7 @@
 // Componentes base del Bloque 9 (lámina F4). Solo tokens de libs/theme.
 export { Button, type ButtonVariant, type ButtonSize } from './Button'
 export { Field } from './Field'
+export { CampoBuscador, BotonLimpiar } from './CampoBuscador'
 export { Segmented, type SegmentedOption } from './Segmented'
 export { FiltroChip } from './FiltroChip'
 export { Notice, type NoticeTone } from './Notice'

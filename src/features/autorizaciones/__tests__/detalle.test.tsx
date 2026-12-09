@@ -43,6 +43,13 @@ function pintar(venta: object = VENTA) {
   return render(<QueryClientProvider client={qc}><DetalleAutorizacion id="v1" /></QueryClientProvider>)
 }
 
+const abrirRentabilidad = async () => { await userEvent.press(await screen.findByRole('button', { name: 'Ver la rentabilidad' })) }
+/** La cuenta del cliente vive plegada dentro de la tarjeta de resumen (lámina): se abre con "Cuenta del cliente · Ver". */
+const verCuenta = async () => {
+  await userEvent.press(await screen.findByRole('button', { name: 'Ver la cuenta del cliente' }))
+  return screen.findByTestId('bloque-cliente')
+}
+
 beforeEach(() => {
   jest.clearAllMocks()
   mockPost.mockResolvedValue(true)
@@ -140,8 +147,10 @@ describe('Autorizar venta: el detalle', () => {
   it('sin CAP_VER_COSTOS quien autoriza ve precio, mínimo y sacrificio de la línea, pero ningún costo (forward-system #951)', async () => {
     permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
     pintar()
+    await abrirRentabilidad()
     const piso = await screen.findByTestId('bloque-piso')
-    expect(within(piso).getByText('Precio $ 2.323,20 · Mínimo $ 2.420,00')).toBeTruthy()
+    // El precio y el mínimo ya están en la tarjeta del producto: el bloque no los repite.
+    expect(within(piso).queryByText(/Mínimo/)).toBeNull()
     expect(within(piso).getByText('Sacrificio $ 96,80')).toBeTruthy()
     expect(screen.queryByTestId('bloque-costos')).toBeNull()
     expect(screen.queryByText(/Ganancia bruta|Aporte/)).toBeNull()
@@ -150,6 +159,7 @@ describe('Autorizar venta: el detalle', () => {
   it('sin CAP_AUTORIZAR_VENTA no pide la vista previa aunque tenga Reportes y costos (el servidor daría 403)', async () => {
     permisos('MOD_VENTAS', 'MOD_REPORTES', 'CAP_VER_COSTOS')
     pintar()
+    await abrirRentabilidad()
     await screen.findByTestId('bloque-costos')
     expect(pidioPreview()).toBe(false)
     expect(screen.queryByTestId('bloque-piso')).toBeNull()
@@ -158,6 +168,7 @@ describe('Autorizar venta: el detalle', () => {
   it('con CAP_VER_COSTOS, lo que el servidor manda en null se ve "—", nunca "$ 0"', async () => {
     permisos('MOD_VENTAS', 'MOD_REPORTES', 'CAP_AUTORIZAR_VENTA', 'CAP_VER_COSTOS')
     pintar()
+    await abrirRentabilidad()
     const piso = await screen.findByTestId('bloque-piso')
     expect(within(piso).getByText('Aporte — · Sacrificio $ 96,80')).toBeTruthy()
     const bloque = screen.getByTestId('bloque-costos')
@@ -172,6 +183,7 @@ describe('Autorizar venta: el detalle', () => {
     mockGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('autorizacion-preview') ? conMargen : VENTA))
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={qc}><DetalleAutorizacion id="v1" /></QueryClientProvider>)
+    await abrirRentabilidad()
     const piso = await screen.findByTestId('bloque-piso')
     expect(within(piso).getByText('Margen 13,9 % · Piso 17,4 %')).toBeTruthy()
     expect(within(screen.getByTestId('bloque-costos')).getByText('$ 48.000,00')).toBeTruthy()
@@ -183,6 +195,7 @@ describe('Autorizar venta: el detalle', () => {
     mockGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('autorizacion-preview') ? conMargen : VENTA))
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={qc}><DetalleAutorizacion id="v1" /></QueryClientProvider>)
+    await abrirRentabilidad()
     await screen.findByTestId('bloque-piso')
     expect(screen.queryByText(/Margen 13,9/)).toBeNull()
   })
@@ -190,6 +203,7 @@ describe('Autorizar venta: el detalle', () => {
   it('con CAP_AUTORIZAR_VENTA y costos pero sin Reportes también pide la vista previa', async () => {
     permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA', 'CAP_VER_COSTOS')
     pintar()
+    await abrirRentabilidad()
     expect(await screen.findByTestId('bloque-piso')).toBeTruthy()
     expect(pidioPreview()).toBe(true)
   })
@@ -219,18 +233,21 @@ describe('Autorizar venta: el detalle', () => {
       permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
       pintar(DOS_LINEAS)
       await screen.findByText('Líneas (2)')
-      for (const [nombre, texto] of Object.entries(cantidades)) {
-        await userEvent.clear(screen.getByLabelText(`Cantidad de ${nombre}`))
-        await userEvent.type(screen.getByLabelText(`Cantidad de ${nombre}`), texto)
-      }
+      // Las cantidades se ajustan en la hoja "Revisar y autorizar", no en el detalle (lámina, sección 3).
+      expect(screen.queryByLabelText('Cantidad de Detergente Magistral')).toBeNull()
       await userEvent.press(screen.getByRole('button', { name: 'Autorizar' }))
-      return within(screen.getByLabelText('Autorizar venta'))
+      const hoja = within(screen.getByLabelText('Autorizar venta'))
+      for (const [nombre, texto] of Object.entries(cantidades)) {
+        await userEvent.clear(hoja.getByLabelText(`Cantidad de ${nombre}`))
+        await userEvent.type(hoja.getByLabelText(`Cantidad de ${nombre}`), texto)
+      }
+      return hoja
     }
 
     it('bajar una cantidad manda el ajuste y muestra "10 → 9" antes de confirmar', async () => {
       const hoja = await abrirConCantidades({ 'Detergente Magistral': '9' })
-      expect(hoja.getByText('Detergente Magistral: 10 → 9')).toBeTruthy()
-      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
+      expect(hoja.getByText('10 → 9')).toBeTruthy()
+      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar con cambios' }))
       expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/v1/autorizar', {
         ventaId: 'v1', version: 42, razon: null, ajustes: [{ ventaDetalleId: 'd1', cantidadNueva: 9 }], claveIdempotencia: expect.any(String)
       })
@@ -238,8 +255,8 @@ describe('Autorizar venta: el detalle', () => {
 
     it('quitar una línea (cantidad 0) manda cantidadNueva 0 y muestra "quitado"', async () => {
       const hoja = await abrirConCantidades({ 'Lavandina Ayudín': '0' })
-      expect(hoja.getByText('Lavandina Ayudín: quitado')).toBeTruthy()
-      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
+      expect(hoja.getByText('quitado')).toBeTruthy()
+      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar con cambios' }))
       expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/v1/autorizar', {
         ventaId: 'v1', version: 42, razon: null, ajustes: [{ ventaDetalleId: 'd2', cantidadNueva: 0 }], claveIdempotencia: expect.any(String)
       })
@@ -250,14 +267,19 @@ describe('Autorizar venta: el detalle', () => {
         venta: { ...VENTA.venta, motivoPendienteAutorizacion: 1, subtotalBrutoAmount: 1200, porcentajeDescuento: 10, montoDescuentoAmount: 120, cargoFleteAmount: 30, totalAmount: 1110 },
         detalles: DOS_LINEAS.detalles,
       }
+      async function escribirEnLaHoja(cantidades: Record<string, string>) {
+        await userEvent.press(screen.getByRole('button', { name: 'Autorizar' }))
+        const hoja = within(screen.getByLabelText('Autorizar venta'))
+        for (const [nombre, texto] of Object.entries(cantidades)) {
+          await userEvent.clear(hoja.getByLabelText(`Cantidad de ${nombre}`))
+          await userEvent.type(hoja.getByLabelText(`Cantidad de ${nombre}`), texto)
+        }
+      }
       async function editar(cantidades: Record<string, string>) {
         permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
         pintar(CON_DESCUENTO_Y_FLETE)
         await screen.findByText('Líneas (2)')
-        for (const [nombre, texto] of Object.entries(cantidades)) {
-          await userEvent.clear(screen.getByLabelText(`Cantidad de ${nombre}`))
-          await userEvent.type(screen.getByLabelText(`Cantidad de ${nombre}`), texto)
-        }
+        await escribirEnLaHoja(cantidades)
       }
 
       it('sin editar muestra el total del servidor', async () => {
@@ -280,8 +302,7 @@ describe('Autorizar venta: el detalle', () => {
         permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
         pintar({ ...CON_DESCUENTO_Y_FLETE, venta: { ...CON_DESCUENTO_Y_FLETE.venta, totalNetoAmount: 1110, ivaAmount: 233.1, totalAmount: 1343.1 } })
         await screen.findByText('Líneas (2)')
-        await userEvent.clear(screen.getByLabelText('Cantidad de Detergente Magistral'))
-        await userEvent.type(screen.getByLabelText('Cantidad de Detergente Magistral'), '9')
+        await escribirEnLaHoja({ 'Detergente Magistral': '9' })
         expect(screen.getAllByLabelText('Total estimado sin IVA: $ 1.020,00').length).toBe(2)
         expect(screen.queryByLabelText(/^Total estimado: /)).toBeNull()
       })
@@ -304,8 +325,7 @@ describe('Autorizar venta: el detalle', () => {
         permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
         pintar(CON_DESCUENTO_DE_LINEA)
         await screen.findByText('Líneas (2)')
-        await userEvent.clear(screen.getByLabelText('Cantidad de Detergente Magistral'))
-        await userEvent.type(screen.getByLabelText('Cantidad de Detergente Magistral'), '9')
+        await escribirEnLaHoja({ 'Detergente Magistral': '9' })
         // 9 × 90 = 810; subtotal 810 + 180 = 990; descuento 99; total 990 - 99 + 30 = 921.
         expect(screen.getByText('$ 810,00')).toBeTruthy()
         expect(screen.getByLabelText('Subtotal: $ 990,00')).toBeTruthy()
@@ -329,14 +349,14 @@ describe('Autorizar venta: el detalle', () => {
     it('quitar todas las líneas no deja autorizar y manda a rechazar', async () => {
       const hoja = await abrirConCantidades({ 'Detergente Magistral': '0', 'Lavandina Ayudín': '0' })
       expect(hoja.getByText(/rechazá la venta/i)).toBeTruthy()
-      expect(hoja.getByRole('button', { name: 'Autorizar' }).props.accessibilityState.disabled).toBe(true)
-      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
+      expect(hoja.getByRole('button', { name: 'Autorizar con cambios' }).props.accessibilityState.disabled).toBe(true)
+      await userEvent.press(hoja.getByRole('button', { name: 'Autorizar con cambios' }))
       expect(mockPost).not.toHaveBeenCalled()
     })
 
     it('una cantidad que no baja no deja autorizar y lo dice en la línea', async () => {
       const hoja = await abrirConCantidades({ 'Detergente Magistral': '12' })
-      expect(screen.getByText(/Solo se puede bajar/)).toBeTruthy()
+      expect(hoja.getByText(/Solo se puede bajar/)).toBeTruthy()
       expect(hoja.getByRole('button', { name: 'Autorizar' }).props.accessibilityState.disabled).toBe(true)
       await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
       expect(mockPost).not.toHaveBeenCalled()
@@ -433,6 +453,7 @@ describe('Autorizar venta: el detalle', () => {
   it('"Ver cuenta corriente del cliente" lleva a la cuenta del cliente, solo con Cuentas corrientes', async () => {
     permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA', 'MOD_CC')
     pintar({ ...VENTA, venta: { ...VENTA.venta, clienteId: 'c9' } })
+    await userEvent.press(await screen.findByRole('button', { name: 'Ver la cuenta del cliente' }))
     await userEvent.press(await screen.findByRole('link', { name: 'Ver cuenta corriente del cliente' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/cuentas/[id]', params: { id: 'c9' } })
   })
@@ -441,6 +462,7 @@ describe('Autorizar venta: el detalle', () => {
     permisos('MOD_VENTAS', 'CAP_AUTORIZAR_VENTA')
     pintar({ ...VENTA, venta: { ...VENTA.venta, clienteId: 'c9' } })
     await screen.findByText(/Por qué espera/)
+    expect(screen.queryByRole('button', { name: 'Ver la cuenta del cliente' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Ver cuenta corriente del cliente' })).toBeNull()
   })
 
@@ -515,7 +537,7 @@ describe('Autorizar venta: el detalle', () => {
 
     it('muestra condición de pago, saldo, vencido y disponible del servidor, sin el aviso de pedidos nuevos', async () => {
       pintarConCliente(() => Promise.resolve(SOCIO))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).getByLabelText('Condición de pago: Cuenta corriente, 30 días desde la entrega')).toBeTruthy()
       expect(within(bloque).getByLabelText('Saldo: $ 450.000,00')).toBeTruthy()
       expect(within(bloque).getByLabelText('Vencido (más de 30 días): $ 120.000,00 · Normal')).toBeTruthy()
@@ -528,7 +550,7 @@ describe('Autorizar venta: el detalle', () => {
 
     it('sin deuda vencida y con tope, muestra el disponible y no inventa un vencido', async () => {
       pintarConCliente(() => Promise.resolve({ ...SOCIO, deudaVencidaAmount: 0, creditoDisponible: 80000 }))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).getByLabelText('Disponible: $ 80.000,00')).toBeTruthy()
       expect(within(bloque).queryByText(/Vencido/)).toBeNull()
     })
@@ -537,7 +559,7 @@ describe('Autorizar venta: el detalle', () => {
       pintarConCliente(() => Promise.resolve({
         ...SOCIO, puedeVerSaldo: false, saldoAmount: 0, deudaVencidaAmount: 0, deudaVencidaNormalAmount: 0, creditoDisponible: 0,
       }))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).getByLabelText('Condición de pago: Cuenta corriente, 30 días desde la entrega')).toBeTruthy()
       expect(within(bloque).queryByText(/Saldo|Vencido|Disponible/)).toBeNull()
       expect(within(bloque).queryByText(/\$ /)).toBeNull()
@@ -547,14 +569,14 @@ describe('Autorizar venta: el detalle', () => {
       const { deudaVencidaAmount, deudaVencidaTstAmount, deudaVencidaNormalAmount, creditoDisponible, ...anterior } = SOCIO
       void [deudaVencidaAmount, deudaVencidaTstAmount, deudaVencidaNormalAmount, creditoDisponible]
       pintarConCliente(() => Promise.resolve(anterior))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).getByLabelText('Saldo: $ 450.000,00')).toBeTruthy()
       expect(within(bloque).queryByText(/Vencido|Disponible/)).toBeNull()
     })
 
     it('sin tope (disponible null) ni condición cargada: no hay Disponible y la condición es Contado', async () => {
       pintarConCliente(() => Promise.resolve({ ...SOCIO, creditoDisponible: null, deudaVencidaAmount: 0, condicionPago: null }))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).getByLabelText('Condición de pago: Contado')).toBeTruthy()
       expect(within(bloque).queryByText(/Disponible/)).toBeNull()
     })
@@ -563,7 +585,7 @@ describe('Autorizar venta: el detalle', () => {
       const { puedeVerSaldo, ...sinFlag } = SOCIO
       void puedeVerSaldo
       pintarConCliente(() => Promise.resolve(sinFlag))
-      const bloque = await screen.findByTestId('bloque-cliente')
+      const bloque = await verCuenta()
       expect(within(bloque).queryByText(/Saldo|Vencido|Disponible/)).toBeNull()
     })
 
@@ -589,7 +611,7 @@ describe('Autorizar venta: el detalle', () => {
       expect(screen.getByLabelText('Rechazar venta')).toBeTruthy()
 
       llega(SOCIO)
-      expect(await screen.findByTestId('bloque-cliente')).toBeTruthy()
+      expect(await verCuenta()).toBeTruthy()
       expect(screen.getByLabelText('Rechazar venta')).toBeTruthy()
     })
 

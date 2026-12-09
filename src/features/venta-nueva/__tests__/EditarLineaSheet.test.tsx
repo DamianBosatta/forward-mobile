@@ -406,3 +406,13 @@ it('en tablet no hay franja: el panel es lateral', () => {
   abrir()
   expect(screen.queryByTestId('franja-barra-estado')).toBeNull()
 })
+
+describe('EditarLineaSheet: identidad del producto', () => {
+  it('muestra marca, nombre y código (la convención de ProductoIdentidad)', () => {
+    const p = producto({ marca: 'Bettanin', precioCompraBase: 1410, precioMinimoRentable: 2000 })
+    abrir({ productoId: p.id, producto: p, cantidad: 12, descuentoPct: 0 })
+    expect(screen.getByText('Bettanin')).toBeTruthy()
+    expect(screen.getByText('Pala c/Cabo Fija LP')).toBeTruthy()
+    expect(screen.getByLabelText('Código PRO11923')).toBeTruthy()
+  })
+})

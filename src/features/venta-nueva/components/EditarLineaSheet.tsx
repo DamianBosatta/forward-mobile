@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radii, space, typeScale, importe, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { Button, Field, Notice, PieFijo, StatusChip, formatImporte } from '@/core/ui/fw'
+import { Button, Field, Notice, PieFijo, ProductoIdentidad, StatusChip, formatImporte } from '@/core/ui/fw'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { calcularSubtotalConDescuento, canViewCost, pctFromPrecio, precioFromPct } from '@/features/ventas/lib/descuentos'
@@ -118,8 +118,7 @@ function EditarLineaContenido({ linea, onClose, onConfirm, onQuitar, maxCantidad
           {!isTablet ? <View testID="franja-barra-estado" style={{ height: insets.top, backgroundColor: c.topBar }} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[4], paddingTop: space[4] + (isTablet ? insets.top : 0), backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{p.codigoPropio ?? ''}</Text>
-              <Text style={texto()}>{p.nombre}</Text>
+              <ProductoIdentidad nombre={p.nombre} marca={p.marca} codigo={p.codigoPropio} />
               <Text style={{ ...typeScale.titulo, ...importe, color: c.text }}>
                 {`Subtotal estimado ${formatImporte(calcularSubtotalConDescuento(base, cantidad, pct))}`}
               </Text>

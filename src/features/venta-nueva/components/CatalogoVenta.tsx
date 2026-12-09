@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { ScanBarcode, Search } from 'lucide-react-native'
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ScanBarcode } from 'lucide-react-native'
 import { FlashList } from '@shopify/flash-list'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice } from '@/core/ui/fw'
+import { CampoBuscador, Notice } from '@/core/ui/fw'
 import { conexionDeBooleano, type ConexionStockVivo } from '@/core/realtime/stockEnVivo'
 import { EstadoDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { mensajeDeError } from '@/core/api/errores'
@@ -40,6 +40,10 @@ interface CatalogoVentaProps {
   conexion?: ConexionStockVivo
   /** Abre la pantalla de cantidad y oferta del producto ("Agregar" y el chip de edición de la tarjeta). */
   onAbrirOferta: (producto: CatalogoStockItem) => void
+  /** El foco entra (true) o sale (false) del buscador: la pantalla lo cruza con el teclado para achicar el encabezado. */
+  onBuscando?: (buscando: boolean) => void
+  /** Teclado abierto por el buscador: sin la barra del carrito ni la línea de conexión, para que entre una tarjeta. El buscador no se mueve del árbol. */
+  compacto?: boolean
 }
 
 /**
@@ -47,7 +51,7 @@ interface CatalogoVentaProps {
  * Tablet vertical: dos columnas. Tablet horizontal (≥ 900): grilla de 3 con la venta en curso fija a la derecha.
  * Filtros con lo que ya manda el servidor (oferta, stock) y con el último pedido; escáner de código de barras.
  */
-export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta }: CatalogoVentaProps) {
+export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta, onBuscando, compacto = false }: CatalogoVentaProps) {
   const c = useColors()
   const estadoConexion = conexion ?? conexionDeBooleano(enVivo)
   const { formFactor, isTabletLandscape } = useResponsive()
@@ -123,28 +127,26 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   const lista = (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View testID="catalogo-encabezado" style={{ paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}>
-          <Search size={20} color={c.textSecondary} />
-          <TextInput
-            value={busqueda}
-            onChangeText={setBusqueda}
-            placeholder="Producto, marca o código"
-            placeholderTextColor={c.textSecondary}
-            accessibilityLabel="Producto, marca o código"
-            autoCorrect={false}
-            style={{ ...typeScale.cuerpo, flex: 1, color: c.text, paddingVertical: 0 }}
-          />
+        <CampoBuscador
+          value={busqueda}
+          onChangeText={setBusqueda}
+          label="Producto, marca o código"
+          onFocus={() => onBuscando?.(true)}
+          onBlur={() => onBuscando?.(false)}
+          placeholder="Producto, marca o código"
+          style={{ height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
+        >
           <Pressable accessibilityRole="button" accessibilityLabel="Escanear código de barras" onPress={() => setEscaneando(true)} android_ripple={{ color: c.surfaceAlt }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <ScanBarcode size={22} color={c.text} />
           </Pressable>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
+        </CampoBuscador>
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
           <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
           {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
           <FiltroChip label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
           <FiltroChip label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
         </ScrollView>
-        {estadoConexion === undefined ? null : (
+        {estadoConexion === undefined || compacto ? null : (
           <View accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ alignSelf: 'flex-start', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
             {/* Es un estado, no un filtro: punto (o rueda de carga) y texto suelto, sin la forma de pastilla de los chips de arriba. */}
             {estadoConexion === 'conectando' ? (
@@ -160,6 +162,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
       <FlashList
         onLayout={(e) => setAnchoLista(Math.round(e.nativeEvent.layout.width))}
         data={productos}
+        keyboardShouldPersistTaps="handled"
         numColumns={columnas}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: space[4] }}
@@ -180,7 +183,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         }
         renderItem={renderItem}
       />
-      {!isTabletLandscape && <CarritoFlotante lineas={lineas} onVerVenta={onVerVenta} />}
+      {!isTabletLandscape && !compacto && <CarritoFlotante lineas={lineas} onVerVenta={onVerVenta} />}
     </View>
   )
 

@@ -1,7 +1,7 @@
 import React from 'react'
-import { TextInput, View } from 'react-native'
-import { Search } from 'lucide-react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { View } from 'react-native'
+import { CampoBuscador } from '@/core/ui/fw'
+import { radii, space, useColors } from '@/libs/theme'
 
 /** Buscador de la cartera, pegado a la barra superior (láminas Clientes y TabCuentaCorriente). */
 export function BuscadorCartera({
@@ -24,30 +24,14 @@ export function BuscadorCartera({
   const c = useColors()
   return (
     <View style={sobre === 'barra' ? { backgroundColor: c.topBar, paddingHorizontal: space[4], paddingBottom: space[3] } : { paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[2] }}>
-      <View
+      <CampoBuscador
         testID="buscador-cartera"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space[2],
-          height: grande ? 52 : space[12],
-          borderRadius: radii.pastilla,
-          backgroundColor: c.surface,
-          paddingHorizontal: space[3],
-        }}
-      >
-        <Search size={20} color={c.textSecondary} />
-        <TextInput
-          accessibilityLabel={etiqueta}
-          placeholder={placeholder}
-          placeholderTextColor={c.textSecondary}
-          value={valor}
-          onChangeText={onCambio}
-          autoCorrect={false}
-          returnKeyType="search"
-          style={{ ...typeScale.cuerpo, flex: 1, color: c.text, paddingVertical: 0 }}
-        />
-      </View>
+        value={valor}
+        onChangeText={onCambio}
+        label={etiqueta}
+        placeholder={placeholder}
+        style={{ height: grande ? 52 : space[12], borderRadius: radii.pastilla, backgroundColor: c.surface, paddingHorizontal: space[3] }}
+      />
     </View>
   )
 }
