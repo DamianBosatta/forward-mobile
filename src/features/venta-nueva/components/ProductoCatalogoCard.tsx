@@ -74,10 +74,13 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
           <Chip c={c} texto={rotuloPresentacion(presentacionDe(p))} />
           {p.precioConOferta != null ? <Chip c={c} texto="Oferta" tono="oferta" /> : null}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorStock }} />
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{stock.texto}</Text>
-        </View>
+        {/* La línea con fragancias no tiene stock propio: el stock se ve por fragancia, en el selector. */}
+        {p.esPadreDeVariantes ? null : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+            <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorStock }} />
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{stock.texto}</Text>
+          </View>
+        )}
         {linea && linea.cantidad > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' }}>
             <Text testID={`linea-resumen-${p.id}`} style={{ ...typeScale.secundario, ...importe, color: c.text }}>

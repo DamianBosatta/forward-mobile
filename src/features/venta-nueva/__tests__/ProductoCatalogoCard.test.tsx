@@ -201,4 +201,21 @@ describe('ProductoCatalogoCard (CalleCatalogo)', () => {
       expect(screen.getByRole('button', { name: /Añadir/ })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg, minHeight: 48 })
     })
   })
+
+  describe('stock de la línea con fragancias', () => {
+    it('la línea con fragancias no muestra estado de stock: el stock es el de cada fragancia', () => {
+      const padre = producto({ id: 'pf', esPadreDeVariantes: true, puedeVenderse: false, disponible: 0 })
+      render(<ProductoCatalogoCard producto={padre} cantidad={0} verCantidades={false} onAbrirOferta={noop} />)
+      expect(screen.queryByText('Sin stock · se puede pedir')).toBeNull()
+      expect(screen.queryByText('Hay stock')).toBeNull()
+      expect(screen.queryByTestId('stock-punto-pf')).toBeNull()
+      expect(screen.getByTestId('elegir-fragancias-pf')).toBeTruthy()
+    })
+
+    it('el producto sin fragancias conserva su línea de stock', () => {
+      render(<ProductoCatalogoCard producto={producto({ puedeVenderse: false, disponible: 0 })} cantidad={0} verCantidades={false} onAbrirOferta={noop} />)
+      expect(screen.getByText('Sin stock · se puede pedir')).toBeTruthy()
+      expect(screen.getByTestId('stock-punto-p1')).toBeTruthy()
+    })
+  })
 })

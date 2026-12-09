@@ -32,4 +32,13 @@ describe('filtros del catálogo rápido', () => {
     const var1 = producto({ id: 'v1', productoPadreId: 'pf' })
     expect(filtrarCatalogo([padre, var1], { ...FILTROS_VACIOS, delUltimo: true }, new Set(['v1'])).map((p) => p.id)).toContain('pf')
   })
+
+  it('"Hay stock" no esconde una línea con fragancias si alguna fragancia se puede vender, aunque la línea figure sin stock', () => {
+    const padre = producto({ id: 'pf', esPadreDeVariantes: true, puedeVenderse: false, disponible: 0 })
+    const sin = producto({ id: 'v1', productoPadreId: 'pf', puedeVenderse: false })
+    const con = producto({ id: 'v2', productoPadreId: 'pf', puedeVenderse: true })
+    const f = { ...FILTROS_VACIOS, hayStock: true }
+    expect(filtrarCatalogo([padre, sin, con], f, new Set()).map((p) => p.id)).toContain('pf')
+    expect(filtrarCatalogo([padre, sin], f, new Set()).map((p) => p.id)).not.toContain('pf')
+  })
 })

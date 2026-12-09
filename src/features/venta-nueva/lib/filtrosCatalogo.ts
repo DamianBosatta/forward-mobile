@@ -21,5 +21,9 @@ export function filtrarCatalogo(
 ): CatalogoStockItem[] {
   const delUltimo = (p: CatalogoStockItem) => idsDelUltimo.has(p.id)
     || (p.esPadreDeVariantes && productos.some((v) => v.productoPadreId === p.id && idsDelUltimo.has(v.id)))
-  return productos.filter((p) => (!f.delUltimo || delUltimo(p)) && (!f.conOferta || p.precioConOferta != null) && (!f.hayStock || p.puedeVenderse))
+  // La línea con fragancias no tiene stock propio: hay stock si alguna de sus fragancias se puede vender.
+  const hayStock = (p: CatalogoStockItem) => p.esPadreDeVariantes
+    ? productos.some((v) => v.productoPadreId === p.id && v.puedeVenderse)
+    : p.puedeVenderse
+  return productos.filter((p) => (!f.delUltimo || delUltimo(p)) && (!f.conOferta || p.precioConOferta != null) && (!f.hayStock || hayStock(p)))
 }
