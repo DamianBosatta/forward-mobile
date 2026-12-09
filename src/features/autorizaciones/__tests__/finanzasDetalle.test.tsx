@@ -64,18 +64,22 @@ it('"Por qué espera" es un aviso ámbar con sus viñetas (frame 19)', async () 
 
 it('el enlace a la cuenta corriente es una fila con flecha dentro de la tarjeta del cliente (frame 19)', async () => {
   pintar()
+  await userEvent.press(await screen.findByRole('button', { name: 'Ver la cuenta del cliente' }))
   const cliente = await screen.findByTestId('bloque-cliente')
 
   const enlace = await within(cliente).findByRole('link', { name: 'Ver cuenta corriente del cliente' })
   expect(within(enlace).getByTestId('fila-chevron')).toBeTruthy()
 })
 
-it('"Debajo del mínimo": el precio y el mínimo van en rojo (frame 20)', async () => {
+it('"Debajo del mínimo" queda plegado y no repite el precio y el mínimo de la tarjeta del producto (lámina, sección 3)', async () => {
   pintar()
-  const piso = await screen.findByTestId('bloque-piso')
+  await screen.findByTestId('ver-rentabilidad')
+  expect(screen.queryByTestId('bloque-piso')).toBeNull()
 
-  const precio = within(piso).getByText('Precio $ 2.323,20 · Mínimo $ 2.420,00')
-  expect(StyleSheet.flatten(precio.props.style).color).toBe(themeColors.light.chip.anulado.text)
+  await userEvent.press(screen.getByRole('button', { name: 'Ver la rentabilidad' }))
+  const piso = await screen.findByTestId('bloque-piso')
+  expect(within(piso).getByText('Sacrificio $ 96,80')).toBeTruthy()
+  expect(within(piso).queryByText(/Precio|Mínimo \$/)).toBeNull()
 })
 
 it('las líneas son filas de una tarjeta y los totales van en otra (frame 20)', async () => {
@@ -89,8 +93,8 @@ it('las líneas son filas de una tarjeta y los totales van en otra (frame 20)', 
 
 it('hoja Autorizar: los cambios del pedido van en una tarjeta gris (frame 21)', async () => {
   pintar()
-  await userEvent.type(await screen.findByLabelText('Cantidad de Detergente Magistral'), '9')
-  await userEvent.press(screen.getByRole('button', { name: 'Revisar y autorizar' }))
+  await userEvent.press(await screen.findByRole('button', { name: 'Revisar y autorizar' }))
+  await userEvent.type(within(screen.getByLabelText('Autorizar venta')).getByLabelText('Cantidad de Detergente Magistral'), '9')
 
   const cambios = within(screen.getByLabelText('Autorizar venta')).getByLabelText('Cambios en el pedido')
   expect(StyleSheet.flatten(cambios.props.style).backgroundColor).toBe(themeColors.light.surface2)
@@ -117,11 +121,11 @@ it('cargando: esqueletos con la forma de las tarjetas en lugar de la ruedita (fr
 
 it('los cuerpos de autorizar con ajuste y de rechazar no cambian', async () => {
   pintar()
-  await userEvent.type(await screen.findByLabelText('Cantidad de Detergente Magistral'), '9')
-  await userEvent.press(screen.getByRole('button', { name: 'Revisar y autorizar' }))
+  await userEvent.press(await screen.findByRole('button', { name: 'Revisar y autorizar' }))
+  await userEvent.type(within(screen.getByLabelText('Autorizar venta')).getByLabelText('Cantidad de Detergente Magistral'), '9')
   const autorizar = within(screen.getByLabelText('Autorizar venta'))
   await userEvent.type(autorizar.getByLabelText('Razón para autorizar · obligatoria'), 'Cliente estratégico')
-  await userEvent.press(autorizar.getByRole('button', { name: 'Autorizar' }))
+  await userEvent.press(autorizar.getByRole('button', { name: 'Autorizar con cambios' }))
 
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1))
   expect(mockPost.mock.calls[0]).toEqual(['/api/v1/Ventas/v1/autorizar', {
