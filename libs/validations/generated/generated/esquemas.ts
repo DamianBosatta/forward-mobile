@@ -1767,6 +1767,14 @@ export const UpdateCondicionFiscalEmpresaCommandSchema = z.object({
   condicionFiscal: CondicionFiscalEmpresaSchema.optional(),
 })
 
+export const UpdateContactoPublicoCommandSchema = z.object({
+  direccion: z.string().nullable().optional(),
+  horario: z.string().nullable().optional(),
+  instagramUrl: z.string().nullable().optional(),
+  telefonoPedidos: z.string().nullable().optional(),
+  whatsapp: z.string().nullable().optional(),
+})
+
 export const UpdateCuentaCarteraChequesCommandSchema = z.object({
   cuentaCarteraChequesId: z.string().nullable().optional(),
 })
