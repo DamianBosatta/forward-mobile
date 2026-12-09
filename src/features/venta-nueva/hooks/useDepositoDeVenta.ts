@@ -28,22 +28,12 @@ export function useDepositoDeVenta(): string {
 }
 
 /**
- * El depósito de la venta solo si NO es el propio del usuario; `undefined` si es el propio. El catálogo del propio
- * sigue con su clave y su URL de siempre (también la que se guarda para abrir sin señal); otro depósito, también el de
- * la sesión, lleva `depositoId`: sin él el servidor contesta con el del usuario.
- */
-export function useDepositoAjenoDeVenta(): string | undefined {
-  const propio = useDepositoPropio()
-  const deVenta = useDepositoDeVenta()
-  return deVenta === propio ? undefined : deVenta
-}
-
-/**
  * ¿El catálogo de la venta se guarda en el teléfono para vender sin señal tras reiniciar la app (S3)? Sí el del depósito
  * propio (como siempre) y el del depósito de la sesión; no el de un depósito elegido para una sola venta: dura la venta.
  */
 export function useCatalogoDeVentaSeGuarda(): boolean {
+  const propio = useDepositoPropio()
   const deSesion = useDepositoDeConsulta()
   const deVenta = useDepositoDeVenta()
-  return useDepositoAjenoDeVenta() === undefined || deVenta === deSesion
+  return deVenta === propio || deVenta === deSesion
 }

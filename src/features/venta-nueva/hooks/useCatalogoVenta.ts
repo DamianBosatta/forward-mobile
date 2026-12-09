@@ -4,7 +4,7 @@ import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { coincidePalabras } from '@/core/utils/texto'
 import { useDepositoDeConsulta } from '@/features/catalogo/hooks/useDepositoDeConsulta'
 import { useDepositoPropio } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
-import { useCatalogoDeVentaSeGuarda, useDepositoAjenoDeVenta } from './useDepositoDeVenta'
+import { useCatalogoDeVentaSeGuarda, useDepositoDeVenta } from './useDepositoDeVenta'
 import { api, productosKeys, type CatalogoStockItem, type PagedResult } from '@/libs/api-client'
 import { SIN_DEPOSITO_DE_SESION } from '@/core/api/depositoSesion'
 
@@ -31,16 +31,20 @@ export const CLAVE_CATALOGO = [...productosKeys.all, 'catalogoVenta', 'completo'
  * La clave y la `queryFn` del catálogo completo, juntas: todo observador de la clave las usa (un observador sin
  * `queryFn` pisa la del primero y el refetch falla con «No queryFn was passed»).
  */
-export const catalogoCompletoQuery = (depositoId?: string, persistir = !depositoId) => ({
+export const catalogoCompletoQuery = (depositoId: string, persistir: boolean) => ({
   queryKey: claveCatalogo(depositoId),
   queryFn: () => fetchCatalogoCompleto(depositoId),
   // Se guardan en el teléfono el propio y el del depósito de la sesión (S3): son los que sirven sin señal. El de un
-  // depósito elegido para una sola venta dura la venta.
+  // depósito elegido para una sola venta dura la venta. Lo decide `useCatalogoDeVentaSeGuarda`, no la clave.
   ...(persistir ? {} : { meta: { persist: false } }),
 })
 
-/** La clave del catálogo de un depósito ajeno (cuelga de `CLAVE_CATALOGO`: invalidar el prefijo alcanza a ambos). */
-export const claveCatalogo = (depositoId?: string) => (depositoId ? [...CLAVE_CATALOGO, depositoId] : CLAVE_CATALOGO)
+/**
+ * La clave del catálogo de la venta en un depósito: SIEMPRE lleva el depósito (cuelga de `CLAVE_CATALOGO`: invalidar el
+ * prefijo alcanza a todos). La clave sin depósito es la de versiones viejas, que guardaban el stock sumado de todos
+ * los depósitos: nunca se lee (se descarta en `descartarCatalogosDeOtrosDepositos`).
+ */
+export const claveCatalogo = (depositoId: string) => [...CLAVE_CATALOGO, depositoId]
 
 /**
  * El catálogo completo que usa la venta ahora: el del depósito de la venta, guardado en el teléfono si es el propio o
@@ -48,19 +52,24 @@ export const claveCatalogo = (depositoId?: string) => (depositoId ? [...CLAVE_CA
  * `meta`, el último pisaría al otro.
  */
 export function useCatalogoCompletoDeVenta() {
-  return catalogoCompletoQuery(useDepositoAjenoDeVenta(), useCatalogoDeVentaSeGuarda())
+  return catalogoCompletoQuery(useDepositoDeVenta(), useCatalogoDeVentaSeGuarda())
 }
 
 /**
- * Deja en el teléfono un solo catálogo de depósito ajeno: el del depósito de la sesión (`depositoDeSesion`, `undefined`
- * si la sesión está en el propio). Los de depósitos de sesión anteriores se descartan si nadie los mira (el del propio,
- * con la clave sin depósito, no se toca), para que cambiar de depósito de la sesión no vaya llenando MMKV con catálogos
- * completos. Se conserva el de la sesión aunque la venta en curso use otro (p. ej. el propio, elegido o retomado).
+ * Deja en el teléfono solo los catálogos del depósito propio y del de la sesión. Los de otros depósitos de sesión
+ * anteriores se descartan si nadie los mira, para que cambiar de depósito de la sesión no vaya llenando MMKV con
+ * catálogos completos. También se descarta el de la clave sin depósito: lo guardaron versiones viejas con el stock
+ * sumado de todos los depósitos y no hay que mostrarlo.
  */
-function descartarCatalogosDeOtrosDepositos(qc: QueryClient, depositoDeSesion: string | undefined) {
+function descartarCatalogosDeOtrosDepositos(qc: QueryClient, depositoPropio: string, depositoDeSesion: string) {
   qc.removeQueries({
     queryKey: CLAVE_CATALOGO,
-    predicate: (q) => q.queryKey.length > CLAVE_CATALOGO.length && q.queryKey[CLAVE_CATALOGO.length] !== depositoDeSesion && q.getObserversCount() === 0,
+    predicate: (q) => {
+      if (q.getObserversCount() > 0) return false
+      if (q.queryKey.length === CLAVE_CATALOGO.length) return true
+      const dep = q.queryKey[CLAVE_CATALOGO.length]
+      return dep !== depositoPropio && dep !== depositoDeSesion
+    },
   })
 }
 
@@ -68,13 +77,13 @@ function descartarCatalogosDeOtrosDepositos(qc: QueryClient, depositoDeSesion: s
  * Catálogo completo de venta: páginas de 1000 hasta que no haya más.
  * TODO: unificar con `fetchCatalogoStockCompleto` (libs/api-client/productos.ts, PR #28) cuando se mergee.
  */
-export async function fetchCatalogoCompleto(depositoId?: string): Promise<Catalogo> {
+export async function fetchCatalogoCompleto(depositoId: string): Promise<Catalogo> {
   const items: CatalogoStockItem[] = []
   for (let pagina = 1; pagina <= MAX_PAGES; pagina++) {
     const params = new URLSearchParams({ PageNumber: String(pagina), PageSize: String(PAGE_SIZE) })
-    if (depositoId) params.set('depositoId', depositoId)
-    // Sin el depósito de la sesión, como la web (venta-form.tsx, GrillaLineasVenta.tsx): el depósito de la venta va en
-    // `depositoId`. La clave no cambia: este catálogo es solo de la venta y nunca se pidió con otro encabezado.
+    // Siempre con el depósito de la venta, como la web (use-venta-lineas-seccion.ts): sin `depositoId`, quien ve todos los
+    // depósitos recibe el stock SUMADO de todos. Sin el depósito de la sesión en el encabezado.
+    params.set('depositoId', depositoId)
     const res = await api.get<PagedResult<CatalogoStockItem>>(`/api/v1/Productos/catalogo-stock?${params}`, SIN_DEPOSITO_DE_SESION)
     items.push(...(res?.items ?? []))
     if (!res?.hasNextPage) return { items, truncado: false }
@@ -82,9 +91,9 @@ export async function fetchCatalogoCompleto(depositoId?: string): Promise<Catalo
   return { items, truncado: true }
 }
 
-function fetchBusqueda(termino: string, depositoId?: string) {
+function fetchBusqueda(termino: string, depositoId: string) {
   const params = new URLSearchParams({ SearchTerm: termino, PageSize: String(PAGE_SIZE) })
-  if (depositoId) params.set('depositoId', depositoId)
+  params.set('depositoId', depositoId)
   return api.get<PagedResult<CatalogoStockItem>>(`/api/v1/Productos/catalogo-stock?${params}`, SIN_DEPOSITO_DE_SESION)
 }
 
@@ -102,12 +111,11 @@ function fetchBusqueda(termino: string, depositoId?: string) {
 export function useCatalogoVenta(busqueda: string) {
   const termino = useDebouncedValue(busqueda.trim(), DEBOUNCE_BUSQUEDA_MS)
   const qc = useQueryClient()
-  const ajeno = useDepositoAjenoDeVenta()
+  const depositoDeVenta = useDepositoDeVenta()
   const catalogo = useCatalogoCompletoDeVenta()
   const seGuarda = useCatalogoDeVentaSeGuarda()
   const propio = useDepositoPropio()
   const deSesion = useDepositoDeConsulta()
-  const ajenoDeSesion = deSesion === propio ? undefined : deSesion
 
   const query = useQuery<Catalogo | CatalogoStockItem[], Error, Catalogo>({
     ...catalogo,
@@ -115,13 +123,13 @@ export function useCatalogoVenta(busqueda: string) {
     staleTime: 60_000,
   })
   useEffect(() => {
-    if (seGuarda) descartarCatalogosDeOtrosDepositos(qc, ajenoDeSesion)
-  }, [qc, ajenoDeSesion, seGuarda])
+    if (seGuarda) descartarCatalogosDeOtrosDepositos(qc, propio, deSesion)
+  }, [qc, propio, deSesion, seGuarda])
   const completo = query.data && !query.data.truncado ? query.data.items : undefined
   const alServidor = !completo && termino.length >= 2
   const servidor = useQuery({
-    queryKey: [...productosKeys.all, 'catalogoVenta', 'busqueda', termino, ...(ajeno ? [ajeno] : [])],
-    queryFn: () => fetchBusqueda(termino, ajeno),
+    queryKey: [...productosKeys.all, 'catalogoVenta', 'busqueda', termino, depositoDeVenta],
+    queryFn: () => fetchBusqueda(termino, depositoDeVenta),
     enabled: alServidor,
     placeholderData: alServidor ? keepPreviousData : undefined,
     staleTime: 60_000,

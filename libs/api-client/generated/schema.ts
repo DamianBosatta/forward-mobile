@@ -24766,6 +24766,8 @@ export interface components {
             cuentaPropiaId?: string | null;
             cheques?: components["schemas"]["ChequeDetalleItem"][] | null;
             claveIdempotencia?: string | null;
+            /** Format: uuid */
+            proveedorDestinoId?: string | null;
         };
         CompraActionResponseDto: {
             /** Format: uuid */
@@ -27679,6 +27681,11 @@ export interface components {
             verificada?: boolean | null;
             /** Format: uuid */
             cuentaPropiaId?: string | null;
+            /** Format: uuid */
+            proveedorDestinoId?: string | null;
+            proveedorDestino?: string | null;
+            /** Format: uuid */
+            pagoProveedorId?: string | null;
         };
         LineaTransferenciaInput: {
             /** Format: uuid */
@@ -31368,6 +31375,8 @@ export interface components {
             verificada?: boolean;
             /** Format: uuid */
             cuentaPropiaId?: string | null;
+            /** Format: uuid */
+            proveedorDestinoId?: string | null;
         };
         TransferenciaStockCorreccionDto: {
             /** Format: date-time */

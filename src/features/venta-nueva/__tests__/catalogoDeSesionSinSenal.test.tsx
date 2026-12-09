@@ -6,7 +6,7 @@ import { crearQueryClient, opcionesDePersistencia } from '@/core/query/queryClie
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/features/deposito-sesion'
 import { useHoraDelCatalogo } from '@/features/venta-sin-senal/hooks/useHoraDelCatalogo'
-import { CLAVE_CATALOGO, claveCatalogo, useCatalogoVenta } from '../hooks/useCatalogoVenta'
+import { claveCatalogo, useCatalogoVenta } from '../hooks/useCatalogoVenta'
 import { useDepositoElegidoStore } from '../hooks/useDepositoDeVenta'
 import { producto } from '../__testing__/producto'
 
@@ -82,14 +82,14 @@ describe('S3: el catálogo de la venta sin señal es el del depósito de la sesi
     expect(guardadas()).toContain(clave(claveCatalogo(NORTE)))
   })
 
-  it('el del depósito propio sigue como siempre: su clave sin depósito, sin depositoId, guardado', async () => {
+  it('el del depósito propio también lleva su depósito en la clave y en la URL, y se guarda', async () => {
     await montarCatalogo()
-    expect(guardadas()).toContain(clave(CLAVE_CATALOGO))
-    expect(get.mock.calls.every(([u]) => !u.includes('depositoId'))).toBe(true)
+    expect(guardadas()).toContain(clave(claveCatalogo(PROPIO)))
+    expect(get.mock.calls.every(([u]) => u.includes(`depositoId=${PROPIO}`))).toBe(true)
   })
 
   it('al cambiar el depósito de la sesión se descarta el catálogo guardado del anterior (el del propio queda)', async () => {
-    qc.setQueryData(CLAVE_CATALOGO, { items: [], truncado: false })
+    qc.setQueryData(claveCatalogo(PROPIO), { items: [], truncado: false })
     elegirDepositoDeSesion('u', NORTE)
     const primero = await montarCatalogo()
     primero.unmount()
@@ -97,7 +97,7 @@ describe('S3: el catálogo de la venta sin señal es el del depósito de la sesi
     act(() => elegirDepositoDeSesion('u', SUR))
     await montarCatalogo()
     expect(guardadas()).toContain(clave(claveCatalogo(SUR)))
-    expect(guardadas()).toContain(clave(CLAVE_CATALOGO))
+    expect(guardadas()).toContain(clave(claveCatalogo(PROPIO)))
     expect(qc.getQueryData(claveCatalogo(NORTE))).toBeUndefined()
   })
 
@@ -107,25 +107,25 @@ describe('S3: el catálogo de la venta sin señal es el del depósito de la sesi
     expect(guardadas()).toContain(clave(claveCatalogo(NORTE)))
 
     act(() => useDepositoElegidoStore.setState({ elegido: PROPIO }))
-    await waitFor(() => expect(qc.getQueryData(CLAVE_CATALOGO)).toBeDefined())
+    await waitFor(() => expect(qc.getQueryData(claveCatalogo(PROPIO))).toBeDefined())
     expect(r.result.current.cargado).toBe(true)
     expect(qc.getQueryData(claveCatalogo(NORTE))).toBeDefined()
     expect(guardadas()).toContain(clave(claveCatalogo(NORTE)))
-    expect(guardadas()).toContain(clave(CLAVE_CATALOGO))
+    expect(guardadas()).toContain(clave(claveCatalogo(PROPIO)))
   })
 })
 
 describe('S3: "Precios y stock de las HH:MM" es la hora del catálogo del depósito en uso', () => {
   it('lee el catálogo del depósito de la sesión, no el del propio', () => {
     elegirDepositoDeSesion('u', NORTE)
-    qc.setQueryData(CLAVE_CATALOGO, { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 11, 0) })
+    qc.setQueryData(claveCatalogo(PROPIO), { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 11, 0) })
     qc.setQueryData(claveCatalogo(NORTE), { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 23, 5) })
     const { result } = renderHook(() => useHoraDelCatalogo(), { wrapper })
     expect(result.current).toBe('20:05')
   })
 
   it('con el depósito propio en la sesión lee el catálogo de siempre', () => {
-    qc.setQueryData(CLAVE_CATALOGO, { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 11, 0) })
+    qc.setQueryData(claveCatalogo(PROPIO), { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 11, 0) })
     const { result } = renderHook(() => useHoraDelCatalogo(), { wrapper })
     expect(result.current).toBe('08:00')
   })

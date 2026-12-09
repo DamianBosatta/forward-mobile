@@ -1,4 +1,5 @@
 import React from 'react'
+import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { api } from '@/libs/api-client'
@@ -10,6 +11,7 @@ import { SIN_DEPOSITO_DE_SESION } from '@/core/api/depositoSesion'
 
 jest.mock('@/libs/api-client', () => ({ api: { get: jest.fn() }, productosKeys: { all: ['productos'] } }))
 const get = api.get as jest.Mock
+const C = DEPOSITO_CENTRAL_ID // sin depósito en el perfil ni en la sesión
 
 const pagina = (items: ReturnType<typeof producto>[], page = 1, hasNextPage = false) => ({
   items, page, pageSize: 1000, totalCount: 3, totalPages: 2, hasNextPage,
@@ -74,8 +76,8 @@ describe('useCatalogoVenta', () => {
     const { result } = renderHook(() => useCatalogoVenta(''), { wrapper })
     await waitFor(() => expect(result.current.productos).toHaveLength(3))
     expect(get.mock.calls.map(([u]) => u)).toEqual([
-      '/api/v1/Productos/catalogo-stock?PageNumber=1&PageSize=1000',
-      '/api/v1/Productos/catalogo-stock?PageNumber=2&PageSize=1000',
+      `/api/v1/Productos/catalogo-stock?PageNumber=1&PageSize=1000&depositoId=${C}`,
+      `/api/v1/Productos/catalogo-stock?PageNumber=2&PageSize=1000&depositoId=${C}`,
     ])
   })
 
@@ -113,7 +115,7 @@ describe('useCatalogoVenta', () => {
     const { ids, buscar, result } = await montar()
     await buscar('lavanda')
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(get).toHaveBeenCalledWith('/api/v1/Productos/catalogo-stock?SearchTerm=lavanda&PageSize=1000', SIN_DEPOSITO_DE_SESION)
+    expect(get).toHaveBeenCalledWith(`/api/v1/Productos/catalogo-stock?SearchTerm=lavanda&PageSize=1000&depositoId=${C}`, SIN_DEPOSITO_DE_SESION)
     expect(ids()).toEqual(['pf', 'pv1', 'pv2'])
   })
 
@@ -124,11 +126,11 @@ describe('useCatalogoVenta', () => {
     expect(pidioBusqueda()).toBe(false)
     expect(ids()).toEqual([])
     await buscar('la')
-    expect(get).toHaveBeenCalledWith('/api/v1/Productos/catalogo-stock?SearchTerm=la&PageSize=1000', SIN_DEPOSITO_DE_SESION)
+    expect(get).toHaveBeenCalledWith(`/api/v1/Productos/catalogo-stock?SearchTerm=la&PageSize=1000&depositoId=${C}`, SIN_DEPOSITO_DE_SESION)
   })
 
   it('con el catálogo guardado por una versión anterior (un arreglo) y sin red, busca igual', async () => {
-    qc.setQueryData(['productos', 'catalogoVenta', 'completo'], todo, { updatedAt: Date.now() - 10 * 60_000 })
+    qc.setQueryData([...CLAVE_CATALOGO, C], todo, { updatedAt: Date.now() - 10 * 60_000 })
     onlineManager.setOnline(false)
     servidor(async () => { throw new TypeError('Network request failed') })
     const { ids, buscar } = await montar()
@@ -182,11 +184,11 @@ describe('useCatalogoVenta', () => {
 describe('useCatalogoVenta: depósito de la venta (S18)', () => {
   afterEach(() => useDepositoElegidoStore.setState({ elegido: null }))
 
-  it('del depósito propio pide la misma URL de siempre, sin depositoId', async () => {
+  it('del depósito propio también pide con su depositoId', async () => {
     useAuthStore.setState({ user: { id: 'u', roles: ['Vendedor'], depositoId: 'dep-propio', permissions: [] } as never })
     const { result } = renderHook(() => useCatalogoVenta(''), { wrapper })
     await waitFor(() => expect(result.current.productos).toHaveLength(3))
-    expect(get.mock.calls.every(([u]) => !u.includes('depositoId'))).toBe(true)
+    expect(get.mock.calls.every(([u]) => u.includes('depositoId=dep-propio'))).toBe(true)
   })
 
   it('de otro depósito pide ese depósito y no mezcla su caché con la del propio', async () => {

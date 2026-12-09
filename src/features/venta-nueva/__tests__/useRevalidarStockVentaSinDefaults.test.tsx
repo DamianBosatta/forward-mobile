@@ -1,8 +1,9 @@
 import React from 'react'
+import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { CLAVE_CATALOGO } from '../hooks/useCatalogoVenta'
+import { claveCatalogo } from '../hooks/useCatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { useRevalidarStockVenta } from '../hooks/useRevalidarStockVenta'
 import { producto } from '../__testing__/producto'
@@ -27,7 +28,7 @@ describe('useRevalidarStockVenta: observa el catálogo con su propia queryFn', (
     const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     const { result } = renderHook(() => useRevalidarStockVenta(), { wrapper })
     await waitFor(() => expect(result.current.confirmado).toBe(true))
-    expect(qc.getQueryState(CLAVE_CATALOGO)?.error).toBeNull()
+    expect(qc.getQueryState(claveCatalogo(DEPOSITO_CENTRAL_ID))?.error).toBeNull()
     expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/api/v1/Productos/catalogo-stock'), SIN_DEPOSITO_DE_SESION)
   })
 })

@@ -5,7 +5,7 @@ import { useStockEnVivo } from '@/core/realtime/useStockEnVivo'
 import type { LineaCarrito } from '../lib/carrito'
 import { aplicarCambiosAlCatalogo, avisoDeStock } from '../lib/avisoStockVivo'
 import { CLAVE_CATALOGO, claveCatalogo } from './useCatalogoVenta'
-import { useDepositoAjenoDeVenta, useDepositoDeVenta } from './useDepositoDeVenta'
+import { useDepositoDeVenta } from './useDepositoDeVenta'
 import { invalidarStock, refrescarVencidas } from '@/libs/api-client/invalidaciones'
 
 /**
@@ -15,7 +15,6 @@ import { invalidarStock, refrescarVencidas } from '@/libs/api-client/invalidacio
 export function useStockVivoVenta(lineas: LineaCarrito[], gestor: GestorStock = gestorStock) {
   const qc = useQueryClient()
   const depositoId = useDepositoDeVenta()
-  const ajeno = useDepositoAjenoDeVenta()
   const depositos = useMemo(() => [depositoId], [depositoId])
   // Lo último que llegó de cada producto.
   const [cambios, setCambios] = useState<Record<string, CambioProducto>>({})
@@ -31,10 +30,10 @@ export function useStockVivoVenta(lineas: LineaCarrito[], gestor: GestorStock = 
   const alCambio = useCallback((m: MensajeStock) => {
     setCambios((previos) => ({ ...previos, ...Object.fromEntries(m.productos.map((p) => [p.productoId, p])) }))
     // Con o sin cantidades se parchea la fila: nunca se baja el catálogo entero por un aviso (MP-01).
-    qc.setQueryData(claveCatalogo(ajeno), (d: Parameters<typeof aplicarCambiosAlCatalogo>[0] | undefined) => (d ? aplicarCambiosAlCatalogo(d, m.productos) : d))
+    qc.setQueryData(claveCatalogo(depositoId), (d: Parameters<typeof aplicarCambiosAlCatalogo>[0] | undefined) => (d ? aplicarCambiosAlCatalogo(d, m.productos) : d))
     // Las demás pantallas de stock sí necesitan números: sin ellos se vuelven a pedir.
     if (m.productos.some((p) => p.disponible === undefined)) void invalidarStock(qc)
-  }, [qc, ajeno])
+  }, [qc, depositoId])
 
   const { enVivo, conexion } = useStockEnVivo({ depositoIds: depositos, alRefrescar, alCambio, gestor })
 
