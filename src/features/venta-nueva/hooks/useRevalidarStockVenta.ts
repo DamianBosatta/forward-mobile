@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { conStockFresco, stockCambiado, type CambioDeStock } from '../lib/avisoStockVivo'
 import { useCarritoVenta } from './useCarritoVenta'
 import { claveCatalogo, useCatalogoCompletoDeVenta } from './useCatalogoVenta'
-import { useDepositoAjenoDeVenta } from './useDepositoDeVenta'
+import { useDepositoDeVenta } from './useDepositoDeVenta'
 import { refrescarExacta } from '@/libs/api-client/invalidaciones'
 
 type Cache = { items: CatalogoStockItem[] } | CatalogoStockItem[]
@@ -32,7 +32,7 @@ export function useRevalidarStockVenta() {
   const [sinConexion, setSinConexion] = useState(false)
   // Observa la caché del catálogo: `staleTime` infinito para no pedirlo por su cuenta (lo hace `revalidar`). Tiene que
   // estar activo: `refetchQueries` se salta las consultas cuyos observadores están todos desactivados.
-  const ajeno = useDepositoAjenoDeVenta()
+  const depositoDeVenta = useDepositoDeVenta()
   const { data } = useQuery<Cache, Error, CatalogoStockItem[]>({ ...useCatalogoCompletoDeVenta(), staleTime: Infinity, select: itemsDe })
   const catalogo = data ?? SIN_CATALOGO
 
@@ -45,7 +45,7 @@ export function useRevalidarStockVenta() {
 
   const revalidar = useCallback(async (): Promise<CambioDeStock[]> => {
     setRevalidando(true)
-    const clave = claveCatalogo(ajeno)
+    const clave = claveCatalogo(depositoDeVenta)
     try {
       await refrescarExacta(qc, clave)
       // `refetchQueries` no tira: si falló, el estado de la consulta queda en error y la caché con lo anterior.
@@ -60,7 +60,7 @@ export function useRevalidarStockVenta() {
     } finally {
       setRevalidando(false)
     }
-  }, [qc, ajeno])
+  }, [qc, depositoDeVenta])
 
   useEffect(() => { void revalidar() }, [revalidar])
 

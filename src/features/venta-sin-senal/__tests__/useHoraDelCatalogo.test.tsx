@@ -1,8 +1,9 @@
 import React from 'react'
+import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { renderHook, waitFor, act } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
-import { useCatalogoVenta } from '@/features/venta-nueva/hooks/useCatalogoVenta'
+import { claveCatalogo, useCatalogoVenta } from '@/features/venta-nueva/hooks/useCatalogoVenta'
 import { useHoraDelCatalogo } from '../hooks/useHoraDelCatalogo'
 
 jest.mock('@/core/api/client', () => ({
@@ -39,7 +40,7 @@ describe('useHoraDelCatalogo: "Precios y stock de las HH:MM"', () => {
   it('se actualiza cuando el catálogo se vuelve a cargar', async () => {
     const qc = nuevoQc()
     const { result } = renderHook(() => useHoraDelCatalogo(), { wrapper: conQuery(qc) })
-    act(() => { qc.setQueryData(['productos', 'catalogoVenta', 'completo'], { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 23, 5) }) })
+    act(() => { qc.setQueryData(claveCatalogo(DEPOSITO_CENTRAL_ID), { items: [], truncado: false }, { updatedAt: Date.UTC(2026, 9, 22, 23, 5) }) })
     expect(result.current).toBe('20:05')
   })
 })

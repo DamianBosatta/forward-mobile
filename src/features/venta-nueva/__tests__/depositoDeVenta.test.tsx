@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { SelectorDepositoVenta } from '../components/SelectorDepositoVenta'
 import { elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/features/deposito-sesion'
-import { useDepositoAjenoDeVenta, useDepositoDeVenta, useDepositoElegidoStore } from '../hooks/useDepositoDeVenta'
+import { useCatalogoDeVentaSeGuarda, useDepositoDeVenta, useDepositoElegidoStore } from '../hooks/useDepositoDeVenta'
 
 const mockDepositos = jest.fn()
 jest.mock('@/libs/api-client', () => ({
@@ -34,9 +34,9 @@ beforeEach(() => {
 })
 
 describe('useDepositoDeVenta: la fuente única del depósito de la venta (S18)', () => {
-  it('sin elección es el depósito del usuario y no hay depósito ajeno (el catálogo de siempre)', () => {
-    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), a: useDepositoAjenoDeVenta() }), { wrapper })
-    expect(result.current).toEqual({ d: PROPIO, a: undefined })
+  it('sin elección es el depósito del usuario y su catálogo se guarda', () => {
+    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), g: useCatalogoDeVentaSeGuarda() }), { wrapper })
+    expect(result.current).toEqual({ d: PROPIO, g: true })
   })
 
   it('sin depósito en el perfil es el Central', () => {
@@ -45,16 +45,16 @@ describe('useDepositoDeVenta: la fuente única del depósito de la venta (S18)',
     expect(result.current).toBe(DEPOSITO_CENTRAL_ID)
   })
 
-  it('el depósito elegido manda y pasa a ser el ajeno', () => {
+  it('el depósito elegido manda y su catálogo no se guarda (dura la venta)', () => {
     useDepositoElegidoStore.setState({ elegido: OTRO })
-    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), a: useDepositoAjenoDeVenta() }), { wrapper })
-    expect(result.current).toEqual({ d: OTRO, a: OTRO })
+    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), g: useCatalogoDeVentaSeGuarda() }), { wrapper })
+    expect(result.current).toEqual({ d: OTRO, g: false })
   })
 
-  it('elegir el propio otra vez no cuenta como ajeno', () => {
+  it('elegir el propio otra vez se guarda como el propio', () => {
     useDepositoElegidoStore.setState({ elegido: PROPIO })
-    const { result } = renderHook(() => useDepositoAjenoDeVenta(), { wrapper })
-    expect(result.current).toBeUndefined()
+    const { result } = renderHook(() => useCatalogoDeVentaSeGuarda(), { wrapper })
+    expect(result.current).toBe(true)
   })
 })
 
@@ -96,9 +96,9 @@ describe('la venta arranca en el depósito de la sesión (S8)', () => {
   })
   afterEach(() => limpiarDepositoDeSesion())
 
-  it('una venta nueva usa el depósito de la sesión; el catálogo lo pide como depósito ajeno al del usuario', () => {
-    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), a: useDepositoAjenoDeVenta() }), { wrapper })
-    expect(result.current).toEqual({ d: NORTE, a: NORTE })
+  it('una venta nueva usa el depósito de la sesión y su catálogo se guarda', () => {
+    const { result } = renderHook(() => ({ d: useDepositoDeVenta(), g: useCatalogoDeVentaSeGuarda() }), { wrapper })
+    expect(result.current).toEqual({ d: NORTE, g: true })
   })
 
   it('una venta que se retoma o edita sigue en su depósito guardado aunque la sesión cambie', () => {

@@ -1,8 +1,9 @@
 import React from 'react'
+import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { CLAVE_CATALOGO } from '../hooks/useCatalogoVenta'
+import { claveCatalogo } from '../hooks/useCatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { useRevalidarStockVenta } from '../hooks/useRevalidarStockVenta'
 import { producto } from '../__testing__/producto'
@@ -23,7 +24,7 @@ beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Lo que se vio al cargar: p1 con 9, p2 con 4.
   const vistos = [producto({ id: 'p1', disponible: 9 }), producto({ id: 'p2', disponible: 4 })]
-  qc.setQueryData(CLAVE_CATALOGO, { items: vistos, truncado: false })
+  qc.setQueryData(claveCatalogo(DEPOSITO_CENTRAL_ID), { items: vistos, truncado: false })
   useCarritoVenta.setState({ lineas: vistos.map((p) => ({ productoId: p.id, producto: p, cantidad: 4, descuentoPct: 0 })) })
   catalogoServidor = [producto({ id: 'p1', disponible: 3 }), producto({ id: 'p2', disponible: 4 })]
   useAuthStore.setState({ user: { id: 'u', roles: ['Vendedor'], permissions: [CAP] } as never })
@@ -54,7 +55,7 @@ describe('useRevalidarStockVenta (S6: al revisar se vuelve a chequear)', () => {
   it('un parche en vivo posterior también se marca', async () => {
     const { result } = renderHook(() => useRevalidarStockVenta(), { wrapper })
     await waitFor(() => expect(result.current.confirmado).toBe(true))
-    act(() => { qc.setQueryData(CLAVE_CATALOGO, { items: [producto({ id: 'p1', disponible: 3 }), producto({ id: 'p2', disponible: 0, puedeVenderse: false })], truncado: false }) })
+    act(() => { qc.setQueryData(claveCatalogo(DEPOSITO_CENTRAL_ID), { items: [producto({ id: 'p1', disponible: 3 }), producto({ id: 'p2', disponible: 0, puedeVenderse: false })], truncado: false }) })
     await waitFor(() => expect(result.current.cambios.map((c) => c.productoId)).toEqual(['p1', 'p2']))
   })
 

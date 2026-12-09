@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { crearGestorStock, type ConexionStock, type GestorStock, type OyenteStock, type MensajeStock } from '@/core/realtime/stockEnVivo'
-import { CLAVE_CATALOGO } from '../hooks/useCatalogoVenta'
+import { claveCatalogo } from '../hooks/useCatalogoVenta'
 import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { producto } from '../__testing__/producto'
 import type { LineaCarrito } from '../lib/carrito'
@@ -27,7 +27,7 @@ const linea = (id: string, cantidad: number, nombre = 'Producto X'): LineaCarrit
 
 beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  qc.setQueryData(CLAVE_CATALOGO, { items: [producto({ id: 'p1', disponible: 9 }), producto({ id: 'p2', disponible: 4 })], truncado: false })
+  qc.setQueryData(claveCatalogo(DEPOSITO_CENTRAL_ID), { items: [producto({ id: 'p1', disponible: 9 }), producto({ id: 'p2', disponible: 4 })], truncado: false })
 })
 
 describe('useStockVivoVenta (S1, S2)', () => {
@@ -70,20 +70,20 @@ describe('useStockVivoVenta (S1, S2)', () => {
     const lineas = [linea('p1', 5)]
     renderHook(() => useStockVivoVenta(lineas, gestor), { wrapper })
     act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'EnAlerta', disponible: 3, stockMinimo: 10 }] }))
-    const d = qc.getQueryData<{ items: { id: string; disponible: number }[] }>(CLAVE_CATALOGO)!
+    const d = qc.getQueryData<{ items: { id: string; disponible: number }[] }>(claveCatalogo(DEPOSITO_CENTRAL_ID))!
     expect(d.items.find((p) => p.id === 'p1')!.disponible).toBe(3)
-    expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(false)
+    expect(qc.getQueryState(claveCatalogo(DEPOSITO_CENTRAL_ID))!.isInvalidated).toBe(false)
   })
 
   // MP-01: quien no ve cantidades recibe solo el estado; el catálogo completo (hasta 20 páginas de 1000) no se baja de nuevo.
   describe('MP-01: aviso sin cantidades (SoloEstado)', () => {
     const observarCatalogo = () => {
       const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
-      const observador = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: Infinity })
+      const observador = new QueryObserver(qc, { queryKey: claveCatalogo(DEPOSITO_CENTRAL_ID), queryFn: pedidos, staleTime: Infinity })
       const baja = observador.subscribe(() => undefined)
       return { pedidos, baja }
     }
-    const filas = () => qc.getQueryData<{ items: { id: string; puedeVenderse: boolean; disponible: number }[] }>(CLAVE_CATALOGO)!.items
+    const filas = () => qc.getQueryData<{ items: { id: string; puedeVenderse: boolean; disponible: number }[] }>(claveCatalogo(DEPOSITO_CENTRAL_ID))!.items
 
     it('no vuelve a pedir el catálogo: parchea la fila de ese producto', async () => {
       const { g, gestor } = gestorFalso()
@@ -92,7 +92,7 @@ describe('useStockVivoVenta (S1, S2)', () => {
       act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
       await act(async () => { await Promise.resolve() })
       expect(pedidos).not.toHaveBeenCalled()
-      expect(qc.getQueryState(CLAVE_CATALOGO)!.isInvalidated).toBe(false)
+      expect(qc.getQueryState(claveCatalogo(DEPOSITO_CENTRAL_ID))!.isInvalidated).toBe(false)
       baja()
     })
 
@@ -127,7 +127,7 @@ describe('useStockVivoVenta (S1, S2)', () => {
     it('descarta los avisos viejos y no baja de nuevo un catálogo que sigue fresco', async () => {
       const { g, gestor } = gestorFalso()
       const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
-      const baja = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: 60_000 }).subscribe(() => undefined)
+      const baja = new QueryObserver(qc, { queryKey: claveCatalogo(DEPOSITO_CENTRAL_ID), queryFn: pedidos, staleTime: 60_000 }).subscribe(() => undefined)
       const { result } = renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
       act(() => g.oyente!.alCambio({ depositoId: 'd', productos: [{ productoId: 'p1', estado: 'SinStock' }] }))
       expect(result.current.avisos.p1).toBeDefined()
@@ -141,7 +141,7 @@ describe('useStockVivoVenta (S1, S2)', () => {
     it('si el catálogo ya venció, lo vuelve a pedir (pudo perderse algún aviso)', async () => {
       const { g, gestor } = gestorFalso()
       const pedidos = jest.fn().mockResolvedValue({ items: [], truncado: false })
-      const baja = new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: pedidos, staleTime: 0 }).subscribe(() => undefined)
+      const baja = new QueryObserver(qc, { queryKey: claveCatalogo(DEPOSITO_CENTRAL_ID), queryFn: pedidos, staleTime: 0 }).subscribe(() => undefined)
       pedidos.mockClear()
       renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
       act(() => g.oyente!.alConectar())
@@ -181,7 +181,7 @@ describe('useStockVivoVenta (S1, S2)', () => {
       const gestor = crearGestorStock(() => c as unknown as ConexionStock, () => () => undefined)
       return { gestor, emitir: (m: MensajeStock) => cambio(m) }
     }
-    const disponible = (id: string) => (qc.getQueryData(CLAVE_CATALOGO) as { items: Array<{ id: string; disponible?: number }> }).items.find((p) => p.id === id)?.disponible
+    const disponible = (id: string) => (qc.getQueryData(claveCatalogo(DEPOSITO_CENTRAL_ID)) as { items: Array<{ id: string; disponible?: number }> }).items.find((p) => p.id === id)?.disponible
 
     beforeEach(() => { (AppState as unknown as { currentState: string }).currentState = 'active' })
 
