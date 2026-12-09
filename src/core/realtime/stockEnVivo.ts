@@ -80,6 +80,12 @@ export function conexionReal(): ConexionStock {
     .build()
 }
 
+/** Un aviso es del depósito que se mira (el Guid de .NET puede venir en otra capitalización). La única copia de esta regla. */
+function miraDeposito(ids: string[], depositoId: string | undefined): boolean {
+  const id = depositoId?.toLowerCase()
+  return id !== undefined && ids.some((x) => x.toLowerCase() === id)
+}
+
 export function crearGestorStock(
   crear: () => ConexionStock = conexionReal,
   /** Cómo enterarse de un token renovado (el de la app escucha al cliente HTTP). */
@@ -153,7 +159,7 @@ export function crearGestorStock(
     if (situacion !== 'sinConexion') ponerConexion('conectando')
     const mia = ++ronda
     const c = crear()
-    c.on(EVENTO, (m: MensajeStock) => { if (mia === ronda) oyentes.forEach((_, o) => o.alCambio(m)) })
+    c.on(EVENTO, (m: MensajeStock) => { if (mia === ronda) oyentes.forEach((ids, o) => { if (miraDeposito(ids, m.depositoId)) o.alCambio(m) }) })
     c.on(EVENTO_ENTIDADES, (avisos: unknown) => { if (mia === ronda) oyentesAvisos.forEach((o) => o.alAvisos(avisos)) })
     c.onreconnecting(() => { if (mia === ronda) { cantidades = false; poner(false); ponerConexion('conectando') } })
     c.onreconnected(() => { if (mia === ronda) void conectado(c, mia) })
@@ -221,6 +227,14 @@ export function crearGestorStock(
       return () => {
         oyentes.delete(oyente)
         soltarSiNadie()
+        // El servidor no se acuerda de a quién avisar si no se le dice: se sale de los depósitos que ya nadie mira.
+        if (conexion && enVivo) {
+          const c = conexion
+          const enUso = depositos().map((d) => d.toLowerCase())
+          for (const id of new Set(depositoIds)) {
+            if (!enUso.includes(id.toLowerCase())) void c.invoke('SalirDelDeposito', id).catch((e) => logger.warn('No se pudo salir del depósito de stock', e))
+          }
+        }
       }
     },
     /** Escucha los avisos de cambios (`EntidadCambio`) por la misma conexión; la abre si es el primero. Devuelve la baja. */

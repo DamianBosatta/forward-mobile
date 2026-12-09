@@ -1,8 +1,9 @@
 import React from 'react'
+import { AppState } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import type { GestorStock, OyenteStock } from '@/core/realtime/stockEnVivo'
+import { crearGestorStock, type ConexionStock, type GestorStock, type OyenteStock, type MensajeStock } from '@/core/realtime/stockEnVivo'
 import { CLAVE_CATALOGO } from '../hooks/useCatalogoVenta'
 import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { producto } from '../__testing__/producto'
@@ -163,5 +164,35 @@ describe('useStockVivoVenta (S1, S2)', () => {
     expect(result.current.conexion).toBe('conectando')
     act(() => g.oyente!.alConexion!('sinConexion'))
     expect(result.current.conexion).toBe('sinConexion')
+  })
+
+  describe('stock de otro depósito', () => {
+    function conGestorReal() {
+      let cambio!: (m: MensajeStock) => void
+      const c = {
+        start: jest.fn().mockResolvedValue(undefined),
+        stop: jest.fn().mockResolvedValue(undefined),
+        invoke: jest.fn().mockResolvedValue(true),
+        on: jest.fn((e: string, cb: (m: MensajeStock) => void) => { if (e === 'StockCambio') cambio = cb }),
+        onreconnecting: jest.fn(),
+        onreconnected: jest.fn(),
+        onclose: jest.fn(),
+      }
+      const gestor = crearGestorStock(() => c as unknown as ConexionStock, () => () => undefined)
+      return { gestor, emitir: (m: MensajeStock) => cambio(m) }
+    }
+    const disponible = (id: string) => (qc.getQueryData(CLAVE_CATALOGO) as { items: Array<{ id: string; disponible?: number }> }).items.find((p) => p.id === id)?.disponible
+
+    beforeEach(() => { (AppState as unknown as { currentState: string }).currentState = 'active' })
+
+    it('un aviso de otro depósito no toca el catálogo; uno del depósito de la venta sí', async () => {
+      const { gestor, emitir } = conGestorReal()
+      renderHook(() => useStockVivoVenta([linea('p1', 5)], gestor), { wrapper })
+      await act(async () => { await new Promise<void>((r) => setImmediate(r)) })
+      act(() => emitir({ depositoId: 'otro-deposito', productos: [{ productoId: 'p1', estado: 'ConStock', disponible: 8 }] }))
+      expect(disponible('p1')).toBe(9)
+      act(() => emitir({ depositoId: DEPOSITO_CENTRAL_ID, productos: [{ productoId: 'p1', estado: 'EnAlerta', disponible: 2 }] }))
+      expect(disponible('p1')).toBe(2)
+    })
   })
 })
