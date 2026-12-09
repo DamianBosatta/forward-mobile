@@ -32,7 +32,7 @@ const pedidos = () => mockFetch.mock.calls
   .sort((a, b) => a.linea.localeCompare(b.linea))
 
 const antes = (dep: string) => [
-  'GET /api/v1/Productos/catalogo-stock?PageNumber=1&PageSize=1000',
+  `GET /api/v1/Productos/catalogo-stock?PageNumber=1&PageSize=1000&depositoId=${dep}`,
   'GET /api/v1/socios-comerciales/clientes-recientes?limite=5',
   'GET /api/v1/socios-comerciales?pageNumber=1&pageSize=20&tipo=1&activo=true&agenda=true',
   `GET /api/v1/Stocks/resumen?DepositoId=${dep}&Activo=true`,
