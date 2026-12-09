@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { BottomSheet, Button, Field, Notice } from '@/core/ui/fw'
+import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { VentaCambioError, esConflictoDeVenta, useAutorizarVenta, useRechazarAutorizacion } from '@/libs/api-client/ventas'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -92,9 +93,10 @@ export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendie
         <View accessible accessibilityLabel="Cambios en el pedido" style={{ gap: space[1], padding: space[3], borderRadius: radii.fila, backgroundColor: c.surface2 }}>
           <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>Cambios en el pedido</Text>
           {cambios.map((x) => (
-            <Text key={x.id} style={[typeScale.secundario, { color: c.text }]}>
-              {`${x.nombre}: ${x.despues === 0 ? 'quitado' : `${formatCantidad(x.antes)} → ${formatCantidad(x.despues)}`}`}
-            </Text>
+            <View key={x.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space[2] }}>
+              <View style={{ flex: 1 }}><ProductoIdentidad nombre={x.nombre} marca={x.marca} codigo={x.codigo} estiloNombre={typeScale.secundario} /></View>
+              <Text style={[typeScale.secundario, { color: c.text }]}>{x.despues === 0 ? 'quitado' : `${formatCantidad(x.antes)} → ${formatCantidad(x.despues)}`}</Text>
+            </View>
           ))}
         </View>
       ) : null}

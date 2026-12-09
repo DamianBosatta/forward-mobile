@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
-import { ScrollView, Text, View } from 'react-native'
-import { CircleAlert } from 'lucide-react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ChevronDown, ChevronUp, CircleAlert } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { Button, Field, Notice, PieFijo, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, formatPorcentaje } from '@/core/ui/fw'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -11,6 +11,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { formatRelativeTime } from '@/core/utils/fecha'
 import { pideRazon, textosDeMotivos } from '../lib/motivos'
+import { repartirLineas, soloMotivosDeVenta } from '../lib/conflictos'
+import { LineaConProblema } from './LineaConProblema'
 import { estimarTotales, leerAjustes } from '../lib/ajustes'
 import { ClienteParaAutorizar } from './ClienteParaAutorizar'
 import { clienteDeBandeja } from './BandejaAutorizaciones'
@@ -60,6 +62,7 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
   const fila = Array.isArray(pendientes.data) ? pendientes.data.find((p) => p.id === id) : undefined
   // La versión cacheada puede tener hasta 60 s: al decidir se vuelve a pedir la venta.
   const [aviso, setAviso] = useState<string | null>(null)
+  const [verSinProblema, setVerSinProblema] = useState(false)
   // Cantidades que escribe quien autoriza por línea (id del detalle); vacío = sin cambio.
   const [cantidades, setCantidades] = useState<Record<string, string>>({})
   const edicion = leerAjustes(q.data?.detalles ?? [], cantidades)
@@ -100,6 +103,88 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
   const cliente = fila ? clienteDeBandeja(fila) : { titulo: venta.clienteNombre ?? '—', nombre: null }
   const desde = fila?.fechaPendiente ?? (porAutorizar ? venta.fechaModificacion : null)
   const lineaDeApoyo = [cliente.nombre, venta.vendedorNombre, desde ? formatRelativeTime(desde) : null].filter(Boolean).join(' · ')
+
+  const detalles = q.data?.detalles ?? []
+  const reparto = repartirLineas(detalles, q.data?.detalleMotivos)
+  const soloDeVenta = reparto.sinVinculo && soloMotivosDeVenta(venta.motivoPendienteAutorizacion)
+  const filtra = !reparto.sinVinculo || soloDeVenta
+  const cantidadEditable = (d: (typeof detalles)[number]) => puedeEditar ? (
+    <Field
+      label={`Cantidad de ${d.productoNombre}`}
+      help="Podés bajarla o poner 0 para quitar la línea."
+      error={edicion.errores[d.id]}
+      keyboardType="decimal-pad"
+      alignRight
+      placeholder={String(d.cantidad).replace('.', ',')}
+      value={cantidades[d.id] ?? ''}
+      onChangeText={(t) => setCantidades((prev) => ({ ...prev, [d.id]: t }))}
+      maxLength={9}
+    />
+  ) : null
+  const filaPlana = (d: (typeof detalles)[number], i: number) => (
+    <View key={d.id} style={{ gap: space[1], paddingVertical: space[3], paddingHorizontal: space[5], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.surface2 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
+        <View style={{ flex: 1 }}><ProductoIdentidad nombre={d.productoNombre} marca={d.marca} codigo={d.codigoPropio} estiloNombre={typeScale.secundario} /></View>
+        <Text style={[typeScale.cuerpoDestacado, cifras, { color: c.text }]}>{formatImporte(totales?.subtotalDeLinea[d.id] ?? d.subtotal)}</Text>
+      </View>
+      <Text style={secundario}>
+        {`${d.cantidad} × ${formatImporte(d.precioUnitario)}${d.porcentajeDescuentoItem > 0 ? ` · Desc. ${formatPorcentaje(d.porcentajeDescuentoItem)}` : ''}`}
+      </Text>
+      {cantidadEditable(d)}
+    </View>
+  )
+  const tarjetaDeFilas = (lista: typeof detalles) => (
+    <View testID="tarjeta-lineas" style={{ borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, overflow: 'hidden' }}>
+      {lista.map(filaPlana)}
+    </View>
+  )
+  const sinProblema = filtra ? (soloDeVenta ? detalles : reparto.sinLio) : []
+  const expansor = filtra && sinProblema.length > 0 ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: verSinProblema }}
+      accessibilityLabel={verSinProblema ? 'Ocultar los productos sin problema' : soloDeVenta ? `Ver los ${sinProblema.length} productos` : `Ver los ${sinProblema.length} productos sin problema`}
+      android_ripple={{ color: c.surface2 }}
+      onPress={() => setVerSinProblema((v) => !v)}
+      testID="ver-sin-problema"
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.fila, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
+    >
+      <Text style={[typeScale.secundario, { color: c.textSecondary, flex: 1 }]}>{soloDeVenta ? `Ver los ${sinProblema.length} productos` : `${sinProblema.length} sin problema`}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+        <Text style={[typeScale.cuerpoDestacado, { color: c.accentText }]}>{verSinProblema ? 'Ocultar' : 'Ver'}</Text>
+        {verSinProblema ? <ChevronUp size={16} color={c.accentText} /> : <ChevronDown size={16} color={c.accentText} />}
+      </View>
+    </Pressable>
+  ) : null
+  const lineasDelPedido = !filtra ? (
+    <>
+      {/* Frame 20: las líneas como filas de una tarjeta con el subtotal a la derecha; los totales, en otra. */}
+      <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text, marginBottom: -space[2] }]}>{`Líneas (${detalles.length})`}</Text>
+      {tarjetaDeFilas(detalles)}
+    </>
+  ) : (
+    <>
+      {soloDeVenta ? (
+        <View testID="sin-producto-con-problema">
+          <Notice tone="info">Ningún producto tiene problema: esta venta espera por el cliente o por la comisión, no por las líneas.</Notice>
+        </View>
+      ) : (
+        <>
+          <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text, marginBottom: -space[2] }]}>{`Productos con problema (${reparto.conLio.length})`}</Text>
+          {reparto.conLio.map((l) => (
+            <LineaConProblema key={l.detalle.id} linea={l} subtotal={formatImporte(totales?.subtotalDeLinea[l.detalle.id] ?? l.detalle.subtotal)}>
+              <Text style={secundario}>
+                {`${l.detalle.cantidad} × ${formatImporte(l.detalle.precioUnitario)}${l.detalle.porcentajeDescuentoItem > 0 ? ` · Desc. ${formatPorcentaje(l.detalle.porcentajeDescuentoItem)}` : ''}`}
+              </Text>
+              {cantidadEditable(l.detalle)}
+            </LineaConProblema>
+          ))}
+        </>
+      )}
+      {expansor}
+      {verSinProblema && sinProblema.length > 0 ? tarjetaDeFilas(sinProblema) : null}
+    </>
+  )
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -186,34 +271,8 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
           </View>
         ) : null}
 
-        {/* Frame 20: las líneas como filas de una tarjeta con el subtotal a la derecha; los totales, en otra. */}
-        <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text, marginBottom: -space[2] }]}>{`Líneas (${q.data?.detalles.length ?? 0})`}</Text>
-        <View testID="tarjeta-lineas" style={{ borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, overflow: 'hidden' }}>
-          {(q.data?.detalles ?? []).map((d, i) => (
-            <View key={d.id} style={{ gap: space[1], paddingVertical: space[3], paddingHorizontal: space[5], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.surface2 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
-                <View style={{ flex: 1 }}><ProductoIdentidad nombre={d.productoNombre} marca={d.marca} codigo={d.codigoPropio} estiloNombre={typeScale.secundario} /></View>
-                <Text style={[typeScale.cuerpoDestacado, cifras, { color: c.text }]}>{formatImporte(totales?.subtotalDeLinea[d.id] ?? d.subtotal)}</Text>
-              </View>
-              <Text style={secundario}>
-                {`${d.cantidad} × ${formatImporte(d.precioUnitario)}${d.porcentajeDescuentoItem > 0 ? ` · Desc. ${formatPorcentaje(d.porcentajeDescuentoItem)}` : ''}`}
-              </Text>
-              {puedeEditar ? (
-                <Field
-                  label={`Cantidad de ${d.productoNombre}`}
-                  help="Podés bajarla o poner 0 para quitar la línea."
-                  error={edicion.errores[d.id]}
-                  keyboardType="decimal-pad"
-                  alignRight
-                  placeholder={String(d.cantidad).replace('.', ',')}
-                  value={cantidades[d.id] ?? ''}
-                  onChangeText={(t) => setCantidades((prev) => ({ ...prev, [d.id]: t }))}
-                  maxLength={9}
-                />
-              ) : null}
-            </View>
-          ))}
-        </View>
+        {/* Solo las líneas con problema (stock, margen, descuento); el resto, plegado. Totales y pedido usan TODAS. */}
+        {lineasDelPedido}
         <View testID="tarjeta-totales" style={tarjeta}>
           <TotalsRow label="Subtotal" importe={totales?.subtotalBruto ?? venta.subtotalBrutoAmount} />
           {(totales?.montoDescuento ?? venta.montoDescuentoAmount) > 0 ? <TotalsRow label="Descuento general" importe={-(totales?.montoDescuento ?? venta.montoDescuentoAmount)} /> : null}

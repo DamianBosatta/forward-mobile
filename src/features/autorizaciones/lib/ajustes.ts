@@ -6,6 +6,8 @@ import { calcularTotalesVenta } from '@/features/ventas/lib/totalVenta'
 export interface LineaEditable {
   id: string
   productoNombre: string
+  marca?: string | null
+  codigoPropio?: string | null
   cantidad: number
   precioUnitario?: number
   subtotal?: number
@@ -34,6 +36,8 @@ export interface TotalesEstimados {
 export interface CambioDeLinea {
   id: string
   nombre: string
+  marca?: string | null
+  codigo?: string | null
   antes: number
   /** 0 = la línea se quita. */
   despues: number
@@ -72,7 +76,7 @@ export function leerAjustes(lineas: LineaEditable[], textos: Record<string, stri
     if (nueva === l.cantidad) continue
     if (nueva > l.cantidad) { errores[l.id] = `Solo se puede bajar la cantidad (pedido: ${formatCantidad(l.cantidad)}).`; continue }
     ajustes.push({ ventaDetalleId: l.id, cantidadNueva: nueva })
-    cambios.push({ id: l.id, nombre: l.productoNombre, antes: l.cantidad, despues: nueva })
+    cambios.push({ id: l.id, nombre: l.productoNombre, marca: l.marca, codigo: l.codigoPropio, antes: l.cantidad, despues: nueva })
   }
   const quitaTodo = lineas.length > 0 && cambios.filter((c) => c.despues === 0).length === lineas.length
   const bloqueo = Object.keys(errores).length > 0 ? BLOQUEO_CON_ERRORES : quitaTodo ? BLOQUEO_SIN_LINEAS : null

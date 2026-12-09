@@ -229,7 +229,7 @@ describe('Autorizar venta: el detalle', () => {
 
     it('bajar una cantidad manda el ajuste y muestra "10 → 9" antes de confirmar', async () => {
       const hoja = await abrirConCantidades({ 'Detergente Magistral': '9' })
-      expect(hoja.getByText('Detergente Magistral: 10 → 9')).toBeTruthy()
+      expect(hoja.getByText('10 → 9')).toBeTruthy()
       await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
       expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/v1/autorizar', {
         ventaId: 'v1', version: 42, razon: null, ajustes: [{ ventaDetalleId: 'd1', cantidadNueva: 9 }], claveIdempotencia: expect.any(String)
@@ -238,7 +238,7 @@ describe('Autorizar venta: el detalle', () => {
 
     it('quitar una línea (cantidad 0) manda cantidadNueva 0 y muestra "quitado"', async () => {
       const hoja = await abrirConCantidades({ 'Lavandina Ayudín': '0' })
-      expect(hoja.getByText('Lavandina Ayudín: quitado')).toBeTruthy()
+      expect(hoja.getByText('quitado')).toBeTruthy()
       await userEvent.press(hoja.getByRole('button', { name: 'Autorizar' }))
       expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/v1/autorizar', {
         ventaId: 'v1', version: 42, razon: null, ajustes: [{ ventaDetalleId: 'd2', cantidadNueva: 0 }], claveIdempotencia: expect.any(String)
