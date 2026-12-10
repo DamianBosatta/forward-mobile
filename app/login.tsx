@@ -68,6 +68,7 @@ export default function LoginScreen() {
   const [currentUrl, setCurrentUrl] = useState(API_URL)
   const [foco, setFoco] = useState<'usuario' | 'contrasena' | null>(null)
   const contrasenaRef = useRef<TextInputInstance>(null)
+  const entrando = useRef(false)
   // Alcanzabilidad desconocida no apaga el ingreso: solo "sin red" afirmado.
   const sinConexion = !useNetworkStatus({ desconocidoCuentaComoSinRed: false }).isConnected
 
@@ -83,7 +84,23 @@ export default function LoginScreen() {
     await forgetBiometricLogin()
   }
 
-  const entrarConHuella = async () => {
+  /**
+   * Un ingreso por vez, sea con huella o con contraseña: dos a la par dejan la sesión de uno con los datos del otro, o una
+   * sesión abierta en el servidor que nadie usa. Va en un ref porque el estado llega recién en el próximo render.
+   */
+  const deAUno = async (ingreso: () => Promise<void>) => {
+    const { isAuthenticated, accessToken } = useAuthStore.getState()
+    // Con la sesión ya abierta, la pantalla se está yendo.
+    if (entrando.current || (isAuthenticated && accessToken)) return
+    entrando.current = true
+    try {
+      await ingreso()
+    } finally {
+      entrando.current = false
+    }
+  }
+
+  const entrarConHuella = () => deAUno(async () => {
     safeHaptics.impact('medium')
     setAvisoHuella(null)
     const lectura = await readPermission()
@@ -96,7 +113,7 @@ export default function LoginScreen() {
     safeHaptics.notification('error')
     if (r.permisoInvalido) return olvidarHuella(r.mensaje)
     setAvisoHuella({ tono: 'advertencia', texto: r.mensaje })
-  }
+  })
 
   useEffect(() => {
     let vivo = true
@@ -115,7 +132,7 @@ export default function LoginScreen() {
     if (error) safeHaptics.notification('error')
   }, [error])
 
-  const ingresar = async () => {
+  const ingresar = () => deAUno(async () => {
     safeHaptics.impact('heavy')
     if (!username.trim() || !password.trim()) {
       setFaltanDatos(true)
@@ -125,7 +142,7 @@ export default function LoginScreen() {
     if (!(await login(username, password))) return
     await ofrecerLaHuella({ username: username.trim(), password: password.trim() })
     entrar()
-  }
+  })
 
   /** Opt-in: se pregunta con la sesión ya abierta (`OfertaDeHuella`). Nunca frena el ingreso. */
   const ofrecerLaHuella = async (oferta: { username: string; password: string }) => {
