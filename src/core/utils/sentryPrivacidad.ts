@@ -9,13 +9,24 @@ import { withoutQueryString as sinQuery } from './logger'
 
 const LIMPIAR_EN_MIGAS = ['url', 'from', 'to'] as const
 
+/** A path segment that is an id: digits, a uuid or a long hex string. Route patterns (`[id]`) and words stay. */
+const SEGMENTO_ID = /(\/)(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24,})(?=[/?#\s]|$)/gi
+
+/**
+ * S4 (screen timing): query string out (`sinQuery`) and every id segment turned into `[id]`, so only the route
+ * pattern (`/ventas/[id]`) is ever sent, never the concrete path.
+ */
+export function rutaSinIds(texto: string): string {
+  return sinQuery(texto).replace(SEGMENTO_ID, '$1[id]')
+}
+
 /** `Sentry.init({ beforeBreadcrumb })`: strips the query string from http and navigation crumbs. */
 export function limpiarMigaDePan(miga: Breadcrumb): Breadcrumb {
   const salida: Breadcrumb = { ...miga }
   if (typeof salida.message === 'string') salida.message = sinQuery(salida.message)
   if (salida.data) {
     const data: Record<string, unknown> = { ...salida.data }
-    for (const clave of LIMPIAR_EN_MIGAS) if (typeof data[clave] === 'string') data[clave] = sinQuery(data[clave] as string)
+    for (const clave of LIMPIAR_EN_MIGAS) if (typeof data[clave] === 'string') data[clave] = rutaSinIds(data[clave] as string)
     salida.data = data
   }
   return salida
@@ -45,10 +56,16 @@ const QUITAR_EN_SPANS = ['http.query', 'http.fragment'] as const
 
 type Datos = Record<string, unknown> | undefined
 
+/** Navigation attributes that hold a route: pattern only. `route.url` and `route.params.*` carry the concrete values. */
+const RUTAS_EN_SPANS = ['route.name', 'route.path', 'previous_route.name'] as const
+const QUITAR_RUTA_CONCRETA = (clave: string) => clave === 'route.url' || clave.startsWith('route.params.')
+
 const limpiarDatos = (datos: Datos): Datos => {
   if (!datos) return datos
   const salida = { ...datos }
-  for (const clave of LIMPIAR_EN_SPANS) if (typeof salida[clave] === 'string') salida[clave] = sinQuery(salida[clave] as string)
+  for (const clave of LIMPIAR_EN_SPANS) if (typeof salida[clave] === 'string') salida[clave] = rutaSinIds(salida[clave] as string)
+  for (const clave of RUTAS_EN_SPANS) if (typeof salida[clave] === 'string') salida[clave] = rutaSinIds(salida[clave] as string)
+  for (const clave of Object.keys(salida)) if (QUITAR_RUTA_CONCRETA(clave)) delete salida[clave]
   for (const clave of QUITAR_EN_SPANS) delete salida[clave]
   return salida
 }
@@ -59,13 +76,13 @@ const limpiarDatos = (datos: Datos): Datos => {
  */
 export function limpiarTransaccion(transaccion: TransactionEvent): TransactionEvent {
   const salida: TransactionEvent = { ...transaccion }
-  if (typeof salida.transaction === 'string') salida.transaction = sinQuery(salida.transaction)
+  if (typeof salida.transaction === 'string') salida.transaction = rutaSinIds(salida.transaction)
   if (salida.request) salida.request = limpiarEvento({ request: salida.request } as ErrorEvent).request
   if (salida.contexts?.trace?.data) salida.contexts = { ...salida.contexts, trace: { ...salida.contexts.trace, data: limpiarDatos(salida.contexts.trace.data) as never } }
   if (salida.spans) {
     salida.spans = salida.spans.map((span) => ({
       ...span,
-      ...(typeof span.description === 'string' ? { description: sinQuery(span.description) } : {}),
+      ...(typeof span.description === 'string' ? { description: rutaSinIds(span.description) } : {}),
       ...(span.data ? { data: limpiarDatos(span.data) as never } : {}),
     }))
   }
