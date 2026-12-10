@@ -94,7 +94,12 @@ beforeEach(() => {
     return Promise.resolve(undefined)
   })
   mockPut.mockReset().mockImplementation((_u: string, b: { version: number }) => Promise.resolve({ ventaId: 'b1', version: b.version + 1, message: 'ok' }))
-  mockGet.mockReset().mockImplementation((url: string) => Promise.resolve(url.includes('dias-entrega') ? DIAS : url.includes('feriados') ? [] : undefined))
+  mockGet.mockReset().mockImplementation((url: string) => {
+    // Reread before deleting it: a draft as it was born, empty and with its first version.
+    const id = /^\/api\/v1\/Ventas\/([^/]+)$/.exec(url)?.[1]
+    if (id) return Promise.resolve({ venta: { id, version: 7 }, detalles: [] })
+    return Promise.resolve(url.includes('dias-entrega') ? DIAS : url.includes('feriados') ? [] : undefined)
+  })
   useAuthStore.setState({ user: { id: 'u1', username: 'u', roles: [], permissions: [] } as never })
 })
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/core/api/client'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { claveCanonica } from '../lib/comparar'
+import type { BorradorConocido } from '../lib/descartarSiNoCambio'
 
 export type EstadoGuardado = 'inactivo' | 'guardando' | 'guardado' | 'error' | 'conflicto'
 
@@ -41,7 +42,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   const [reintentable, setReintentable] = useState(false)
   const snapshot = JSON.stringify(valores)
   const r = useRef({
-    valores, snapshot, guardar, releer, base, borradorId, version: versionInicial, guardado: snapshot, intentado: '',
+    valores, snapshot, guardar, releer, base, borradorId, version: versionInicial, guardado: snapshot, intentado: '', enviado: '',
     conflicto: false, pendiente: false, cerrado: false, desmontado: false, enEspera: false, ambiguo: false, fallos: 0,
   })
   Object.assign(r.current, { valores, snapshot, guardar, releer, base, borradorId })
@@ -76,6 +77,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
     if (s.enEspera) return Promise.resolve()
     clearTimeout(reintento.current)
     const { valores: v, snapshot: snap } = s
+    s.enviado = snap
     setEstado('guardando')
     enVuelo.current = (async () => {
       let conciliado = false
@@ -130,7 +132,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
       }
       if (s.pendiente) {
         s.pendiente = false
-        if (s.snapshot !== s.guardado && !s.conflicto && !s.enEspera) await ejecutar()
+        if (s.snapshot !== s.guardado && !s.conflicto && !s.enEspera && !s.cerrado) await ejecutar()
       }
     })()
     return enVuelo.current
@@ -176,6 +178,17 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   /** Espera el guardado en vuelo, si hay uno, sin guardar nada más y sin fallar (antes de descartar el borrador). */
   const esperarEnVuelo = useCallback(async (): Promise<void> => { await enVuelo.current?.catch(() => undefined) }, [])
 
+  /**
+   * Lo que se sabe ahora del borrador en el servidor: la última versión confirmada y lo mandado que todavía no se sabe si
+   * entró (en vuelo, o sin respuesta). `null`: no hay borrador, o ya se supo que cambió desde otro lado.
+   */
+  const loConocido = useCallback((): BorradorConocido | null => {
+    const s = r.current
+    if (!s.borradorId || s.conflicto) return null
+    const sinConfirmar = [...(enVuelo.current ? [s.enviado] : []), ...(s.ambiguo ? [s.intentado] : [])]
+    return { version: s.version, sinConfirmar: sinConfirmar.map((v) => claveCanonica(JSON.parse(v))) }
+  }, [])
+
   /** Reintentar a mano tras agotar los reintentos automáticos. */
   const reintentar = useCallback(() => {
     const s = r.current
@@ -199,5 +212,5 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
     }
   }, [flush])
 
-  return { estado, motivo, reintentable, reintentar, flush, cerrar, esperarEnVuelo }
+  return { estado, motivo, reintentable, reintentar, flush, cerrar, esperarEnVuelo, loConocido }
 }
