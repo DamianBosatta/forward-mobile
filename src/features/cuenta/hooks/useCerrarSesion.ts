@@ -1,6 +1,7 @@
 import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { safeHaptics } from '@/core/utils/haptics'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
 import { darDeBajaPushAntesDeSalir } from '@/features/notificaciones'
 import { AVISO_SESION_NO_CERRADA_EN_TODOS, cerrarSesionEnElServidor } from '../api/cuenta'
@@ -15,6 +16,9 @@ export function useCerrarSesion() {
 
   /** Antes da de baja el celular para push: después de revocar, el token de acceso ya no vale. */
   const revocarEnElServidor = async () => {
+    // From here on it is a sign-out by hand, which keeps the fingerprint: a background request rejected by this very
+    // revocation would otherwise force the logout and delete the permission that opened the session.
+    useAuthStore.getState().setPermisoDeOrigen(null)
     await darDeBajaPushAntesDeSalir()
     const ok = await cerrarSesionEnElServidor()
     if (!ok) Alert.alert('Sesión cerrada solo aquí', AVISO_SESION_NO_CERRADA_EN_TODOS)

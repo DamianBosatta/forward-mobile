@@ -33,6 +33,7 @@ import LoginScreen from '../../../../app/login'
 import { useAuthGuard } from '../../../../hooks/useAuthGuard'
 import { api } from '@/core/api/client'
 import { storage } from '@/core/utils/storage'
+import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
 import { useAuth, type ResultadoDeHuella } from '../hooks/useAuth'
 import { cerrarSesion, conectarCierreDeSesion } from '../lib/cerrarSesion'
 import { activarHuella, apagarHuella } from '../lib/permisoDeHuella'
@@ -375,6 +376,70 @@ describe('a refresh of a closed session answers after someone signed in again', 
     }
     expect(await api.get('/api/v1/cosa')).toEqual({ listo: true })
     expect(useAuthStore.getState()).toMatchObject({ accessToken: 'a2', refreshToken: 'r2', user: { id: 'ana' } })
+  })
+})
+
+it('signing out by hand: a background request rejected with invalid_grant meanwhile does not cost the fingerprint', async () => {
+  await savePermission(DE_ANA)
+  servidor = (url) => (url.includes('/connect/token') ? json(200, { access_token: 'a', refresh_token: 'r' }) : perfil('ana'))
+  const auth = montarAuth()
+  await act(async () => { expect(await auth.current.entrarConPermiso(DE_ANA)).toEqual({ entro: true }) })
+  let terminarElCierre: () => void = () => {}
+  // The server already revoked the sessions, and its answer to the sign-out is still on the way.
+  servidor = (url) => {
+    if (url.includes('/Sessions/logout')) return new Promise<Response>((r) => { terminarElCierre = () => r(json(200, {})) })
+    return url.includes('/connect/token') ? json(400, { error: 'invalid_grant' }) : json(401, {})
+  }
+  const { result } = renderHook(() => useCerrarSesion(), { wrapper })
+  let saliendo: Promise<void> = Promise.resolve()
+  act(() => { saliendo = result.current.cerrarSesion() })
+  await asentar()
+  expect(pedidos).toContain('POST /api/v1/Sessions/logout')
+  await api.get('/api/v1/cosa').catch(() => {})
+  await asentar()
+  await act(async () => { terminarElCierre(); await saliendo })
+  expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  expect(mockSecure.has(PERMISO)).toBe(true)
+  expect(await getBiometricChoiceFor('ana')).toBe(await getBiometricChoice())
+  expect(mockReplace).toHaveBeenCalledWith('/login')
+})
+
+describe('the profile of a closed session answers after someone else signed in', () => {
+  /** Ana's profile is still unanswered when she signs out and Beto signs in. */
+  const salirConElPerfilPendiente = async (pedirElPerfil: (auth: ReturnType<typeof montarAuth>) => Promise<unknown>) => {
+    const contestar: ((r: Response) => void)[] = []
+    const auth = montarAuth()
+    servidor = (url) => (url.includes('/connect/token')
+      ? json(200, { access_token: 'tokA', refresh_token: 'rA' })
+      : new Promise<Response>((r) => { contestar.push(r) }))
+    let deAna: Promise<unknown> = Promise.resolve()
+    act(() => { deAna = pedirElPerfil(auth) })
+    await asentar()
+    expect(contestar).toHaveLength(2)
+    await cerrarSesion()
+    servidor = (url) => (url.includes('/connect/token') ? json(200, { access_token: 'tokB', refresh_token: 'rB' }) : perfil('beto'))
+    const deBeto = montarAuth()
+    await act(async () => { expect(await deBeto.current.login('beto', 'x')).toBe(true) })
+    return { deAna, contestarConEstado: async (status: number) => {
+      await act(async () => { contestar.forEach((r) => r(status === 200 ? perfil('ana') : json(status, {}))); await deAna })
+      await asentar()
+    } }
+  }
+  const sigueBeto = () => expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: true, accessToken: 'tokB', user: { id: 'beto' } })
+
+  it('a background refresh of the profile writes nothing', async () => {
+    useAuthStore.setState({ isAuthenticated: true, accessToken: 'tokA', refreshToken: 'rA', user: { id: 'ana', username: 'ana' } as never })
+    const { deAna, contestarConEstado } = await salirConElPerfilPendiente((auth) => auth.current.refreshPermissions())
+    await contestarConEstado(200)
+    expect(await deAna).toBe(false)
+    sigueBeto()
+  })
+
+  it.each([200, 500])('a sign-in still loading it (%s) neither writes it nor closes the new session', async (status) => {
+    const { deAna, contestarConEstado } = await salirConElPerfilPendiente((auth) => auth.current.login('ana', 'x'))
+    await contestarConEstado(status)
+    expect(await deAna).toBe(false)
+    sigueBeto()
   })
 })
 
