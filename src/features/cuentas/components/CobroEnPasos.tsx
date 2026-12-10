@@ -5,7 +5,7 @@ import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { ChevronRight, Plus, X } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
-import { Button, Field, FormContainer, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Field, FormContainer, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -351,6 +351,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
             {montoAccesible(t.saldo, saldoActual, false, c.ink)}
           </View>
         ) : null}
+        {!aProveedor && estado.data ? <AvisoPagadoAlChofer monto={estado.data.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" /> : null}
         {aProveedor && pendientes.data ? <View style={{ ...tarjeta, backgroundColor: c.lime }}>{montoAccesible(t.saldo, saldoActual, true, c.ink)}</View> : null}
         {opcionesObjetivo.length > 0 ? (
           <View style={tarjeta}>

@@ -5,7 +5,7 @@ import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
-import { Button, Field, FormContainer, Notice, PieFijo, Progress, TopBar, TotalsRow, formatImporte, formatPorcentaje } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Field, FormContainer, Notice, PieFijo, Progress, TopBar, TotalsRow, formatImporte, formatPorcentaje } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
@@ -164,6 +164,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         </View>
       ) : null}
       {estado.data && !conBarra ? <TotalsRow label="Saldo del cliente" importe={estado.data.saldoActual} /> : null}
+      <AvisoPagadoAlChofer monto={estado.data?.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" />
       <View style={{ gap: space[3], backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[4] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] }}>
           <View accessible accessibilityLabel={`Cobrás: ${formatImporte(total)}`}>

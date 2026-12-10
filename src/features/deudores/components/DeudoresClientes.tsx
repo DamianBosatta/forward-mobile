@@ -3,7 +3,7 @@ import { FlashList } from '@shopify/flash-list'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { FileText } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
-import { BottomSheet, Button, FilaDeSocio, FiltroChip, Notice, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, BottomSheet, Button, FilaDeSocio, FiltroChip, Notice, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
@@ -145,7 +145,7 @@ const FilaDeDeudor = memo(function FilaDeDeudor({ deudor, conArchivo, onAbrir: a
         </View>
       }
       linea2={[deudor.razonSocial, vendedor].join(' · ')}
-      extra={<ChipAntiguedadDeuda dias={deudor.diasDeudaMasVieja} />}
+      extra={<><ChipAntiguedadDeuda dias={deudor.diasDeudaMasVieja} /><AvisoPagadoAlChofer monto={deudor.pagadoAlChoferSinRendir} compacto /></>}
       accion={onEstadoDeCuenta ? { icono: FileText, label: `Estado de cuenta de ${deudor.razonSocial}`, hint: 'PDF o Excel para compartir', onPress: onEstadoDeCuenta } : undefined}
       accessibilityLabel={[`${direccion}, ${deudor.razonSocial}, debe ${monto}`, vendedor, antiguedad].filter(Boolean).join(', ')}
       onPress={onAbrir}

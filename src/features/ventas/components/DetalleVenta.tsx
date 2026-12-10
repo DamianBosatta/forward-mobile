@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native
 import { useRouter } from 'expo-router'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, pesoRegular, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Notice, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, pesoRegular, useInsetInferior } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -170,6 +170,8 @@ export function DetalleVenta({ id, onVolver }: Props) {
                 </View>
               </View>
             ) : null}
+            {/* Fuera de la tarjeta Cobro: un pedido pagado solo al chofer no tiene renglones de cobro todavía. */}
+            <AvisoPagadoAlChofer monto={pagos.data?.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" />
             {h.observaciones ? <Text style={sec}>{`Observaciones: ${h.observaciones}`}</Text> : null}
             {h.motivoAutorizacion?.trim() ? (
               <View style={{ gap: space[1] }}>

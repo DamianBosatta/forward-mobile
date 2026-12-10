@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { fetchSocio, sociosKeys, useClientesRecientes } from '@/libs/api-client/socios'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { CampoBuscador, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, CampoBuscador, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
 import { partesArgentina, parseDateSafe } from '@/core/utils/fecha'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -57,6 +57,7 @@ const FilaCliente = memo(function FilaCliente({ item, sel, ultimoPedido, onElegi
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{direccion}</Text>
         {nombre ? <Text numberOfLines={1} style={{ ...typeScale.secundario, color: c.textSecondary }}>{nombre}</Text> : null}
+        <AvisoPagadoAlChofer monto={item.puedeVerSaldo !== false ? item.pagadoAlChoferSinRendir : null} compacto />
         {sel && ultimoPedido ? <Text numberOfLines={1} style={{ ...typeScale.secundario, color: c.brandInk }}>{textoUltimoPedido(ultimoPedido)}</Text> : null}
       </View>
       {vencida ? <StatusChip estado="anulado" label="Deuda vencida" /> : null}

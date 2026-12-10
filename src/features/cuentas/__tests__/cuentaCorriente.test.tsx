@@ -555,3 +555,21 @@ describe('como el carrito de la venta (propuesta "Clientes como venta", frames 1
     expect((await screen.findAllByTestId('esqueleto-fila', {}, ESPERA)).length).toBeGreaterThan(0)
   })
 })
+
+describe('lo pagado al chofer que falta rendir', () => {
+  it('lo avisa debajo del saldo, sin restarlo del saldo que manda el servidor', async () => {
+    servidor({ estado: estadoDeCuenta({ pagadoAlChoferSinRendir: 25000 }) })
+    renderConQuery(<CuentaCorrienteCliente socioId="c1" />)
+
+    expect(await screen.findByText('Ya pagó $ 25.000,00 al chofer, falta rendir', {}, ESPERA)).toBeTruthy()
+    expect(screen.getAllByText($(186420)).length).toBeGreaterThan(0)
+  })
+
+  it.each([[0], [null], [undefined]])('con %p no dice nada (backend viejo o sin pendientes)', async (monto) => {
+    servidor({ estado: estadoDeCuenta({ pagadoAlChoferSinRendir: monto }) })
+    renderConQuery(<CuentaCorrienteCliente socioId="c1" />)
+
+    await screen.findByText('Movimientos', {}, ESPERA)
+    expect(screen.queryByText(/al chofer/)).toBeNull()
+  })
+})
