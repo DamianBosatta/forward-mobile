@@ -8,6 +8,7 @@ import { leerBorrador } from '@/core/borradores/almacen'
 import { cambiarEstado, encolarVenta, leerCola } from '@/features/venta-sin-senal'
 import { CLAVE_VENTA_EN_CURSO, VentaNuevaPantalla } from '../components/VentaNuevaPantalla'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
+import { sigueIgual } from '../lib/descartarSiNoCambio'
 import { producto } from '../__testing__/producto'
 
 // The draft of a sale that already ended (docs: odd/tasks/borradores-en-cero-app.md, S2 and S3).
@@ -94,7 +95,12 @@ beforeEach(() => {
     return Promise.resolve(undefined)
   })
   mockPut.mockReset().mockImplementation((_u: string, b: { version: number }) => Promise.resolve({ ventaId: 'b1', version: b.version + 1, message: 'ok' }))
-  mockGet.mockReset().mockImplementation((url: string) => Promise.resolve(url.includes('dias-entrega') ? DIAS : url.includes('feriados') ? [] : undefined))
+  mockGet.mockReset().mockImplementation((url: string) => {
+    // Reread before deleting it: a draft as it was born, empty and with its first version.
+    const id = /^\/api\/v1\/Ventas\/([^/]+)$/.exec(url)?.[1]
+    if (id) return Promise.resolve({ venta: { id, version: 7 }, detalles: [] })
+    return Promise.resolve(url.includes('dias-entrega') ? DIAS : url.includes('feriados') ? [] : undefined)
+  })
   useAuthStore.setState({ user: { id: 'u1', username: 'u', roles: [], permissions: [] } as never })
 })
 
@@ -287,5 +293,38 @@ describe('S4: sin señal el borrador queda hasta que la venta se grabe', () => {
     await asentar()
     expect(leerCola('u1')[0].borradorId).toBe('b1')
     expect(descartes()).toEqual([])
+  })
+
+  describe('con el borrador se guarda lo que se sabía de él, para no borrarlo si después cambia', () => {
+    const encolarTrasGuardar = async () => {
+      alta = () => Promise.reject(new TypeError('Network request failed'))
+      abrir()
+      await armar()
+      await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1), { timeout: 3000 })
+      await confirmar()
+      await waitFor(() => expect(leerCola('u1')).toHaveLength(1))
+      return leerCola('u1')[0]
+    }
+
+    it('autoguardado al día: la versión del servidor', async () => {
+      expect((await encolarTrasGuardar()).borradorConocido).toEqual({ version: 8, sinConfirmar: [] })
+    })
+
+    it('con un autoguardado en vuelo: también lo que se mandó, que puede entrar después', async () => {
+      mockPut.mockImplementation(() => new Promise(() => undefined))
+      const { borradorConocido } = await encolarTrasGuardar()
+      expect(borradorConocido?.version).toBe(7)
+      const { id: _id, version: _version, claveIdempotencia: _clave, ...valores } = mockPut.mock.calls[0][1]
+      expect(valores.items).toHaveLength(1)
+      expect(sigueIgual({ version: 8, valores }, borradorConocido)).toBe(true)
+      expect(sigueIgual({ version: 8, valores: { ...valores, items: [...valores.items, { productoId: 'p2', cantidad: 1, descuentoPorcentaje: 0 }] } }, borradorConocido)).toBe(false)
+    })
+
+    it('si ya se sabía que cambió desde otro lado (409), no se guarda nada: queda', async () => {
+      mockPut.mockRejectedValue(new ApiError(409, 'El registro cambió.'))
+      const v = await encolarTrasGuardar()
+      expect(v.borradorId).toBe('b1')
+      expect(v).not.toHaveProperty('borradorConocido')
+    })
   })
 })

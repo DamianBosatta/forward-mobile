@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDepositoDeVenta } from './useDepositoDeVenta'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '@/core/api/client'
-import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { guardarBorradorVenta, servidorGuardaElTipo, useDescartarBorradorVenta, useIniciarBorradorVenta, ventasKeys } from '@/libs/api-client/ventas'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useAutoguardado } from './useAutoguardado'
-import { autoguardadoDesdeVenta, type VentaCargada } from '../lib/hidratar'
+import type { VentaCargada } from '../lib/hidratar'
 import type { LineaCarrito } from '../lib/carrito'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { aAutoguardado, hastaElTope, superaElTope, type AutoguardadoVenta } from '../lib/payload'
@@ -15,6 +13,7 @@ import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { colaReservaBorrador, leerCola } from '@/features/venta-sin-senal/lib/cola'
 import { descartarConReintento } from '../lib/descartarConReintento'
+import { descartarSiNoCambio, releerBorrador } from '../lib/descartarSiNoCambio'
 import { anotarCreacion, borradorEnUso, hayCreacionVigente, seUsoElBorrador, usarBorrador } from '../lib/ventaEnCurso'
 
 type TipoOperacion = 'Pedido' | 'Presupuesto'
@@ -157,10 +156,7 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     [borrador, qc],
   )
   // Tras un fallo sin respuesta, lo que el servidor tiene de verdad (el PUT pudo haberse aplicado).
-  const releer = useCallback(async () => {
-    const d = await api.get<VentaDetalleDto>(`/api/v1/Ventas/${borrador!.id}`)
-    return { version: d.venta.version, valores: autoguardadoDesdeVenta(d) }
-  }, [borrador])
+  const releer = useCallback(() => releerBorrador(borrador!.id), [borrador])
   const claveValores = JSON.stringify(valores)
   useEffect(() => {
     if (!borrador || topePedido <= 0 || typeof borrador.guardaTipo === 'boolean' || preguntando.current) return
@@ -182,18 +178,23 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     })
   }, [borrador, claveValores, depositoId])
   const retenido = topePedido > 0 && !borrador?.guardaTipo && superaElTope(valores, topePedido)
+  const aGuardar = retenido ? hastaElTope(valores, topePedido) : valores
   const autoguardado = useAutoguardado({
-    borradorId: borrador?.id, versionInicial: borrador?.version ?? 0, base: borrador?.base,
-    valores: retenido ? hastaElTope(valores, topePedido) : valores, guardar, releer,
+    borradorId: borrador?.id, versionInicial: borrador?.version ?? 0, base: borrador?.base, valores: aGuardar, guardar, releer,
   })
 
   const loReservaLaCola = (id: string) => colaReservaBorrador(leerCola(useAuthStore.getState().user?.id), id)
-  const descartarEnSegundoPlano = (id: string) => void descartarConReintento(descartarMut.mutateAsync, id)
+  /** Nadie lo usa ni lo puede estar por usar (sin `claveDeCreacion`, cualquier venta que espere su borrador cuenta), y sigue el mismo usuario. */
+  const libre = (id: string, claveDeCreacion?: string) => {
+    const usuarioId = useAuthStore.getState().user?.id
+    return () => !borradorEnUso(id) && !hayCreacionVigente(claveDeCreacion) && !loReservaLaCola(id) && useAuthStore.getState().user?.id === usuarioId
+  }
 
-  /** Ante la duda no se borra: si alguien lo usa o lo puede estar por usar, queda (lo limpia la lista de Borradores). */
-  const descartarElQueLlegoTarde = (id: string, claveDeCreacion: string) => {
-    if (seUsoElBorrador(id) || borradorEnUso(id) || hayCreacionVigente(claveDeCreacion) || loReservaLaCola(id)) return
-    descartarEnSegundoPlano(id)
+  /** Ante la duda no se borra: si alguien lo usa, lo puede estar por usar o no volvió vacío, queda (lo limpia la lista de Borradores). */
+  const descartarElQueLlegoTarde = ({ ventaId: id, version }: { ventaId: string; version: number }, claveDeCreacion: string) => {
+    const sigueLibre = libre(id, claveDeCreacion)
+    if (seUsoElBorrador(id) || !sigueLibre()) return
+    void descartarSiNoCambio(id, { descartar: descartarMut.mutateAsync, conocido: { version, sinConfirmar: [] }, libre: sigueLibre, soloVacio: {} })
   }
 
   const crear = async (clienteId: string, tipoOperacion: TipoOperacion) => {
@@ -212,7 +213,7 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
       const r = await iniciar.mutateAsync({ clienteId, depositoId, tipoOperacion })
       // El POST no devuelve el tipo: un Presupuesto no lo necesita, y para un Pedido se pregunta si el servidor lo guardó.
       const guardaTipo = tipoOperacion === 'Pedido' && sigueEsperando() ? await servidorGuardaElTipo(r.ventaId) : false
-      if (!sigueEsperando()) return descartarElQueLlegoTarde(r.ventaId, claveDeCreacion)
+      if (!sigueEsperando()) return descartarElQueLlegoTarde(r, claveDeCreacion)
       // Lo que se cargó mientras el POST estaba en vuelo no está en el servidor: el autoguardado lo manda.
       intentos.current = 1
       valoresDelFallo.current = guardaTipo === null ? JSON.stringify(valores) : null
@@ -247,19 +248,20 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     setBorrador(null)
   }
   /**
-   * Suelta el borrador ya y lo borra en el servidor en segundo plano, cuando termina el autoguardado en vuelo. Para cuando
-   * la venta ya está grabada o no tenía nada: no demora, no falla y no avisa.
+   * Suelta el borrador ya y lo borra en el servidor en segundo plano, cuando termina el autoguardado en vuelo. Solo para
+   * cuando la venta ya está grabada (sus productos están en ella): no demora, no falla y no avisa.
    */
   const descartarSinEsperar = () => {
     const id = vigente.current?.id
     autoguardado.cerrar()
     const enVuelo = id ? autoguardado.esperarEnVuelo() : null
     soltar()
-    if (id) void enVuelo?.then(() => descartarEnSegundoPlano(id))
+    if (id) void enVuelo?.then(() => descartarConReintento(descartarMut.mutateAsync, id))
   }
   /**
    * Se sale sin productos (S5): no queda un borrador en 0, salvo que sea de una venta de la cola. Si el borrador todavía no
    * nació, lo guardado en el teléfono puede ser de una venta anterior que no se pudo restaurar: no se toca.
+   * Sale ya; en segundo plano se relee el borrador y se borra solo si está en cero y nadie más lo cambió (S7).
    */
   const soltarVacio = () => {
     const id = vigente.current?.id
@@ -267,8 +269,23 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
       turno.current += 1
       sinBorrador.current = null
       autoguardado.cerrar()
-    } else if (loReservaLaCola(id)) soltar()
-    else descartarSinEsperar()
+      return
+    }
+    // Se toma antes de soltar: al quedar sin borrador, el autoguardado se olvida de la versión y del conflicto.
+    const conocido = autoguardado.loConocido()
+    const enVuelo = autoguardado.esperarEnVuelo()
+    autoguardado.cerrar()
+    soltar()
+    if (!conocido || loReservaLaCola(id)) return
+    const opciones = { descartar: descartarMut.mutateAsync, conocido, libre: libre(id), soloVacio: { vaciado: aGuardar } }
+    // La pantalla lo deja de usar recién al volver a pintarse (`usarBorrador`, `useVentaEnEdicion`): se mira después de eso.
+    void enVuelo.then(() => new Promise((r) => setTimeout(r, 0))).then(() => descartarSiNoCambio(id, opciones))
+  }
+
+  /** El borrador de ahora y lo que se sabe de él, para guardarlos con la venta en la cola: se borra cuando se grabe, si nadie lo cambió. */
+  const paraLaCola = () => {
+    const id = vigente.current?.id
+    return id ? { borradorId: id, borradorConocido: autoguardado.loConocido() ?? undefined } : {}
   }
 
   /**
@@ -288,5 +305,5 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     : autoguardado.estado === 'guardando' ? 'Guardando…'
     : autoguardado.estado === 'error' || autoguardado.estado === 'conflicto' ? 'Sin guardar' : 'Borrador guardado'
 
-  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, idVigente: () => vigente.current?.id, etiqueta, ...autoguardado, cerrar }
+  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, paraLaCola, etiqueta, ...autoguardado, cerrar }
 }

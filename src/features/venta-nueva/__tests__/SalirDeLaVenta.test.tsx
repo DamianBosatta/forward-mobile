@@ -2,6 +2,7 @@ import React from 'react'
 import { Alert, BackHandler } from 'react-native'
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
@@ -61,6 +62,12 @@ const ventaGuardada = {
   detalles: [{ id: 'i1', productoId: 'p1', productoNombre: 'Pala vieja', cantidad: 3, precioUnitario: 2496, porcentajeDescuentoItem: 0, stockDisponible: 0 }],
   bultos: [],
 }
+/** Cada borrador como lo tiene el servidor: lo cambian el PUT y lo que haga otro dispositivo, y el GET lo muestra. */
+let enServidor: Record<string, { version: number; detalles: typeof ventaGuardada.detalles; cabecera?: object }>
+const detalleDe = (id: string) => {
+  const { version, detalles, cabecera } = enServidor[id]
+  return { ...ventaGuardada, venta: { ...ventaGuardada.venta, ...cabecera, id, version }, detalles }
+}
 const socio = { id: 'c7', direccion: 'Tarantino 1898', nombreFantasia: 'Autoservicio Abel', razonSocial: 'Abel SRL' }
 
 let oyentes: Array<() => boolean> = []
@@ -107,9 +114,17 @@ beforeEach(() => {
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, f) => { const g = f as () => boolean; oyentes.push(g); return { remove: () => { oyentes = oyentes.filter((x) => x !== g) } } })
   alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
   mockPost.mockReset().mockResolvedValue({ ventaId: 'b1', version: 7, message: 'Borrador creado.' })
-  mockPut.mockReset().mockImplementation((_u: string, b: { version: number }) => Promise.resolve({ ventaId: 'b1', version: b.version + 1, message: 'ok' }))
+  enServidor = { b1: { version: 7, detalles: [] }, b9: { version: 4, detalles: ventaGuardada.detalles }, 'nace-al-salir': { version: 1, detalles: [] } }
+  mockPut.mockReset().mockImplementation((url: string, b: { version: number; items: { productoId: string; cantidad: number }[]; metodoEntrega: number; fechaEntrega?: string; cargoFlete?: number }) => {
+    const id = url.split('/').pop()!
+    if (b.version !== enServidor[id].version) return Promise.reject(new ApiError(409, 'El registro cambió.'))
+    enServidor[id] = { version: b.version + 1, detalles: b.items.map((i) => ({ ...ventaGuardada.detalles[0], ...i })),
+      cabecera: { metodoEntrega: b.metodoEntrega, metodoEntregaNombre: undefined, fechaEntrega: b.fechaEntrega, cargoFleteAmount: b.cargoFlete } }
+    return Promise.resolve({ ventaId: id, version: b.version + 1, message: 'ok' })
+  })
   mockGet.mockReset().mockImplementation((url: string) => {
-    if (url === '/api/v1/Ventas/b9') return Promise.resolve(ventaGuardada)
+    const venta = /^\/api\/v1\/Ventas\/([^/]+)$/.exec(url)?.[1]
+    if (venta && enServidor[venta]) return Promise.resolve(detalleDe(venta))
     if (url === '/api/v1/socios-comerciales/c7') return Promise.resolve(socio)
     if (url.startsWith('/api/v1/Productos/catalogo-stock')) return Promise.resolve({ items: [pala], hasNextPage: false })
     return Promise.resolve(url.includes('dias-entrega') ? TODOS : url.includes('feriados') ? [] : undefined)
@@ -237,6 +252,110 @@ describe('salir con el cliente y ningún producto: sin hoja y sin borrador en 0 
     expect(titulos()).toEqual([])
     await waitFor(() => expect(seDescarto('b9')).toBe(1))
     expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
+  })
+
+  describe('antes de borrarlo se relee: solo se borra el que está en cero y es el que este teléfono conoce (S7)', () => {
+    const asentar = () => act(async () => { await new Promise((r) => setTimeout(r, 80)) })
+    const releidas = (id: string) => mockGet.mock.calls.filter((c) => c[0] === `/api/v1/Ventas/${id}`).length
+    async function elegidoYReleible() {
+      await soloElCliente()
+      await waitFor(() => expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeTruthy())
+      await asentar()
+      mockGet.mockClear()
+    }
+    async function salir() {
+      atrasDeAndroid()
+      await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+      expect(titulos()).toEqual([])
+      await asentar()
+    }
+
+    it('otro dispositivo le puso productos: se sale igual y el borrador queda', async () => {
+      await elegidoYReleible()
+      enServidor.b1 = { version: 12, detalles: ventaGuardada.detalles }
+      await salir()
+      expect(releidas('b1')).toBe(1)
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it('el autoguardado chocó con un cambio de otro lado (409) y el carrito volvió a cero: el borrador queda', async () => {
+      await elegidoYReleible()
+      enServidor.b1 = { version: 12, detalles: ventaGuardada.detalles }
+      await userEvent.press(screen.getByRole('button', { name: 'Añadir pala' }))
+      await waitFor(() => expect(mockPut).toHaveBeenCalled(), { timeout: 3000 })
+      await asentar()
+      act(() => useCarritoVenta.setState({ lineas: [] }))
+      // Aunque el otro lado lo haya vaciado después: este teléfono ya sabe que no es el suyo.
+      enServidor.b1 = { version: 13, detalles: [] }
+      await salir()
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it('sigue en cero pero cambió (otra versión): queda', async () => {
+      await elegidoYReleible()
+      enServidor.b1 = { version: 12, detalles: [] }
+      await salir()
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it.each([
+      ['no hay señal', () => Promise.reject(new TypeError('Network request failed'))],
+      ['el servidor falla', () => Promise.reject(new ApiError(500, 'x'))],
+      ['la respuesta no tiene la forma esperada', () => Promise.resolve({ venta: { version: 7 } })],
+      ['la respuesta viene vacía', () => Promise.resolve(undefined)],
+    ])('no se pudo releer porque %s: queda y nadie se entera', async (_, responde) => {
+      await elegidoYReleible()
+      mockGet.mockImplementation(responde)
+      await salir()
+      expect(releidas('b1')).toBeGreaterThan(0)
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it('la relectura que nunca contesta no demora la salida', async () => {
+      await elegidoYReleible()
+      mockGet.mockImplementation(() => new Promise(() => undefined))
+      await salir()
+      expect(screen.getByText('Paso 1 de 4')).toBeTruthy()
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it('mientras se relee, otra venta lo retoma: queda', async () => {
+      await elegidoYReleible()
+      let contestar: (v: unknown) => void = () => undefined
+      mockGet.mockImplementation(() => new Promise((r) => { contestar = r }))
+      await salir()
+      guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'b1', tipo: 'Pedido' })
+      await act(async () => { contestar(detalleDe('b1')) })
+      await asentar()
+      expect(seDescarto('b1')).toBe(0)
+    })
+
+    it('se agregó y se sacó un producto con el autoguardado todavía en vuelo: al terminar, se borra', async () => {
+      await elegidoYReleible()
+      const guardar = mockPut.getMockImplementation()!
+      let soltar: () => void = () => undefined
+      mockPut.mockImplementationOnce((u: string, b: object) => new Promise((r) => { soltar = () => r(guardar(u, b)) }))
+      await userEvent.press(screen.getByRole('button', { name: 'Añadir pala' }))
+      await waitFor(() => expect(mockPut).toHaveBeenCalled(), { timeout: 3000 })
+      act(() => useCarritoVenta.setState({ lineas: [] }))
+      await salir()
+      expect(seDescarto('b1')).toBe(0)
+      await act(async () => { soltar() })
+      await waitFor(() => expect(seDescarto('b1')).toBe(1))
+      expect(enServidor.b1.detalles).toEqual([])
+    })
+
+    it('el que nace después de salir y vuelve con productos (la fila ya existía): queda', async () => {
+      let nacer: (v: unknown) => void = () => undefined
+      mockPost.mockImplementation((url: string) => (url === '/api/v1/Ventas/borradores' ? new Promise((r) => { nacer = r }) : Promise.resolve({})))
+      await soloElCliente()
+      await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.anything()))
+      await salir()
+      enServidor['ya-existia'] = { version: 5, detalles: ventaGuardada.detalles }
+      await act(async () => { nacer({ ventaId: 'ya-existia', version: 5, message: 'ok' }) })
+      await asentar()
+      expect(seDescarto('ya-existia')).toBe(0)
+    })
   })
 
   it('S8: si el borrador es de una venta de la cola, sale sin preguntar y no lo borra', async () => {

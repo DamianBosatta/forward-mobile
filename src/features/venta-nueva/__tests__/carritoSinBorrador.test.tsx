@@ -14,6 +14,11 @@ jest.mock('@/libs/api-client/ventas', () => ({
   useIniciarBorradorVenta: jest.fn(),
   ventasKeys: { detail: (id: string) => ['ventas', id] },
 }))
+/** El borrador releído antes de borrarlo: como nació, vacío y en su primera versión. */
+jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
+  api: { get: async () => ({ venta: { version: 1 }, detalles: [] }) },
+}))
 jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn(), esperarEnVuelo: async () => undefined }) }))
 jest.mock('../hooks/useDepositoDeVenta', () => ({ useDepositoDeVenta: () => 'dep-1' }))
 
