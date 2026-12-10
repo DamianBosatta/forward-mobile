@@ -143,6 +143,11 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
     prefix: '/logistica/viajes',
     requiere: { modulo: 'MOD_VIAJES', ademas: ['CAP_ARMAR_VIAJES'] },
   },
+  // Fotos del día: las mismas puertas que el seguimiento de viajes, sin permiso nuevo.
+  {
+    prefix: '/logistica/fotos-del-dia',
+    requiere: { modulo: 'MOD_VIAJES', ademas: ['CAP_ARMAR_VIAJES'] },
+  },
   {
     prefix: '/logistica/vehiculos',
     requiere: { modulo: 'MOD_VIAJES', ademas: ['CAP_ARMAR_VIAJES'] },
