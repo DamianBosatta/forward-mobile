@@ -1,6 +1,20 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { inicioKeys } from '@/core/query/inicioKeys'
+import { cuentasKeys } from '@/features/cuentas/api/queries'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
 import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarMarcadas, refrescarVencidas } from '../invalidaciones'
+import { calendarioKeys } from '../calendario'
+import { catalogoKeys } from '../catalogo'
+import { comprasKeys } from '../compras'
+import { finanzasKeys } from '../finanzas'
+import { logisticaKeys, pickingKeys } from '../logistica'
+import { notificacionesKeys } from '../notificaciones'
+import { productosKeys } from '../productos'
+import { reportesKeys } from '../reportes'
+import { sociosKeys } from '../socios'
+import { stockConsultaKeys, stockKeys } from '../stock'
+import { tesoreriaKeys } from '../tesoreria'
+import { comisionesKeys, ventasKeys } from '../ventas'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -126,22 +140,32 @@ describe('invalidarPorAvisos', () => {
 
 describe('la venta que se está editando acá (el eco de su autoguardado)', () => {
   const propia = (id: string) => id === 'b9'
-  const todas = (qc: QueryClient) => qc.getQueryCache().getAll()
-  const RAICES = [
-    'ventas', 'picking', 'logistica', 'notificaciones', 'inicio', 'stock', 'stock-consulta', 'catalogo', 'reportes', 'productos', 'cuentas-corrientes', 'socios', 'otra-cosa',
-  ].map((raiz) => [raiz, 'x'])
+  // La regla escrita de «cambió una venta», con las claves reales: ventas, preparación, logística, comisión estimada,
+  // avisos, Inicio, stock, catálogo de consulta, reportes, productos, cuentas y socios.
+  const DE_UNA_VENTA: readonly unknown[][] = [
+    ventasKeys.all, pickingKeys.all, logisticaKeys.all, comisionesKeys.simulacion, notificacionesKeys.all, inicioKeys.all, stockKeys.all,
+    stockConsultaKeys.all, catalogoKeys.all, reportesKeys.all, productosKeys.all, cuentasKeys.all, sociosKeys.all,
+  ].map((raiz) => [...raiz, 'x'])
+  const AJENAS: readonly unknown[][] = [comprasKeys.all, tesoreriaKeys.all, finanzasKeys.caja, calendarioKeys.all].map((raiz) => [...raiz, 'x'])
 
-  it('marca viejo exactamente lo mismo que refresca el aviso de otra venta', async () => {
-    const marcadas = async (id: string) => {
-      const qc = nuevo()
-      sembrar(qc, ...RAICES, ['comisiones', 'simulacion', 'x'], [...CLAVE_CATALOGO])
-      await invalidarPorAvisos(qc, [{ tipo: 'venta', id }], propia)
-      return todas(qc).filter((q) => q.state.isInvalidated).map((q) => q.queryKey)
-    }
-    const deOtra = await marcadas('v1')
-    expect(deOtra).toContainEqual(['ventas', 'x'])
-    expect(deOtra).not.toContainEqual([...CLAVE_CATALOGO])
-    expect(await marcadas('b9')).toEqual(deOtra)
+  it.each([
+    ['de otra venta', 'v1', 2],
+    ['de la que se edita acá', 'b9', 1],
+  ])('el aviso %s deja viejo lo mismo: lo que mueve una venta y nada más', async (_n, id, pedidosDeCadaUna) => {
+    const qc = nuevo()
+    const pedir = jest.fn(async () => 1)
+    const bajas = [...DE_UNA_VENTA, ...AJENAS, [...CLAVE_CATALOGO]].map((queryKey) =>
+      new QueryObserver(qc, { queryKey, queryFn: () => pedir(), staleTime: Infinity }).subscribe(() => undefined))
+    await new Promise((r) => setTimeout(r, 0))
+    const montadas = DE_UNA_VENTA.length + AJENAS.length + 1
+    expect(pedir).toHaveBeenCalledTimes(montadas)
+    const viejas: unknown[] = []
+    const baja = qc.getQueryCache().subscribe((e) => { if (e.type === 'updated' && e.action.type === 'invalidate') viejas.push(e.query.queryKey) })
+    await invalidarPorAvisos(qc, [{ tipo: 'venta', id }], propia)
+    expect(new Set(viejas.map((k) => JSON.stringify(k)))).toEqual(new Set(DE_UNA_VENTA.map((k) => JSON.stringify(k))))
+    expect(pedir).toHaveBeenCalledTimes(montadas + DE_UNA_VENTA.length * (pedidosDeCadaUna - 1))
+    baja()
+    bajas.forEach((soltar) => soltar())
   })
 
   it('no pide nada hasta `refrescarMarcadas`, que pide una vez lo montado y comparte lo que ya está en vuelo', async () => {
