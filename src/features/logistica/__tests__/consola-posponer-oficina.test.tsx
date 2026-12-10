@@ -150,6 +150,40 @@ describe('"Volver más tarde" reaches the office', () => {
     expect(mockPost).not.toHaveBeenCalled()
   })
 
+  const entregarLaPrimera = async () => {
+    mockPost.mockResolvedValue({ paradaId: 'p1', repetida: false })
+    await userEvent.press(await screen.findByLabelText('¡Llegué!'))
+    await userEvent.press(await screen.findByLabelText('Entregué todo'))
+    await userEvent.press(screen.getByLabelText('No'))
+    await userEvent.press(screen.getByLabelText('Efectivo'))
+    await userEvent.type(screen.getByLabelText('Monto del cobro 1'), '1000')
+    await userEvent.press(screen.getByLabelText('Continuar'))
+    await noSumarOtroCobro()
+    await confirmarEntrega()
+    await screen.findByLabelText('Entrega lista')
+  }
+
+  it.each([
+    ['in the shared order', hoja(), 'Sigue · Parada 2 · Solo cobro'],
+    ['after every delivery', hoja({ detalles: [entrega('p1', 1, 'Calle A 1')] }), 'Sigue · Solo cobro'],
+  ])('a delivery followed by a collection (%s) is not the last stop: it announces the collection and keeps the trip open', async (_caso, h, titulo) => {
+    pintar(h)
+    await entregarLaPrimera()
+    expect(screen.getByText(titulo)).toBeTruthy()
+    expect(screen.queryByText('Era la última parada del viaje.')).toBeNull()
+    await userEvent.press(screen.getByLabelText('Siguiente parada'))
+    expect(screen.queryByLabelText('Entrega lista')).toBeNull()
+    expect(screen.queryByText('¿Cerrar el viaje?')).toBeNull()
+    expect(screen.getAllByText(/Av. Cobro 2/).length).toBeGreaterThan(0)
+  })
+
+  it('with no stop left it says it was the last one', async () => {
+    pintar(hoja({ detalles: [entrega('p1', 1, 'Calle A 1')], paradasCobro: [{ ...COBRO, estado: 2 }] }))
+    await entregarLaPrimera()
+    expect(screen.getByText('Era la última parada del viaje.')).toBeTruthy()
+    expect(screen.getByLabelText('Terminé el viaje')).toBeTruthy()
+  })
+
   const enEspera = () => encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Cliente p1', deCobro: false })
 
   it('a postponement still waiting does not force a later delivery of that stop into the queue', async () => {

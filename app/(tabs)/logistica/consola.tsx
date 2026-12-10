@@ -37,7 +37,7 @@ import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
-import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
+import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, siguienteParada, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -478,7 +478,7 @@ export default function ConsolaChoferScreen() {
             piezas={lista.piezas}
             hechas={resumen.entregadas}
             total={resumen.total}
-            siguiente={resumen.proxima}
+            siguiente={siguienteParada(resumen, cobrosConCola)}
             onSiguiente={() => setLista(null)}
             claveCola={lista.claveCola}
             onTermine={() => {

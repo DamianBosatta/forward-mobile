@@ -6,6 +6,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
+import type { SiguienteParada } from './hojaDeRuta'
 import { textoPiezas } from './piezasParada'
 import { useEntregaGuardada, type EstadoEntregaGuardada } from '../hooks/useEntregaGuardada'
 
@@ -24,8 +25,8 @@ interface Props {
   piezas: number
   hechas: number
   total: number
-  /** La próxima parada pendiente; `null` si era la última. */
-  siguiente: { parada: ParadaDto; numero: number } | null
+  /** La próxima parada pendiente, entrega o cobro; `null` si era la última. */
+  siguiente: SiguienteParada
   onSiguiente: () => void
   onTermine: () => void
   /** Clave de cola de la entrega guardada en el teléfono (sin señal); el aviso sigue su estado. `null`: se mandó con señal. */
@@ -41,6 +42,9 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
   const guardada = useEntregaGuardada(claveCola)
+  const esCobro = !!siguiente && 'cobro' in siguiente
+  const sigue = siguiente && ('cobro' in siguiente ? siguiente.cobro : siguiente.parada)
+  const tituloDeLoQueSigue = ['Sigue', siguiente?.numero ? `Parada ${siguiente.numero}` : null, esCobro ? 'Solo cobro' : null].filter(Boolean).join(' · ')
   useEffect(() => {
     safeHaptics.notification('success')
   }, [])
@@ -65,11 +69,11 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
           <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}>
             <Text style={{ ...typeScale.titulo, color: c.text }}>{`${hechas} de ${total} entregadas`}</Text>
             <PuntosDeAvance hechas={hechas} total={total} />
-            {siguiente ? (
+            {sigue ? (
               <View accessibilityLabel="Próxima parada" style={{ gap: space[1] }}>
-                <Text style={{ ...typeScale.etiqueta, color: c.textSecondary, textTransform: 'uppercase' }}>{`Sigue · Parada ${siguiente.numero}`}</Text>
-                <Text style={{ ...typeScale.seccion, color: c.text }}>{siguiente.parada.clienteNombre}</Text>
-                <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{siguiente.parada.direccion}</Text>
+                <Text style={{ ...typeScale.etiqueta, color: c.textSecondary, textTransform: 'uppercase' }}>{tituloDeLoQueSigue}</Text>
+                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.clienteNombre}</Text>
+                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.direccion}</Text> : null}
               </View>
             ) : (
               <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Era la última parada del viaje.</Text>
@@ -78,7 +82,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
         </View>
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
           <View style={columna ?? undefined}>
-            <Button size="xl" label={siguiente ? 'Siguiente entrega' : 'Terminé el viaje'} onPress={siguiente ? onSiguiente : onTermine} />
+            <Button size="xl" label={esCobro ? 'Siguiente parada' : siguiente ? 'Siguiente entrega' : 'Terminé el viaje'} onPress={siguiente ? onSiguiente : onTermine} />
           </View>
         </View>
       </View>

@@ -128,6 +128,17 @@ export function avisoDePosponer(resumen: ResumenRuta, paradaId: string): string 
   return `Quedó para más tarde. La próxima es la parada ${proxima.numero}: ${donde}.`
 }
 
+/** Lo que sigue después de una entrega: una entrega, un cobro (`numero` es `null` si los cobros van aparte) o nada. */
+export type SiguienteParada = ParadaNumerada | { cobro: ParadaCobro; numero: number | null } | null
+
+/** La próxima parada del viaje, sea entrega o cobro. `null` recién cuando no queda ninguna de las dos. */
+export function siguienteParada(resumen: ResumenRuta, cobros: readonly ParadaCobro[]): SiguienteParada {
+  const proxima = resumen.proxima ?? resumen.proximaCobro
+  if (proxima) return proxima
+  const cobro = cobros.find((c) => !cobroHecho(c))
+  return cobro ? { cobro, numero: null } : null
+}
+
 /** Abre el mapa del teléfono con el camino hasta la dirección de la parada. */
 export function urlComoLlegar(direccion: string): string {
   const destino = encodeURIComponent(direccion.trim())
