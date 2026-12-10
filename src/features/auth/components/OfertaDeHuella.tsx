@@ -58,7 +58,7 @@ export function OfertaDeHuella() {
       visible={conSesion && pendiente !== null}
       variant="primary"
       title="¿Querés entrar con huella la próxima vez?"
-      message="Este teléfono no guarda tu contraseña: guarda un permiso para entrar, protegido con tu huella o el bloqueo del teléfono. Dura 90 días y se borra si la sesión se vence o te la cierran."
+      message="Este teléfono no guarda tu contraseña: guarda un permiso para entrar, protegido con tu huella o el bloqueo del teléfono. Dura 90 días. Si la sesión que abriste con tu huella se vence o te la cierran, la activás de nuevo."
       confirmLabel="Sí, usar huella"
       cancelLabel="Ahora no"
       loading={activando}

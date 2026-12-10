@@ -120,7 +120,7 @@ it('the failures that get logged or reported do not carry them either', async ()
   servidor['/Sessions/dispositivo'] = () => respuesta(500, { title: 'falla' })
   servidor['/connect/token'] = () => respuesta(503, { title: 'falla' })
   expect((await activarHuella({ usuario: 'ana.g', password: CLAVE })).activada).toBe(false)
-  await act(async () => { await auth().entrarConPermiso({ usuario: 'ana.g', permiso: PERMISO }) })
+  await act(async () => { await auth().entrarConPermiso({ id: 'p-1', usuario: 'ana.g', permiso: PERMISO }) })
   await sinSecretos(qc)
   // Control: the failure was really written somewhere, so the check above looked at something.
   expect((await todoLoEscrito(qc)).consola).toContain('/Sessions/dispositivo')
