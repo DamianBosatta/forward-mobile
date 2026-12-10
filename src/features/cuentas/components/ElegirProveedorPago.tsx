@@ -9,7 +9,7 @@ import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/M
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useProveedores } from '@/features/proveedores/hooks/useProveedores'
@@ -42,6 +42,7 @@ export function ElegirProveedorPago({ seleccionadoId, onElegir, onContinuar, pue
   const [busqueda, setBusqueda] = useState('')
   const { proveedores, isLoading, error, refetch, cargarMas, dataUpdatedAt } = useProveedores(busqueda)
   // Sin red y sin nada guardado la consulta queda en pausa (sin error ni carga): eso es "sin conexión", no una lista vacía.
+  const guardado = conservaLoGuardado(error, proveedores.length > 0)
   const sinConexion = !useEnLinea() && dataUpdatedAt === 0
   const buscando = busqueda.trim().length > 0
   const renderProveedor = useCallback(
@@ -66,8 +67,8 @@ export function ElegirProveedorPago({ seleccionadoId, onElegir, onContinuar, pue
             <BuscadorCartera sobre="pantalla" etiqueta="Buscar proveedor" valor={busqueda} onCambio={setBusqueda} placeholder="Nombre o CUIT" />
             {error && proveedores.length > 0 ? (
               <View style={{ gap: space[2], paddingHorizontal: space[4] }}>
-                <Notice tone={esFallaDeRed(error) ? 'advertencia' : 'peligro'}>
-                  {esFallaDeRed(error) ? textoSinConexion() : mensajeDelServidor(error, 'No se pudieron cargar los proveedores.')}
+                <Notice tone={guardado ? 'advertencia' : 'peligro'}>
+                  {guardado ? textoSinConexion(dataUpdatedAt || undefined) : mensajeDelServidor(error, 'No se pudieron cargar los proveedores.')}
                 </Notice>
                 <Button label="Reintentar" variant="secundario" onPress={() => { void refetch() }} />
               </View>

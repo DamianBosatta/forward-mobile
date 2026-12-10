@@ -9,7 +9,7 @@ import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/M
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -68,6 +68,7 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
   const [soloVencidas, setSoloVencidas] = useState(false)
   const { clientes, isLoading, error, refetch, cargarMas, dataUpdatedAt } = useCartera(busqueda, soloVencidas ? { conDeudaVencida: true } : undefined)
   // Sin red y sin nada guardado la consulta queda en pausa (sin error ni carga): eso es "sin conexión", no una lista vacía.
+  const guardado = conservaLoGuardado(error, clientes.length > 0)
   const sinConexion = !useEnLinea() && dataUpdatedAt === 0
   const buscando = busqueda.trim().length > 0
   const renderCliente = useCallback(
@@ -92,8 +93,8 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
             </View>
             {error && clientes.length > 0 ? (
               <View style={{ gap: space[2], paddingHorizontal: space[4] }}>
-                <Notice tone={esFallaDeRed(error) ? 'advertencia' : 'peligro'}>
-                  {esFallaDeRed(error) ? textoSinConexion() : mensajeDelServidor(error, 'No se pudo cargar la cartera.')}
+                <Notice tone={guardado ? 'advertencia' : 'peligro'}>
+                  {guardado ? textoSinConexion(dataUpdatedAt || undefined) : mensajeDelServidor(error, 'No se pudo cargar la cartera.')}
                 </Notice>
                 <Button label="Reintentar" variant="secundario" onPress={() => { void refetch() }} />
               </View>

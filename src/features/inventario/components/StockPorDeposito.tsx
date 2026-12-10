@@ -7,7 +7,7 @@ import { Notice, StatusChip, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta } from '@/core/ui/estados'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import type { StockItem } from '@/libs/api-client/types'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
@@ -94,8 +94,8 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
     <BloqueSinCantidades b={b} disponible={cat.disponible} columnas={columnas} />
   ), [cat.disponible, columnas])
   if (cat.isLoading) return <Esqueletos columnas={columnas} />
-  const sinRed = cat.isError && esFallaDeRed(cat.error)
-  if (cat.isError && !(sinRed && cat.productos.length > 0)) {
+  const guardado = conservaLoGuardado(cat.error, cat.productos.length > 0)
+  if (cat.isError && !guardado) {
     return <ErrorDeConsulta error={cat.error} titulo="No pudimos cargar el stock" guardadoA={cat.dataUpdatedAt || undefined} onReintentar={() => { void cat.refetch() }} />
   }
   return (
@@ -108,7 +108,7 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
       ItemSeparatorComponent={SEPARADOR}
       ListHeaderComponent={
         <View style={{ gap: space[2], paddingBottom: space[2] }}>
-          {sinRed ? <Notice tone="advertencia">{textoSinConexion(cat.dataUpdatedAt)}</Notice> : null}
+          {guardado ? <Notice tone="advertencia">{textoSinConexion(cat.dataUpdatedAt)}</Notice> : null}
           <Notice tone="info">Tu perfil no ve cantidades: se muestra solo si hay o no hay stock.</Notice>
         </View>
       }
@@ -181,7 +181,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
       return sig
     }), [])
 
-  const sinRed = s.isError && esFallaDeRed(s.error)
+  const guardado = conservaLoGuardado(s.error, s.filas.length > 0)
   // En "Todos" hay una fila por producto y depósito: cada una dice de cuál es.
   const conDeposito = s.depositoId === TODOS_LOS_DEPOSITOS
   const lista = vista === 'lista'
@@ -206,14 +206,14 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
           ))}
         </ScrollView>
       ) : null}
-      <TotalesDeStock resumen={s.resumen} conError={s.resumenConError} vista={vista} valorCosto={veCostos ? { depositoId: s.depositoId } : null} />
+      <TotalesDeStock resumen={s.resumen} conError={s.resumenConError} guardadoA={s.resumenGuardadoA} avisado={guardado} vista={vista} valorCosto={veCostos ? { depositoId: s.depositoId } : null} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }}>
         <BotonFiltros filtros={s.filtros} onPress={() => setHojaFiltros(true)} />
         <SelectorDeVista vista={vista} onCambiar={setVista} />
       </View>
       {s.isLoading ? (
         <Esqueletos columnas={columnas} />
-      ) : s.isError && !(sinRed && s.filas.length > 0) ? (
+      ) : s.isError && !guardado ? (
         <ErrorDeConsulta error={s.error} titulo="No pudimos cargar el stock" onReintentar={() => void s.refetch()} />
       ) : (
         <FlashList
@@ -224,9 +224,9 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
           contentContainerStyle={{ padding: space[4], paddingBottom: space[12] + insetInferior }}
           ItemSeparatorComponent={SEPARADOR}
           ListHeaderComponent={
-            sinRed || (lista && tablet) ? (
+            guardado || (lista && tablet) ? (
               <View style={{ gap: space[2], paddingBottom: space[2] }}>
-                {sinRed ? <Notice tone="advertencia">{textoSinConexion(s.dataUpdatedAt || undefined)}</Notice> : null}
+                {guardado ? <Notice tone="advertencia">{textoSinConexion(s.dataUpdatedAt || undefined)}</Notice> : null}
                 {lista && tablet ? <CabeceraDeTabla /> : null}
               </View>
             ) : undefined

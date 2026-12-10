@@ -10,7 +10,7 @@ import { usePendientesAutorizacion, type VentaPendienteAutorizacion } from '@/li
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { formatRelativeTime } from '@/core/utils/fecha'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { filtrosConConteo, motivosDe, pideRazon, tieneMotivo, type ClaveMotivo } from '../lib/motivos'
 import { DecisionSheet, type Decision } from './DecisionSheet'
@@ -126,6 +126,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
 
   const lista = q.data ?? []
   const sinRed = q.isError && esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, lista.length > 0)
   const visibles = lista.filter((v) => tieneMotivo(v.motivoPendienteAutorizacion, filtro))
   const hero = heroDeBandeja(visibles)
   // Con la bandeja cargada y vacía no hay nada que elegir: el panel derecho no lo pide.
@@ -171,7 +172,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
       </View>
       ) : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
-      {sinRed && lista.length > 0 ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+      {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
     </View>
   )
 
@@ -199,7 +200,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
       ListEmptyComponent={
         q.isLoading ? <Esqueletos bloques={BANDEJA_CARGANDO} />
           : q.isError && sinRed && lista.length === 0 ? <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar las autorizaciones" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
-          : q.isError && !sinRed ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar la bandeja. Deslizá hacia abajo para reintentar.')}</Notice>
+          : q.isError && !sinRed && !guardado ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar la bandeja. Deslizá hacia abajo para reintentar.')}</Notice>
           : <EstadoDePantalla tipo="vacio" titulo="No hay ventas por autorizar." />
       }
     />

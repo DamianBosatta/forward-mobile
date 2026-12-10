@@ -3,10 +3,11 @@ import { separadorDeFilas } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useMemo } from 'react'
 import { ActivityIndicator, Modal, Text, View } from 'react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { StatusChip, TopBar, useInsetInferior } from '@/core/ui/fw'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { Notice, StatusChip, TopBar, useInsetInferior } from '@/core/ui/fw'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
-import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import type { MovimientoStockHistorialDto } from '@/libs/api-client/types'
 import { useMovimientosDeStock } from '../hooks/useConsultasDeStock'
@@ -49,6 +50,7 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
   const q = useMovimientosDeStock(productoId, visible)
   const paginas = q.data?.pages
   const movimientos = useMemo(() => paginas?.flatMap((p) => p?.items ?? []) ?? [], [paginas])
+  const guardado = conservaLoGuardado(q.error, !!q.data)
   const renderMovimiento = useCallback(({ item }: { item: MovimientoStockHistorialDto }) => <Movimiento m={item} />, [])
 
   return (
@@ -57,7 +59,7 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
         <TopBar title="Movimientos" subtitle={producto} leading={{ kind: 'atras', onPress: onCerrar }} />
         {q.isLoading ? (
           <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(5, 64)} /></View>
-        ) : q.isError ? (
+        ) : q.isError && !guardado ? (
           <ErrorDeConsulta error={q.error} titulo="No pudimos cargar el historial" onReintentar={() => { void q.refetch() }} />
         ) : (
           <FlashList
@@ -70,6 +72,7 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
             onEndReachedThreshold={0.5}
             contentContainerStyle={{ padding: space[4], paddingBottom: space[12] + insetInferior }}
             ItemSeparatorComponent={SEPARADOR}
+            ListHeaderComponent={guardado ? <View style={{ paddingBottom: space[3] }}><Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice></View> : undefined}
             ListEmptyComponent={<EstadoDePantalla tipo="vacio" titulo="Todavía no hay movimientos de este producto." />}
             ListFooterComponent={q.isFetchingNextPage ? <View style={{ paddingTop: space[2] }}><ActivityIndicator color={c.brandInk} /></View> : undefined}
           />

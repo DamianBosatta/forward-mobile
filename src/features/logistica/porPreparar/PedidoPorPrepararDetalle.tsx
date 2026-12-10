@@ -3,8 +3,9 @@ import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ErrorDeConsulta } from '@/core/ui/estados'
-import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { ApiError } from '@/core/api/client'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
 import { useVenta } from '@/libs/api-client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -41,6 +42,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
   // GET /Ventas/{id} pide MOD_VENTAS:Read; sin ese permiso (depósito) no se pide y se muestra lo que trae el pedido.
   const puedeLeerVenta = useAuthStore((s) => s.canDo('MOD_VENTAS', 'read'))
   const q = useVenta(pedido.id, { activo: puedeLeerVenta })
+  const guardado = conservaLoGuardado(q.error, !!q.data)
   const chip = chipForEstado('venta', pedido.estado)
   const entrega = parseDateSafe(pedido.fechaEntrega)
   const lineas = q.data?.detalles ?? []
@@ -70,9 +72,10 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
         {dato('Lugar', pedido.direccion)}
       </View>
       <Text style={{ ...typeScale.seccion, color: c.text }}>{`Productos (${pedido.itemsCount})`}</Text>
+      {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice> : null}
       {!puedeLeerVenta ? null : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
-      ) : q.isError ? (
+      ) : q.isError && !guardado ? (
         // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).
         q.error instanceof ApiError && q.error.status === 403 ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="No tenés acceso a las líneas de este pedido" />

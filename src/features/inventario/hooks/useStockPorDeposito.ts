@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
+import { guardadoMasViejo } from '@/core/api/errores'
 import { stockConsultaKeys } from '@/libs/api-client/stock'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import type { PagedResult, StockItem } from '@/libs/api-client/types'
@@ -91,13 +92,17 @@ export function useStockPorDeposito({ conCantidades, busqueda }: { conCantidades
     return conocidos.current
   }, [resumen.data])
 
+  const resumenGuardadoA = guardadoMasViejo(resumen)
+
   return {
     depositoId,
     puedeVerTodos,
     setDeposito,
     depositos,
     resumen: resumen.data,
-    resumenConError: resumen.isError,
+    resumenConError: resumen.isError && resumenGuardadoA == null,
+    /** Cuándo se guardaron los totales, si el último pedido no tuvo respuesta. */
+    resumenGuardadoA,
     filtros,
     setFiltros,
     filas,

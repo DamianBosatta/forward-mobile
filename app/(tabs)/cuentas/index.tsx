@@ -9,7 +9,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Button, FiltroChip, Notice, Segmented, TopBar, TwoPane, useColumnaDeFormulario, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
@@ -68,8 +68,8 @@ function CuentasCorrientesScreen() {
     busqueda,
     { conDeudaVencida: soloVencidas, conDeuda: !cargandoCheque },
   )
-  const sinRed = esFallaDeRed(error)
   const hayDatos = clientes.length > 0
+  const guardado = conservaLoGuardado(error, hayDatos)
 
   const abrir = useCallback((id: string) => {
     if (isTabletLandscape) { setAbierto(id); setCobrando(cargandoCheque) }
@@ -103,7 +103,7 @@ function CuentasCorrientesScreen() {
       ) : null}
       {error && hayDatos ? (
         <View style={{ padding: space[4] }}>
-          {sinRed ? (
+          {guardado ? (
             <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt || undefined)}</Notice>
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice>

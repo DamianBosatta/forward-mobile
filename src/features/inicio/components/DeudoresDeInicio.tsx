@@ -1,5 +1,10 @@
 import React from 'react'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { space } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { Notice } from '@/core/ui/fw'
+import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
 import { TarjetaDeudores } from './TarjetaDeudores'
@@ -48,13 +53,21 @@ export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor 
       />
     )
   }
-  const estado = q.isLoading ? 'cargando' : q.isError || !q.data ? 'error' : 'datos'
-  return (
+  const guardado = conservaLoGuardado(q.error, !!q.data)
+  const estado = q.isLoading ? 'cargando' : (q.isError && !guardado) || !q.data ? 'error' : 'datos'
+  const tarjeta = (
     <TarjetaDeudores
       estado={estado}
       datos={q.data ? { clientes: q.data.clientesConDeuda, total: q.data.totalDeudaClientes, vencido: q.data.totalDeudaVencidaClientes ?? null } : null}
       onPress={alIr}
       onReintentar={() => q.refetch()}
     />
+  )
+  if (!guardado) return tarjeta
+  return (
+    <View style={{ gap: space[2] }}>
+      <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice>
+      {tarjeta}
+    </View>
   )
 }

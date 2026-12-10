@@ -7,7 +7,7 @@ import {
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -120,6 +120,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
   const sinRed = esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, l.compras.length > 0)
   const reintentar = { label: 'Reintentar', onPress: () => { void l.refrescar() } }
   const bq = l.borradoresQuery
   // Sin red y sin nada guardado la consulta queda en pausa (sin error): también es "sin conexión".
@@ -165,7 +166,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
       {/* Con compras a la vista el error va arriba de ellas; sin red y sin nada que mostrar, la pantalla entera (abajo). */}
       {q.isError && !(sinRed && l.compras.length === 0) ? (
         <View style={{ gap: space[2] }}>
-          {sinRed ? (
+          {guardado ? (
             <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
           ) : (
             <Notice tone="peligro">No se pudieron cargar las compras.</Notice>

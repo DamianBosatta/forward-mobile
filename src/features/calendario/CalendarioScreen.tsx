@@ -6,7 +6,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui/fw'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { CalendarioAvisosTabs } from '@/core/ui/fw/CalendarioAvisosTabs'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -122,6 +122,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   }
 
   const sinRed = q.isError && esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, !!q.data)
   // Sin red y sin nada guardado la consulta queda en pausa (sin error): también es "sin conexión".
   const sinConexionSinDatos = useSinConexionSinDatos(q)
   const reintentar = { label: 'Reintentar', onPress: () => void q.refetch() }
@@ -130,7 +131,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
     <Esqueletos bloques={[{ alto: 76 }, { alto: 76 }, { alto: 76 }]} />
   ) : (sinRed || sinConexionSinDatos) && !q.data ? (
     <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar el calendario" accion={reintentar} />
-  ) : q.isError && !(sinRed && q.data) ? (
+  ) : q.isError && !guardado ? (
     <View style={{ gap: space[3] }}>
       <Notice tone="peligro">No se pudo cargar el calendario.</Notice>
       <Button label={reintentar.label} variant="secundario" onPress={reintentar.onPress} />
@@ -175,7 +176,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
                 deposito={deposito}
                 onDeposito={setDeposito}
               />
-              {sinRed && q.data ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+              {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
               {contenido}
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
                 Ves tus eventos personales. Los vencimientos de cheques y compras aparecen solo si tu puesto los puede ver.

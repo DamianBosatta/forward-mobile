@@ -7,7 +7,7 @@ import { Notice, TopBar, useMenuLeading, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed, guardadoMasViejo } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
 import { useConteosPreparacion, useTableroPreparacion } from '@/libs/api-client/logistica'
 import { useDepositos } from '@/libs/api-client/depositos'
@@ -111,7 +111,7 @@ function Tablero() {
   }
   const q = useTableroPreparacion(params, { activa, mantenerAlFiltrar: true })
   const conteosQ = useConteosPreparacion(params, { activa })
-  const conteos = conteosQ.isError ? null : conteosDeColumnas(conteosQ.data)
+  const conteos = conteosQ.isError && !conservaLoGuardado(conteosQ.error, !!conteosQ.data) ? null : conteosDeColumnas(conteosQ.data)
   const columnas = q.columnas
   const atajo = filtros.exacto || filtros.dia ? null : atajoDeRango(filtros.rango, hoy)
   const deApertura = !filtros.exacto && !filtros.dia && atajo === 'hoy' && filtros.metodo === null && !filtros.vendedor
@@ -129,6 +129,8 @@ function Tablero() {
 
   const sinRed = q.isError && esFallaDeRed(q.error)
   const hayDatos = q.hayDatos
+  // Los conteos de las pestañas salen de otra consulta: la marca lleva la hora de lo más viejo que se ve.
+  const guardadoA = hayDatos ? guardadoMasViejo({ error: q.error, data: hayDatos, dataUpdatedAt: q.dataUpdatedAt }, conteosQ) : undefined
   const sinPedidos = hayDatos && COLUMNAS.every((col) => columnas[col.id].total === 0)
 
   const cabeza = (
@@ -198,7 +200,7 @@ function Tablero() {
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }}>
         {cabeza}
         {/* Sin señal con datos guardados: se avisa y se sigue mostrando lo último. */}
-        {q.isError && hayDatos && sinRed ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+        {guardadoA ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
         {hayDatos ? (
           <Text accessibilityRole="header" style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>
             {textoTotalDelDia(etiquetaRango, totalDelDia(columnas))}

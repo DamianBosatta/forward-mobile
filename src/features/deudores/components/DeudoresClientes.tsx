@@ -6,7 +6,7 @@ import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, FilaDeSocio, FiltroChip, Notice, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useVendedores } from '@/libs/api-client/ventas'
 import { direccionDeEntrega } from '@/features/clientes/lib/cliente'
@@ -49,6 +49,7 @@ export function DeudoresClientes({ onAbrir }: { onAbrir: (socioId: string) => vo
   const total = primera?.deudaTotal
   const cantidad = primera?.pagina?.totalCount
   const sinRed = esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, filas.length > 0)
   const conFiltro = !!vendedor || !!texto
   const pedirArchivo = useCallback((d: Deudor) => setArchivoDe({ id: d.socioId, razonSocial: d.razonSocial }), [])
   const renderDeudor = useCallback(
@@ -72,7 +73,7 @@ export function DeudoresClientes({ onAbrir }: { onAbrir: (socioId: string) => vo
       ) : null}
       {q.error && filas.length > 0 ? (
         <View style={{ padding: space[4] }}>
-          {sinRed ? (
+          {guardado ? (
             <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudieron cargar los deudores.')}</Notice>
