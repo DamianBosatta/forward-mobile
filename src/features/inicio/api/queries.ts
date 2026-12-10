@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError } from '@/core/api/client'
+import { guardadoMasViejo } from '@/core/api/errores'
 import { comprasKeys } from '@/libs/api-client/compras'
 import { inicioKeys } from '@/core/query/queryClient'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
@@ -73,6 +74,8 @@ export interface CifrasGenerales {
   debo: number | null
   /** Deuda de clientes vencida (FIFO > 30 días). `null` = no se muestra la cifra. */
   deudaVencida: number | null
+  /** Cuándo se guardaron las cifras que se muestran, si el último pedido no tuvo respuesta. */
+  guardadoA: number | undefined
 }
 
 /**
@@ -80,12 +83,14 @@ export interface CifrasGenerales {
  * `ventasDelDia` sale de `GET /Dashboard/summary` (`salesToday`; `ventas` = tiene MOD_VENTAS:Read).
  */
 export function useCifrasGenerales(pagos: boolean, ventas = false): CifrasGenerales {
-  const { data } = useDeudasResumen(pagos)
+  const deudas = useDeudasResumen(pagos)
+  const { data } = deudas
   const dash = useDashboardResumen(ventas)
   return {
     ventasDelDia: dash.data?.salesToday ?? null,
     meDeben: data?.totalDeudaClientes ?? null,
     debo: data?.totalDeudaProveedores ?? null,
     deudaVencida: data?.totalDeudaVencidaClientes ?? null,
+    guardadoA: guardadoMasViejo(deudas, dash),
   }
 }

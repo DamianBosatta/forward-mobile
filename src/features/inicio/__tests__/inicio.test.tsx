@@ -47,7 +47,7 @@ const VENTA_HOY = {
   totalAmount: 214560,
 }
 
-type Respuestas = Partial<Record<'resumen' | 'presupuestos' | 'pedidos' | 'porAutorizar' | 'compras' | 'hoy' | 'deudas' | 'dashboard', unknown>>
+type Respuestas = Partial<Record<'resumen' | 'presupuestos' | 'pedidos' | 'porAutorizar' | 'compras' | 'hoy' | 'deudas' | 'dashboard' | 'otro', unknown>>
 
 /**
  * Responde según la URL, como el servidor. Un Error = la llamada falla con ese error. Sin `resumen`
@@ -717,5 +717,58 @@ describe('Inicio: encabezado y "Para resolver" (lámina inicio-general)', () => 
     expect(within(lista).getByText('Confirmadas, sin recepción')).toBeTruthy()
     // Sin pastilla con el número suelto: el número va en el título.
     expect(within(lista).queryByText('4')).toBeNull()
+  })
+})
+
+describe('Inicio: lo guardado se marca una sola vez', () => {
+  const sinRespuesta = () => Object.assign(new Error('Aborted'), { name: 'AbortError' })
+  const MARCA = /lo último que guardó el teléfono/
+  const DEUDAS = { clientesConDeuda: 7, totalDeudaClientes: 640300, totalDeudaVencidaClientes: 2500, proveedoresConDeuda: 2, totalDeudaProveedores: 21150 }
+  const TODO = { resumen: RESUMEN, hoy: pagina(3, []), dashboard: { salesToday: 1284500, lowStockAlerts: 4 }, deudas: DEUDAS, otro: [{ id: 'h1' }] }
+
+  /** Inicio con todo cargado; después esas lecturas fallan así y se vuelve a pedir todo. */
+  async function cargarYFallar(permisos: string[], fallas: Record<string, unknown>) {
+    conPermisos(...permisos)
+    servidor(TODO)
+    const { qc } = pintar()
+    await screen.findByText(ars('640.300,00'))
+    if (permisos.includes('MOD_VENTAS')) await screen.findByText(ars('1.284.500,00'))
+    expect(screen.queryByText(MARCA)).toBeNull()
+    servidor({ ...TODO, ...fallas })
+    await act(async () => {
+      await qc.refetchQueries()
+      await new Promise((r) => setTimeout(r, 50)) // react-query avisa a la pantalla en otra vuelta
+    })
+  }
+  const TODO_FALLA = { resumen: sinRespuesta(), hoy: sinRespuesta(), dashboard: sinRespuesta(), deudas: sinRespuesta(), otro: sinRespuesta() }
+
+  it('sin respuesta, los números siguen a la vista con una sola marca', async () => {
+    await cargarYFallar(['MOD_VENTAS', 'MOD_PAGOS', 'MOD_STOCK', 'MOD_VIAJES'], TODO_FALLA)
+    expect(screen.getByText(ars('1.284.500,00'))).toBeTruthy()
+    expect(screen.getByText(ars('640.300,00'))).toBeTruthy()
+    expect(screen.getAllByText(MARCA)).toHaveLength(1)
+  })
+
+  it('sin leer Ventas (solo la tarjeta Deudores) también hay una sola marca', async () => {
+    await cargarYFallar(['MOD_PAGOS', 'MOD_STOCK'], TODO_FALLA)
+    expect(screen.getByText(ars('640.300,00'))).toBeTruthy()
+    expect(screen.getAllByText(MARCA)).toHaveLength(1)
+  })
+
+  it.each([
+    ['las ventas y las alertas de stock', 'dashboard'],
+    ['las deudas', 'deudas'],
+    ['los pendientes', 'resumen'],
+    ['las ventas de hoy', 'hoy'],
+    ['las rutas activas', 'otro'],
+  ])('alcanza con que no respondan %s', async (_que, clave) => {
+    await cargarYFallar(['MOD_VENTAS', 'MOD_PAGOS', 'MOD_STOCK', 'MOD_VIAJES'], { [clave]: sinRespuesta() })
+    expect(screen.getAllByText(MARCA)).toHaveLength(1)
+  })
+
+  it('lo que el servidor rechaza no es dato guardado: no lleva marca', async () => {
+    await cargarYFallar(['MOD_VENTAS', 'MOD_PAGOS'], { dashboard: new ApiError(403, 'No podés ver esto.') })
+    expect(screen.queryByText(ars('1.284.500,00'))).toBeNull()
+    expect(screen.queryByText(MARCA)).toBeNull()
   })
 })

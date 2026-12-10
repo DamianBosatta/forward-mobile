@@ -1,6 +1,7 @@
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { ApiError } from '@/core/api/client'
+import { guardadoMasViejo } from '@/core/api/errores'
 import { usePendientesAutorizacion, useVentas } from '@/libs/api-client/ventas'
 import { useComprasResumenInicio, useResumenInicio, type ImporteInicio } from '../api/queries'
 
@@ -27,6 +28,8 @@ export interface PendientesInicio {
    * tarjetas. `motivo`: el del servidor con un 403 (usuario desactivado), que tapa incluso lo que había.
    */
   error: { motivo?: string } | null
+  /** Cuándo se guardó lo que se muestra, si el último pedido no tuvo respuesta. */
+  guardadoA: number | undefined
   refetch: () => Promise<unknown>
 }
 
@@ -69,8 +72,8 @@ export function usePendientesInicio(): PendientesInicio {
     ])
 
   const e = resumen.error
-  if (e instanceof ApiError && e.status === 403) return { ventas: null, compras: null, error: { motivo: e.message }, refetch }
-  if (e && resumen.data === undefined) return { ventas: null, compras: null, error: {}, refetch }
+  if (e instanceof ApiError && e.status === 403) return { ventas: null, compras: null, error: { motivo: e.message }, guardadoA: undefined, refetch }
+  if (e && resumen.data === undefined) return { ventas: null, compras: null, error: {}, guardadoA: undefined, refetch }
 
   const r = resumen.data
   if (r) {
@@ -84,6 +87,7 @@ export function usePendientesInicio(): PendientesInicio {
       },
       compras: r.compras && { notasPedido: r.compras.notasPedido, porRecibir: r.compras.porRecibir },
       error: null,
+      guardadoA: guardadoMasViejo(resumen),
       refetch,
     }
   }
@@ -101,6 +105,7 @@ export function usePendientesInicio(): PendientesInicio {
       : null,
     compras: veCompras ? { notasPedido: contar(viejas(compras)?.notasPedido), porRecibir: contar(viejas(compras)?.confirmadas) } : null,
     error: null,
+    guardadoA: viejo ? guardadoMasViejo(presupuestos, pedidos, bandeja, compras) : undefined,
     refetch,
   }
 }

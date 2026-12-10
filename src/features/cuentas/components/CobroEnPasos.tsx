@@ -31,6 +31,7 @@ import {
 import { usePuedeCobrar } from '../lib/permiso'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { textosDe, type Contraparte } from '../lib/contraparte'
+import { useClienteDelCobro } from '../hooks/useClienteDelCobro'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { CobroRegistradoPantalla } from './CobroRegistradoPantalla'
 import { PagoRegistradoPantalla } from './PagoRegistradoPantalla'
@@ -154,6 +155,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
   // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
   const { operables } = useMediosOperables(medios.data, contraparte, editor?.borrador.medioPagoId)
   const { registrar, cajaDelCobro, sinCajaUtil, aviso, cobro, enviar, reiniciar } = useEnvioDelCobro(socioId, f, !!editor?.borrador.requiereCaja, contraparte)
+  const cliente = useClienteDelCobro(socio.data, !!cobro)
   const { hasCapability, canDo } = usePermissions()
   const cuentasDestino = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
   // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
@@ -202,8 +204,8 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
   // POST Media/upload-cheque: quien cobra (MOD_PAGOS:Create) o quien gestiona cheques (MediaController).
   const subeFotoCheque = canDo('MOD_PAGOS', 'create') || hasCapability('CAP_GESTIONAR_CHEQUES')
 
-  if (socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
-  if (!socio.data) {
+  if (!cliente && socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
+  if (!cliente) {
     return (
       <View style={{ flex: 1 }}>
         <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: onVolver }} />
@@ -211,7 +213,6 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
       </View>
     )
   }
-  const cliente = socio.data
   const nombreMedio = (id: string | null) => medios.data?.find(m => m.id === id)?.nombre ?? ''
   const lineas = lineasDelCobro(f)
   const total = totalDelCobro(f)

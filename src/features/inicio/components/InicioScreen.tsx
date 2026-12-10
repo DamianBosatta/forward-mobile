@@ -10,7 +10,9 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useVentas } from '@/libs/api-client/ventas'
 import type { Venta } from '@/libs/api-client/types'
-import { Button, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { Button, Notice, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { guardadoMasViejo } from '@/core/api/errores'
+import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
 import { useMenuLeading } from '@/core/ui/fw/useMenuLeading'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { diaArgentina, msHastaProximaMedianocheArgentina, partesArgentina } from '@/core/utils/fecha'
@@ -63,10 +65,14 @@ export function InicioScreen() {
   )
   const ventasHoy: Venta[] = recientes.data?.items ?? []
   // Mismo GET /Dashboard/summary que las cifras (misma clave, una sola llamada); también lo pide quien solo ve Stock, por las alertas.
-  const alertasStock = useDashboardResumen(canDo('MOD_STOCK', 'read')).data?.lowStockAlerts ?? null
+  const dashboard = useDashboardResumen(canDo('MOD_STOCK', 'read'))
+  const alertasStock = dashboard.data?.lowStockAlerts ?? null
   const cifras = useCifrasGenerales(canDo('MOD_PAGOS', 'read'), canDo('MOD_VENTAS', 'read'))
   // Rutas activas: hojas de ruta En curso (EstadoHojaRuta.EnCurso = 2), solo con acceso a Viajes.
   const rutas = useHojasDeRuta({ estado: 2 }, { enabled: canDo('MOD_VIAJES', 'read') })
+  // Una sola marca para toda la pantalla, con la hora de lo más viejo que se está mostrando.
+  const guardados = [pendientes.guardadoA, cifras.guardadoA, guardadoMasViejo(dashboard, recientes, rutas)].filter((h) => h !== undefined)
+  const guardadoA = guardados.length ? Math.min(...guardados) : undefined
 
   const [refrescando, setRefrescando] = useState(false)
   const refrescar = useCallback(async () => {
@@ -121,6 +127,7 @@ export function InicioScreen() {
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
         <DepositoSesion style={{ paddingHorizontal: space[4] }} />
+        {guardadoA ? <View style={{ paddingHorizontal: space[4] }}><Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice></View> : null}
         {canDo('MOD_VENTAS', 'read') ? (
           <PulsoDelNegocio
             ventasDelDia={cifras.ventasDelDia}
@@ -137,7 +144,7 @@ export function InicioScreen() {
           // Sin leer Ventas no hay hero: queda la tarjeta Deudores si puede verla (y "Nueva venta" en tablet).
           <View style={{ gap: space[4], paddingHorizontal: space[4] }}>
             {nuevaVentaEnTablet}
-            <DeudoresDeInicio />
+            <DeudoresDeInicio avisado />
           </View>
         )}
 

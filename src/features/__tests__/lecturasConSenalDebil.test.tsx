@@ -4,7 +4,8 @@
  * siempre, y sin nada guardado también. Pantallas reales con react-query real; solo el transporte HTTP es falso.
  */
 import React from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { crearQueryClient } from '@/core/query/queryClient'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
 import CatalogoScreen from '../../../app/(tabs)/inventario/index'
 import StockScreen from '../../../app/(tabs)/inventario/stock'
@@ -84,8 +85,8 @@ interface Caso {
   error?: string
   /** El del 403, cuando la pantalla lo distingue. */
   error403?: string
-  /** Hoy el rechazo deja el dato viejo debajo del aviso rojo: no cambia. */
-  elRechazoDejaElDato?: boolean
+  /** Una falla del servidor (500) deja el dato viejo debajo del aviso rojo. Un 403 no: ese dato se tira siempre. */
+  laFallaDejaElDato?: boolean
 }
 
 const AHORA = new Date().toISOString()
@@ -146,7 +147,7 @@ const RUTAS_CLIENTE: Ruta[] = [
 const RUTAS_PROVEEDOR: Ruta[] = [
   ['/socios-comerciales/p1', { ...PROVEEDOR, condicionesDeCompraFaltantes: [] }], ['/socios-comerciales?', pagina([PROVEEDOR], 1)], ['/Compras?', pagina([COMPRA], 1)],
 ]
-const tocar = (name: string | RegExp, role: 'button' | 'tab' = 'button') => async () => {
+const tocar = (name: string | RegExp, role: 'button' | 'radio' = 'button') => async () => {
   await userEvent.press(await screen.findByRole(role, { name }, ESPERA))
 }
 
@@ -209,21 +210,21 @@ const CASOS: Caso[] = [
     nombre: 'Contenido del pedido', permisos: ['MOD_VENTAS'], ui: <PedidoDetalleModal ventaId="v1" clienteNombre="Carlos" isVisible onClose={() => {}} />, dato: /Lavandina Ayudín 2 L/, error: 'No se pudo cargar el pedido', rutas: [['/Ventas/v1', VENTA]],
   },
   {
-    nombre: 'Tablero de preparación', permisos: ['MOD_VIAJES', 'CAP_OPERAR_DEPOSITO', 'MOD_VENTAS'], ui: <PreparacionScreen />, dato: /Juan B\. Justo 6376/, elRechazoDejaElDato: true,
+    nombre: 'Tablero de preparación', permisos: ['MOD_VIAJES', 'CAP_OPERAR_DEPOSITO', 'MOD_VENTAS'], ui: <PreparacionScreen />, dato: /Juan B\. Justo 6376/, laFallaDejaElDato: true,
     rutas: [['/preparacion/conteos', CONTEOS], ['estado=2&', pagina([PEDIDO], 1)], ['ventas-para-preparacion', pagina([], 0)], ['dias-entrega', DIAS], ['feriados', []], ['/Depositos', []], ['/vendedores', []], ['/Ventas/v1', VENTA]],
   },
   // De acá para abajo la lista ya quedaba a la vista, pero un pedido vencido decía "falló" en rojo en vez de "es lo guardado".
-  { nombre: 'Ventas', permisos: ['MOD_VENTAS'], ui: <ListaVentasNueva detalle={() => <></>} />, dato: /93\.000/, error: 'No se pudieron cargar las ventas.', elRechazoDejaElDato: true, rutas: [['borradores/mios', []], ['/Ventas?', pagina([VENTA_DE_LISTA], 1)]] },
-  { nombre: 'Compras', permisos: COMPRAS, ui: <ListaCompras detalle={() => <></>} />, dato: /1\.117\.500/, error: 'No se pudieron cargar las compras.', elRechazoDejaElDato: true, rutas: RUTAS_PROVEEDOR },
-  { nombre: 'Pagos', permisos: COMPRAS, ui: <ListaDePagos onVolver={() => {}} />, dato: 'Molinos SA', error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: [['/Tesoreria', pagina([PAGO], 1)]] },
-  { nombre: 'Deudores', permisos: CUENTAS, ui: <DeudoresClientes onAbrir={() => {}} />, dato: /Graciela Ruiz/, error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: [['/deudas/clientes', { pagina: pagina([DEUDOR], 1), deudaTotal: 186420 }]] },
-  { nombre: 'Deudas con proveedores', permisos: COMPRAS, ui: <DeudasAProveedores />, dato: /Molinos SA/, error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: [['/deudas/proveedores', { pagina: pagina([{ ...DEUDOR, socioId: 'p1', razonSocial: 'Molinos SA' }], 1), deudaTotal: 186420 }]] },
-  { nombre: 'Autorizaciones', permisos: ['MOD_VENTAS', 'CAP_AUTORIZAR_VENTA'], ui: <BandejaAutorizaciones rutaDetalle={(id) => `/detalle/${id}`} detalle={() => <></>} />, dato: /Dirección a/, elRechazoDejaElDato: true, rutas: [['endientes', [PENDIENTE]]] },
-  { nombre: 'Cuentas corrientes', permisos: CUENTAS, ui: <CuentasScreen />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: RUTAS_CLIENTE },
-  { nombre: 'Clientes', permisos: CUENTAS, ui: <SociosScreen />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: RUTAS_CLIENTE },
-  { nombre: 'Proveedores', permisos: COMPRAS, ui: <ProveedoresScreen />, dato: 'Molinos SA', error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: RUTAS_PROVEEDOR },
-  { nombre: 'Cobrar: elegir cliente', permisos: CUENTAS, ui: <ElegirClienteCobro seleccionadoId={null} onElegir={() => {}} onContinuar={() => {}} puedeCobrar />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: RUTAS_CLIENTE },
-  { nombre: 'Pagar: elegir proveedor', permisos: COMPRAS, ui: <ElegirProveedorPago seleccionadoId={null} onElegir={() => {}} onContinuar={() => {}} puedePagar />, dato: 'Molinos SA', error: 'ApiError rechazo', elRechazoDejaElDato: true, rutas: RUTAS_PROVEEDOR },
+  { nombre: 'Ventas', permisos: ['MOD_VENTAS'], ui: <ListaVentasNueva detalle={() => <></>} />, dato: /93\.000/, error: 'No se pudieron cargar las ventas.', laFallaDejaElDato: true, rutas: [['borradores/mios', []], ['/Ventas?', pagina([VENTA_DE_LISTA], 1)]] },
+  { nombre: 'Compras', permisos: COMPRAS, ui: <ListaCompras detalle={() => <></>} />, dato: /1\.117\.500/, error: 'No se pudieron cargar las compras.', laFallaDejaElDato: true, rutas: RUTAS_PROVEEDOR },
+  { nombre: 'Pagos', permisos: COMPRAS, ui: <ListaDePagos onVolver={() => {}} />, dato: 'Molinos SA', error: 'ApiError rechazo', laFallaDejaElDato: true, rutas: [['/Tesoreria', pagina([PAGO], 1)]] },
+  { nombre: 'Deudores', permisos: CUENTAS, ui: <DeudoresClientes onAbrir={() => {}} />, dato: /Graciela Ruiz/, error: 'ApiError rechazo', error403: 'No pudimos cargar los deudores', laFallaDejaElDato: true, rutas: [['/deudas/clientes', { pagina: pagina([DEUDOR], 1), deudaTotal: 186420 }]] },
+  { nombre: 'Deudas con proveedores', permisos: COMPRAS, ui: <DeudasAProveedores />, dato: /Molinos SA/, error: 'ApiError rechazo', laFallaDejaElDato: true, rutas: [['/deudas/proveedores', { pagina: pagina([{ ...DEUDOR, socioId: 'p1', razonSocial: 'Molinos SA' }], 1), deudaTotal: 186420 }]] },
+  { nombre: 'Autorizaciones', permisos: ['MOD_VENTAS', 'CAP_AUTORIZAR_VENTA'], ui: <BandejaAutorizaciones rutaDetalle={(id) => `/detalle/${id}`} detalle={() => <></>} />, dato: /Dirección a/, laFallaDejaElDato: true, rutas: [['endientes', [PENDIENTE]]] },
+  { nombre: 'Cuentas corrientes', permisos: CUENTAS, ui: <CuentasScreen />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', laFallaDejaElDato: true, rutas: RUTAS_CLIENTE },
+  { nombre: 'Clientes', permisos: CUENTAS, ui: <SociosScreen />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', laFallaDejaElDato: true, rutas: RUTAS_CLIENTE },
+  { nombre: 'Proveedores', permisos: COMPRAS, ui: <ProveedoresScreen />, dato: 'Molinos SA', error: 'ApiError rechazo', laFallaDejaElDato: true, rutas: RUTAS_PROVEEDOR },
+  { nombre: 'Cobrar: elegir cliente', permisos: CUENTAS, ui: <ElegirClienteCobro seleccionadoId={null} onElegir={() => {}} onContinuar={() => {}} puedeCobrar />, dato: /Av\. del Valle 89/, error: 'ApiError rechazo', error403: 'No pudimos cargar la cartera', laFallaDejaElDato: true, rutas: RUTAS_CLIENTE },
+  { nombre: 'Pagar: elegir proveedor', permisos: COMPRAS, ui: <ElegirProveedorPago seleccionadoId={null} onElegir={() => {}} onContinuar={() => {}} puedePagar />, dato: 'Molinos SA', error: 'ApiError rechazo', error403: 'No pudimos cargar los proveedores', laFallaDejaElDato: true, rutas: RUTAS_PROVEEDOR },
 ]
 
 function servir(rutas: Ruta[]) {
@@ -236,10 +237,16 @@ function pintar(caso: Caso) {
   useAuthStore.setState({
     user: { id: 'u1', username: 'u', roles: [], permissions: caso.permisos.map((module) => ({ module, canRead: true, canCreate: true, canUpdate: true })) },
   } as never)
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 1, gcTime: Infinity } } })
+  // El mismo cliente de la app: lo que el servidor rechaza se tira ahí (crearQueryClient).
+  const qc = crearQueryClient({ retry: false, retryDelay: 1, gcTime: Infinity, staleTime: 0 })
   render(<QueryClientProvider client={qc}>{caso.ui}</QueryClientProvider>)
   return qc
 }
+/** Vuelve a pedir todo y espera a que la pantalla se entere: react-query le avisa en otra vuelta. */
+const refrescar = (qc: QueryClient) => act(async () => {
+  await qc.refetchQueries()
+  await new Promise((r) => setTimeout(r, 50))
+})
 /** Carga con señal, y después toda lectura falla con `error`. */
 async function cargarYFallar(caso: Caso, error: () => Error) {
   servir(caso.rutas)
@@ -248,7 +255,8 @@ async function cargarYFallar(caso: Caso, error: () => Error) {
   expect((await screen.findAllByText(caso.dato, {}, ESPERA)).length).toBeGreaterThan(0)
   expect(screen.queryByText(MARCA)).toBeNull()
   mockGet.mockImplementation(() => Promise.reject(error()))
-  await act(async () => { await qc.refetchQueries() })
+  await refrescar(qc)
+  return qc
 }
 
 describe.each(CASOS)('$nombre', (caso) => {
@@ -259,12 +267,23 @@ describe.each(CASOS)('$nombre', (caso) => {
     if (caso.error) expect(screen.queryByText(caso.error)).toBeNull()
   })
 
-  it.each([403, 500])('si el servidor rechaza (%i), se ve el error de siempre', async (status) => {
-    await cargarYFallar(caso, () => new ApiError(status, 'ApiError rechazo'))
-    const error = (status === 403 && caso.error403) || caso.error
-    if (error) expect((await screen.findAllByText(error, {}, ESPERA)).length).toBeGreaterThan(0)
+  it('si el servidor falla (500), se ve el error de siempre', async () => {
+    await cargarYFallar(caso, () => new ApiError(500, 'ApiError rechazo'))
+    if (caso.error) expect((await screen.findAllByText(caso.error, {}, ESPERA)).length).toBeGreaterThan(0)
     expect(screen.queryByText(MARCA)).toBeNull()
-    if (!caso.elRechazoDejaElDato) expect(screen.queryByText(caso.dato)).toBeNull()
+    if (!caso.laFallaDejaElDato) expect(screen.queryByText(caso.dato)).toBeNull()
+  })
+
+  it('si el servidor rechaza (403), se ve el error y el dato se va; un corte después no lo trae de vuelta', async () => {
+    const qc = await cargarYFallar(caso, () => new ApiError(403, 'ApiError rechazo'))
+    const error = caso.error403 ?? caso.error
+    if (error) expect((await screen.findAllByText(error, {}, ESPERA)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(caso.dato)).toBeNull()
+
+    mockGet.mockImplementation(() => Promise.reject(corte()))
+    await refrescar(qc)
+    expect(screen.queryByText(MARCA)).toBeNull()
+    expect(screen.queryByText(caso.dato)).toBeNull()
   })
 
   it('si el pedido vence sin nada guardado, no inventa un dato ni la marca', async () => {
@@ -290,6 +309,32 @@ it('lo vendido que se guardó ayer no se muestra como "Ventas de hoy"', async ()
   expect(await screen.findByText('No se pudieron cargar las ventas de hoy.', {}, ESPERA)).toBeOnTheScreen()
   expect(screen.queryByText(inicio.dato)).toBeNull()
   expect(screen.queryByText(MARCA)).toBeNull()
+})
+
+describe.each([
+  { nombre: 'Cuenta corriente del cliente', abrir: undefined, saldo: /132\.020/ },
+  { nombre: 'Ficha del cliente', abrir: tocar('Cuenta', 'radio'), saldo: /186\.420/ },
+])('$nombre: rechazan solo la cuenta', ({ nombre, abrir, saldo }) => {
+  it('el saldo viejo se va y queda el motivo; un corte después tampoco lo muestra', async () => {
+    const pantalla = caso(nombre)
+    servir(pantalla.rutas)
+    const qc = pintar(pantalla)
+    await abrir?.()
+    expect((await screen.findAllByText(saldo, {}, ESPERA)).length).toBeGreaterThan(0)
+
+    for (const falla of [() => new ApiError(403, 'ApiError rechazo'), corte]) {
+      mockGet.mockImplementation((url: string) => {
+        const ruta = pantalla.rutas.find(([fragmento]) => url.includes(fragmento))!
+        return ruta[0] === '/estado-cuenta' ? Promise.reject(falla()) : Promise.resolve(ruta[1])
+      })
+      await refrescar(qc)
+      // El cliente sigue a la vista: lo único que se va es su cuenta.
+      expect(screen.getAllByText('Av. del Valle 89').length).toBeGreaterThan(0)
+      expect(screen.queryByText(saldo)).toBeNull()
+      expect(screen.queryByText(MARCA)).toBeNull()
+      if (falla !== corte) expect(screen.getByText('ApiError rechazo')).toBeOnTheScreen()
+    }
+  })
 })
 
 describe('Cuenta corriente con un servidor sin el endpoint de movimientos del socio', () => {

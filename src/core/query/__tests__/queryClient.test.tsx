@@ -1,5 +1,5 @@
 import React from 'react'
-import { dehydrate, MutationObserver, onlineManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
+import { dehydrate, hydrate, InfiniteQueryObserver, MutationObserver, onlineManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import { useCambiarContrasena } from '@/features/cuenta/api/cuenta'
 import { crearQueryClient, debePersistir, inicioKeys, opcionesDePersistencia } from '../queryClient'
@@ -34,6 +34,109 @@ describe('debePersistir: lo que se guarda en el teléfono', () => {
     qc.setQueryData(['productos', 'catalogoStock'], [])
     expect(debePersistir(consulta(qc, ['ventas', 'list', { pageNumber: 1 }]))).toBe(false)
     expect(debePersistir(consulta(qc, ['productos', 'catalogoStock']))).toBe(false)
+  })
+})
+
+describe('lo que el servidor rechaza (403, 404) no vuelve', () => {
+  const CLAVE = ['socios', 'saldo']
+  const rechazo = (status: number) => Object.assign(new Error(`rechazo ${status}`), { status })
+  const corte = () => Object.assign(new Error('Aborted'), { name: 'AbortError' })
+
+  /** Una lectura ya cargada y a la vista; `responder` cambia lo que contesta el servidor y la vuelve a pedir. */
+  async function cargada() {
+    const qc = crearQueryClient({ retry: false, gcTime: Infinity })
+    let contestar: () => Promise<unknown> = async () => ({ saldo: 100 })
+    const vista = new QueryObserver(qc, { queryKey: CLAVE, queryFn: () => contestar() })
+    const soltar = vista.subscribe(() => {})
+    await vista.refetch()
+    expect(vista.getCurrentResult().data).toEqual({ saldo: 100 })
+    const responder = async (que: () => Promise<unknown>) => {
+      contestar = que
+      await vista.refetch()
+      return vista.getCurrentResult()
+    }
+    return { qc, responder, soltar }
+  }
+
+  it.each([403, 404])('un %i tira lo guardado y deja el error; un corte posterior no lo trae de vuelta ni al teléfono', async (status) => {
+    const { qc, responder, soltar } = await cargada()
+    const rechazada = await responder(() => Promise.reject(rechazo(status)))
+    expect(rechazada).toMatchObject({ status: 'error', data: undefined, error: { status } })
+    expect(debePersistir(consulta(qc, CLAVE))).toBe(false)
+
+    const cortada = await responder(() => Promise.reject(corte()))
+    expect(cortada).toMatchObject({ status: 'error', data: undefined, error: { name: 'AbortError' } })
+    expect(debePersistir(consulta(qc, CLAVE))).toBe(false)
+    expect(dehydrate(qc, opcionesDePersistencia).queries).toHaveLength(0)
+    soltar()
+  })
+
+  it('un 500 no es un rechazo: un corte posterior conserva lo último bueno', async () => {
+    const { qc, responder, soltar } = await cargada()
+    expect(await responder(() => Promise.reject(rechazo(500)))).toMatchObject({ status: 'error', data: { saldo: 100 } })
+    expect(await responder(() => Promise.reject(corte()))).toMatchObject({ status: 'error', data: { saldo: 100 } })
+    expect(debePersistir(consulta(qc, CLAVE))).toBe(true)
+    soltar()
+  })
+
+  it('si después del 403 el servidor contesta, anda como siempre', async () => {
+    const { qc, responder, soltar } = await cargada()
+    await responder(() => Promise.reject(rechazo(403)))
+    expect(await responder(async () => ({ saldo: 80 }))).toMatchObject({ status: 'success', data: { saldo: 80 }, error: null })
+    expect(debePersistir(consulta(qc, CLAVE))).toBe(true)
+    soltar()
+  })
+
+  it('la copia del teléfono que entra tarde (catálogo diferido) no pisa el rechazo', async () => {
+    const { qc, responder, soltar } = await cargada()
+    const enDisco = dehydrate(qc, opcionesDePersistencia)
+    expect(enDisco.queries).toHaveLength(1)
+    await responder(() => Promise.reject(rechazo(403)))
+    hydrate(qc, enDisco)
+    expect(qc.getQueryData(CLAVE)).toBeUndefined()
+    soltar()
+  })
+
+  it('un 403 al reintentar también cuenta, aunque el último intento se corte', async () => {
+    const qc = crearQueryClient({ retry: 1, retryDelay: 1, gcTime: Infinity })
+    const fallas = [rechazo(403), corte()]
+    let conSenal = true
+    const vista = new QueryObserver(qc, { queryKey: CLAVE, queryFn: () => (conSenal ? Promise.resolve({ saldo: 100 }) : Promise.reject(fallas.shift())) })
+    const soltar = vista.subscribe(() => {})
+    await vista.refetch()
+    conSenal = false
+    await vista.refetch()
+    expect(fallas).toHaveLength(0)
+    expect(vista.getCurrentResult()).toMatchObject({ status: 'error', data: undefined })
+    soltar()
+  })
+
+  it('lista infinita: un 403 en la página 2 tira la lista entera y pedirla de nuevo arranca de la primera', async () => {
+    const qc = crearQueryClient({ retry: false, gcTime: Infinity })
+    let rechazar = true
+    const pedidas: unknown[] = []
+    const vista = new InfiniteQueryObserver(qc, {
+      queryKey: ['movimientos'],
+      queryFn: async ({ pageParam }) => {
+        pedidas.push(pageParam)
+        if (pageParam === 2 && rechazar) throw rechazo(403)
+        return { pagina: pageParam }
+      },
+      initialPageParam: 1,
+      getNextPageParam: (_ultima, paginas) => (paginas.length < 2 ? paginas.length + 1 : undefined),
+    })
+    const soltar = vista.subscribe(() => {})
+    await vista.refetch()
+    await vista.fetchNextPage()
+    // No es "falló la página siguiente de una lista a la vista": ya no hay lista.
+    expect(vista.getCurrentResult()).toMatchObject({ status: 'error', data: undefined, isFetchNextPageError: false })
+
+    rechazar = false
+    pedidas.length = 0
+    await vista.refetch()
+    expect(pedidas).toEqual([1])
+    expect(vista.getCurrentResult().data?.pages).toEqual([{ pagina: 1 }])
+    soltar()
   })
 })
 

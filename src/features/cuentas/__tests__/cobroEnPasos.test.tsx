@@ -1,11 +1,14 @@
 import React from 'react'
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import CobroRoute from '@/app/(tabs)/cuentas/cobro'
 import { RegistrarCobro } from '../components/RegistrarCobro'
 import { COBRO_CON_LO_DE_ANTES, COBRO_YA_ESTABA } from '../components/CobroListo'
 import { AVISO_IMPUTACION } from '../components/RegistrarCobro'
 import { CHEQUE_SOLO_EN_UN_MEDIO } from '../lib/cobro'
 import { api, ApiError } from '@/core/api/client'
+import { crearQueryClient } from '@/core/query/queryClient'
+import { sociosKeys } from '@/libs/api-client/socios'
 import { formatImporte } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO } from '@/core/ui/fw/MotivoDeshabilitado'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '@/features/clientes/__testing__/ayuda'
@@ -186,6 +189,26 @@ describe('pasos del cobro', () => {
 
     expect(await screen.findByText(CHEQUE_SOLO_EN_UN_MEDIO, {}, ESPERA)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continuar a confirmar' }).props.accessibilityState?.disabled).toBe(true)
+  })
+
+  it('"Cobro registrado" sigue a la vista aunque después el servidor rechace al cliente: el cobro ya se hizo', async () => {
+    const qc = crearQueryClient({ retry: false })
+    render(<QueryClientProvider client={qc}><CobroRoute /></QueryClientProvider>)
+    await presionar('Continuar a medios')
+    await cargarMedio('Agregar un medio', 'Transferencia', '10.000')
+    await presionar('Agregar este medio')
+    await presionar('Continuar a confirmar')
+    await presionar(`Registrar cobro de ${$(10000)}`)
+    await screen.findAllByRole('header', { name: 'Cobro registrado' }, ESPERA)
+
+    get.mockRejectedValue(new ApiError(403, 'Ese cliente no es tuyo.'))
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: sociosKeys.detail('c1') })
+      await new Promise(r => setTimeout(r, 50)) // react-query avisa a la pantalla en otra vuelta
+    })
+    expect(qc.getQueryData(sociosKeys.detail('c1'))).toBeUndefined()
+    expect(screen.getAllByRole('header', { name: 'Cobro registrado' })).toHaveLength(2)
+    expect(screen.queryByText('Ese cliente no es tuyo.')).toBeNull()
   })
 
   it('"Cobro registrado": un reintento que ya estaba lo avisa', async () => {

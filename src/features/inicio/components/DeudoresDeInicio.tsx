@@ -31,9 +31,10 @@ export interface DeudoresDelVendedor {
 
 /**
  * Container de la tarjeta Deudores. Los totales salen de `GET /deudas/resumen` (MOD_PAGOS:Read). Sin ese
- * permiso y sin `respaldo` no se pide ni se muestra nada (nunca un 0 inventado).
+ * permiso y sin `respaldo` no se pide ni se muestra nada (nunca un 0 inventado). Con `avisado`, la pantalla ya dice arriba
+ * que muestra lo guardado: no se repite acá.
  */
-export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor }) {
+export function DeudoresDeInicio({ respaldo, avisado = false }: { respaldo?: DeudoresDelVendedor; avisado?: boolean }) {
   const router = useRouter()
   const { canDo } = usePermissions()
   const puede = canDo('MOD_PAGOS', 'read')
@@ -63,7 +64,7 @@ export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor 
       onReintentar={() => q.refetch()}
     />
   )
-  if (!guardado) return tarjeta
+  if (!guardado || avisado) return tarjeta
   return (
     <View style={{ gap: space[2] }}>
       <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice>

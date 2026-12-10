@@ -22,6 +22,7 @@ import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
+import { useClienteDelCobro } from '../hooks/useClienteDelCobro'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { subirFotoCheque } from '../api/fotos'
@@ -58,6 +59,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const { operables, cargando: cargandoCuentas } = useMediosOperables(medios.data, 'cliente', f.medioPagoId)
   // La clave de idempotencia, la caja del depósito de la sesión y el POST: los mismos que el cobro en pasos (ver useEnvioDelCobro).
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
+  const cliente = useClienteDelCobro(socio.data, !!cobro)
   const [subiendo, setSubiendo] = useState(false)
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
   const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
@@ -106,9 +108,8 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   }, [medioInicial, medios.data, operables, cargandoCuentas])
   const cheque = (campo: keyof FormCobro['cheque']) => (v: string) => setF(p => ({ ...p, cheque: { ...p.cheque, [campo]: v } }))
 
-  if (socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
-  if (!socio.data) return <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir el cliente.')}</Notice>
-  const cliente = socio.data
+  if (!cliente && socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
+  if (!cliente) return <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir el cliente.')}</Notice>
   const medio = medios.data?.find(m => m.id === f.medioPagoId)
   const monto = leerNumero(f.monto)
   // Solo informativo: lo que se manda al servidor es el monto cargado, no el neto.

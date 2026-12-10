@@ -34,7 +34,8 @@ export function PulsoDelNegocio({ ventasDelDia, cantidadVentas, pedidosPendiente
     <View style={{ gap: space[4], paddingHorizontal: space[4] }}>
       <HeroDeInicio testID="pulso-hero" etiqueta="Ventas del día" cifra={formatImporte(ventasDelDia)} meta={ventas} />
       {children}
-      <DeudoresDeInicio />
+      {/* Inicio pone una sola marca arriba para todo lo que muestra guardado. */}
+      <DeudoresDeInicio avisado />
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <MosaicoDeInicio etiqueta="Debo a proveedores" valor={formatImporte(debo)} />
       </View>
