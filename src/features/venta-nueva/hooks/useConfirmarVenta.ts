@@ -147,7 +147,7 @@ export function useConfirmarVenta(d: Datos) {
           // Sin respuesta: no llegó (red) o un gateway cortó (5xx); el alta pudo haberse grabado igual.
           if (!(e instanceof ApiError) || e.status >= 500) sinRespuesta.current.add(firma)
           // Sin señal (V9): la venta queda en el teléfono con esta misma clave y se manda sola al volver la red.
-          const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado }, cliente: d.cliente ?? {}, visto, borradorId: b.idVigente() })
+          const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado }, cliente: d.cliente ?? {}, visto, ...b.paraLaCola() })
           if (enCola) {
             renovarClave()
             b.cerrar()

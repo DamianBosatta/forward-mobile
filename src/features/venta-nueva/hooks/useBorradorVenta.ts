@@ -282,6 +282,12 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     void enVuelo.then(() => new Promise((r) => setTimeout(r, 0))).then(() => descartarSiNoCambio(id, opciones))
   }
 
+  /** El borrador de ahora y lo que se sabe de él, para guardarlos con la venta en la cola: se borra cuando se grabe, si nadie lo cambió. */
+  const paraLaCola = () => {
+    const id = vigente.current?.id
+    return id ? { borradorId: id, borradorConocido: autoguardado.loConocido() ?? undefined } : {}
+  }
+
   /**
    * La venta terminó (grabada, o en la cola sin señal; `useConfirmarVenta`): lo guardado en el teléfono se borra y no se
    * vuelve a guardar, aunque el borrador nunca haya nacido. Una venta que ya está en la cola no vuelve como carrito.
@@ -299,5 +305,5 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     : autoguardado.estado === 'guardando' ? 'Guardando…'
     : autoguardado.estado === 'error' || autoguardado.estado === 'conflicto' ? 'Sin guardar' : 'Borrador guardado'
 
-  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, idVigente: () => vigente.current?.id, etiqueta, ...autoguardado, cerrar }
+  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, paraLaCola, etiqueta, ...autoguardado, cerrar }
 }

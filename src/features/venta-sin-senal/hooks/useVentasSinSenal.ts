@@ -5,9 +5,9 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { api } from '@/core/api/client'
 import { useDescartarBorradorVenta, type BorradorVenta } from '@/libs/api-client/ventas'
-import { descartarConReintento } from '@/features/venta-nueva/lib/descartarConReintento'
+import { descartarSiNoCambio } from '@/features/venta-nueva/lib/descartarSiNoCambio'
 import { borradorEnUso } from '@/features/venta-nueva/lib/ventaEnCurso'
-import { borradorPendiente, colaReservaBorrador, limpiarBorradoresResueltos, limpiarEnviadasViejas, olvidarBorrador, parsearCola, suscribirCola, textoDeCola, type VentaEnCola } from '../lib/cola'
+import { borradorPendiente, colaReservaBorrador, leerCola, limpiarBorradoresResueltos, limpiarEnviadasViejas, olvidarBorrador, parsearCola, suscribirCola, textoDeCola, type VentaEnCola } from '../lib/cola'
 import { enviarPendientes } from '../lib/enviar'
 
 const PRIMERA_ESPERA_MS = 15_000
@@ -81,7 +81,8 @@ export function useVentasSinSenal() {
   }, [usuarioId])
 
   // La venta ya se grabó: el borrador del que salió se borra. Nunca antes (esperando o para revisar, es lo que el vendedor
-  // puede retomar) ni si lo está usando la venta en curso. Si no se pudo, se prueba con el próximo cambio o la próxima señal.
+  // puede retomar) ni si lo está usando la venta en curso. Se relee antes: si cambió desde que se encoló, o no se sabe cómo
+  // estaba, queda en Borradores. Si no se pudo, se prueba con el próximo cambio o la próxima señal.
   const { mutateAsync: descartarBorrador } = useDescartarBorradorVenta()
   const descartando = useRef(new Set<string>())
   useEffect(() => {
@@ -90,7 +91,8 @@ export function useVentasSinSenal() {
       const id = borradorPendiente(v)
       if (!id || descartando.current.has(v.clave) || borradorEnUso(id) || colaReservaBorrador(items, id)) continue
       descartando.current.add(v.clave)
-      void descartarConReintento(descartarBorrador, id).then((resuelto) => {
+      const libre = () => usuarioActual.current === usuarioId && !borradorEnUso(id) && !colaReservaBorrador(leerCola(usuarioId), id)
+      void descartarSiNoCambio(id, { descartar: descartarBorrador, conocido: v.borradorConocido, libre }).then((resuelto) => {
         descartando.current.delete(v.clave)
         if (!resuelto || usuarioActual.current !== usuarioId) return
         olvidarBorrador(usuarioId, v.clave)

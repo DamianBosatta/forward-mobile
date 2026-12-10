@@ -44,6 +44,8 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   const r = useRef({
     valores, snapshot, guardar, releer, base, borradorId, version: versionInicial, guardado: snapshot, intentado: '', enviado: '',
     conflicto: false, pendiente: false, cerrado: false, desmontado: false, enEspera: false, ambiguo: false, fallos: 0,
+    /** Lo mandado sin respuesta desde el último guardado confirmado: cualquiera pudo haber entrado. */
+    sinRespuesta: [] as string[],
   })
   Object.assign(r.current, { valores, snapshot, guardar, releer, base, borradorId })
   const enVuelo = useRef<Promise<void> | null>(null)
@@ -58,8 +60,8 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
       const srv = await s.releer()
       // Comparación canónica: el servidor no garantiza el orden de las líneas ni los decimales.
       const contenido = claveCanonica(srv.valores)
-      if (contenido === claveCanonica(JSON.parse(s.intentado))) { s.version = srv.version; s.guardado = s.intentado; s.ambiguo = false; return 'aplicado' }
-      if (contenido === claveCanonica(JSON.parse(s.guardado)) || srv.version === s.version) { s.version = srv.version; s.ambiguo = false; return 'intacto' }
+      if (contenido === claveCanonica(JSON.parse(s.intentado))) { s.version = srv.version; s.guardado = s.intentado; s.ambiguo = false; s.sinRespuesta = []; return 'aplicado' }
+      if (contenido === claveCanonica(JSON.parse(s.guardado)) || srv.version === s.version) { s.version = srv.version; s.ambiguo = false; s.sinRespuesta = []; return 'intacto' }
       return 'ajeno'
     } catch {
       return 'ilegible'
@@ -90,6 +92,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
         if (snap !== s.guardado) {
           s.version = await s.guardar(v, s.version)
           s.guardado = snap
+          s.sinRespuesta = []
         }
         s.ambiguo = false
         s.fallos = 0
@@ -110,7 +113,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
         if (!resuelto) {
           s.conflicto = conflicto
           const ambiguo = esDeRed(e)
-          if (ambiguo) { s.ambiguo = true; s.intentado = snap } else s.ambiguo = false
+          if (ambiguo) { s.ambiguo = true; s.intentado = snap; s.sinRespuesta.push(snap) } else s.ambiguo = false
           const espera = ambiguo && !s.cerrado && !s.desmontado && s.borradorId ? ESPERAS_REINTENTO_MS[s.fallos++] : undefined
           if (espera !== undefined) {
             // Sigue "Guardando…" mientras espera el próximo intento.
@@ -142,7 +145,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   useEffect(() => {
     const { base: b, snapshot: s } = r.current
     clearTimeout(reintento.current)
-    Object.assign(r.current, { version: versionInicial, guardado: b === undefined ? s : JSON.stringify(b), conflicto: false, pendiente: false, cerrado: false, enEspera: false, ambiguo: false, fallos: 0 })
+    Object.assign(r.current, { version: versionInicial, guardado: b === undefined ? s : JSON.stringify(b), conflicto: false, pendiente: false, cerrado: false, enEspera: false, ambiguo: false, fallos: 0, sinRespuesta: [] })
     setEstado('inactivo')
     setMotivo(null)
     setReintentable(false)
@@ -185,8 +188,8 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   const loConocido = useCallback((): BorradorConocido | null => {
     const s = r.current
     if (!s.borradorId || s.conflicto) return null
-    const sinConfirmar = [...(enVuelo.current ? [s.enviado] : []), ...(s.ambiguo ? [s.intentado] : [])]
-    return { version: s.version, sinConfirmar: sinConfirmar.map((v) => claveCanonica(JSON.parse(v))) }
+    const sinConfirmar = new Set([...s.sinRespuesta, ...(enVuelo.current ? [s.enviado] : [])])
+    return { version: s.version, sinConfirmar: [...sinConfirmar].map((v) => claveCanonica(JSON.parse(v))) }
   }, [])
 
   /** Reintentar a mano tras agotar los reintentos automáticos. */

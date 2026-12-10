@@ -5,6 +5,7 @@ import { redondear2 } from '@/libs/reglas/dinero'
 import { errorDeAltaVenta, type AltaVenta } from '@/features/venta-nueva/lib/payload'
 import { precioServidor, type LineaCarrito } from '@/features/venta-nueva/lib/carrito'
 import { totalesEstimados } from '@/features/venta-nueva/lib/avisos'
+import type { BorradorConocido } from '@/features/venta-nueva/lib/descartarSiNoCambio'
 import type { ClienteNombrable } from '@/features/clientes/lib/cliente'
 import type { EstadoVentaNombre } from '@/core/constants/estados'
 
@@ -83,6 +84,11 @@ export interface VentaEnCola {
    * Falta en las colas guardadas por versiones anteriores, y se lee siempre con `borradorPendiente`.
    */
   borradorId?: string
+  /**
+   * Cómo estaba ese borrador al encolar: si después cambió (el vendedor lo reabrió, u otro dispositivo), no se borra. Si falta
+   * (colas de versiones anteriores, o ya se sabía que había cambiado) o no se puede leer, el borrador queda.
+   */
+  borradorConocido?: BorradorConocido
 }
 
 /**
@@ -101,6 +107,8 @@ export interface DatosParaEncolar {
   visto: LoQueVio
   /** El borrador que tenía la venta en el servidor, si tenía. */
   borradorId?: string
+  /** Lo que se sabía de ese borrador (`VentaEnCola.borradorConocido`). */
+  borradorConocido?: BorradorConocido
   /** El alta ya se intentó con esa clave: pudo haberse grabado, así que no pasa por la vista previa ni por Borradores. */
   yaSeIntento?: boolean
 }
@@ -178,7 +186,7 @@ export function encolarVenta(usuarioId: string, d: DatosParaEncolar, ahora = Dat
     cliente: d.cliente,
     visto: d.visto,
     estado: { tipo: 'esperando', fase: { paso: d.yaSeIntento ? 'altaEnviada' : 'nueva' }, intentos: 0 },
-    ...(d.borradorId ? { borradorId: d.borradorId } : {}),
+    ...(d.borradorId ? { borradorId: d.borradorId, ...(d.borradorConocido ? { borradorConocido: d.borradorConocido } : {}) } : {}),
   }
   escribir(usuarioId, [...lista, venta])
   return venta
@@ -237,11 +245,11 @@ export function quitarDeCola(usuarioId: string, clave: string): void {
 export const borradorPendiente = (v: VentaEnCola): string | undefined =>
   v.estado.tipo === 'enviada' && typeof v.borradorId === 'string' && v.borradorId ? v.borradorId : undefined
 
-/** Su borrador ya no está en el servidor: la venta deja de recordarlo. */
+/** Su borrador ya no está en el servidor, o cambió y dejó de ser de esta venta: no lo recuerda más. */
 export function olvidarBorrador(usuarioId: string, clave: string): void {
   escribir(usuarioId, leerCola(usuarioId).map((v) => {
     if (v.clave !== clave) return v
-    const { borradorId: _, ...resto } = v
+    const { borradorId: _, borradorConocido: __, ...resto } = v
     return resto
   }))
 }
