@@ -24,6 +24,10 @@ function serializarDato(data: unknown): string {
 
 type ConsultaGuardada = PersistedClient['clientState']['queries'][number]
 
+/** El último dato bueno de un refresco que no tuvo respuesta se guarda como bueno: al reabrir, la falla ya no dice nada. */
+const sinLaFalla = (q: ConsultaGuardada): ConsultaGuardada =>
+  q.state.status === 'error' ? { ...q, state: { ...q.state, status: 'success', error: null, fetchFailureCount: 0, fetchFailureReason: null } } : q
+
 function serializarConsulta(consulta: ConsultaGuardada): string {
   const { state, ...resto } = consulta
   const { data, ...estado } = state
@@ -128,7 +132,7 @@ function guardarDiferidas(consultas: ConsultaGuardada[]): string[] {
  */
 export const mmkvPersister = {
   persistClient: async (client: PersistedClient) => {
-    const { queries } = client.clientState
+    const queries = client.clientState.queries.map(sinLaFalla)
     const claves = guardarDiferidas(queries.filter(esDiferida))
     const principal = serializarCliente({ ...client, clientState: { ...client.clientState, queries: queries.filter((q) => !esDiferida(q)) } })
     storage.set(CLAVE_CACHE, `${principal.slice(0, -1)},"diferidas":${JSON.stringify(claves)}}`)

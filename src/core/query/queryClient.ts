@@ -1,4 +1,5 @@
 import { MutationCache, QueryClient, type DefaultOptions, type Query } from '@tanstack/react-query'
+import { esSinRespuesta } from '@/core/api/errores'
 import { conectarFocoConAppState } from './focusManager'
 import { inicioKeys } from '@/core/query/inicioKeys'
 import { invalidarInicio } from '@/libs/api-client/invalidaciones'
@@ -55,7 +56,10 @@ function esListaInfinita(query: Query): boolean {
 
 /** Qué consultas se guardan en el teléfono para abrir sin conexión. */
 export function debePersistir(query: Query): boolean {
-  if (query.state.status !== 'success') return false
+  // Un refresco que no tuvo respuesta deja la consulta en error con el último dato bueno adentro: ese se sigue guardando
+  // (si no, la mala señal borraría lo guardado justo cuando hace falta). Lo que el servidor rechazó (403, 500), no.
+  const { status, data, error } = query.state
+  if (status !== 'success' && !(data !== undefined && esSinRespuesta(error))) return false
   // `null` es "no hay dato" (p. ej. el servidor todavía no tiene el endpoint): no vale para después.
   if (query.state.data === null) return false
   if (query.meta && query.meta.persist === false) return false
