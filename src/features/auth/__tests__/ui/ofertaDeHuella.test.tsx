@@ -34,7 +34,7 @@ describe('oferta de entrar con huella', () => {
   it('says the password is not stored, how long the permission lasts and when it is erased', () => {
     useOfertaDeHuella.getState().ofrecer(CREDS)
     render(<OfertaDeHuella />)
-    expect(screen.getByText(/^Este teléfono no guarda tu contraseña: .*Dura 90 días y se borra si la sesión se vence o te la cierran\.$/)).toBeTruthy()
+    expect(screen.getByText(/^Este teléfono no guarda tu contraseña: .*Dura 90 días\. Si la sesión que abriste con tu huella se vence o te la cierran, la activás de nuevo\.$/)).toBeTruthy()
     expect(screen.queryByText(/cerrás sesión desde la app/)).toBeNull()
   })
 

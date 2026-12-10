@@ -120,14 +120,18 @@ export function useAuth() {
     }
   }, [setUser]);
 
-  /** Opens the session with the tokens of either sign-in. False if the profile and permissions did not load. */
-  const abrirSesion = useCallback(async (tokens: { access_token: string; refresh_token?: string }): Promise<boolean> => {
+  /**
+   * Opens the session with the tokens of either sign-in; `permisoDeOrigen` is the fingerprint permission's id, or null
+   * for the password. False if the profile and permissions did not load.
+   */
+  const abrirSesion = useCallback(async (tokens: { access_token: string; refresh_token?: string }, permisoDeOrigen: string | null): Promise<boolean> => {
     // Lo que quedó en la caché (y en el teléfono) es de la sesión anterior, quizá de otro usuario.
     queryClient.clear();
     setTokens({
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token ?? '',
     });
+    useAuthStore.getState().setPermisoDeOrigen(permisoDeOrigen);
 
     // Configurar el cliente HTTP
     configureApiClient({
@@ -206,8 +210,9 @@ export function useAuth() {
       setFailedAttempts(0);
       setLockedUntil(null);
 
-      if (!(await abrirSesion(tokens))) {
-        useAuthStore.getState().logout();
+      if (!(await abrirSesion(tokens, null))) {
+        // Not a forced logout, nor the bare `logout()` that counts as one: the fingerprint stays.
+        await cerrarSesion();
         setIsLoading(false);
         setError(SIN_PERMISOS);
         return false;
@@ -229,14 +234,14 @@ export function useAuth() {
    * rejected permission is not a wrong password, so it neither counts as an attempt nor marks the fields, and the
    * result says whether the permission is still good. It is sent as the server gave it.
    */
-  const entrarConPermiso = useCallback(async (permiso: { usuario: string; permiso: string }): Promise<ResultadoDeHuella> => {
+  const entrarConPermiso = useCallback(async (permiso: { id: string; usuario: string; permiso: string }): Promise<ResultadoDeHuella> => {
     setIsLoading(true);
     setError(null);
     try {
       const res = await pedirTokens({ username: permiso.usuario, password: permiso.permiso, credencial: 'dispositivo' });
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok || !cuerpo?.access_token) return rechazoDelPermiso(res.ok ? null : cuerpo?.error, res.status);
-      if (await abrirSesion(cuerpo)) return { entro: true };
+      if (await abrirSesion(cuerpo, permiso.id)) return { entro: true };
       // Not a forced logout: the server had just accepted the permission, so the fingerprint stays.
       await cerrarSesion();
       return { entro: false, permisoInvalido: false, mensaje: SIN_PERMISOS };

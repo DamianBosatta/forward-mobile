@@ -1,9 +1,9 @@
 /**
  * Audit tranche 1, S1 (A-01 + M-02): one `cerrarSesion()` for every logout path. After it, nothing of the
  * previous session stays on the phone: tokens, the react-query cache (memory and disk, mutations included),
- * the active trip of the driver console (`forward-logistica-store`). The fingerprint credential and its decision
- * go only on a forced logout (session expired, revoked); a manual one keeps them so "Entrar con huella" still
- * works (S2, SEG-R3-01, owner's decision: "cada uno tiene su teléfono").
+ * the active trip of the driver console (`forward-logistica-store`). A forced logout (session expired, revoked)
+ * deletes only the fingerprint permission that session was opened with; a manual one keeps it, so "Entrar con huella"
+ * still works (S2, SEG-R3-01, owner's decision: "cada uno tiene su teléfono").
  */
 // The store lives inside the factory: `core/utils/storage.ts` reads SecureStore while the imports load.
 jest.mock('expo-secure-store', () => {
@@ -33,7 +33,8 @@ import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
 import { cerrarSesion, conectarCierreDeSesion } from '../lib/cerrarSesion'
 
 const PERMISO_HUELLA = 'forward_biometric_permiso'
-const DECISION_HUELLA = 'forward_biometric_enabled'
+const ID_HUELLA = 'forward_biometric_permiso_id'
+const DUENIO_HUELLA = 'forward_biometric_user'
 const VIAJE = { id: 'hoja-1', detalles: [{ id: 'p1', clienteNombre: 'Almacén Don Pepe', direccion: 'Mitre 123' }] }
 
 const mockFetch = jest.fn()
@@ -45,17 +46,18 @@ const responder = (status: number, body: unknown) =>
  * subscription PersistQueryClientProvider uses, with the app persister), a pending mutation, an active trip
  * and a saved fingerprint credential. The logout wiring is connected as `app/_layout.tsx` does.
  */
-async function conSesion() {
+async function conSesion(permisoDeOrigen: string | null = null) {
   const qc = crearQueryClient()
   const dejarDeGuardar = persistQueryClientSubscribe({ queryClient: qc, persister: mmkvPersister, dehydrateOptions: opcionesDePersistencia })
   const desconectar = conectarCierreDeSesion(qc, mmkvPersister)
-  useAuthStore.setState({ isAuthenticated: true, accessToken: 't1', refreshToken: 'r1' })
+  useAuthStore.setState({ isAuthenticated: true, accessToken: 't1', refreshToken: 'r1', permisoDeOrigen })
   qc.setQueryData(['inicio', 'resumen'], { ventas: null, compras: null, autorizacionesPendientes: { cantidad: 2, importes: [] } })
   qc.getMutationCache().build(qc, { mutationKey: ['cobro'] })
   useHojaRutaGuardada.getState().guardar(VIAJE as never)
   useLogisticaStore.getState().setActiveTripId((VIAJE as { id: string }).id)
-  mockSecure.set(PERMISO_HUELLA, JSON.stringify({ username: 'chofer', password: 'secreta' }))
-  mockSecure.set(DECISION_HUELLA, 'true')
+  mockSecure.set(PERMISO_HUELLA, JSON.stringify({ id: 'p-1', permiso: 'S', usuario: 'chofer', venceEn: '' }))
+  mockSecure.set(ID_HUELLA, 'p-1')
+  mockSecure.set(DUENIO_HUELLA, 'chofer')
   useOfertaDeHuella.getState().ofrecer({ username: 'chofer', password: 'secreta' })
   useFiltrosStore.getState().poner('socios.lista', { busqueda: 'pepe' })
   expect((await mmkvPersister.restoreClient())?.clientState.queries).toHaveLength(1)
@@ -64,7 +66,7 @@ async function conSesion() {
   return { qc, soltar: () => { dejarDeGuardar(); desconectar() } }
 }
 
-/** Every store of the previous session is empty; the fingerprint credential and its decision depend on the kind. */
+/** Every store of the previous session is empty; the fingerprint permission depends on the kind and on what opened it. */
 async function sinNadaDeLaSesion(qc: ReturnType<typeof crearQueryClient>, huella: 'borrada' | 'conservada') {
   const auth = useAuthStore.getState()
   expect({ isAuthenticated: auth.isAuthenticated, accessToken: auth.accessToken, refreshToken: auth.refreshToken, user: auth.user })
@@ -84,7 +86,8 @@ async function sinNadaDeLaSesion(qc: ReturnType<typeof crearQueryClient>, huella
   expect(useOfertaDeHuella.getState().pendiente).toBeNull()
   const conservada = huella === 'conservada'
   expect(mockSecure.has(PERMISO_HUELLA)).toBe(conservada)
-  expect(mockSecure.has(DECISION_HUELLA)).toBe(conservada)
+  expect(mockSecure.has(ID_HUELLA)).toBe(conservada)
+  expect(useAuthStore.getState().permisoDeOrigen).toBeNull()
 }
 
 beforeEach(async () => {
@@ -102,8 +105,12 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
     soltar()
   })
 
-  it('forced logout (refresh rejected with 4xx) also empties everything, the fingerprint credential and decision included', async () => {
-    const { qc, soltar } = await conSesion()
+  it.each([
+    ['the fingerprint: its permission goes', 'p-1', 'borrada'],
+    ['the password: the permission activated later stays', null, 'conservada'],
+    ['a fingerprint permission that is no longer the saved one: the new one stays', 'p-0', 'conservada'],
+  ] as const)('forced logout (refresh rejected with invalid_grant) of a session opened with %s', async (_caso, origen, huella) => {
+    const { qc, soltar } = await conSesion(origen)
     configureApiClient({
       getToken: () => useAuthStore.getState().accessToken,
       getRefreshToken: () => useAuthStore.getState().refreshToken,
@@ -115,15 +122,24 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
 
     await expect(api.get('/api/v1/Inicio/resumen')).rejects.toMatchObject({ status: 401 })
     await new Promise((r) => setTimeout(r, 0))
-    await sinNadaDeLaSesion(qc, 'borrada')
+    await sinNadaDeLaSesion(qc, huella)
     soltar()
   })
 
-  it('a path that only drops the tokens counts as forced: everything is emptied, the fingerprint included', async () => {
-    const { qc, soltar } = await conSesion()
-    useAuthStore.getState().logout()
-    await new Promise((r) => setTimeout(r, 0))
-    await sinNadaDeLaSesion(qc, 'borrada')
+  it.each([['p-1', 'borrada'], [null, 'conservada']] as const)(
+    'a path that only drops the tokens counts as forced (opened with %s): everything is emptied, the fingerprint %s',
+    async (origen, huella) => {
+      const { qc, soltar } = await conSesion(origen)
+      useAuthStore.getState().logout()
+      await new Promise((r) => setTimeout(r, 0))
+      await sinNadaDeLaSesion(qc, huella)
+      soltar()
+    },
+  )
+
+  it('what opened the session survives restarting the app', async () => {
+    const { soltar } = await conSesion('p-1')
+    expect(JSON.parse(storage.getString('forward-auth-secure-v2')!).state.permisoDeOrigen).toBe('p-1')
     soltar()
   })
 

@@ -10,6 +10,7 @@ jest.mock('../../store/auth.store', () => {
   const mockStore = {
     setTokens: jest.fn(),
     setUser: jest.fn(),
+    setPermisoDeOrigen: jest.fn(),
     logout: jest.fn(),
   };
 
@@ -110,14 +111,14 @@ describe('useAuth Hook', () => {
 
 /** "Entrar con huella": the exchange of the device permission (api-contract, "Permiso de dispositivo para la huella"). */
 describe('entrarConPermiso', () => {
-  const PERMISO = { usuario: 'emanuel.p', permiso: ' permiso-tal-cual ' };
+  const PERMISO = { id: 'p-1', usuario: 'emanuel.p', permiso: ' permiso-tal-cual ' };
   const canjear = async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     let r: unknown;
     await act(async () => { r = await result.current.entrarConPermiso(PERMISO); });
     return { r, hook: result.current };
   };
-  const storeFalso = () => (useAuthStore as unknown as jest.Mock)() as { setTokens: jest.Mock; logout: jest.Mock };
+  const storeFalso = () => (useAuthStore as unknown as jest.Mock)() as { setTokens: jest.Mock; setPermisoDeOrigen: jest.Mock; logout: jest.Mock };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -138,6 +139,7 @@ describe('entrarConPermiso', () => {
     });
     // The refresh token is stored like in any login: renewing the session does not change.
     expect(storeFalso().setTokens).toHaveBeenCalledWith({ accessToken: 'a', refreshToken: 'r' });
+    expect(storeFalso().setPermisoDeOrigen).toHaveBeenCalledWith('p-1');
   });
 
   it('the password login does not send `credencial`', async () => {
@@ -148,6 +150,7 @@ describe('entrarConPermiso', () => {
       grant_type: 'password', username: 'admin', password: '123',
       client_id: 'forward_mobile', scope: 'openid profile email roles offline_access',
     });
+    expect(storeFalso().setPermisoDeOrigen).toHaveBeenCalledWith(null);
   });
 
   it.each([

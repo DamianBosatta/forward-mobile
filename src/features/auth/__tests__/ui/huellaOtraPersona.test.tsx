@@ -51,8 +51,8 @@ beforeEach(() => {
   })
 })
 
-it('A accepted the fingerprint; a forced logout deletes it: no "Entrar con huella", and B is asked', async () => {
-  useAuthStore.setState({ isAuthenticated: true, accessToken: 't1', refreshToken: 'r1' })
+it('A entered with the fingerprint; a forced logout deletes it: no "Entrar con huella", and B is asked', async () => {
+  useAuthStore.setState({ isAuthenticated: true, accessToken: 't1', refreshToken: 'r1', permisoDeOrigen: DE_ANA.id })
   await savePermission(DE_ANA)
   await cerrarSesion({ forzado: true })
   expect(mockSecure.has(PERMISO)).toBe(false)
