@@ -7,12 +7,11 @@ import { useThemeStore, useColors, radii, space, typeScale, type ThemeMode } fro
 import { ConfirmModal } from '@/core/ui'
 import { iniciales } from '@/core/utils/texto'
 import { BottomSheet, Button, FilaDeAjuste, FilaInterruptor, Notice, Segmented, TopBar, useMenuLeading, type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
-import { API_URL, setApiUrl, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
+import { API_URL, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
 import { FilaDeUsuarios } from '@/features/perfil/components/FilaDeUsuarios'
 import { lineasDeIdentidad } from '@/features/perfil/lib/identidad'
 import { leerDatosDeVersion, lineasDeVersion } from '@/features/perfil/lib/version'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
-import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
 import { apagarHuella, type ResultadoDeApagar } from '@/features/auth/lib/permisoDeHuella'
 import { isBiometricLoginEnabled, isBiometricsAvailable } from '@/features/auth/utils/biometrics'
 import { HojaActivarHuella } from '@/features/cuenta/components/HojaActivarHuella'
@@ -52,7 +51,7 @@ export default function PerfilScreen() {
   const leading = useMenuLeading()
   const { user, canDo } = useAuthStore()
   const { mode, setMode } = useThemeStore()
-  const { cerrarSesion, revocarEnElServidor } = useCerrarSesion()
+  const { cerrarSesion, cambiarDeServidor } = useCerrarSesion()
   const [saliendo, setSaliendo] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [entornoPendiente, setEntornoPendiente] = useState<string | null>(null)
@@ -112,7 +111,11 @@ export default function PerfilScreen() {
 
   const salir = async () => {
     setSaliendo(true)
-    await cerrarSesion()
+    try {
+      await cerrarSesion()
+    } finally {
+      setSaliendo(false)
+    }
   }
 
   const cambiandoEntorno = useRef(false)
@@ -124,11 +127,7 @@ export default function PerfilScreen() {
     // y el aviso de falla (Alert) no sale encima de un Modal visible.
     setEntornoPendiente(null)
     try {
-      // Antes de cambiar la URL: el logout tiene que ir al servidor donde está la sesión.
-      await revocarEnElServidor()
-      await setApiUrl(destino)
-      await cerrarSesionEnElTelefono()
-      router.replace('/login')
+      await cambiarDeServidor(destino)
     } catch (e) {
       Alert.alert('No se pudo cambiar de servidor', e instanceof Error && e.message ? e.message : 'Probá de nuevo.')
     } finally {
