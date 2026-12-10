@@ -1,7 +1,7 @@
 /**
  * Audit tranche 1, S1 (A-01 + M-02): one `cerrarSesion()` for every logout path. After it, nothing of the
  * previous session stays on the phone: tokens, the react-query cache (memory and disk, mutations included),
- * the active trip of the driver console (`forward-logistica-store`). A forced logout (session expired, revoked)
+ * the active trip of the driver console (`forward-logistica-store`). A forced logout (the server said `invalid_grant`)
  * deletes only the fingerprint permission that session was opened with; a manual one keeps it, so "Entrar con huella"
  * still works (S2, SEG-R3-01, owner's decision: "cada uno tiene su teléfono").
  */
@@ -30,7 +30,7 @@ import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { useAuthStore } from '../store/auth.store'
 import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
-import { cerrarSesion, conectarCierreDeSesion } from '../lib/cerrarSesion'
+import { alRechazarElRefresh, cerrarSesion, conectarCierreDeSesion } from '../lib/cerrarSesion'
 
 const PERMISO_HUELLA = 'forward_biometric_permiso'
 const ID_HUELLA = 'forward_biometric_permiso_id'
@@ -115,7 +115,7 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
       getToken: () => useAuthStore.getState().accessToken,
       getRefreshToken: () => useAuthStore.getState().refreshToken,
       onTokensRefreshed: (t) => useAuthStore.getState().setTokens(t),
-      onUnauthorized: () => { void cerrarSesion({ forzado: true }) },
+      onUnauthorized: alRechazarElRefresh,
     })
     responder(401, {})
     responder(400, { error: 'invalid_grant' })
@@ -126,16 +126,13 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
     soltar()
   })
 
-  it.each([['p-1', 'borrada'], [null, 'conservada']] as const)(
-    'a path that only drops the tokens counts as forced (opened with %s): everything is emptied, the fingerprint %s',
-    async (origen, huella) => {
-      const { qc, soltar } = await conSesion(origen)
-      useAuthStore.getState().logout()
-      await new Promise((r) => setTimeout(r, 0))
-      await sinNadaDeLaSesion(qc, huella)
-      soltar()
-    },
-  )
+  it('a path that only drops the tokens empties everything too; with no answer from the server, the fingerprint stays', async () => {
+    const { qc, soltar } = await conSesion('p-1')
+    useAuthStore.getState().logout()
+    await new Promise((r) => setTimeout(r, 0))
+    await sinNadaDeLaSesion(qc, 'conservada')
+    soltar()
+  })
 
   it('what opened the session survives restarting the app', async () => {
     const { soltar } = await conSesion('p-1')

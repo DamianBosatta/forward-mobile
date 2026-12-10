@@ -103,10 +103,19 @@ class ApiError extends Error {
 
 // ── Token management ─────────────────────────────────────────────────────────
 
+/**
+ * Por qué se cierra la sesión. `invalidGrant`: el servidor contestó `invalid_grant`, o sea que el refresh token (y el
+ * permiso de huella del que nació la sesión) ya no sirve. En falso, nadie lo dijo: otro error, un proxy, un cuerpo que
+ * no se pudo leer, o no había refresh token que mandar.
+ */
+export interface RechazoDelRefresh {
+  invalidGrant: boolean
+}
+
 let _getToken: () => string | null = () => null
 let _getRefreshToken: () => string | null = () => null
 let _onTokensRefreshed: ((tokens: { accessToken: string; refreshToken: string }) => void) | null = null
-let _onUnauthorized: (() => void) | null = null
+let _onUnauthorized: ((rechazo: RechazoDelRefresh) => void) | null = null
 
 /** El token de acceso vigente (el mismo que usan las requests): lo lee el hub de stock en cada (re)conexión. */
 export const tokenActual = (): string | null => _getToken()
@@ -128,7 +137,7 @@ export function configureApiClient(options: {
   getToken: () => string | null
   getRefreshToken: () => string | null
   onTokensRefreshed: (tokens: { accessToken: string; refreshToken: string }) => void
-  onUnauthorized: () => void
+  onUnauthorized: (rechazo: RechazoDelRefresh) => void
 }) {
   _getToken = options.getToken
   _getRefreshToken = options.getRefreshToken
@@ -151,7 +160,7 @@ export async function attemptRefresh(): Promise<boolean> {
   const refreshToken = _getRefreshToken?.()
   if (!refreshToken) {
     logger.warn('No refresh token available, redirecting to login')
-    _onUnauthorized?.()
+    _onUnauthorized?.({ invalidGrant: false })
     return false
   }
 
@@ -184,7 +193,8 @@ export async function attemptRefresh(): Promise<boolean> {
         // preserva la sesión para reintentar; un bajón momentáneo no debe echar
         // al usuario.
         if (esRechazoDefinitivoDelRefresh(response.status)) {
-          _onUnauthorized?.()
+          const cuerpo: { error?: unknown } | null = await response.json().catch(() => null)
+          _onUnauthorized?.({ invalidGrant: cuerpo?.error === 'invalid_grant' })
         }
         return false
       }

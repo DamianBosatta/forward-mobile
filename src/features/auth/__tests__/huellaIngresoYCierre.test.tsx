@@ -20,7 +20,9 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(), captureMessage: jest.fn(), addBreadcrumb: jest.fn(), setUser: jest.fn(), setTag: jest.fn(), setContext: jest.fn(),
 }))
 const mockReplace = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace }), useSegments: () => ['(tabs)'], useRootNavigationState: () => ({ key: 'raiz' }),
+}))
 jest.mock('@/core/utils/haptics', () => ({ safeHaptics: { impact: jest.fn(), notification: jest.fn(), selection: jest.fn() } }))
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {} } }))
 
@@ -28,6 +30,7 @@ import React from 'react'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import LoginScreen from '../../../../app/login'
+import { useAuthGuard } from '../../../../hooks/useAuthGuard'
 import { api } from '@/core/api/client'
 import { storage } from '@/core/utils/storage'
 import { useAuth, type ResultadoDeHuella } from '../hooks/useAuth'
@@ -194,6 +197,73 @@ describe('a session opened with the fingerprint', () => {
     await usarLaApp()
     expect(mockSecure.has(PERMISO)).toBe(false)
   })
+})
+
+describe('the refresh of a session opened with the fingerprint fails', () => {
+  type Respuesta = () => Response
+  /** `al entrar`: the client as the sign-in configures it. `al abrir la app`: as the guard does with a saved session. */
+  const conSesion = async (donde: 'al entrar' | 'al abrir la app', refresh: Respuesta) => {
+    servidor = (url, init) => {
+      if (url.includes('/connect/token')) {
+        return String(init?.body).includes('grant_type=refresh_token') ? refresh() : json(200, { access_token: 'a1', refresh_token: 'r1' })
+      }
+      return url.includes('/users/me') ? perfil('ana') : json(401, {})
+    }
+    await savePermission(DE_ANA)
+    if (donde === 'al entrar') {
+      const auth = montarAuth()
+      await act(async () => { await auth.current.entrarConPermiso(DE_ANA) })
+    } else {
+      useAuthStore.setState({ isAuthenticated: true, isHydrated: true, accessToken: 'a1', refreshToken: 'r1', permisoDeOrigen: 'p-1' })
+      renderHook(() => useAuthGuard(), { wrapper })
+      await asentar()
+    }
+    await api.get('/api/v1/cosa').catch(() => {})
+    await asentar()
+  }
+  const abierta = () => useAuthStore.getState().isAuthenticated
+
+  describe.each(['al entrar', 'al abrir la app'] as const)('%s', (donde) => {
+    it('invalid_grant: the session closes and its permission goes', async () => {
+      await conSesion(donde, () => json(400, { error: 'invalid_grant' }))
+      expect(abierta()).toBe(false)
+      expect(mockSecure.has(PERMISO)).toBe(false)
+    })
+
+    it.each<[string, Respuesta]>([
+      ['400 invalid_request', () => json(400, { error: 'invalid_request' })],
+      ['a proxy 403', () => json(403, '<html>Forbidden</html>')],
+      ['a proxy 404', () => json(404, '<html>Not found</html>')],
+      ['400 with an unreadable body', () => json(400, '{"error":"invalid_gr')],
+    ])('%s: the session closes as before, the permission stays', async (_caso, refresh) => {
+      await conSesion(donde, refresh)
+      expect(abierta()).toBe(false)
+      expect(JSON.parse(mockSecure.get(PERMISO)!)).toMatchObject({ id: 'p-1' })
+      expect(await getBiometricChoiceFor('ana')).toBe('enabled')
+    })
+
+    it.each<[string, Respuesta]>([
+      ['408', () => json(408, {})],
+      ['429', () => json(429, {})],
+      ['500', () => json(500, {})],
+      ['503', () => json(503, {})],
+      ['no network', sinRed],
+    ])('%s: the session stays open and so does the permission', async (_caso, refresh) => {
+      await conSesion(donde, refresh)
+      expect(abierta()).toBe(true)
+      expect(mockSecure.has(PERMISO)).toBe(true)
+    })
+  })
+})
+
+it('opening the app with a half-saved session (no access token) closes it and keeps the fingerprint', async () => {
+  await savePermission(DE_ANA)
+  useAuthStore.setState({ isAuthenticated: true, isHydrated: true, accessToken: null, refreshToken: 'r1', permisoDeOrigen: 'p-1' })
+  renderHook(() => useAuthGuard(), { wrapper })
+  await asentar()
+  expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  expect(mockReplace).toHaveBeenCalledWith('/login')
+  expect(mockSecure.has(PERMISO)).toBe(true)
 })
 
 describe('what the server answers to the permission', () => {

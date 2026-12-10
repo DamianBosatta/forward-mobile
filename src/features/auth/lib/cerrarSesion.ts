@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { Persister } from '@tanstack/react-query-persist-client'
+import type { RechazoDelRefresh } from '@/core/api/client'
 import { olvidarFiltros } from '@/core/hooks/useFiltroPersistente'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
@@ -13,9 +14,11 @@ import { forgetBiometricLogin, forgetPermission } from '../utils/biometrics'
  * - manual: "Cerrar sesión" (Mi cuenta and the side menu, through `useCerrarSesion`) and changing server. It keeps the
  *   fingerprint permission and its decision, so the next login offers "Entrar con huella" (S2, SEG-R3-01, owner's
  *   decision: "cada uno tiene su teléfono").
- * - forced: the server rejects the refresh (`onUnauthorized`), or a path only drops the tokens. It also deletes the
+ * - forced: the server answered `invalid_grant` to the refresh, or the locked storage was reset. It also deletes the
  *   fingerprint permission that session was opened with (SEG-04): the server may have revoked it. What the person chose
  *   stays, and so does any other permission: one activated after a password login, or after turning the first one off.
+ * A refresh rejected with anything else closes the session too, but as a manual logout: it says nothing about the
+ * permission, and if it was revoked the next "Entrar con huella" finds out.
  * Both empty the tokens, the react-query cache (memory and disk), the active trip, the saved list filters (a new
  * person does not inherit them) and any unanswered fingerprint offer. A different person logging in afterwards is
  * handled at login (`getBiometricChoiceFor`).
@@ -28,7 +31,7 @@ import { forgetBiometricLogin, forgetPermission } from '../utils/biometrics'
  */
 
 export interface OpcionesDeCierre {
-  /** The session expired or was rejected (not the person's choice): the permission that opened it is deleted too. */
+  /** The server said `invalid_grant`, or the locked storage was reset: the permission that opened the session goes too. */
   forzado?: boolean
 }
 
@@ -83,16 +86,21 @@ export async function cerrarSesion(opciones: OpcionesDeCierre = {}): Promise<voi
   await borrarDatosDeLaSesion({ ...opciones, permisoDeOrigen })
 }
 
+/** The API client's `onUnauthorized`, the same after a sign-in (`useAuth`) and on app start (`hooks/useAuthGuard.ts`). */
+export function alRechazarElRefresh({ invalidGrant }: RechazoDelRefresh): void {
+  void cerrarSesion({ forzado: invalidGrant })
+}
+
 /**
  * Connects the app's query client and persister (`app/_layout.tsx`). It also listens to the auth store: a path
- * that only drops the tokens (`useAuthStore.getState().logout()`) still empties the rest, as a forced logout. It is a
- * safety net: the known forced paths (`onUnauthorized`, `hooks/useAuthGuard.ts`) call `cerrarSesion({ forzado: true })`. Rehydrating the session on app start or authenticating again clears nothing. Returns how to disconnect.
+ * that only drops the tokens (`useAuthStore.getState().logout()`) still empties the rest, as a manual logout: the server
+ * said nothing about the fingerprint. It is a safety net, every known path calls `cerrarSesion()`. Rehydrating the session on app start or authenticating again clears nothing. Returns how to disconnect.
  */
 export function conectarCierreDeSesion(queryClient: QueryClient, persister: Pick<Persister, 'removeClient'>): () => void {
   cacheDeLaApp = { queryClient, persister }
   const dejarDeEscuchar = useAuthStore.subscribe((estado, antes) => {
     if (cerrando || !antes.isAuthenticated || estado.isAuthenticated) return
-    void borrarDatosDeLaSesion({ forzado: true, permisoDeOrigen: antes.permisoDeOrigen })
+    void borrarDatosDeLaSesion({ permisoDeOrigen: null })
   })
   return () => {
     dejarDeEscuchar()
