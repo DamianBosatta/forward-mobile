@@ -110,6 +110,12 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.warning })
   })
 
+  it('con justo el mínimo no es poco stock: es poco recién por debajo', () => {
+    fila(producto({ disponible: 5, stockMinimo: 5 }), { verCantidades: true })
+    expect(screen.getByText('Quedan 5 u')).toBeTruthy()
+    expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.teal })
+  })
+
   it('sin stock: "Sin stock" en rojo con texto (el color nunca va solo) y se puede pedir igual', async () => {
     const onAbrirOferta = jest.fn()
     fila(producto({ disponible: 0, puedeVenderse: false }), { onAbrirOferta })

@@ -47,7 +47,7 @@ export type NivelStock = 'hay' | 'poco' | 'sin'
 /**
  * Disponibilidad de la tarjeta. Con `verCantidades` sale del `disponible` del servidor (nunca de `real`);
  * sin esa capacidad el servidor manda `disponible = 0` y solo vale `puedeVenderse`, sin números.
- * `poco` = queda stock pero no más que el mínimo del producto. `enVivo` agrega " · ahora".
+ * `poco` = queda stock pero menos que el mínimo del producto (misma regla que el servidor). `enVivo` agrega " · ahora".
  */
 export function stockDeTarjeta(
   p: Pick<CatalogoStockItem, 'disponible' | 'puedeVenderse' | 'stockMinimo'> & DatosDeBulto,
@@ -56,7 +56,7 @@ export function stockDeTarjeta(
 ): { nivel: NivelStock; texto: string } {
   if (!verCantidades) return p.puedeVenderse ? { nivel: 'hay', texto: 'Hay stock' } : { nivel: 'sin', texto: 'Sin stock · se puede pedir' }
   if (p.disponible <= 0) return { nivel: 'sin', texto: 'Sin stock · se puede pedir' }
-  const poco = (p.stockMinimo ?? 0) > 0 && p.disponible <= (p.stockMinimo ?? 0)
+  const poco = (p.stockMinimo ?? 0) > 0 && p.disponible < (p.stockMinimo ?? 0)
   const porBulto = unidadesPorBultoDe(p)
   const queda = porBulto > 1 && p.disponible >= porBulto ? rotuloBultos(Math.floor(p.disponible / porBulto)) : `${p.disponible} u`
   return { nivel: poco ? 'poco' : 'hay', texto: `Quedan ${queda}${enVivo ? ' · ahora' : ''}` }
