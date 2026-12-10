@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { usePathname } from 'expo-router'
 import { useMutationState, useQueryClient } from '@tanstack/react-query'
-import { reintentarLecturas } from '@/core/network/reintentarLecturas'
 import { useSenalDebil } from '@/core/network/senalDebil'
 import { vigilarSenal } from '@/core/network/vigiaDeSenal'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
+import { reintentarLecturas } from '@/libs/api-client/invalidaciones'
 import { AccionesEnEsperaContext, AvisoSenalDebilContext, AvisoSinConexionContext } from './fw/TopBar'
 
 /** Lo que se espera al volver la señal antes de pedir de nuevo: lo que ya venía en camino llega solo. */

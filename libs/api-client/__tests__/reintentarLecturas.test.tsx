@@ -2,7 +2,7 @@ import React from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { ApiError } from '@/core/api/client'
-import { reintentarLecturas } from '../reintentarLecturas'
+import { reintentarLecturas } from '../invalidaciones'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 
