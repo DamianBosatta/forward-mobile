@@ -6,7 +6,7 @@ import type { ParadaDto } from '@/libs/api-client/types'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { claveDeParada, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, usoAviso, usoEntrega } from '@/features/logistica/cola'
+import { claveDeParada, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, resuelveParada, usoAviso, usoEntrega } from '@/features/logistica/cola'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { clasificarFalloEntrega } from './entrega'
 import { piezasDeParada } from './piezasParada'
@@ -72,8 +72,9 @@ export function useConfirmarReporte(ctx: ContextoDeReporte) {
         // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
         // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
         // adelantaría a las anteriores (la cola sale en orden, una por vez).
+        // Un "Volver más tarde" esperando no cuenta: no retiene una entrega, y si llega después el servidor lo descarta.
         // MR-05: con la foto del remito todavía en el teléfono también se encola: la cola la sube y después manda la entrega.
-        const guardada = !!r.fotoRemitoPendiente || !onlineManager.isOnline() || leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando')
+        const guardada = !!r.fotoRemitoPendiente || !onlineManager.isOnline() || leerCola(usuarioId).some((a) => resuelveParada(a) && a.estado.tipo === 'esperando')
         if (guardada) guardarEntrega(hojaDeRutaId, parada, cuerpo, cobrado, r.fotoRemitoPendiente)
         else {
           await entregar.mutateAsync({ hojaDeRutaId: hojaDeRutaId, paradaId: parada.id, cuerpo })

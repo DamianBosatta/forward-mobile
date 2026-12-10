@@ -27,6 +27,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 import { ApiError } from '@/core/api/client'
 import { TOPE_DE_INTENTOS } from '@/core/utils/colasSinSenal'
 import { cambiarEstado, encolarAccion, leerCola, reintentarAccion } from '../cola/colaConsola'
+import { encolarPosponer } from '../cola/encolarPosponer'
 import { useEnvioConsolaSinSenal } from '../cola'
 
 /**
@@ -56,6 +57,37 @@ beforeEach(() => {
 })
 
 describe('useEnvioConsolaSinSenal', () => {
+  it('a postponement the server keeps failing on, waiting for its retry, does not hold a delivery queued afterwards', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] })
+    try {
+      const posponer = '/api/v1/Logistica/hojas-ruta/h1/paradas/p1/posponer'
+      let anda = false
+      post.mockImplementation((u: string) => (u === posponer && !anda ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve({})))
+      encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Abel', deCobro: false })
+      renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
+      await conexion(true)
+      await drenar()
+      expect(post.mock.calls.map(([u]) => u)).toEqual([posponer])
+      act(() => { encolar() })
+      await drenar()
+      // No timer ran: the delivery went out at once.
+      expect(post.mock.calls.filter(([u]) => u === entregar)).toHaveLength(1)
+      expect(leerCola('u1').map((a) => a.tipo)).toEqual(['posponer'])
+      // The postponement is still retried on its own, and once it goes out nothing else is sent.
+      anda = true
+      await act(async () => { jest.advanceTimersByTime(60 * 60_000) })
+      await drenar()
+      expect(leerCola('u1')).toEqual([])
+      const total = post.mock.calls.length
+      await act(async () => { jest.advanceTimersByTime(60 * 60_000) })
+      await drenar()
+      expect(post).toHaveBeenCalledTimes(total)
+      expect(new Set(post.mock.calls.filter(([u]) => u === posponer).map(([, b]) => JSON.stringify(b))).size).toBe(1)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('no manda nada mientras no hay señal y lo manda una sola vez, con su clave, cuando vuelve', async () => {
     post.mockResolvedValue({ paradaId: 'p1', repetida: false })
     renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })

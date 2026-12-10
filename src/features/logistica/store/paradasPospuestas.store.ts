@@ -4,7 +4,7 @@ import { immer } from 'zustand/middleware/immer'
 import { zustandStorage } from '@/core/utils/storage'
 import type { OrdenLocal } from '../consola/hojaDeRuta'
 
-/** Key of the dedicated persistence of the stops the driver left "for later" (phone only: the server never hears of it). */
+/** Key of the dedicated persistence of the stops the driver left "for later" (the order is only of this phone; the office gets each visit through the console queue, `encolarPosponer`). */
 export const CLAVE_PARADAS_POSPUESTAS = 'forward-paradas-pospuestas'
 const VERSION_PARADAS_POSPUESTAS = 1
 

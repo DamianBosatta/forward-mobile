@@ -10,6 +10,7 @@ import { BottomSheet, Button, Notice, Progress, formatImporte, TopBar, useMenuLe
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { safeHaptics } from '@/core/utils/haptics'
+import { logger } from '@/core/utils/logger'
 import { useFinalizarHojaRuta, useHojaRuta, useHojasDeRuta, useIniciarHojaRuta } from '@/libs/api-client'
 import { getManifiestoUrl } from '@/libs/api-client/logistica'
 import { getNotaEntregaUrl } from '@/libs/api-client/ventas'
@@ -29,7 +30,7 @@ import { ReportarParada, type Resultado } from '@/features/logistica/consola/Rep
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
-import { ColaConsola, useColaConsola } from '@/features/logistica/cola'
+import { ColaConsola, encolarPosponer, resuelveParada, useColaConsola } from '@/features/logistica/cola'
 import { conAccionesCobroEnCola, conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
@@ -145,7 +146,7 @@ export default function ConsolaChoferScreen() {
 
   // El guardado sirve sin señal, pero solo si es el viaje pedido; si no, manda el servidor.
   const viaje = activeTrip && activeTrip.id === objetivo ? activeTrip : remota.data ?? null
-  // The stops left "for later" on this phone (its own persistence, per trip): never sent to the server.
+  // The stops left "for later" on this phone (its own persistence, per trip): the order is local; the office only gets the visit.
   const ordenLocal = useParadasPospuestas((s) => (viaje ? s.porHoja[viaje.id] : undefined))
   // El GPS es del viaje del chofer asignado: quien mira la hoja de otro no registra nada.
   const gps = useRegistroGps(viaje && viaje.choferId === user?.id ? viaje.id : undefined, user?.id, !!viaje && esEstadoHojaRuta(viaje.estado, 'EnCurso'))
@@ -233,9 +234,11 @@ export default function ConsolaChoferScreen() {
 
   // Lo reportado sin señal que todavía no salió ya cuenta como hecho, aunque el servidor aún no lo sepa.
   const deEsteViaje = cola.items.filter((a) => a.hojaDeRutaId === viaje.id)
-  const esperando = deEsteViaje.filter((a) => a.estado.tipo === 'esperando').length
+  // A "Volver más tarde" resolves nothing: it neither blocks closing the trip nor counts as a report still to send.
+  const reportes = deEsteViaje.filter(resuelveParada)
+  const esperando = reportes.filter((a) => a.estado.tipo === 'esperando').length
   // Actions left for review were not sent either (RED-01): the pill retries or discards them before the trip closes.
-  const enRevision = deEsteViaje.length - esperando
+  const enRevision = reportes.length - esperando
   const sinMandar = esperando + enRevision
   const detalles = conAccionesEnCola((viaje.detalles ?? []) as ParadaDto[], deEsteViaje)
   const paradasCobro = paradasCobroDe(viaje)
@@ -254,10 +257,13 @@ export default function ConsolaChoferScreen() {
   // El manifiesto existe desde que el viaje arranca; antes daría 404.
   const conManifiesto = esEstadoHojaRuta(viaje.estado, 'EnCurso') || finalizada
 
-  // "Volver más tarde": the stop stays Pendiente on the server; only this phone moves it to the end of the route.
+  // "Volver más tarde": the stop stays Pendiente. This phone moves it to the end of the route at once, with or without
+  // signal, and the queue tells the office that the driver passed by and when. "Ir ahora" stays on the phone.
   const puedePosponer = !soloLectura && esEstadoHojaRuta(viaje.estado, 'EnCurso')
-  const posponer = (paradaId: string) => {
+  const posponer = (paradaId: string, deCobro = false) => {
     if (!puedePosponer) return
+    // A second tap before the screen repaints is the same visit: the store already has it and this render does not.
+    if (useParadasPospuestas.getState().porHoja[viaje.id]?.pospuestas[paradaId] !== ordenLocal?.pospuestas[paradaId]) return
     const ahora = Date.now()
     useParadasPospuestas.getState().posponer(viaje.id, paradaId, ahora)
     const despuesDeLaAccion = {
@@ -268,6 +274,13 @@ export default function ConsolaChoferScreen() {
     setLlegue(null)
     setReportando(null)
     safeHaptics.impact('light')
+    const clienteNombre = (deCobro ? cobrosConCola : detalles).find((p) => p.id === paradaId)?.clienteNombre ?? ''
+    try {
+      if (usuarioId) encolarPosponer(usuarioId, { hojaDeRutaId: viaje.id, paradaId, clienteNombre, deCobro }, ahora)
+    } catch (e) {
+      // The stop is already postponed on the phone; not being able to store the notice must not stop the driver.
+      logger.error(e)
+    }
   }
   const irAhora = (paradaId: string) => {
     if (!puedePosponer) return
@@ -338,7 +351,8 @@ export default function ConsolaChoferScreen() {
           <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.destacado, ...importe, color: c.ink }}>{formatImporte(viaje.totalMontoCobrar)}</Text>
         </View>
       ) : null}
-      <ColaConsola acciones={deEsteViaje} />
+      {/* With signal a postponement goes out by itself: the pill only lists it while there is none. */}
+      <ColaConsola acciones={enLinea ? reportes : deEsteViaje} />
       {/* Los km son de la última ruta calculada: sin recalcular serían los del plan anterior. */}
       {viaje.rutaCalculada === true && viaje.distanciaTotalMetros > 0 ? (
         <Text style={{ ...typeScale.secundario, color: c.ink }}>{`Recorrido ${formatDistancia(viaje.distanciaTotalMetros)}`}</Text>
@@ -422,7 +436,7 @@ export default function ConsolaChoferScreen() {
           onNota={compartirNota}
           notaCargando={notaCargando}
           onIrAhora={puedePosponer ? irAhora : undefined}
-          onPosponerCobro={puedePosponer ? posponer : undefined}
+          onPosponerCobro={puedePosponer ? (paradaCobroId) => posponer(paradaCobroId, true) : undefined}
           pie={pie}
           refrescando={revisando}
           onRefrescar={revisar}

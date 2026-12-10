@@ -1,15 +1,18 @@
 import { api } from '@/core/api/client'
 import { esSinRespuesta } from '@/core/api/errores'
-import { TOPE_DE_INTENTOS, avisoDeTope, fallosDelTopeTras } from '@/core/utils/colasSinSenal'
+import { TOPE_DE_INTENTOS, avisoDeTope, detieneEnElTope, fallosDelTopeTras } from '@/core/utils/colasSinSenal'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { uploadFotoEntrega } from '@/libs/api-client/media'
 import { clasificarFalloEntrega } from '../consola/entrega'
-import { cambiarEstado, fijarFotoSubida, leerCola, quitarDeCola, type AccionEnCola } from './colaConsola'
+import { cambiarEstado, fijarFotoSubida, leerCola, quitarDeCola, resuelveParada, type AccionEnCola } from './colaConsola'
 import { existeFotoPendiente, uriDeFotoPendiente } from './fotoPendiente'
 import { olvidarClaveDeParada, usoDeAccion } from './clavesDeParada'
 
-/** `vacia`: no había nada que mandar; `completa`: se resolvió todo lo que esperaba; `sinSenal`: se cortó y se reintenta después. */
+/**
+ * `vacia`: no había nada que mandar; `completa`: se resolvió todo lo que esperaba; `sinSenal`: se cortó, o quedó
+ * esperando un "Volver más tarde" que el servidor no pudo tomar: se reintenta después.
+ */
 export type ResultadoRonda = 'vacia' | 'completa' | 'sinSenal'
 
 interface Dependencias {
@@ -53,6 +56,8 @@ function mandar(a: AccionEnCola): Promise<unknown> {
     case 'entrega': return api.post(`${hoja}/paradas/${a.paradaId}/entregar`, { ...a.cuerpo, ...resuelta })
     case 'cobroParada': return api.post(`${hoja}/paradas-cobro/${a.paradaId}/cobrar`, { ...a.cuerpo, ...resuelta })
     case 'noCobroParada': return api.post(`${hoja}/paradas-cobro/${a.paradaId}/no-cobrada`, { ...a.cuerpo, ...resuelta })
+    // As stored, without `resueltaEn`: the time is already in `pasoEn` and the body is the key's fingerprint.
+    case 'posponer': return api.post(`${hoja}/${a.deCobro ? 'paradas-cobro' : 'paradas'}/${a.paradaId}/posponer`, a.cuerpo)
     default: return api.post(`${hoja}/reportar-parada`, { hojaDeRutaId: a.hojaDeRutaId, paradaId: a.paradaId, ...a.cuerpo, ...resuelta })
   }
 }
@@ -63,6 +68,8 @@ let enCurso: Promise<ResultadoRonda> | null = null
  * Manda lo que espera, en orden de llegada (FIFO), una por vez. Si se corta la señal deja el resto como estaba.
  * Un rechazo del servidor no se reintenta: la acción queda "para revisar" y la ronda sigue con la próxima. Lo mismo
  * pasa al fallo número `TOPE_DE_INTENTOS` que cuenta para el tope (`fallosDelTopeTras`): deja de trabar a las de atrás.
+ * Un "Volver más tarde" nunca traba ni queda para revisar: si el servidor falla, la ronda sigue con la próxima y él
+ * espera la ronda siguiente; si lo rechaza o llega al tope, se descarta.
  * Dos rondas a la vez comparten el mismo envío: una acción nunca sale dos veces en paralelo.
  */
 export function enviarPendientesConsola(usuarioId: string, deps: Dependencias = {}): Promise<ResultadoRonda> {
@@ -82,7 +89,10 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
   // Se relee la cola en cada vuelta: lo que se encola (o se reintenta) durante la ronda también sale, en orden.
   for (;;) {
     const a = leerCola(usuarioId).find((x) => x.estado.tipo === 'esperando' && resueltas.get(x.clave) !== JSON.stringify(x.estado))
-    if (!a) return resueltas.size ? 'completa' : 'vacia'
+    if (!a) {
+      if (leerCola(usuarioId).some((x) => x.estado.tipo === 'esperando')) return 'sinSenal'
+      return resueltas.size ? 'completa' : 'vacia'
+    }
     if (sesion() !== usuarioId) return 'sinSenal'
     if (!(await despachar(usuarioId, deps, a))) return 'sinSenal'
     resueltas.set(a.clave, estadoGuardado(usuarioId, a.clave))
@@ -91,7 +101,8 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
 
 /**
  * A transient failure (of the delivery or of its photo upload): counts the attempt and keeps it waiting (`false`: the
- * round ends), or at the cap leaves it for review so it does not block the queue (`true`).
+ * round ends), or at the cap leaves it for review so it does not block the queue (`true`). A postponement only ends the
+ * round when nothing else could go out either (no network, session expired), and at the cap it is dropped.
  */
 function fallaTransitoria(usuarioId: string, deps: Dependencias, a: AccionEnCola, e: unknown): boolean {
   const previo = a.estado.tipo === 'esperando' ? a.estado : undefined
@@ -99,7 +110,11 @@ function fallaTransitoria(usuarioId: string, deps: Dependencias, a: AccionEnCola
   const fallosDelTope = fallosDelTopeTras(previo?.fallosDelTope, e)
   if (fallosDelTope < TOPE_DE_INTENTOS) {
     cambiarEstado(usuarioId, a.clave, { tipo: 'esperando', intentos, fallosDelTope })
-    return false
+    return !resuelveParada(a) && detieneEnElTope(e)
+  }
+  if (!resuelveParada(a)) {
+    quitarDeCola(usuarioId, a.clave)
+    return true
   }
   // Tope: deja de reintentarse sola para no trabar la cola; el chofer la reintenta o la descarta.
   cambiarEstado(usuarioId, a.clave, {
@@ -151,7 +166,9 @@ async function despachar(usuarioId: string, deps: Dependencias, pendiente: Accio
     // Una parada de solo cobro nunca se da por enviada por un 409: el cobro no se pierde, queda para revisar.
     const esDeCobro = a.tipo === 'cobroParada' || a.tipo === 'noCobroParada'
     const otroCuerpo = esDeCobro || a.tipo === 'noEntrega' && (e as { codigo?: string }).codigo === 'ClaveIdempotenciaConOtroCuerpo'
-    if (!otroCuerpo && clasificarFalloEntrega(e).tipo === 'yaRegistrada') {
+    // Un "Volver más tarde" rechazado (la parada ya se reportó, el viaje ya no está en curso, el servidor todavía no
+    // tiene la ruta) ya no le sirve a nadie: se descarta sin molestar al chofer y se vuelve a pedir la hoja.
+    if (!resuelveParada(a) || (!otroCuerpo && clasificarFalloEntrega(e).tipo === 'yaRegistrada')) {
       quitarDeCola(usuarioId, a.clave)
       deps.alEnviar?.(a.hojaDeRutaId)
       return true

@@ -19,6 +19,7 @@ export function queEs(a: AccionEnCola): string {
   if (a.tipo === 'noEntrega') return 'No pude entregar'
   if (a.tipo === 'cobroParada') return 'Cobro'
   if (a.tipo === 'noCobroParada') return 'No cobré'
+  if (a.tipo === 'posponer') return 'Volver más tarde'
   const partes = ['entrega', ...(a.cobrado > 0 ? ['cobro'] : []), ...(a.conDevolucion ? ['devolución'] : [])]
   const texto = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
   return texto.charAt(0).toUpperCase() + texto.slice(1)
