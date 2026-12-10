@@ -326,6 +326,7 @@ export const typeScale = {
   cuerpo: texto(16, 600, 24),
   cuerpoDestacado: texto(16, 800, 24), // nombres e importes de fila
   secundario: texto(14, 600, 20),
+  filaCompacta: texto(14, 800, 18), // nombre y precio del renglón compacto del catálogo (maqueta aprobada)
   etiqueta: texto(12, 800, 16), // solo chips y barra inferior
   // Cifras y títulos grandes (hero de reportes, consola del chofer, login).
   seccionGrande: texto(19, 800, 26), // botones xl y opciones grandes
