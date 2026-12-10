@@ -40,5 +40,6 @@ export function anotarCreacion(clave: string, vigente: () => boolean): () => voi
   return () => { creaciones.delete(creacion) }
 }
 
-/** Otra venta espera un borrador igual: el servidor puede devolverle la misma fila (misma clave de idempotencia). */
-export const hayCreacionVigente = (clave: string): boolean => [...creaciones].some((c) => c.clave === clave && c.vigente())
+/** Una venta espera un borrador igual (sin `clave`, cualquiera): el servidor puede devolverle la misma fila (misma clave de idempotencia). */
+export const hayCreacionVigente = (clave?: string): boolean =>
+  [...creaciones].some((c) => (clave === undefined || c.clave === clave) && c.vigente())
