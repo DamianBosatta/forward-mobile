@@ -257,10 +257,17 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     soltar()
     if (id) void enVuelo?.then(() => descartarEnSegundoPlano(id))
   }
-  /** Se sale sin productos (S5): no queda un borrador en 0, salvo que sea de una venta de la cola. */
+  /**
+   * Se sale sin productos (S5): no queda un borrador en 0, salvo que sea de una venta de la cola. Si el borrador todavía no
+   * nació, lo guardado en el teléfono puede ser de una venta anterior que no se pudo restaurar: no se toca.
+   */
   const soltarVacio = () => {
     const id = vigente.current?.id
-    if (id && loReservaLaCola(id)) soltar()
+    if (!id) {
+      turno.current += 1
+      sinBorrador.current = null
+      autoguardado.cerrar()
+    } else if (loReservaLaCola(id)) soltar()
     else descartarSinEsperar()
   }
 

@@ -42,6 +42,7 @@ function montar(inicial: AutoguardadoVenta = aAutoguardado([])) {
 beforeEach(() => {
   qc = new QueryClient()
   sesion('u1')
+  mockDescartar.mockClear()
   borrarCarritoSinBorrador()
 })
 
@@ -84,6 +85,24 @@ describe('carrito armado sin señal antes de que exista el borrador (MR-02)', ()
     expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
     despues.rerender({ v: conItems('p9') })
     expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-2', valores: conItems('p9') })
+  })
+
+  it('salir de esa otra venta sin haber cargado productos tampoco borra lo guardado de antes (S5, S7)', async () => {
+    const red = sinSenal()
+    const antes = montar()
+    act(() => { void antes.result.current.crear('cli-1', 'Pedido') })
+    antes.rerender({ v: conItems('p1') })
+    antes.unmount()
+
+    const despues = montar()
+    act(() => { void despues.result.current.crear('cli-2', 'Pedido') })
+    act(() => despues.result.current.soltarVacio())
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
+
+    // El borrador vacío que nace tarde se descarta y lo guardado sigue.
+    await act(async () => { red.volvioLaSenal('tarde') })
+    expect(mockDescartar).toHaveBeenCalledWith('tarde')
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
   })
 
   it('una venta duplicada (el carrito ya lleno al crear) se guarda enseguida', () => {
