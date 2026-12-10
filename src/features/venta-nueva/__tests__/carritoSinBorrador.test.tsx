@@ -6,14 +6,15 @@ import { useIniciarBorradorVenta } from '@/libs/api-client/ventas'
 import { borrarCarritoSinBorrador, leerCarritoSinBorrador, useBorradorVenta } from '../hooks/useBorradorVenta'
 import { aAutoguardado, type AutoguardadoVenta } from '../lib/payload'
 
+const mockDescartar = jest.fn(async (_id: string) => undefined)
 jest.mock('@/libs/api-client/ventas', () => ({
   guardarBorradorVenta: jest.fn(),
   servidorGuardaElTipo: jest.fn(async () => false),
-  useDescartarBorradorVenta: () => ({ mutateAsync: jest.fn(async () => undefined) }),
+  useDescartarBorradorVenta: () => ({ mutateAsync: mockDescartar }),
   useIniciarBorradorVenta: jest.fn(),
   ventasKeys: { detail: (id: string) => ['ventas', id] },
 }))
-jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn() }) }))
+jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn(), esperarEnVuelo: async () => undefined }) }))
 jest.mock('../hooks/useDepositoDeVenta', () => ({ useDepositoDeVenta: () => 'dep-1' }))
 
 const iniciar = useIniciarBorradorVenta as jest.Mock
@@ -91,6 +92,20 @@ describe('carrito armado sin señal antes de que exista el borrador (MR-02)', ()
     act(() => { void r.result.current.crear('cli-1', 'Pedido') })
 
     expect(leerCarritoSinBorrador()?.valores).toEqual(conItems('p9'))
+  })
+
+  it('la pantalla se cierra antes de que nazca el borrador: el vacío que llega tarde se descarta y el carrito guardado sigue (S2)', async () => {
+    const red = sinSenal()
+    const r = montar()
+    act(() => { void r.result.current.crear('cli-1', 'Pedido') })
+    r.rerender({ v: conItems('p1') })
+    r.unmount()
+
+    await act(async () => { red.volvioLaSenal('tarde') })
+
+    expect(mockDescartar).toHaveBeenCalledTimes(1)
+    expect(mockDescartar).toHaveBeenCalledWith('tarde')
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
   })
 
   it('al vaciar el carrito o al descartar, lo guardado se borra', async () => {

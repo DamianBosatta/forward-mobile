@@ -201,6 +201,24 @@ export function reintentarVenta(usuarioId: string, clave: string): void {
   cambiarEstado(usuarioId, clave, { tipo: 'esperando', fase: v.estado.fase, intentos: 0 })
 }
 
+/** El paso del envío donde está la venta: esperando, o detenida por el tope (se retoma desde ahí). */
+const faseDe = (v: VentaEnCola): FaseEnvio | undefined =>
+  v.estado.tipo === 'esperando' || v.estado.tipo === 'revisar' ? v.estado.fase : undefined
+
+/**
+ * La cola necesita ese borrador: lo creó para una venta que cambió de precio, o puede estar creándolo ahora (todavía sin
+ * id: cualquiera puede ser). Quien borre borradores solo pregunta acá antes.
+ */
+export function colaReservaBorrador(cola: readonly VentaEnCola[], ventaId: string): boolean {
+  const id = ventaId.toLowerCase()
+  const es = (otro: unknown) => typeof otro === 'string' && otro.toLowerCase() === id
+  return cola.some((v) => {
+    const fase = faseDe(v)
+    if (fase?.paso === 'creandoBorrador') return true
+    return (fase?.paso === 'borradorCreado' && es(fase.ventaId)) || (v.estado.tipo === 'enBorradores' && es(v.estado.ventaId))
+  })
+}
+
 /** Saca una venta que el vendedor ya revisó (para revisar o en Borradores). Las que esperan no se sacan acá. */
 export function quitarDeCola(usuarioId: string, clave: string): void {
   escribir(usuarioId, leerCola(usuarioId).filter((v) => v.clave !== clave || v.estado.tipo === 'esperando'))

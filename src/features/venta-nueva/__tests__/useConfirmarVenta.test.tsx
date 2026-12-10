@@ -17,7 +17,7 @@ jest.mock('../hooks/useDepositoDeVenta', () => ({ useDepositoDeVenta: () => 'd1'
 
 /** 12 unidades al precio del servidor de la fixture: lo que el vendedor vio como neto. */
 const pala = producto({ real: 100, disponible: 100 })
-const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), flush: jest.fn() }
+const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), descartarSinEsperar: jest.fn(), idVigente: () => undefined, flush: jest.fn() }
 
 function hook(extra: object, conFactura = true) {
   const qc = new QueryClient()

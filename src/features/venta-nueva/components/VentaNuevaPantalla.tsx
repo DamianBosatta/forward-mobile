@@ -47,11 +47,10 @@ import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { conStockFresco } from '../lib/avisoStockVivo'
 import { useVentaCargada } from '../hooks/useVentaCargada'
 import type { VentaCargada } from '../lib/hidratar'
+import { CLAVE_VENTA_EN_CURSO, type VentaEnCurso } from '../lib/ventaEnCurso'
 
-/** Puntero al borrador de la venta que quedó a medias en el servidor (por usuario): al volver a la pantalla se retoma. */
-export const CLAVE_VENTA_EN_CURSO = 'venta:en-curso'
+export { CLAVE_VENTA_EN_CURSO }
 export const RUTA_VENTA_NUEVA = '/(tabs)/ventas/nueva'
-interface VentaEnCurso { ventaId: string; tipo: TipoDocumento }
 
 export type AbrirVenta =
   /** Un borrador de la pestaña Borradores: sigue autoguardándose como pedido o presupuesto. */

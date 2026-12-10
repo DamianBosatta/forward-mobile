@@ -66,6 +66,7 @@ const asentar = () => act(async () => { await new Promise((r) => setTimeout(r, 5
 const alDescartar = (id: string) => mockPost.mock.calls.filter(([u]) => u === `/api/v1/Ventas/${id}/descartar-borrador`)
 const descartes = () => mockPost.mock.calls.map(([u]) => String(u)).filter((u) => u.endsWith('/descartar-borrador'))
 
+// The screen remembers, while the app is open, which drafts a sale used: ids do not repeat between these tests.
 /** What each POST answers; the draft creations go in order (the last one repeats). */
 let nacimientos: (() => Promise<unknown>)[]
 let alta: () => Promise<unknown>
@@ -81,7 +82,7 @@ function retenido() {
 beforeEach(() => {
   storage.clearAll()
   useCarritoVenta.setState({ lineas: [] })
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  jest.spyOn(Alert, 'alert').mockClear().mockImplementation(() => {})
   mockReplace.mockReset()
   nacimientos = [nace('b1')]
   alta = async () => ({ ventaId: 'v9', version: 1, message: 'Pedido creado.', estado: 2 })
@@ -155,9 +156,9 @@ describe('S2: un borrador que termina de crearse después de que la venta termin
     await armar()
     await waitFor(() => expect(leerBorrador<{ ventaId: string }>(CLAVE_VENTA_EN_CURSO)?.valor.ventaId).toBe('b2'))
 
-    await lento.soltar('b1')
+    await lento.soltar('tarde-1')
 
-    expect(descartes()).toEqual(['/api/v1/Ventas/b1/descartar-borrador'])
+    expect(descartes()).toEqual(['/api/v1/Ventas/tarde-1/descartar-borrador'])
     expect(leerBorrador<{ ventaId: string }>(CLAVE_VENTA_EN_CURSO)?.valor.ventaId).toBe('b2')
   })
 
@@ -170,9 +171,9 @@ describe('S2: un borrador que termina de crearse después de que la venta termin
     await confirmar()
     await waitFor(() => expect(leerCola('u1')).toHaveLength(1))
 
-    await lento.soltar('b1')
+    await lento.soltar('tarde-2')
 
-    expect(alDescartar('b1')).toHaveLength(1)
+    expect(alDescartar('tarde-2')).toHaveLength(1)
     expect(leerCola('u1')[0].alta.items).toEqual([expect.objectContaining({ productoId: 'p1', cantidad: 3 })])
   })
 

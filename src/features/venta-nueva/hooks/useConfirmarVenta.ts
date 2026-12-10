@@ -163,8 +163,8 @@ export function useConfirmarVenta(d: Datos) {
         r = grabada
         conLoDeAntes = true
       }
-      // La venta ya existe: el borrador quedó huérfano. Si no se puede descartar, vence solo a las 48 h.
-      if (b.borrador) await b.descartar().catch(() => undefined)
+      // La venta ya existe: el borrador quedó huérfano y se borra en segundo plano, sin demorar la confirmación.
+      b.descartarSinEsperar()
     }
     // Reintento idéntico: el texto del servidor («…clave de idempotencia (operación repetida)») es técnico.
     let mensaje = yaExistia(r) ? 'El pedido ya estaba grabado.' : r.message
