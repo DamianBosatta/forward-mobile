@@ -21,6 +21,7 @@ import {
   readPermission,
   takeReactivateNotice,
 } from '@/features/auth/utils/biometrics'
+import { servidorSinHuella } from '@/features/auth/lib/permisoDeHuella'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { logger } from '@/core/utils/logger'
@@ -135,7 +136,7 @@ export default function LoginScreen() {
         getBiometricChoiceFor(oferta.username, perfil?.username, perfil?.email),
         isBiometricsAvailable(),
       ])
-      if (eleccion === null && disponible) useOfertaDeHuella.getState().ofrecer(oferta)
+      if (eleccion === null && disponible && !servidorSinHuella()) useOfertaDeHuella.getState().ofrecer(oferta)
     } catch (e) {
       logger.warn('No se pudo leer la elección de huella', e)
     }

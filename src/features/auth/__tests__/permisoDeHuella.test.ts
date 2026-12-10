@@ -13,7 +13,8 @@ const mockConstants = { deviceName: 'Moto G54' as string | undefined }
 jest.mock('expo-constants', () => ({ __esModule: true, default: { get deviceName() { return mockConstants.deviceName }, expoConfig: {} } }))
 
 import { configureApiClient } from '@/core/api/client'
-import { activarHuella, apagarHuella, nombreDelTelefono } from '../lib/permisoDeHuella'
+import { activarHuella, anularPermisosPendientes, apagarHuella, nombreDelTelefono, servidorSinHuella } from '../lib/permisoDeHuella'
+import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '../store/auth.store'
 import { isBiometricLoginEnabled, savePermission } from '../utils/biometrics'
 
@@ -31,6 +32,7 @@ const conSesionDe = (id: string) =>
 beforeEach(() => {
   jest.clearAllMocks()
   mockStore.clear()
+  for (const k of storage.getAllKeys()) if (k.startsWith('huella')) storage.remove(k)
   mockConstants.deviceName = 'Moto G54'
   mockGuardar.mockImplementation(async (k, v) => { mockStore.set(k, v) })
   mockFetch.mockReset()
@@ -91,6 +93,15 @@ describe('turning the fingerprint on', () => {
     expect(mockStore.size).toBe(0)
     // Not even asked to confirm: the prompt would come up over someone else's session.
     expect(mockGuardar).not.toHaveBeenCalled()
+    // Issued and unused: revoked when its owner signs in again, never under the other person's session.
+    expect(pedidos()).toEqual(['POST /api/v1/Sessions/dispositivo'])
+    mockFetch.mockResolvedValue(responde(200, {}))
+    conSesionDe('u2')
+    await anularPermisosPendientes()
+    expect(pedidos()).toHaveLength(1)
+    conSesionDe('u1')
+    await anularPermisosPendientes()
+    expect(pedidos().slice(1)).toEqual(['DELETE /api/v1/Sessions/p-1'])
   })
 
   it('if the session was closed during the system prompt, what was saved is deleted', async () => {
@@ -100,7 +111,28 @@ describe('turning the fingerprint on', () => {
       useAuthStore.setState({ isAuthenticated: false, accessToken: null, refreshToken: null, user: null })
     })
     expect(await activarHuella(CREDS)).toMatchObject({ activada: false })
-    expect(mockStore.size).toBe(0)
+    expect(mockStore.has(PERMISO)).toBe(false)
+    expect(await isBiometricLoginEnabled()).toBe(false)
+    mockFetch.mockResolvedValueOnce(responde(200, {}))
+    conSesionDe('u1')
+    await anularPermisosPendientes()
+    expect(pedidos().slice(1)).toEqual(['DELETE /api/v1/Sessions/p-1'])
+  })
+
+  it('only a 404 marks the server as not having it: for seven days, and activating clears it', async () => {
+    mockFetch.mockResolvedValueOnce(responde(500, {}))
+    await activarHuella(CREDS)
+    expect(servidorSinHuella()).toBe(false)
+    mockFetch.mockResolvedValueOnce(responde(404, undefined))
+    await activarHuella(CREDS)
+    expect(servidorSinHuella()).toBe(true)
+    const ahora = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 8 * 24 * 60 * 60 * 1000)
+    expect(servidorSinHuella()).toBe(false)
+    ahora.mockRestore()
+    expect(servidorSinHuella()).toBe(true)
+    mockFetch.mockResolvedValueOnce(responde(200, EMITIDO))
+    await activarHuella(CREDS)
+    expect(servidorSinHuella()).toBe(false)
   })
 })
 
@@ -115,33 +147,52 @@ describe('the phone name', () => {
 
 describe('turning the fingerprint off', () => {
   const encendida = () => savePermission({ ...EMITIDO, usuario: 'emanuel.p' })
-  // Ends the request left hanging, so its timeout does not outlive the test.
-  let soltar: (r: Response) => void = () => {}
-  afterEach(() => soltar(responde(200, {})))
-
-  it('deletes the permission from the phone and revokes it on the server', async () => {
-    await encendida()
-    mockFetch.mockResolvedValueOnce(responde(200, {}))
-    await apagarHuella('emanuel.p')
-    expect(mockStore.has(PERMISO)).toBe(false)
-    expect(await isBiometricLoginEnabled()).toBe(false)
-    expect(pedidos()).toEqual(['DELETE /api/v1/Sessions/p-1'])
-  })
+  const anulaciones = () => pedidos().filter((p) => p.startsWith('DELETE'))
 
   it.each([
-    ['offline', () => mockFetch.mockRejectedValue(new TypeError('Network request failed'))],
-    ['already revoked (404)', () => mockFetch.mockResolvedValue(responde(404, { codigo: 'NoEncontrado' }))],
-    ['a server that never answers', () => mockFetch.mockReturnValue(new Promise((r) => { soltar = r }))],
-  ])('%s: it is off on the phone all the same, without waiting', async (_caso, preparar) => {
+    ['200', () => mockFetch.mockResolvedValue(responde(200, {})), 'anulada', 0],
+    ['404, already revoked', () => mockFetch.mockResolvedValue(responde(404, { codigo: 'NoEncontrado' })), 'anulada', 0],
+    ['403, not this person\'s', () => mockFetch.mockResolvedValue(responde(403, {})), 'solo-telefono', 0],
+    ['500', () => mockFetch.mockImplementation(async () => responde(500, {})), 'pendiente', 1],
+    ['429', () => mockFetch.mockImplementation(async () => responde(429, { codigo: 'DemasiadosIntentos' })), 'pendiente', 1],
+    ['no network', () => mockFetch.mockRejectedValue(new TypeError('Network request failed')), 'pendiente', 1],
+  ])('%s: off on the phone, says what the server did, and only retries what was not settled', async (_caso, preparar, resultado, reintentos) => {
     await encendida()
     preparar()
-    await expect(apagarHuella('emanuel.p')).resolves.toBeUndefined()
+    expect(await apagarHuella('emanuel.p')).toBe(resultado)
     expect(mockStore.has(PERMISO)).toBe(false)
     expect(await isBiometricLoginEnabled()).toBe(false)
+    expect(anulaciones()).toEqual(['DELETE /api/v1/Sessions/p-1'])
+
+    mockFetch.mockReset().mockImplementation(async () => responde(200, {}))
+    await anularPermisosPendientes()
+    await anularPermisosPendientes()
+    expect(anulaciones()).toHaveLength(reintentos)
+  })
+
+  it('it is off on the phone, and remembered to revoke, before the server answers', async () => {
+    await encendida()
+    let soltar: (r: Response) => void = () => {}
+    mockFetch.mockReturnValue(new Promise((r) => { soltar = r }))
+    const apagando = apagarHuella('emanuel.p')
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    expect(await isBiometricLoginEnabled()).toBe(false)
+    expect(storage.getString('huella-por-anular:u1')).toBe('["p-1"]')
+    soltar(responde(200, {}))
+    expect(await apagando).toBe('anulada')
+    expect(storage.getString('huella-por-anular:u1')).toBeUndefined()
+  })
+
+  it('a damaged list of pending ones does not stop anything', async () => {
+    storage.set('huella-por-anular:u1', '{no es json')
+    await encendida()
+    mockFetch.mockResolvedValue(responde(200, {}))
+    await expect(anularPermisosPendientes()).resolves.toBeUndefined()
+    expect(await apagarHuella('emanuel.p')).toBe('anulada')
   })
 
   it('with nothing to revoke it does not call the server', async () => {
-    await apagarHuella('emanuel.p')
+    expect(await apagarHuella('emanuel.p')).toBe('solo-telefono')
     expect(mockFetch).not.toHaveBeenCalled()
   })
 })

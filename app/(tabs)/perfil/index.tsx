@@ -13,7 +13,7 @@ import { lineasDeIdentidad } from '@/features/perfil/lib/identidad'
 import { leerDatosDeVersion, lineasDeVersion } from '@/features/perfil/lib/version'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
 import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
-import { apagarHuella } from '@/features/auth/lib/permisoDeHuella'
+import { apagarHuella, type ResultadoDeApagar } from '@/features/auth/lib/permisoDeHuella'
 import { isBiometricLoginEnabled, isBiometricsAvailable } from '@/features/auth/utils/biometrics'
 import { HojaActivarHuella } from '@/features/cuenta/components/HojaActivarHuella'
 
@@ -28,8 +28,17 @@ const ENTORNOS: SegmentedOption<string>[] = [
 ]
 const nombreEntorno = (url: string | null) => (url === ENV_LOCAL ? 'local (docker)' : 'producción')
 const AVISO_HUELLA_PRENDIDA = 'Listo: la próxima vez podés entrar con tu huella.'
-// Al anular el permiso, el servidor corta en la próxima renovación la sesión que se abrió con él.
-const AVISO_HUELLA_APAGADA = 'Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.'
+type AvisoHuella = { tono: 'info' | 'advertencia'; texto: string }
+/** Según lo que hizo el servidor: solo se anuncia como anulado lo que anuló. */
+const AVISO_HUELLA_APAGADA: Record<ResultadoDeApagar, AvisoHuella> = {
+  // Al anular el permiso, el servidor corta en la próxima renovación la sesión que se abrió con él.
+  anulada: { tono: 'info', texto: 'Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.' },
+  pendiente: {
+    tono: 'advertencia',
+    texto: 'Huella apagada en este teléfono, pero no pudimos anular el permiso en el servidor. Lo volvemos a intentar la próxima vez que entres.',
+  },
+  'solo-telefono': { tono: 'info', texto: 'Huella apagada en este teléfono.' },
+}
 
 /**
  * Mi cuenta reducida (bloque 12, T2: lienzo R15; reglas mobile §14): contraseña, huella, avisos en
@@ -48,7 +57,9 @@ export default function PerfilScreen() {
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [entornoPendiente, setEntornoPendiente] = useState<string | null>(null)
   const [huella, setHuella] = useState<{ disponible: boolean; prendida: boolean } | null>(null)
-  const [avisoHuella, setAvisoHuella] = useState<string | null>(null)
+  const [avisoHuella, setAvisoHuella] = useState<AvisoHuella | null>(null)
+  // El servidor puede tardar: su respuesta no pisa lo que se hizo después.
+  const pasoHuella = useRef(0)
   const [activandoHuella, setActivandoHuella] = useState(false)
 
   useEffect(() => {
@@ -75,20 +86,28 @@ export default function PerfilScreen() {
   )
   const cambiarHuella = async () => {
     if (!huella || !user?.username) return
+    const paso = ++pasoHuella.current
     setAvisoHuella(null)
     if (!huella.prendida) {
       setActivandoHuella(true)
       return
     }
-    await apagarHuella(user.username)
-    setHuella({ ...huella, prendida: false })
-    setAvisoHuella(AVISO_HUELLA_APAGADA)
+    const mostrar = (prendida: boolean) => setHuella((h) => (h ? { ...h, prendida } : h))
+    mostrar(false)
+    try {
+      const resultado = await apagarHuella(user.username)
+      if (paso === pasoHuella.current) setAvisoHuella(AVISO_HUELLA_APAGADA[resultado])
+    } catch {
+      mostrar(true)
+      setAvisoHuella({ tono: 'advertencia', texto: 'No pudimos apagar la huella. Probá de nuevo.' })
+    }
   }
 
   const huellaActivada = () => {
+    pasoHuella.current++
     setActivandoHuella(false)
     setHuella((h) => (h ? { ...h, prendida: true } : h))
-    setAvisoHuella(AVISO_HUELLA_PRENDIDA)
+    setAvisoHuella({ tono: 'info', texto: AVISO_HUELLA_PRENDIDA })
   }
 
   const salir = async () => {
@@ -144,7 +163,7 @@ export default function PerfilScreen() {
             <FilaDeAjuste icono={Lock} titulo="Cambiar contraseña" apoyo="Pide la actual y una nueva" onPress={() => router.push('/perfil/clave')} />
           </View>
         </View>
-        {avisoHuella ? <Notice tone="info">{avisoHuella}</Notice> : null}
+        {avisoHuella ? <Notice tone={avisoHuella.tono}>{avisoHuella.texto}</Notice> : null}
 
         {seccion('En este equipo')}
         <View testID="tarjeta-telefono" style={{ gap: space[2] }}>
