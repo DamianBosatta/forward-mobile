@@ -1,6 +1,8 @@
 import React from 'react'
+import { Keyboard } from 'react-native'
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
-import { themeColors } from '@/libs/theme'
+import { StyleSheet } from 'react-native'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import { CatalogoVenta } from '../components/CatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 
@@ -12,10 +14,11 @@ jest.mock('../hooks/useCatalogoVenta', () => ({
 
 describe.each(['light', 'dark'] as const)('CatalogoVenta con el teclado de la búsqueda (%s)', (modo) => {
   beforeEach(() => {
-    void themeColors[modo]
+    useThemeStore.setState({ mode: modo })
     mockDims.mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 })
     useCarritoVenta.setState({ lineas: [] })
   })
+  afterAll(() => useThemeStore.setState({ mode: 'system' }))
   const campo = () => screen.getByLabelText('Producto, marca o código')
 
   it('avisa cuando el foco entra y sale del buscador', () => {
@@ -45,6 +48,43 @@ describe.each(['light', 'dark'] as const)('CatalogoVenta con el teclado de la b�
     expect(campo().props.value).toBe('0411')
     expect(screen.getByLabelText('Limpiar búsqueda')).toBeTruthy()
     expect(screen.getByLabelText('Escanear código de barras')).toBeTruthy()
+  })
+
+  it('teclado cerrado: filtros, conteo arriba y cliente de la lista; sin flecha de volver', () => {
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} enVivo />)
+    expect(screen.getByRole('button', { name: 'Todos' })).toBeTruthy()
+    expect(screen.getByTestId('catalogo-conteo')).toHaveTextContent(/Mostrando 1 de 1/)
+    expect(screen.getByTestId('catalogo-conteo')).toHaveTextContent(/Stock en vivo/)
+    expect(screen.queryByRole('button', { name: 'Cerrar búsqueda' })).toBeNull()
+  })
+
+  it('compacto: queda solo el buscador (flecha, texto, X y escáner); sin filtros, conteo ni conexión', async () => {
+    const { rerender } = render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} enVivo />)
+    await userEvent.type(campo(), '0411')
+    rerender(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} enVivo compacto />)
+    expect(screen.queryByRole('button', { name: 'Todos' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Con oferta' })).toBeNull()
+    expect(screen.queryByTestId('catalogo-conteo')).toBeNull()
+    expect(screen.queryByText('Stock en vivo')).toBeNull()
+    expect(screen.queryByTestId('carrito-barra')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cerrar búsqueda' })).toBeTruthy()
+    expect(screen.getByLabelText('Limpiar búsqueda')).toBeTruthy()
+    expect(screen.getByLabelText('Escanear código de barras')).toBeTruthy()
+  })
+
+  it('compacto: el buscador va sobre la barra oscura, bajo la barra de estado, y la flecha mide 48', () => {
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} compacto />)
+    expect(screen.getByTestId('catalogo-encabezado')).toHaveStyle({ backgroundColor: themeColors[modo].topBar })
+    const flecha = StyleSheet.flatten(screen.getByRole('button', { name: 'Cerrar búsqueda' }).props.style)
+    expect(flecha).toMatchObject({ width: 48, height: 48 })
+  })
+
+  it('compacto: la flecha cierra el teclado (no sale de la venta)', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} compacto />)
+    await userEvent.press(screen.getByRole('button', { name: 'Cerrar búsqueda' }))
+    expect(dismiss).toHaveBeenCalledTimes(1)
+    dismiss.mockRestore()
   })
 
   it('la lista deja pasar el toque con el teclado abierto (un solo toque en "Agregar")', () => {

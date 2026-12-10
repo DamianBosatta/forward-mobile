@@ -1,255 +1,208 @@
 import React from 'react'
+import { StyleSheet } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { formatImporte } from '@/core/ui/fw'
-import { themeColors } from '@/libs/theme'
+import { maxFontScale, themeColors, typeScale, useThemeStore } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
 import { cajaDe6, producto } from '../__testing__/producto'
 
 const noop = () => {}
-const pintar = (cantidad: number, extra: Record<string, unknown> = {}) =>
-  render(<ProductoCatalogoCard producto={producto(extra)} cantidad={cantidad} verCantidades={false} onAbrirOferta={noop} />)
+type Props = Partial<React.ComponentProps<typeof ProductoCatalogoCard>>
+const fila = (p = producto(), props: Props = {}) =>
+  render(<ProductoCatalogoCard producto={p} cantidad={0} verCantidades={false} onAbrirOferta={noop} {...props} />)
+const enPedido = (p: ReturnType<typeof producto>, cantidad: number, descuentoPct = 0): Props => ({
+  cantidad, linea: { productoId: p.id, producto: p, cantidad, descuentoPct },
+})
 
-const tarjetaSimple = () =>
-  render(<ProductoCatalogoCard producto={producto()} cantidad={0} verCantidades onAbrirOferta={noop} />)
+describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compacto (%s)', (modo) => {
+  const t = themeColors[modo]
+  beforeEach(() => useThemeStore.setState({ mode: modo }))
+  afterAll(() => useThemeStore.setState({ mode: 'system' }))
 
-describe('ProductoCatalogoCard (CalleCatalogo)', () => {
-  it('con las mismas props no se vuelve a dibujar (la fila no se reevalúa por el +/− de otra)', () => {
+  it('con las mismas props no se vuelve a dibujar y hay un solo renglón por producto', () => {
     const p = producto()
-    const alDibujar = jest.fn()
-    const Espia = ({ children }: { children?: React.ReactNode }) => { alDibujar(); return <>{children}</> }
-    const r = render(<Espia><ProductoCatalogoCard producto={p} cantidad={0} verCantidades onAbrirOferta={noop} /></Espia>)
     expect(ProductoCatalogoCard).toHaveProperty('$$typeof', Symbol.for('react.memo'))
-    r.rerender(<Espia><ProductoCatalogoCard producto={p} cantidad={0} verCantidades onAbrirOferta={noop} /></Espia>)
+    const r = fila(p)
+    r.rerender(<ProductoCatalogoCard producto={p} cantidad={0} verCantidades={false} onAbrirOferta={noop} />)
     expect(screen.getAllByTestId('producto-p1')).toHaveLength(1)
   })
 
-  it('la tarjeta es de surface con radio de tile, esté o no en el carrito (lo que lleva lo dice el bloque lima)', () => {
-    const r = pintar(6)
-    expect(screen.getByTestId('producto-p1')).toHaveStyle({ backgroundColor: '#FFFFFF', borderRadius: 28 })
-    r.unmount()
-    pintar(0)
-    expect(screen.getByTestId('producto-p1')).toHaveStyle({ backgroundColor: '#FFFFFF', borderRadius: 28 })
+  it('es un renglón de 84 como mínimo (crece con la fuente), sobre surface, sin tarjeta ni radio, con raya abajo', () => {
+    fila()
+    const estilo = StyleSheet.flatten(screen.getByTestId('producto-p1').props.style)
+    expect(estilo).toMatchObject({ minHeight: 84, backgroundColor: t.surface, borderBottomWidth: 1, borderBottomColor: t.border })
+    expect(estilo.height).toBeUndefined()
+    expect(estilo.borderRadius).toBeUndefined()
   })
 
-  it('con foto la muestra; sin foto deja el ícono de producto', () => {
-    const r = pintar(0, { imageUrl: 'https://img.test/a.png' })
-    expect(screen.UNSAFE_getByType(require('expo-image').Image).props.source).toEqual({ uri: 'https://img.test/a.png' })
-    r.unmount()
-    pintar(0, { imageUrl: null })
-    expect(screen.UNSAFE_queryByType(require('react-native').Image)).toBeNull()
+  it('marca y código propio en una línea, el nombre aparte hasta 2 renglones, sin chip de código', () => {
+    fila(producto({ marca: 'Saphirus', nombre: 'Aerosol aromatizador 185 ml', codigoPropio: 'SAP-1042' }))
+    expect(screen.getByText('Saphirus · SAP-1042').props.numberOfLines).toBe(1)
+    expect(screen.getByText('Aerosol aromatizador 185 ml').props.numberOfLines).toBe(2)
+    expect(screen.queryByLabelText('Código SAP-1042')).toBeNull()
   })
 
-  describe('tarjeta de la propuesta (T3)', () => {
-    const tarjeta = (p = producto(), props: Record<string, unknown> = {}) =>
-      render(<ProductoCatalogoCard producto={p} cantidad={0} verCantidades onAbrirOferta={noop} {...props} />)
+  it('sin marca muestra solo el código; sin los dos, solo el nombre', () => {
+    const r = fila(producto({ marca: null, codigoPropio: 'SAP-1' }))
+    expect(screen.getByText('SAP-1')).toBeTruthy()
+    r.unmount()
+    fila(producto({ marca: null, codigoPropio: null }))
+    expect(screen.queryByText(/·/)).toBeNull()
+  })
 
-    it('la presentación: "Bulto x N u" si se vende por bulto, "Unidad" si no; y la marca arriba', () => {
-      tarjeta(cajaDe6({ marca: 'Bettanin' }))
-      expect(screen.getByText('Bulto x 6 u')).toBeTruthy()
-      expect(screen.getByText('Bettanin')).toBeTruthy()
-      screen.unmount()
-      tarjeta(producto())
-      expect(screen.getByText('Unidad')).toBeTruthy()
-    })
+  it('foto de 56 con la miniatura; sin foto, el ícono de producto', () => {
+    const r = fila(producto({ imageUrl: 'https://img.test/a.png' }))
+    const foto = screen.UNSAFE_getByType(require('expo-image').Image)
+    expect(foto.props.source).toEqual({ uri: 'https://img.test/a.png' })
+    expect(foto.props.style).toMatchObject({ width: 56, height: 56 })
+    r.unmount()
+    fila(producto({ imageUrl: null }))
+    expect(screen.UNSAFE_queryByType(require('expo-image').Image)).toBeNull()
+  })
 
-    it('el stock sale de `disponible` (no de `real`), en bultos si se vende por bulto, y dice "ahora" solo en vivo', () => {
-      tarjeta(cajaDe6({ disponible: 30, real: 999 }), { enVivo: true })
-      expect(screen.getByText('Quedan 5 bultos · ahora')).toBeTruthy()
-      screen.unmount()
-      tarjeta(producto({ disponible: 1 }), { enVivo: false })
-      expect(screen.getByText('Quedan 1 u')).toBeTruthy()
-    })
+  it('normal: stock con texto, presentación, precio con "por unidad" y "+" redondo de 36 en un toque de 48', () => {
+    const p = cajaDe6({ disponible: 10, puedeVenderse: true, precioVenta: 100 })
+    fila(p)
+    expect(screen.getByText('Hay stock')).toBeTruthy()
+    expect(screen.getByText('Bulto x 6 u')).toBeTruthy()
+    expect(screen.getByText('$ 100,00')).toBeTruthy()
+    expect(screen.getByText('por unidad')).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 36, height: 36, backgroundColor: t.primaryBg })
+    expect(StyleSheet.flatten(screen.getByTestId('fila-toque-p6').props.style)).toMatchObject({ minWidth: 48, minHeight: 48 })
+  })
 
-    it('quien no ve cantidades (disponible = 0 del servidor) ve "Hay stock" por puedeVenderse, sin números', () => {
-      tarjeta(producto({ disponible: 0, puedeVenderse: true }), { verCantidades: false })
-      expect(screen.getByText('Hay stock')).toBeTruthy()
-      expect(screen.queryByText(/Quedan/)).toBeNull()
-    })
+  it('nombre y precio usan un solo token de 14/800 y el precio es de cifras tabulares', () => {
+    fila(producto({ precioVenta: 100 }))
+    expect(screen.getByText('$ 100,00')).toHaveStyle({ fontSize: typeScale.filaCompacta.fontSize, fontVariant: ['tabular-nums'] })
+    expect(screen.getByText('Pala c/Cabo Fija LP')).toHaveStyle({ fontSize: typeScale.filaCompacta.fontSize })
+  })
 
-    it('sin stock se rotula "Sin stock" pero se puede agregar igual (queda por autorizar)', async () => {
-      const onAbrirOferta = jest.fn()
-      tarjeta(producto({ disponible: 0, puedeVenderse: false }), { onAbrirOferta })
-      await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))
-      expect(screen.getByText('Sin stock')).toBeTruthy()
-      expect(onAbrirOferta).toHaveBeenCalledTimes(1)
-    })
+  it('se vende por bulto: el precio por unidad y debajo el del bulto, como hoy', () => {
+    fila(cajaDe6({ precioVenta: 100, ventaMinimaUnidades: 6, fraccionMinimaVenta: 'Bulto', bultoContenido: 6 }))
+    expect(screen.getByText('$ 100,00')).toBeTruthy()
+    expect(screen.getByText('$ 600,00 por bulto')).toBeTruthy()
+  })
 
-    it('precio por unidad y por bulto, y chip "Oferta" cuando el servidor manda precio con oferta', () => {
-      tarjeta(cajaDe6({ precioVenta: 100, precioConOferta: 90 }))
-      expect(screen.getByText('Oferta')).toBeTruthy()
-      expect(screen.getByText('$ 90,00 por unidad')).toBeTruthy()
-      expect(screen.getByText('$ 540,00 por bulto')).toBeTruthy()
-    })
+  it('con oferta: chip "Oferta" con texto y el precio de la oferta, en lugar de "por unidad"', () => {
+    fila(producto({ precioVenta: 100, precioConOferta: 90 }))
+    expect(screen.getByText('Oferta')).toBeTruthy()
+    expect(screen.getByText('$ 90,00')).toBeTruthy()
+    expect(screen.queryByText('por unidad')).toBeNull()
+  })
 
-    it('el precio por unidad es el grande y el por bulto el chico (S7)', () => {
-      const { typeScale } = require('@/libs/theme')
-      tarjeta(cajaDe6({ precioVenta: 100 }))
-      expect(screen.getByText('$ 100,00 por unidad')).toHaveStyle({ fontSize: typeScale.cuerpoDestacado.fontSize })
-      expect(screen.getByText('$ 600,00 por bulto')).toHaveStyle({ fontSize: typeScale.etiqueta.fontSize })
-    })
+  it('el stock sale de `disponible` (no de `real`) y dice "ahora" solo en vivo, para quien ve cantidades', () => {
+    const r = fila(cajaDe6({ disponible: 30, real: 999 }), { verCantidades: true, enVivo: true })
+    expect(screen.getByText('Quedan 5 bultos · ahora')).toBeTruthy()
+    r.unmount()
+    fila(producto({ disponible: 1 }), { verCantidades: true, enVivo: false })
+    expect(screen.getByText('Quedan 1 u')).toBeTruthy()
+  })
 
-    it('un producto sin bulto muestra solo su precio, como siempre', () => {
-      tarjeta(producto({ precioVenta: 100 }))
-      expect(screen.getByText('$ 100,00')).toBeTruthy()
-      expect(screen.queryByText(/por unidad|por bulto/)).toBeNull()
-    })
+  it('quien no ve cantidades solo lee "Hay stock", sin números', () => {
+    fila(producto({ disponible: 0, puedeVenderse: true }))
+    expect(screen.getByText('Hay stock')).toBeTruthy()
+    expect(screen.queryByText(/Quedan/)).toBeNull()
+  })
 
-    it('Agregar y el chip de edición abren la pantalla de cantidad y oferta', async () => {
+  it('"Poco stock" para quien ve cantidades: punto de advertencia y texto de cantidad', () => {
+    fila(producto({ disponible: 2, stockMinimo: 5 }), { verCantidades: true })
+    expect(screen.getByText('Quedan 2 u')).toBeTruthy()
+    expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.warning })
+  })
+
+  it('sin stock: "Sin stock" en rojo con texto (el color nunca va solo) y se puede pedir igual', async () => {
+    const onAbrirOferta = jest.fn()
+    fila(producto({ disponible: 0, puedeVenderse: false }), { onAbrirOferta })
+    expect(screen.getByText('Sin stock')).toHaveStyle({ color: t.danger })
+    expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.dangerFill })
+    expect(screen.getByTestId('fila-mas-p1')).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))
+    expect(onAbrirOferta).toHaveBeenCalledTimes(1)
+  })
+
+  it('tocar el renglón o el "+" abre la misma pantalla de cantidad, con el mismo producto', async () => {
+    const onAbrirOferta = jest.fn()
+    const p = cajaDe6()
+    fila(p, { onAbrirOferta })
+    await userEvent.press(screen.getByRole('button', { name: `Añadir ${p.nombre}` }))
+    await userEvent.press(screen.getByTestId('fila-mas-p6'))
+    expect(onAbrirOferta).toHaveBeenCalledTimes(2)
+    expect(onAbrirOferta).toHaveBeenNthCalledWith(1, p)
+    expect(onAbrirOferta).toHaveBeenNthCalledWith(2, p)
+  })
+
+  it('el renglón es un Pressable de estilo fijo con ripple, y dice precio y stock como valor accesible', () => {
+    fila(producto({ precioVenta: 100 }))
+    const r = screen.getByTestId('producto-p1')
+    expect(typeof r.props.style).not.toBe('function')
+    expect(r.props.accessibilityValue.text).toContain(formatImporte(100))
+    expect(r.props.accessibilityValue.text).toContain('Hay stock')
+  })
+
+  it('con la fuente grande el renglón crece y el precio nunca se corta ni se achica sin tope', () => {
+    fila(producto({ precioVenta: 1234567.5 }))
+    const precio = screen.getByText(formatImporte(1234567.5))
+    expect(precio.props.numberOfLines).toBeUndefined()
+    expect(precio.props.maxFontSizeMultiplier).toBe(maxFontScale)
+    expect(StyleSheet.flatten(screen.getByTestId('producto-p1').props.style).height).toBeUndefined()
+  })
+
+  describe('ya está en el pedido', () => {
+    it('la pastilla lima con la cantidad reemplaza al "+", y la línea dice sus unidades', async () => {
       const onAbrirOferta = jest.fn()
       const p = cajaDe6()
-      const r = tarjeta(p, { onAbrirOferta })
-      await userEvent.press(screen.getByRole('button', { name: `Añadir ${p.nombre}` }))
+      fila(p, { ...enPedido(p, 12), onAbrirOferta })
+      expect(screen.getByText('2 bultos')).toBeTruthy()
+      expect(screen.queryByTestId('fila-mas-p6')).toBeNull()
+      expect(screen.getByTestId('linea-resumen-p6').props.children).toBe('12 unidades')
+      expect(StyleSheet.flatten(screen.getByTestId('fila-cantidad-p6').props.style)).toMatchObject({ backgroundColor: t.lime, height: 36 })
+      await userEvent.press(screen.getByRole('button', { name: `Editar ${p.nombre}` }))
       expect(onAbrirOferta).toHaveBeenCalledWith(p)
-      r.unmount()
-      render(<ProductoCatalogoCard producto={p} cantidad={12} verCantidades onAbrirOferta={onAbrirOferta} />)
-      await userEvent.press(screen.getByText('2 bultos'))
-      expect(onAbrirOferta).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  describe('línea del carrito en la tarjeta (maqueta ventas-nueva-2-productos)', () => {
-    const conLinea = (cantidad: number, descuentoPct: number) => {
-      const p = producto({ precioVenta: 2340 })
-      return render(<ProductoCatalogoCard producto={p} cantidad={cantidad} linea={{ productoId: p.id, producto: p, cantidad, descuentoPct }} verCantidades onAbrirOferta={noop} />)
-    }
-
-    it('dice cuántas unidades lleva y cuánto suma, con el descuento si lo hay', () => {
-      conLinea(36, 12)
-      expect(screen.getByTestId('linea-resumen-p1').props.children).toBe(`36 unidades · ${formatImporte(36 * 2340 * 0.88)}`)
-      expect(screen.getByText('Descuento 12 %')).toBeTruthy()
     })
 
-    it('sin descuento no hay chip y sin línea no hay resumen', () => {
-      const r = conLinea(1, 0)
-      expect(screen.getByTestId('linea-resumen-p1').props.children).toBe(`1 unidad · ${formatImporte(2340)}`)
-      expect(screen.queryByText(/Descuento/)).toBeNull()
-      r.unmount()
-      pintar(0)
-      expect(screen.queryByTestId('linea-resumen-p1')).toBeNull()
+    it('una sola unidad dice "1 unidad"', () => {
+      const p = producto()
+      fila(p, enPedido(p, 1))
+      expect(screen.getByTestId('linea-resumen-p1').props.children).toBe('1 unidad')
     })
-  })
 
-  describe('se vende por y cantidad en la tarjeta (ventas-nueva-2-productos)', () => {
-    const conLineaDe = (p: ReturnType<typeof producto>, cantidad: number, onCambiarCantidad = jest.fn()) => {
-      render(<ProductoCatalogoCard producto={p} cantidad={cantidad} verCantidades onAbrirOferta={noop}
-        linea={{ productoId: p.id, producto: p, cantidad, descuentoPct: 0 }} onCambiarCantidad={onCambiarCantidad} />)
-      return onCambiarCantidad
-    }
-    const pack = () => producto({ id: 'pk', ventaMinimaUnidades: 6, bultoContenido: 12, fraccionMinimaVenta: 'Unidad' })
-
-    it('sin la línea en el carrito no hay selector ni cantidad', () => {
-      render(<ProductoCatalogoCard producto={pack()} cantidad={0} verCantidades onAbrirOferta={noop} onCambiarCantidad={jest.fn()} />)
-      expect(screen.queryByRole('button', { name: /^Bulto/ })).toBeNull()
+    it('ya no hay "−", "+", selector ni descuento en el renglón: eso se hace en la pantalla de cantidad', () => {
+      const p = cajaDe6()
+      fila(p, enPedido(p, 12, 10))
       expect(screen.queryByRole('button', { name: /^Sumar / })).toBeNull()
-    })
-
-    it('un producto que se vende solo por unidad no tiene selector, pero sí la cantidad', async () => {
-      const onCambiar = conLineaDe(producto(), 3)
-      expect(screen.queryByRole('radiogroup', { name: 'Se vende por' })).toBeNull()
-      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
-      expect(onCambiar).toHaveBeenCalledWith('p1', 4)
-    })
-
-    it('Pack y Bulto: marca el modo de la línea, "+" suma un pack y cambiar a Bulto redondea al próximo bulto', async () => {
-      const onCambiar = conLineaDe(pack(), 6)
-      expect(screen.getByRole('button', { name: 'Pack · 6' })).toHaveAccessibilityState({ selected: true })
-      expect(screen.getByRole('button', { name: 'Bulto · 12' })).toHaveAccessibilityState({ selected: false })
-      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
-      expect(onCambiar).toHaveBeenLastCalledWith('pk', 12)
-      await userEvent.press(screen.getByRole('button', { name: 'Bulto · 12' }))
-      expect(onCambiar).toHaveBeenLastCalledWith('pk', 12)
-    })
-
-    it('en Bulto el "+" suma 12 unidades y "−" resta un bulto sin bajar del mínimo', async () => {
-      const onCambiar = conLineaDe(pack(), 24)
-      expect(screen.getByRole('button', { name: 'Bulto · 12' })).toHaveAccessibilityState({ selected: true })
-      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
-      expect(onCambiar).toHaveBeenLastCalledWith('pk', 36)
-      await userEvent.press(screen.getByRole('button', { name: /^Restar / }))
-      expect(onCambiar).toHaveBeenLastCalledWith('pk', 12)
-    })
-
-    const deAUnaConBultoDe6 = (over: Record<string, unknown> = {}) => producto({ ventaMinimaUnidades: 1, bultoContenido: 6, ...over })
-
-    it('sumando de a una unidad, al completar un bulto sigue en unidades: el "+" siguiente suma 1, no un bulto', async () => {
-      const onCambiarCantidad = jest.fn()
-      const conCantidad = (p: ReturnType<typeof producto>, cantidad: number) => (
-        <ProductoCatalogoCard producto={p} cantidad={cantidad} verCantidades onAbrirOferta={noop}
-          linea={{ productoId: p.id, producto: p, cantidad, descuentoPct: 0 }} onCambiarCantidad={onCambiarCantidad} />
-      )
-      const p = deAUnaConBultoDe6()
-      render(conCantidad(p, 5))
-      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
-      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 6)
-      screen.rerender(conCantidad(p, 6))
-      expect(screen.getByLabelText('Unidades: 6')).toBeTruthy()
-      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
-      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 7)
-      screen.rerender(conCantidad(p, 6))
-      await userEvent.press(screen.getByRole('button', { name: /^Restar / }))
-      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 5)
-    })
-
-    it('el modo elegido es de ese producto: la lista reusa la tarjeta y el siguiente abre con el suyo', async () => {
-      const onCambiarCantidad = jest.fn()
-      const conProducto = (p: ReturnType<typeof producto>) => (
-        <ProductoCatalogoCard producto={p} cantidad={6} verCantidades onAbrirOferta={noop}
-          linea={{ productoId: p.id, producto: p, cantidad: 6, descuentoPct: 0 }} onCambiarCantidad={onCambiarCantidad} />
-      )
-      render(conProducto(deAUnaConBultoDe6()))
-      await userEvent.press(screen.getByText('Unid.'))
-      expect(screen.getByLabelText('Unidades: 6')).toBeTruthy()
-      screen.rerender(conProducto(deAUnaConBultoDe6({ id: 'p2' })))
-      expect(screen.getByLabelText('Bultos: 1')).toBeTruthy()
-    })
-
-    it('"−" está apagado en el mínimo de venta', () => {
-      conLineaDe(pack(), 6)
-      expect(screen.getByRole('button', { name: /^Restar / })).toBeDisabled()
+      expect(screen.queryByRole('button', { name: /^Restar / })).toBeNull()
+      expect(screen.queryByText(/Descuento/)).toBeNull()
+      expect(screen.queryByText(/Llevó/)).toBeNull()
     })
   })
 
-  describe('Elegir fragancias (S11)', () => {
-    const padre = () => render(
-      <ProductoCatalogoCard producto={producto({ esPadreDeVariantes: true })} cantidad={0} verCantidades onAbrirOferta={noop} onElegirFragancias={noop} />,
-    )
+  describe('con fragancias', () => {
+    const padre = (extra: Record<string, unknown> = {}, props: Props = {}) =>
+      fila(producto({ id: 'pf', esPadreDeVariantes: true, puedeVenderse: false, disponible: 0, ...extra }), props)
 
-    it('va en su propia fila, a todo el ancho, con el relleno de acción y alto de 48', () => {
+    it('muestra "Por fragancia" y una flecha en lugar del "+", sin stock propio', () => {
       padre()
-      const boton = screen.getByRole('button', { name: 'Elegir fragancias' })
-      expect(boton).toHaveStyle({ backgroundColor: themeColors.light.primaryBg, height: 48 })
-      // La fila del precio ya no comparte renglón con el botón: el contenedor del botón es columna (estira).
-      expect(screen.getByTestId('elegir-fragancias-p1')).toBe(boton)
-    })
-
-    it('el precio no se achica y la fila envuelve: nunca se parte a mitad de número, la acción baja si no entra', () => {
-      tarjetaSimple()
-      const texto = screen.getByText('$ 2.496,00')
-      expect(texto.props.numberOfLines).toBe(1)
-      expect(texto.parent?.parent).toHaveStyle({ flexShrink: 0 })
-      expect(texto.parent?.parent?.parent?.parent).toHaveStyle({ flexWrap: 'wrap' })
-    })
-
-    it('Agregar lleva el relleno de acción (píldora de 48)', () => {
-      pintar(0, { puedeVenderse: true })
-      expect(screen.getByRole('button', { name: /Añadir/ })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg, minHeight: 48 })
-    })
-  })
-
-  describe('stock de la línea con fragancias', () => {
-    it('la línea con fragancias no muestra estado de stock: el stock es el de cada fragancia', () => {
-      const padre = producto({ id: 'pf', esPadreDeVariantes: true, puedeVenderse: false, disponible: 0 })
-      render(<ProductoCatalogoCard producto={padre} cantidad={0} verCantidades={false} onAbrirOferta={noop} />)
-      expect(screen.queryByText('Sin stock · se puede pedir')).toBeNull()
-      expect(screen.queryByText('Hay stock')).toBeNull()
-      expect(screen.queryByTestId('stock-punto-pf')).toBeNull()
+      expect(screen.getByText('Por fragancia')).toBeTruthy()
       expect(screen.getByTestId('elegir-fragancias-pf')).toBeTruthy()
+      expect(screen.queryByTestId('fila-mas-pf')).toBeNull()
+      expect(screen.queryByTestId('stock-punto-pf')).toBeNull()
+      expect(screen.queryByText(/Sin stock|Hay stock/)).toBeNull()
     })
 
-    it('el producto sin fragancias conserva su línea de stock', () => {
-      render(<ProductoCatalogoCard producto={producto({ puedeVenderse: false, disponible: 0 })} cantidad={0} verCantidades={false} onAbrirOferta={noop} />)
-      expect(screen.getByText('Sin stock · se puede pedir')).toBeTruthy()
-      expect(screen.getByTestId('stock-punto-p1')).toBeTruthy()
+    it('tocar el renglón o la flecha abre las fragancias, no la pantalla de cantidad', async () => {
+      const onElegirFragancias = jest.fn()
+      const onAbrirOferta = jest.fn()
+      padre({}, { onElegirFragancias, onAbrirOferta })
+      await userEvent.press(screen.getByRole('button', { name: 'Elegir fragancias' }))
+      await userEvent.press(screen.getByTestId('elegir-fragancias-pf'))
+      expect(onElegirFragancias).toHaveBeenCalledTimes(2)
+      expect(onElegirFragancias).toHaveBeenCalledWith('pf')
+      expect(onAbrirOferta).not.toHaveBeenCalled()
+    })
+
+    it('con fragancias en el pedido, la pastilla lima dice cuánto lleva', () => {
+      padre({}, { cantidad: 6 })
+      expect(screen.getByTestId('fila-cantidad-pf')).toBeTruthy()
     })
   })
 })

@@ -469,15 +469,17 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // "Ver carrito" (la barra del carrito) lleva al carrito.
   const vistaCatalogo = (
     <>
-      <TopBar
-        title="Nueva venta"
-        leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
-        syncLabel={b.etiqueta}
-      />
-      <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />
+      {compacto ? null : (
+        <TopBar
+          title="Nueva venta"
+          leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
+          syncLabel={b.etiqueta}
+        />
+      )}
+      {compacto ? null : <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />}
       {compacto ? null : <PasosVenta paso={2} />}
       {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
-      {avisoDelBorrador}
+      {compacto ? null : avisoDelBorrador}
       <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
     </>
   )
@@ -495,7 +497,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
       />
       {ofertaVivo ? (
         <CantidadOfertaPantalla visible producto={ofertaVivo} linea={lineas.find((l) => l.productoId === ofertaVivo.id) ?? null}
-          enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} yaReservada={yaReservadas?.[ofertaVivo.id]} onClose={() => setOferta(null)} onListo={() => setOferta(null)} />
+          enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} yaReservada={yaReservadas?.[ofertaVivo.id]} llevoAntes={llevo?.get(ofertaVivo.id)} onClose={() => setOferta(null)} onListo={() => setOferta(null)} />
       ) : null}
       {/* Una fragancia suelta se edita en el detalle (tope por stock disponible). */}
       <EditarLineaSheet linea={conLoVivo(editando)} onClose={() => setEditando(null)} descuentoGeneral={descuentoValido}
