@@ -125,6 +125,7 @@ describe('Mi cuenta reducida (bloque 12, T2: R15 y reglas mobile §14)', () => {
   })
 
   it('apagar "Entrar con huella" borra el permiso y avisa que puede pedir la contraseña', async () => {
+    mockApagar.mockResolvedValue('anulada')
     usuario()
     pintar()
     const huella = await screen.findByRole('switch', { name: 'Entrar con huella' })

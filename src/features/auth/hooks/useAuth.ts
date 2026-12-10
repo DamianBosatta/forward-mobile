@@ -3,6 +3,7 @@ import { useAuthStore, parsePermissionsFromArray } from '../store/auth.store';
 import { configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { cerrarSesion } from '../lib/cerrarSesion';
+import { anularPermisosPendientes } from '../lib/permisoDeHuella';
 import { esSinRespuesta, esTiempoAgotado, mensajeDeError } from '@/core/api/errores';
 import { logger } from '@/core/utils/logger';
 
@@ -146,7 +147,9 @@ export function useAuth() {
     });
 
     // Cargar perfil y permisos inmediatamente. Sin ellos no hay sesión usable: no se reporta éxito.
-    return refreshPermissions(tokens.access_token);
+    const cargado = await refreshPermissions(tokens.access_token);
+    if (cargado) void anularPermisosPendientes();
+    return cargado;
   }, [queryClient, setTokens, refreshPermissions]);
 
   const login = useCallback(async (username: string, password: string): Promise<boolean> => {
