@@ -366,6 +366,22 @@ describe('Ingreso', () => {
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
+    it('si el permiso guardado es de otra persona, no entra con él y lo borra', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'someone-else' });
+      await tocarHuella();
+      expect(await screen.findByText('La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.')).toBeTruthy();
+      expect(mockForget).toHaveBeenCalled();
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+    });
+
+    it('si el teléfono no pudo leer el permiso, lo dice y lo conserva', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'unreadable' });
+      await tocarHuella();
+      expect(await screen.findByText('No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.')).toBeTruthy();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Entrar con huella' })).toBeTruthy();
+    });
+
     it('si las huellas del teléfono cambiaron, lo dice y hay que activarla de nuevo', async () => {
       mockReadPermission.mockResolvedValue({ status: 'lost' });
       await tocarHuella();

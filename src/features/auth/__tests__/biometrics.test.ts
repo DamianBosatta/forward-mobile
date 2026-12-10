@@ -22,6 +22,7 @@ import {
   declineBiometricLogin,
   deleteStoredPassword,
   forgetBiometricLogin,
+  forgetPermission,
   getBiometricChoice,
   getBiometricChoiceFor,
   hasSavedPermission,
@@ -113,6 +114,13 @@ describe('device permission behind the fingerprint', () => {
     expect(await readPermission()).toEqual({ status: 'lost' })
   })
 
+  it.each(['ERR_DECRYPT', 'ERR_KEY_STORE'])('the phone fails to open it (%s): it is not a cancellation, and the permission stays', async (code) => {
+    await savePermission(PERMISSION)
+    ;(SecureStore.getItemAsync as jest.Mock).mockImplementationOnce(async () => { throw Object.assign(new Error('x'), { code }) })
+    expect(await readPermission()).toEqual({ status: 'unreadable' })
+    expect(mockStore.has(PERMISO)).toBe(true)
+  })
+
   it('without fingerprints on the phone it asks nothing', async () => {
     await savePermission(PERMISSION)
     ;(SecureStore.getItemAsync as jest.Mock).mockClear()
@@ -136,6 +144,32 @@ describe('device permission behind the fingerprint', () => {
     expect(await getBiometricChoice()).toBeNull()
   })
 
+  it('forgetting one permission leaves the decision, and never touches a different permission', async () => {
+    await savePermission(PERMISSION)
+    await forgetPermission('p-0')
+    expect(await getBiometricChoice()).toBe('enabled')
+    await forgetPermission('p-1')
+    expect(mockStore.has(PERMISO)).toBe(false)
+    expect(await getBiometricChoice()).toBeNull()
+    await declineBiometricLogin('emanuel.p')
+    await forgetPermission('p-1')
+    expect(await getBiometricChoice()).toBe('disabled')
+  })
+
+  it('turning it off: if the phone cannot delete the permission it throws and it still reads as on', async () => {
+    await savePermission(PERMISSION)
+    ;(SecureStore.deleteItemAsync as jest.Mock).mockImplementationOnce(async () => { throw new Error('keystore') })
+    await expect(declineBiometricLogin('emanuel.p')).rejects.toThrow('keystore')
+    expect(await getBiometricChoice()).toBe('enabled')
+  })
+
+  it('turning it off: if only the decision cannot be written, the id still comes back to revoke it', async () => {
+    await savePermission(PERMISSION)
+    ;(SecureStore.setItemAsync as jest.Mock).mockImplementationOnce(async () => { throw new Error('keystore') })
+    expect(await declineBiometricLogin('emanuel.p')).toBe('p-1')
+    expect(await isBiometricLoginEnabled()).toBe(false)
+  })
+
   it('a "yes" with no permission saved (turned on in Mi cuenta by an older build) is asked again', async () => {
     mockStore.set(DECISION, 'true')
     mockStore.set(DUENIO, 'emanuel.p')
@@ -155,6 +189,20 @@ describe('the decision belongs to the person who took it', () => {
     await savePermission(PERMISSION)
     expect(await getBiometricChoiceFor(' Emanuel.P ')).toBe('enabled')
     expect(await hasSavedPermission()).toBe(true)
+  })
+
+  it('the email and the username of the profile are the same person', async () => {
+    await savePermission(PERMISSION)
+    expect(await getBiometricChoiceFor('emanuel@forward.test', 'emanuel.p', undefined)).toBe('enabled')
+    expect(await getBiometricChoiceFor('ana@forward.test', 'ana.g', 'ana@forward.test')).toBeNull()
+    expect(mockStore.has(PERMISO)).toBe(false)
+  })
+
+  it.each([['of someone else', 'ana.g'], ['not recorded', undefined]])('the owner is %s: the permission is not handed over', async (_caso, duenio) => {
+    await savePermission(PERMISSION)
+    if (duenio) mockStore.set(DUENIO, duenio)
+    else mockStore.delete(DUENIO)
+    expect(await readPermission()).toEqual({ status: 'someone-else' })
   })
 
   it('a decline by one person does not stop the offer for another', async () => {
@@ -213,14 +261,41 @@ describe('password stored by an older build', () => {
     expect(await takeReactivateNotice()).toBe(false)
   })
 
-  it('a clean-up that fails halfway does not throw and the next start finishes it', async () => {
+  it.each([
+    ['reading the marker', () => (SecureStore.getItemAsync as jest.Mock).mockImplementationOnce(async () => { throw new Error('locked') })],
+    ['leaving the notice', () => (SecureStore.setItemAsync as jest.Mock).mockImplementationOnce(async () => { throw new Error('locked') })],
+  ])('%s fails: the password is already gone, and the next start finishes the clean-up', async (_caso, romper) => {
+    phoneOfOlderBuild()
+    romper()
+    await expect(deleteStoredPassword()).resolves.toBeUndefined()
+    expect(mockStore.has(VIEJA)).toBe(false)
+    await deleteStoredPassword()
+    expect(await takeReactivateNotice()).toBe(true)
+    expect(mockStore.has(MARCA_VIEJA)).toBe(false)
+  })
+
+  it('a delete that fails does not throw and the next start tries again', async () => {
     phoneOfOlderBuild()
     ;(SecureStore.deleteItemAsync as jest.Mock).mockImplementationOnce(async () => { throw new Error('locked') })
     await expect(deleteStoredPassword()).resolves.toBeUndefined()
-    expect(mockStore.has(VIEJA)).toBe(true)
     await deleteStoredPassword()
     expect(mockStore.has(VIEJA)).toBe(false)
     expect(await takeReactivateNotice()).toBe(true)
+  })
+
+  it('activating never writes the "yes" of older builds: going back to one would store the password with it', async () => {
+    mockStore.set(DECISION, 'false')
+    await savePermission(PERMISSION)
+    expect(mockStore.has(DECISION)).toBe(false)
+    expect(await getBiometricChoice()).toBe('enabled')
+  })
+
+  it('a "yes" left by an older build after going back to it: that permission goes too and the person is asked again', async () => {
+    await savePermission(PERMISSION)
+    mockStore.set(DECISION, 'true')
+    await deleteStoredPassword()
+    expect(mockStore.has(PERMISO)).toBe(false)
+    expect(await getBiometricChoiceFor('emanuel.p')).toBeNull()
   })
 
   it('a later start never touches a permission already activated', async () => {
