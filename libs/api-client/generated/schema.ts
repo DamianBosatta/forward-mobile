@@ -18877,6 +18877,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Sessions/dispositivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EmitirPermisoDeDispositivoRequest"];
+                    "text/json": components["schemas"]["EmitirPermisoDeDispositivoRequest"];
+                    "application/*+json": components["schemas"]["EmitirPermisoDeDispositivoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PermisoDeDispositivoDto"];
+                        "application/json": components["schemas"]["PermisoDeDispositivoDto"];
+                        "text/json": components["schemas"]["PermisoDeDispositivoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Sessions/{tokenId}": {
         parameters: {
             query?: never;
@@ -26828,6 +26871,10 @@ export interface components {
             motivo?: string | null;
             items?: components["schemas"]["NotaCreditoItemInput"][] | null;
         };
+        EmitirPermisoDeDispositivoRequest: {
+            password: string;
+            dispositivo: string;
+        };
         EmpacarVentaCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -29275,6 +29322,12 @@ export interface components {
             data?: components["schemas"]["PeriodoFiscalDto"];
             codigo?: string | null;
         };
+        PermisoDeDispositivoDto: {
+            id: string;
+            permiso: string;
+            /** Format: date-time */
+            venceEn: string;
+        };
         PesoEmpacadoDto: {
             /** Format: uuid */
             ventaId: string;
@@ -31075,6 +31128,7 @@ export interface components {
             codigo?: string | null;
         };
         SesionActivaDto: {
+            tipo?: string | null;
             id: string;
             /** Format: date-time */
             createdAt?: string | null;
