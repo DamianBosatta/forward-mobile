@@ -86,6 +86,8 @@ Cada merge llega primero al 20 % de los teléfonos (`OTA_ROLLOUT_PERCENTAGE` en 
    - `promover` con `porcentaje` 100 la manda a todos (con un número menor la sube de a poco).
    - `revertir` la saca de los teléfonos que ya la tenían.
 
+   Las dos acciones recorren Android y iOS: cada plataforma tiene su propio grupo y su propio rollout.
+
 Mientras una actualización espera esa decisión, EAS no deja publicar otra: el job `publish-update` de un segundo merge queda en rojo con un mensaje que lo dice, hasta que se promueva o se revierta la primera. Es a propósito: el CI nunca usa `--force-end-active-rollout`, que mandaría la nueva a todos de golpe. `ota-rollout` necesita el mismo secreto `EXPO_TOKEN`.
 
 ### Sourcemaps de las OTA en Sentry (MS-02)

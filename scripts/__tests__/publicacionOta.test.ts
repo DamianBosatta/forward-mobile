@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { rolloutsActivos } from '../rollouts-activos'
 
 const leer = (archivo: string) =>
   fs.readFileSync(path.resolve(__dirname, '../../.github/workflows', archivo), 'utf8').replace(/\r\n/g, '\n')
@@ -35,6 +36,29 @@ describe('publicación de OTA en CI (MS-01, MS-02, MA-01)', () => {
     expect(rollout).toContain('workflow_dispatch')
     expect(rollout).toContain('eas update:edit')
     expect(rollout).toContain('eas update:revert-update-rollout')
+  })
+
+  it('MS-01: revertir nombra el grupo y el mensaje, lo único que EAS acepta sin preguntas', () => {
+    const revertir = paso(leer('ota-rollout.yml'), 'Revert the rollout')
+    expect(revertir).toContain('--group "$GROUP" --message')
+    expect(revertir).not.toContain('--channel')
+  })
+
+  it('MS-01: promover y revertir recorren todos los rollouts en curso (Android y iOS son grupos distintos)', () => {
+    const rollout = leer('ota-rollout.yml')
+    expect(rollout).not.toContain('--platform android')
+    for (const nombre of ['Revert the rollout', 'Change the rollout percentage']) {
+      expect(paso(rollout, nombre)).toContain('for GROUP in $GROUPS_EN_CURSO')
+    }
+  })
+
+  it('MS-01: en curso es solo lo último de cada plataforma que todavía tiene porcentaje', () => {
+    const grupo = (group: string, platforms: string, rolloutPercentage?: number) => ({ group, platforms, rolloutPercentage })
+    expect(rolloutsActivos({ currentPage: [grupo('a2', 'android', 20), grupo('i2', 'ios', 20), grupo('i1', 'ios'), grupo('a1', 'android')] })).toEqual(['a2', 'i2'])
+    expect(rolloutsActivos({ currentPage: [grupo('i2', 'ios', 20), grupo('a2', 'android'), grupo('a1', 'android', 20)] })).toEqual(['i2'])
+    expect(rolloutsActivos({ currentPage: [grupo('ambas', 'android, ios', 20)] })).toEqual(['ambas'])
+    expect(rolloutsActivos({ currentPage: [grupo('a2', 'android'), grupo('i2', 'ios')] })).toEqual([])
+    expect(() => rolloutsActivos({ error: 'x' })).toThrow()
   })
 
   it('MS-02: sube los sourcemaps a Sentry sin hacer fallar un update ya publicado', () => {
