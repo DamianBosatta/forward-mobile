@@ -2,6 +2,7 @@ import React from 'react'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useParadasPospuestas } from '@/features/logistica/store/paradasPospuestas.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
@@ -109,6 +110,35 @@ describe('"Volver más tarde" reaches the office', () => {
       fireEvent.press(boton)
     })
     expect(leerCola('u1')).toHaveLength(1)
+  })
+
+  const posponerLaPrimera = async () => {
+    await userEvent.press(await screen.findByLabelText('¡Llegué!'))
+    await userEvent.press(await screen.findByText('Volver más tarde'))
+  }
+  const AVISO = /Quedó para más tarde|Es la última parada/
+
+  it('the notice belongs to its trip: the next trip opens without it', async () => {
+    pintar()
+    await posponerLaPrimera()
+    expect(await screen.findByText('Quedó para más tarde. La próxima es la parada 2: Av. Cobro 2.')).toBeTruthy()
+    const otra = hoja({ id: 'h2', detalles: [entrega('q1', 1, 'Calle Q 1'), entrega('q2', 2, 'Calle Q 2')], paradasCobro: [] })
+    mockGet.mockImplementation(() => Promise.resolve(otra))
+    act(() => useLogisticaStore.getState().setActiveTripId('h2'))
+    expect(await screen.findByText('0 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('Calle Q 1')).toBeTruthy()
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  it('the notice leaves when the trip is closed', async () => {
+    pintar()
+    await posponerLaPrimera()
+    await screen.findByText(AVISO)
+    const cerrada = hoja({ estado: 3 })
+    mockGet.mockImplementation(() => Promise.resolve(cerrada))
+    act(() => useHojaRutaGuardada.getState().guardar(cerrada as never))
+    expect(await screen.findByText('Viaje finalizado.')).toBeTruthy()
+    expect(screen.queryByText(AVISO)).toBeNull()
   })
 
   it('"Ir ahora" stays on the phone: it adds nothing to the queue', async () => {

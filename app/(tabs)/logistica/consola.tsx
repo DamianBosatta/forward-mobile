@@ -97,8 +97,8 @@ export default function ConsolaChoferScreen() {
   /** Cierre de "No pude entregar": `claveCola` es la de la cola si quedó en el teléfono por falta de señal. */
   const [avisado, setAvisado] = useState<{ claveCola: string | null } | null>(null)
   const [notaCargando, setNotaCargando] = useState(false)
-  /** Lo que se le dice al chofer al dejar una parada "para más tarde": cuál es la próxima. */
-  const [avisoPosponer, setAvisoPosponer] = useState<string | null>(null)
+  /** La última parada que dejó "para más tarde", con su viaje: de ahí sale el aviso de cuál es la próxima. */
+  const [recienPospuesta, setRecienPospuesta] = useState<{ hojaId: string; paradaId: string } | null>(null)
 
   // Sin id de navegación, un viaje cerrado que quedó guardado no secuestra la consola.
   useEffect(() => {
@@ -260,17 +260,15 @@ export default function ConsolaChoferScreen() {
   // "Volver más tarde": the stop stays Pendiente. This phone moves it to the end of the route at once, with or without
   // signal, and the queue tells the office that the driver passed by and when. "Ir ahora" stays on the phone.
   const puedePosponer = !soloLectura && esEstadoHojaRuta(viaje.estado, 'EnCurso')
+  // Read from the trip on screen: it never outlives its trip and it follows the route as the stops get done.
+  const avisoPosponer = puedePosponer && recienPospuesta?.hojaId === viaje.id ? avisoDePosponer(resumen, recienPospuesta.paradaId) : null
   const posponer = (paradaId: string, deCobro = false) => {
     if (!puedePosponer) return
     // A second tap before the screen repaints is the same visit: the store already has it and this render does not.
     if (useParadasPospuestas.getState().porHoja[viaje.id]?.pospuestas[paradaId] !== ordenLocal?.pospuestas[paradaId]) return
     const ahora = Date.now()
     useParadasPospuestas.getState().posponer(viaje.id, paradaId, ahora)
-    const despuesDeLaAccion = {
-      pospuestas: { ...(ordenLocal?.pospuestas ?? {}), [paradaId]: ahora },
-      irAhora: ordenLocal?.irAhora === paradaId ? null : ordenLocal?.irAhora ?? null,
-    }
-    setAvisoPosponer(avisoDePosponer(resumenRuta(detalles, cobrosConCola, despuesDeLaAccion), paradaId))
+    setRecienPospuesta({ hojaId: viaje.id, paradaId })
     setLlegue(null)
     setReportando(null)
     safeHaptics.impact('light')
@@ -285,7 +283,7 @@ export default function ConsolaChoferScreen() {
   const irAhora = (paradaId: string) => {
     if (!puedePosponer) return
     useParadasPospuestas.getState().irAhora(viaje.id, paradaId)
-    setAvisoPosponer(null)
+    setRecienPospuesta(null)
   }
 
   const compartirManifiesto = async () => {
@@ -426,7 +424,7 @@ export default function ConsolaChoferScreen() {
           avisos={avisos}
           onLlegue={(p) => {
             setErrorReporte(null)
-            setAvisoPosponer(null)
+            setRecienPospuesta(null)
             setLlegue({ parada: p, numero: resumen.proxima?.numero ?? 0 })
           }}
           onComoLlegar={(p) => abrir(urlComoLlegar(p.direccion))}

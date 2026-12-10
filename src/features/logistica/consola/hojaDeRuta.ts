@@ -115,13 +115,15 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
 
 /**
  * Lo que se le dice al chofer al pasar "Volver más tarde": cuál es la próxima parada. Si la pospuesta es la única
- * pendiente, sigue siendo la próxima y se le avisa que es la última. `resumen` ya lleva la parada pospuesta.
+ * pendiente, sigue siendo la próxima y se le avisa que es la última. `resumen` ya lleva la parada pospuesta; si esa
+ * parada ya no está pendiente en este viaje (se resolvió o el viaje es otro), no hay nada que avisar.
  */
-export function avisoDePosponer(resumen: ResumenRuta, paradaId: string): string {
+export function avisoDePosponer(resumen: ResumenRuta, paradaId: string): string | null {
   const proxima = resumen.proxima ?? resumen.proximaCobro
-  if (!proxima) return 'Quedó para más tarde.'
-  const id = 'cobro' in proxima ? proxima.cobro.id : proxima.parada.id
-  if (id === paradaId) return 'Es la última parada que te queda: sigue siendo la próxima.'
+  if (!proxima) return null
+  const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
+  if (idDe(proxima) === paradaId) return 'Es la última parada que te queda: sigue siendo la próxima.'
+  if (!resumen.pospuestas.some((i) => idDe(i) === paradaId)) return null
   const donde = 'cobro' in proxima ? (proxima.cobro.direccion ?? proxima.cobro.clienteNombre) : proxima.parada.direccion
   return `Quedó para más tarde. La próxima es la parada ${proxima.numero}: ${donde}.`
 }

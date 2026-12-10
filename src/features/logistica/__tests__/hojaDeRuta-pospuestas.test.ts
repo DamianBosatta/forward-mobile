@@ -139,4 +139,12 @@ describe('avisoDePosponer', () => {
     const r = resumenRuta([entrega('A', 1), entrega('B', 2, EstadoParada.Entregado)], [], orden({ A: 1000 }))
     expect(avisoDePosponer(r, 'A')).toBe('Es la última parada que te queda: sigue siendo la próxima.')
   })
+
+  it('sin la parada pendiente en este viaje no avisa nada: ya resuelta, de otro viaje o con la ruta completa', () => {
+    const resuelta = resumenRuta([entrega('A', 1, EstadoParada.Entregado), entrega('B', 2)], [], orden({ A: 1000 }))
+    expect(avisoDePosponer(resuelta, 'A')).toBeNull()
+    expect(avisoDePosponer(resumenRuta(ruta), 'de-otro-viaje')).toBeNull()
+    const completa = resumenRuta([entrega('A', 1, EstadoParada.Entregado)], [], orden({ A: 1000 }))
+    expect(avisoDePosponer(completa, 'A')).toBeNull()
+  })
 })
