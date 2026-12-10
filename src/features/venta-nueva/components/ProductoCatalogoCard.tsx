@@ -48,10 +48,14 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   const abrir = () => onAbrirOferta(p)
   const pr = presentacionDe(p)
   const enCarrito = !p.esPadreDeVariantes && !!linea && linea.cantidad > 0 && !!onCambiarCantidad
-  const [modoElegido, setModoElegido] = useState<ModoCantidad | null>(null)
+  // Con su producto: la lista reusa la tarjeta y el modo de uno no puede quedar en el siguiente.
+  const [elegido, setElegido] = useState<{ id: string; modo: ModoCantidad } | null>(null)
+  const modoElegido = elegido?.id === p.id ? elegido.modo : null
   const modo = modoElegido && pr.modos.includes(modoElegido) ? modoElegido : modoDeCantidad(pr, linea?.cantidad ?? 0)
   // Lo que suma el "+" en este modo, en unidades (paso está en las unidades del modo).
   const paso = unidadesDe(pr, modo, pr.paso[modo])
+  // Sumar o restar deja fijo el modo en que se venía cargando: si no, al completar un bulto el "+" siguiente sumaría otro bulto.
+  const moverCantidad = (cantidadNueva: number) => { setElegido({ id: p.id, modo }); onCambiarCantidad?.(p.id, cantidadNueva) }
 
   return (
     <View
@@ -92,15 +96,15 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
         {enCarrito && linea ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], flexWrap: 'wrap' }}>
             <SeVendePor compacto presentacion={pr} modo={modo}
-              onCambiar={(m) => { setModoElegido(m); onCambiarCantidad?.(p.id, convertirModo(pr, m, linea.cantidad)) }} />
+              onCambiar={(m) => { setElegido({ id: p.id, modo: m }); onCambiarCantidad?.(p.id, convertirModo(pr, m, linea.cantidad)) }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-              <Redondo c={c} label="−" a11y={`Restar ${p.nombre}`} disabled={linea.cantidad - paso < multiploDe(p)} onPress={() => onCambiarCantidad?.(p.id, linea.cantidad - paso)} />
+              <Redondo c={c} label="−" a11y={`Restar ${p.nombre}`} disabled={linea.cantidad - paso < multiploDe(p)} onPress={() => moverCantidad(linea.cantidad - paso)} />
               <View style={{ minWidth: 56, height: 48, paddingHorizontal: space[2], borderRadius: radii.cantidad, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
                 <Text accessibilityLabel={`${modo === 'bultos' ? 'Bultos' : 'Unidades'}: ${valorEn(pr, modo, linea.cantidad)}`} style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink, textAlign: 'center' }}>
                   {mostrarNumero(valorEn(pr, modo, linea.cantidad))}
                 </Text>
               </View>
-              <Redondo c={c} label="+" a11y={`Sumar ${p.nombre}`} disabled={linea.cantidad + paso > TOPE_CANTIDAD} onPress={() => onCambiarCantidad?.(p.id, linea.cantidad + paso)} />
+              <Redondo c={c} label="+" a11y={`Sumar ${p.nombre}`} disabled={linea.cantidad + paso > TOPE_CANTIDAD} onPress={() => moverCantidad(linea.cantidad + paso)} />
             </View>
           </View>
         ) : null}
