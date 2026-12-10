@@ -340,6 +340,20 @@ describe('Mi cuenta', () => {
     expect(mockBajaPush.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0])
   })
 
+  // Un 401 de fondo mientras el servidor revoca cerraría la sesión como forzada: sin permiso de origen, la huella queda.
+  it('cambiar de servidor suelta el permiso de huella de la sesión antes de revocar', async () => {
+    usuario()
+    useAuthStore.setState({ permisoDeOrigen: 'p-1' })
+    const alRevocar: (string | null)[] = []
+    mockPost.mockImplementationOnce(async () => { alRevocar.push(useAuthStore.getState().permisoDeOrigen); return true })
+    pintar()
+    await userEvent.press(screen.getByRole('radio', { name: 'Local' }))
+    await userEvent.press(screen.getByLabelText('Confirmar: Cambiar y salir'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
+    expect(alRevocar).toEqual([null])
+  })
+
   it('el texto no promete cerrar la web al instante', () => {
     usuario()
     pintar()

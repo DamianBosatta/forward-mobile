@@ -3,6 +3,7 @@ import { useAuthStore, parsePermissionsFromArray } from '../store/auth.store';
 import { configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { alRechazarElRefresh, cerrarSesion } from '../lib/cerrarSesion';
+import { numeroDeSesion } from '../lib/numeroDeSesion';
 import { anularPermisosPendientes } from '../lib/permisoDeHuella';
 import { esSinRespuesta, esTiempoAgotado, mensajeDeError } from '@/core/api/errores';
 import { logger } from '@/core/utils/logger';
@@ -78,6 +79,7 @@ export function useAuth() {
   const refreshPermissions = useCallback(async (token?: string): Promise<boolean> => {
     const accessToken = token ?? useAuthStore.getState().accessToken;
     if (!accessToken) return false;
+    const sesion = numeroDeSesion();
 
     try {
       const [profileRes, permissionsRes] = await Promise.all([
@@ -100,6 +102,8 @@ export function useAuth() {
       if (profileRes.ok && permissionsRes.ok) {
         const profile = await profileRes.json();
         const permissionsData = await permissionsRes.json();
+        // That session was closed meanwhile: the store may already be someone else's.
+        if (numeroDeSesion() !== sesion) return false;
         
         const rawPermissions = permissionsData.permissions ?? permissionsData.Permissions ?? [];
         const parsedPermissions = parsePermissionsFromArray(rawPermissions);
@@ -123,7 +127,7 @@ export function useAuth() {
 
   /**
    * Opens the session with the tokens of either sign-in; `permisoDeOrigen` is the fingerprint permission's id, or null
-   * for the password. False if the profile and permissions did not load.
+   * for the password. False if the profile and permissions did not load: there is no usable session, so it is closed.
    */
   const abrirSesion = useCallback(async (tokens: { access_token: string; refresh_token?: string }, permisoDeOrigen: string | null): Promise<boolean> => {
     // Lo que quedó en la caché (y en el teléfono) es de la sesión anterior, quizá de otro usuario.
@@ -133,6 +137,7 @@ export function useAuth() {
       refreshToken: tokens.refresh_token ?? '',
     });
     useAuthStore.getState().setPermisoDeOrigen(permisoDeOrigen);
+    const sesion = numeroDeSesion();
 
     // Configurar el cliente HTTP
     configureApiClient({
@@ -147,6 +152,8 @@ export function useAuth() {
     // Cargar perfil y permisos inmediatamente. Sin ellos no hay sesión usable: no se reporta éxito.
     const cargado = await refreshPermissions(tokens.access_token);
     if (cargado) void anularPermisosPendientes();
+    // Not a forced logout: the fingerprint stays. If it was already closed, the open one belongs to a later sign-in.
+    else if (numeroDeSesion() === sesion) await cerrarSesion();
     return cargado;
   }, [queryClient, setTokens, refreshPermissions]);
 
@@ -212,8 +219,6 @@ export function useAuth() {
       setLockedUntil(null);
 
       if (!(await abrirSesion(tokens, null))) {
-        // Not a forced logout: the fingerprint stays.
-        await cerrarSesion();
         setIsLoading(false);
         setError(SIN_PERMISOS);
         return false;
@@ -243,8 +248,6 @@ export function useAuth() {
       const cuerpo = await res.json().catch(() => null);
       if (!res.ok || !cuerpo?.access_token) return rechazoDelPermiso(res.ok ? null : cuerpo?.error, res.status);
       if (await abrirSesion(cuerpo, permiso.id)) return { entro: true };
-      // Not a forced logout: the server had just accepted the permission, so the fingerprint stays.
-      await cerrarSesion();
       return { entro: false, permisoInvalido: false, mensaje: SIN_PERMISOS };
     } catch (err: unknown) {
       if (esSinRespuesta(err)) return { entro: false, permisoInvalido: false, mensaje: mensajeDeError(err) };
