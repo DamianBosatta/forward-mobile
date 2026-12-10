@@ -86,13 +86,13 @@ async function anularEnElServidor(usuarioId: string, id: string): Promise<Result
   try {
     await anularPermisoDeDispositivo(id)
   } catch (e) {
-    const status = e instanceof ApiError ? e.status : null
-    if (status !== 404 && status !== 403) {
-      logger.info('Permiso de huella sin anular en el servidor', status ?? 'sin respuesta')
+    // By the API's code, not the status: a proxy or a firewall also answers 404 and 403, and that settles nothing.
+    // `NoEncontrado`: already revoked. `SinPermiso`: it is not this person's, asking again changes nothing.
+    if (esError(e, 'SinPermiso')) resultado = 'solo-telefono'
+    else if (!esError(e, 'NoEncontrado')) {
+      logger.info('Permiso de huella sin anular en el servidor', e instanceof ApiError ? e.status : 'sin respuesta')
       return 'pendiente'
     }
-    // 404: already revoked. 403: it is not this person's, asking again changes nothing.
-    if (status === 403) resultado = 'solo-telefono'
   }
   guardarPorAnular(usuarioId, porAnular(usuarioId).filter((pendiente) => pendiente !== id))
   return resultado

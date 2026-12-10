@@ -8,6 +8,7 @@ import { estadoDelAlmacen } from '@/core/utils/storage'
 import { useAuthStore } from '../store/auth.store'
 import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
 import { forgetBiometricLogin, forgetPermission } from '../utils/biometrics'
+import { darPorTerminadaLaSesion } from './numeroDeSesion'
 
 /**
  * The one logout of the app (audit A-01 + M-02). Every path ends here, in one of two kinds:
@@ -53,6 +54,7 @@ let cerrando = false
  * writes at once, like MMKV.
  */
 async function borrarDatosDeLaSesion({ forzado, permisoDeOrigen }: OpcionesDeCierre & { permisoDeOrigen: string | null }): Promise<void> {
+  darPorTerminadaLaSesion()
   if (cacheDeLaApp) {
     cacheDeLaApp.queryClient.clear()
     await cacheDeLaApp.persister.removeClient()
