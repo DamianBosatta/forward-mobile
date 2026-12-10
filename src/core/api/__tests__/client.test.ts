@@ -1,4 +1,4 @@
-import { api, ApiError, attemptRefresh, configureApiClient, tokenFresco } from '@/core/api/client'
+import { api, ApiError, attemptRefresh, configureApiClient, fetchWithTimeout, observarLecturas, sondearSenal, tokenFresco } from '@/core/api/client'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 const mockLogError = jest.fn()
@@ -237,6 +237,21 @@ describe('plazo por request', () => {
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
   })
 
+  it.each(['post', 'put', 'patch', 'delete'] as const)('S3: con la señal vigilada, un %s se corta a los 15 s, ni antes ni después, y nadie lo mira', async (metodo) => {
+    const oyente = jest.fn(() => jest.fn())
+    const soltar = observarLecturas(oyente)
+    mockFetch.mockImplementationOnce(fetchLento(60_000))
+    let corte: unknown = null
+    void fallo(api[metodo]('/api/v1/Ventas', { total: 1 })).then((e) => { corte = e })
+    await jest.advanceTimersByTimeAsync(14_900)
+    expect(corte).toBeNull()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(corte).toMatchObject({ name: 'AbortError' })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(oyente).not.toHaveBeenCalled()
+    soltar()
+  })
+
   it('a POST without its own deadline is still cut at 15 s (the default every existing caller keeps)', async () => {
     mockFetch.mockImplementationOnce(fetchLento(60_000))
     const enCurso = fallo(api.post('/api/v1/Lento', { a: 1 }))
@@ -411,5 +426,64 @@ describe('TZ-01: id de correlación', () => {
     responder(500, { traceId: 'traza-9' })
     await fallo(api.get('/x'))
     expect(JSON.stringify(mockLogError.mock.calls)).toContain('traza-9')
+  })
+})
+
+describe('observarLecturas: solo mira las lecturas con el plazo de siempre', () => {
+  const alEmpezar = jest.fn()
+  const alTerminar = jest.fn()
+  let soltar: () => void
+  beforeEach(() => {
+    alEmpezar.mockClear()
+    alTerminar.mockClear()
+    soltar = observarLecturas(() => { alEmpezar(); return alTerminar })
+  })
+  afterEach(() => soltar())
+
+  it('un GET avisa que empezó y cómo terminó', async () => {
+    responder(200, { succeeded: true, data: 1 })
+    await api.get('/api/v1/Stock')
+    expect(alEmpezar).toHaveBeenCalledTimes(1)
+    expect(alTerminar).toHaveBeenCalledWith('respondio')
+    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'))
+    await fallo(api.get('/api/v1/Stock'))
+    expect(alTerminar).toHaveBeenLastCalledWith('sinRespuesta')
+  })
+
+  it('un error del servidor es una respuesta; una pantalla que se va la cancela', async () => {
+    responder(500, {})
+    await fallo(api.get('/api/v1/Stock'))
+    expect(alTerminar).toHaveBeenLastCalledWith('respondio')
+    const corte = new AbortController()
+    corte.abort()
+    mockFetch.mockRejectedValueOnce(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+    await fallo(fetchWithTimeout('https://x/api/v1/Stock', { signal: corte.signal }))
+    expect(alTerminar).toHaveBeenLastCalledWith('cancelada')
+  })
+
+  it.each(['post', 'put', 'patch', 'delete'] as const)('S3: un %s no pasa por el observador y sale igual que sin él', async (metodo) => {
+    const enviar = async () => {
+      responder(200, { succeeded: true, data: 1 })
+      if (metodo === 'delete') await api.delete('/api/v1/Ventas/1')
+      else await api[metodo]('/api/v1/Ventas', { total: 10 }, { headers: { 'X-Idempotency-Key': 'k1' } })
+      const [url, init] = mockFetch.mock.calls.at(-1) as [string, RequestInit]
+      const { 'X-Correlation-ID': _id, ...headers } = init.headers as Record<string, string>
+      return { url, metodo: init.method, cuerpo: init.body, headers }
+    }
+    const conObservador = await enviar()
+    expect(alEmpezar).not.toHaveBeenCalled()
+    soltar()
+    expect(await enviar()).toEqual(conObservador)
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('ni la descarga larga ni el sondeo se observan', async () => {
+    responder(200, {})
+    await fetchWithTimeout('https://x/api/v1/pdf', {}, 120_000)
+    responder(502, {})
+    expect(await sondearSenal(2_000)).toBe(true)
+    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'))
+    expect(await sondearSenal(2_000)).toBe(false)
+    expect(alEmpezar).not.toHaveBeenCalled()
   })
 })

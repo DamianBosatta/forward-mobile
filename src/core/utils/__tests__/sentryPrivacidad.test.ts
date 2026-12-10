@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native'
-import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry } from '../sentryPrivacidad'
+import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry, rutaSinIds } from '../sentryPrivacidad'
 
 jest.mock('@sentry/react-native', () => ({ setUser: jest.fn() }))
 
@@ -67,6 +67,36 @@ describe('limpiarTransaccion: every URL attribute the SDK writes (MS-R6-01)', ()
       'http.method': 'GET',
     })
     expect(JSON.stringify(t)).not.toContain('searchTerm=abc')
+  })
+})
+
+describe('screen timing: only route patterns leave the phone (S4)', () => {
+  const UUID = '3f2b8c1e-9a4d-4e0b-8c55-1a2b3c4d5e6f'
+  it('rutaSinIds replaces numeric, uuid and long hex segments and keeps patterns', () => {
+    expect(rutaSinIds(`/ventas/${UUID}`)).toBe('/ventas/[id]')
+    expect(rutaSinIds('/clientes/4821/editar')).toBe('/clientes/[id]/editar')
+    expect(rutaSinIds('/ventas/[id]')).toBe('/ventas/[id]')
+    expect(rutaSinIds('GET https://api/x/Ventas/4821/Items')).toBe('GET https://api/x/Ventas/[id]/Items')
+    expect(rutaSinIds('/clientes?q=ana')).toBe('/clientes?<redacted>')
+  })
+
+  it('a navigation transaction keeps the pattern, the timings and drops ids, params and query', () => {
+    const t = limpiarTransaccion({
+      type: 'transaction',
+      transaction: `/ventas/${UUID}?q=juan%20perez`,
+      contexts: { trace: { data: {
+        'route.name': `/ventas/${UUID}`, 'route.path': '/ventas/4821', 'route.url': `/ventas/4821?q=ana`,
+        'route.params.id': '4821', 'route.params.q': 'juan perez', 'route.has_been_seen': true,
+      } } },
+      spans: [{ op: 'http.client', description: `GET https://api/x/Ventas/${UUID}/Items?busqueda=ana`, data: { url: `https://api/x/Ventas/${UUID}?busqueda=ana` } }],
+      breadcrumbs: [{ category: 'navigation', data: { from: '/clientes/4821', to: `/ventas/${UUID}?q=ana` } }],
+    } as never)
+    expect(t.transaction).toBe('/ventas/[id]?<redacted>')
+    expect(t.contexts?.trace?.data).toEqual({ 'route.name': '/ventas/[id]', 'route.path': '/ventas/[id]', 'route.has_been_seen': true })
+    expect(t.spans![0]!.description).toBe('GET https://api/x/Ventas/[id]/Items?<redacted>')
+    expect(t.breadcrumbs![0]!.data).toEqual({ from: '/clientes/[id]', to: '/ventas/[id]?<redacted>' })
+    const todo = JSON.stringify(t)
+    for (const dato of [UUID, '4821', 'juan', 'perez', 'ana', 'busqueda=']) expect(todo).not.toContain(dato)
   })
 })
 

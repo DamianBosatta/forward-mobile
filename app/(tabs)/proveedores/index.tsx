@@ -7,8 +7,9 @@ import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -42,6 +43,7 @@ export default function ProveedoresScreen() {
   const { proveedores, totalCount, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
   const sinRed = esFallaDeRed(error)
   const hayDatos = proveedores.length > 0
+  const guardado = conservaLoGuardado(error, hayDatos)
   const dosPaneles = width >= ANCHO_DOS_PANELES
 
   const abrir = useCallback((id: string) => {
@@ -64,8 +66,8 @@ export default function ProveedoresScreen() {
     <View style={{ flex: 1 }}>
       {error && !(sinRed && !hayDatos) ? (
         <View style={{ padding: space[4] }}>
-          {sinRed ? (
-            <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt || undefined)}</Notice>
+          {guardado ? (
+            <AvisoGuardado guardadoA={dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la lista de proveedores.')}</Notice>
           )}

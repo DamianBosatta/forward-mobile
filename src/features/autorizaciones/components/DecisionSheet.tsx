@@ -42,6 +42,8 @@ interface Props {
   cantidades?: Record<string, string>
   erroresDeCantidad?: Record<string, string>
   onCantidad?: (id: string, texto: string) => void
+  /** Avisa que la decisión salió (`true`) o que falló (`false`); si sale bien o se cierra la hoja, avisan `onHecho` y `onClose`. */
+  onEnviando?: (enviando: boolean) => void
   onConflicto?: (mensaje: string) => void
   onClose: () => void
   onHecho?: () => void
@@ -51,7 +53,7 @@ interface Props {
  * Confirmación de la decisión. Rechazar pide el motivo (obligatorio: vuelve al vendedor).
  * Autorizar pide confirmación y una razón, obligatoria solo con margen en amarillo.
  */
-export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendiente, razonObligatoria = false, ofrecerDescuento = false, bloqueado = false, ajustes, cambios = [], bloqueoDeAjustes = null, lineasAjustables = [], lineasSinProblema = [], cantidades = {}, erroresDeCantidad = {}, onCantidad, onConflicto, onClose, onHecho }: Props) {
+export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendiente, razonObligatoria = false, ofrecerDescuento = false, bloqueado = false, ajustes, cambios = [], bloqueoDeAjustes = null, lineasAjustables = [], lineasSinProblema = [], cantidades = {}, erroresDeCantidad = {}, onCantidad, onEnviando, onConflicto, onClose, onHecho }: Props) {
   const c = useColors()
   const [texto, setTexto] = useState('')
   const [descuento, setDescuento] = useState('')
@@ -74,6 +76,7 @@ export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendie
   const listo = {
     onSuccess: () => { cerrar(); onHecho?.() },
     onError: (e: unknown) => {
+      onEnviando?.(false)
       if (!esConflictoDeVenta(e)) return
       cerrar()
       onConflicto?.(e instanceof VentaCambioError ? e.message : MENSAJE_CONFLICTO)
@@ -81,6 +84,7 @@ export function DecisionSheet({ decision, ventaId, cliente, version, fechaPendie
   }
   const confirmar = () => {
     if (falta) return
+    onEnviando?.(true)
     if (decision === 'rechazar') rechazar.mutate({ id: ventaId, version, fechaPendiente, motivo: texto }, listo)
     else autorizar.mutate({ id: ventaId, version, fechaPendiente, razon: texto, descuentoAdicionalPorcentaje: adicional.valor, ajustes }, listo)
   }

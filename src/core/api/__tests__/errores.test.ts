@@ -1,5 +1,5 @@
 import { ApiError, leerError } from '@/core/api/client'
-import { esError, esFallaDeRed, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
+import { conservaLoGuardado, esError, esFallaDeRed, guardadoMasViejo, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 
@@ -105,5 +105,27 @@ describe('totalCambiadoDe: el 409 TotalCambiado de POST /Ventas', () => {
     expect(totalCambiadoDe(new ApiError(409, 'x', undefined, 'Duplicado', data))).toBeNull()
     expect(totalCambiadoDe(new ApiError(400, 'x', undefined, 'TotalCambiado', data))).toBeNull()
     expect(totalCambiadoDe(new Error('x'))).toBeNull()
+  })
+})
+
+describe('conservaLoGuardado', () => {
+  const vencido = Object.assign(new Error('Aborted'), { name: 'AbortError' })
+  const sinRed = new TypeError('Network request failed')
+  it.each([
+    ['venció el plazo', vencido, true],
+    ['sin red', sinRed, true],
+    ['el servidor no autoriza', new ApiError(403, 'no'), false],
+    ['el servidor no lo encuentra', new ApiError(404, 'no'), false],
+    ['el servidor falló', new ApiError(500, 'no'), false],
+    ['sin error', null, false],
+  ])('%s: con datos → %s', (_, error, conDatos) => {
+    expect(conservaLoGuardado(error, true)).toBe(conDatos)
+    expect(conservaLoGuardado(error, false)).toBe(false)
+  })
+
+  it('guardadoMasViejo: la hora más vieja entre las consultas que quedaron con lo guardado', () => {
+    const q = (error: unknown, data: unknown, dataUpdatedAt: number) => ({ error, data, dataUpdatedAt })
+    expect(guardadoMasViejo(q(vencido, {}, 300), q(sinRed, {}, 200), q(null, {}, 100))).toBe(200)
+    expect(guardadoMasViejo(q(new ApiError(403, 'no'), {}, 100), q(vencido, undefined, 0))).toBeUndefined()
   })
 })

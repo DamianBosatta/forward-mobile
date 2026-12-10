@@ -5,9 +5,10 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta } from '@/core/ui/estados'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useDeudasProveedores, type DeudaProveedor } from '../api/queries'
@@ -36,7 +37,7 @@ export function DeudasAProveedores({ onPagar }: { onPagar?: (socioId: string) =>
     <FilaDeDeuda deuda={item} primera={index === 0} ultima={index === ultimoIndice} onPagar={pagar} />
   ), [ultimoIndice, pagar])
   const total = q.data?.pages?.[0]?.deudaTotal
-  const sinRed = esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, filas.length > 0)
   // Sin red y sin nada guardado, la consulta queda en pausa (sin error): eso es "sin conexión", no "no le debés a nadie".
   const pausada = useSinConexionSinDatos(q)
 
@@ -49,8 +50,8 @@ export function DeudasAProveedores({ onPagar }: { onPagar?: (socioId: string) =>
       ) : null}
       {q.error && filas.length > 0 ? (
         <View style={{ padding: space[4] }}>
-          {sinRed ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+          {guardado ? (
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudieron cargar las deudas con proveedores.')}</Notice>
           )}

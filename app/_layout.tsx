@@ -13,6 +13,7 @@ import { conectarCierreDeSesion } from '@/features/auth/lib/cerrarSesion'
 import { hasSavedCredentials } from '@/features/auth/utils/biometrics'
 import { logger } from '@/core/utils/logger'
 import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry } from '@/core/utils/sentryPrivacidad'
+import { integracionDeRutas, iniciarMedicionDeConexion } from '@/core/observability/medicionPantallas'
 import { OfertaDeHuella } from '@/features/auth/components/OfertaDeHuella'
 import { View } from 'react-native'
 import { useFonts } from '@expo-google-fonts/inter'
@@ -145,6 +146,8 @@ Sentry.init({
   // Performance tracing: sample 10% of transactions to get perf data without
   // overwhelming the Sentry quota. Defaults to 0 (no perf) when omitted.
   tracesSampleRate: 0.1,
+  // S4: same default Expo Router integration, with time to initial display on (OTA-safe, no new native code).
+  integrations: (defaults) => [...defaults.filter((i) => i.name !== 'ExpoRouter'), integracionDeRutas()],
   // SEG-06: no query string (search terms) in breadcrumbs or events.
   beforeBreadcrumb: limpiarMigaDePan,
   beforeSend: limpiarEvento,
@@ -153,6 +156,8 @@ Sentry.init({
 })
 // OPS-05: only the opaque user id is attached to events; logout clears it.
 vincularUsuarioASentry(useAuthStore)
+// S4: wifi / mobile data / none as a tag on every transaction; no-op without a DSN.
+iniciarMedicionDeConexion(process.env.EXPO_PUBLIC_SENTRY_DSN)
 
 function RootLayout() {
   const almacen = estadoDelAlmacen()

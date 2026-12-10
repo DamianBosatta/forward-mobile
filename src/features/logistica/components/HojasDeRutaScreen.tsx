@@ -3,8 +3,10 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } fr
 import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { CHIP_DE_TONO, Entrada, StatusChip, TopBar, useColumnaDeFormulario, useMenuLeading } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
@@ -74,6 +76,7 @@ export function HojasDeRutaScreen() {
   const filtro = FILTROS.find((f) => f.clave === clave) ?? FILTROS[0]
   const q = useHojasDeRuta({ estado: filtro.estado })
   const hojas = q.data ?? []
+  const guardado = conservaLoGuardado(q.error, !!q.data)
   const abrirHoja = useCallback((id: string) => router.push({ pathname: '/(tabs)/logistica/consola', params: { id } } as never), [router])
   const renderHoja = useCallback(
     ({ item, index }: { item: HojaRutaListItemDto; index: number }) => <FilaDeHoja hoja={item} indice={index} onAbrir={abrirHoja} />,
@@ -86,9 +89,12 @@ export function HojasDeRutaScreen() {
       <View testID="hojas-filtros" style={[{ flexDirection: 'row', gap: space[2], padding: space[4], paddingBottom: space[2] }, columna]}>
         {FILTROS.map((f) => <FiltroChip key={f.clave} label={f.label} activo={f.clave === clave} onPress={() => setClave(f.clave)} />)}
       </View>
+      {guardado ? (
+        <View style={[{ paddingHorizontal: space[4], paddingTop: space[2] }, columna]}><AvisoGuardado guardadoA={q.dataUpdatedAt} /></View>
+      ) : null}
       {q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las hojas de ruta" style={{ marginTop: space[8] }} />
-      ) : q.isError ? (
+      ) : q.isError && !guardado ? (
         <EstadoDePantalla tipo="sinConexion" titulo="No se pudieron cargar las hojas de ruta." texto="Probá de nuevo en un rato." accion={{ label: 'Reintentar', onPress: () => { void q.refetch() } }} />
       ) : hojas.length === 0 ? (
         <EstadoDePantalla tipo="vacio" titulo={filtro.vacio} />

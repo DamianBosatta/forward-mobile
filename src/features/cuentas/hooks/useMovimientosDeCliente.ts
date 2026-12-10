@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { useCuentaMovimientos, useMovimientosSocio } from '../api/queries'
 import { unirMovimientos, type FiltroCuenta, type MovimientoConCuenta, type MovimientosDeCuenta } from '../lib/movimientos'
 import type { TipoCuentaSocio } from '@/libs/api-client/types'
@@ -17,7 +18,8 @@ interface CuentasDelCliente {
  * vencimiento y a qué se aplicó cada crédito. Si la primera página falla por lo que sea (404 de un
  * servidor sin el endpoint, 500, sin red), cada cuenta se pide a su endpoint de movimientos —los ids
  * salen de la ficha del cliente— y se unen por fecha, como antes; y no se vuelve a probar el nuevo
- * hasta que se reabra la pantalla. Esas dos pedidas no arrancan hasta saber que el nuevo no sirve.
+ * hasta que se reabra la pantalla. Si no hubo respuesta pero ya había movimientos guardados, se siguen mostrando
+ * esos, con `guardadoA`. Esas dos pedidas no arrancan hasta saber que el nuevo no sirve.
  */
 export function useMovimientosDeCliente(socioId: string, cuentas: CuentasDelCliente, filtro: FiltroCuenta, habilitado = true, rango?: RangoDeDias) {
   // Una vez que el servidor dijo que no tiene el endpoint, no se vuelve a preguntar al cambiar de cuenta.
@@ -47,6 +49,8 @@ export function useMovimientosDeCliente(socioId: string, cuentas: CuentasDelClie
       cargando: nuevo.isLoading,
       cargandoMas: nuevo.isFetchingNextPage,
       error: falloPaginaSiguiente ? null : nuevo.error ?? null,
+      /** Cuándo se guardó lo que se muestra si el último pedido no tuvo respuesta; `undefined` si no es dato guardado. */
+      guardadoA: falloPaginaSiguiente ? undefined : guardadoMasViejo(nuevo),
       errorPaginaSiguiente: falloPaginaSiguiente ? nuevo.error : null,
       conServidorNuevo,
       // Con la página siguiente fallida el desplazamiento no insiste: solo "Reintentar".
@@ -68,12 +72,16 @@ export function useMovimientosDeCliente(socioId: string, cuentas: CuentasDelClie
     hayMas: !!f.q.hasNextPage,
   }))
 
+  // Si una de las dos cuentas fue rechazada, la lista no se da por buena aunque la otra solo no haya contestado.
+  const algunRechazo = activas.some(f => f.q.error && !conservaLoGuardado(f.q.error, !!f.q.data))
+
   return {
     movimientos: unirMovimientos(fuentes),
     hayMas: fuentes.some(f => f.hayMas),
     cargando: activas.some(f => f.q.isLoading),
     cargandoMas: activas.some(f => f.q.isFetchingNextPage),
     error: activas.find(f => f.q.error)?.q.error ?? null,
+    guardadoA: algunRechazo ? undefined : guardadoMasViejo(...activas.map(f => f.q)),
     errorPaginaSiguiente: null,
     conServidorNuevo,
     cargarMas: () => {

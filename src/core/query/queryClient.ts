@@ -1,4 +1,5 @@
-import { MutationCache, QueryClient, type DefaultOptions, type Query } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, type DefaultOptions, type Query } from '@tanstack/react-query'
+import { esSinRespuesta } from '@/core/api/errores'
 import { conectarFocoConAppState } from './focusManager'
 import { inicioKeys } from '@/core/query/inicioKeys'
 import { invalidarInicio } from '@/libs/api-client/invalidaciones'
@@ -13,6 +14,39 @@ export { inicioKeys } from './inicioKeys'
 export const STALE_TIME_DEFAULT = 10_000
 
 /**
+ * El servidor dijo que esto no se puede ver (403) o que ya no está (404). Un 500 no: es una falla suya, no una negativa.
+ * Por `status` y no por la clase del error: es lo único que hace falta para decidir.
+ */
+function esRechazo(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status
+  return status === 403 || status === 404
+}
+
+/**
+ * Lo guardado de una lectura que el servidor rechaza se tira acá, una sola vez para toda la app: si quedara, el próximo
+ * corte de señal lo volvería a mostrar como "lo último guardado" y a escribir en el teléfono ({@link debePersistir}).
+ * La consulta queda en error con esa misma falla y sin dato.
+ */
+function crearQueryCache(): QueryCache {
+  // Con reintentos, el rechazo puede no ser la última falla (403 y después un corte): se anota al pasar.
+  const rechazadas = new WeakSet<object>()
+  const cache = new QueryCache({
+    onSuccess: (_data, query) => { rechazadas.delete(query) },
+    onError: (error, query) => {
+      const rechazada = rechazadas.delete(query) || esRechazo(error)
+      if (!rechazada || query.state.data === undefined) return
+      // `fetchMeta` se limpia: sin lista no hay "falló la página siguiente". `dataUpdatedAt` queda a propósito: con 0, la
+      // copia del teléfono que entra tarde (persistConfig) parecería más nueva y traería de vuelta el dato rechazado.
+      query.setState({ ...query.state, data: undefined, fetchMeta: null })
+    },
+  })
+  cache.subscribe((evento) => {
+    if (evento.type === 'updated' && evento.action.type === 'failed' && esRechazo(evento.action.error)) rechazadas.add(evento.query)
+  })
+  return cache
+}
+
+/**
  * El QueryClient de la app (app/_layout.tsx). Los tests lo crean con esto para tener la misma
  * configuración; `consultas` pisa los valores por defecto de las consultas (p. ej. `retry: false`).
  */
@@ -20,6 +54,7 @@ export function crearQueryClient(consultas: DefaultOptions['queries'] = {}): Que
   // El foco de react-query sigue a AppState: sin esto el polling sigue con la app en segundo plano.
   conectarFocoConAppState()
   const queryClient: QueryClient = new QueryClient({
+    queryCache: crearQueryCache(),
     // Inicio resume Ventas y Compras: cualquier mutación lo puede mover, también una que falló (un 409
     // al autorizar: la venta cambió). Una sola regla acá en vez de una invalidación en cada mutación.
     // Sin devolver la promesa: react-query esperaría el refetch de Inicio (siempre montado) antes de
@@ -55,7 +90,11 @@ function esListaInfinita(query: Query): boolean {
 
 /** Qué consultas se guardan en el teléfono para abrir sin conexión. */
 export function debePersistir(query: Query): boolean {
-  if (query.state.status !== 'success') return false
+  // Un refresco que no tuvo respuesta deja la consulta en error con el último dato bueno adentro: ese se sigue guardando
+  // (si no, la mala señal borraría lo guardado justo cuando hace falta). Lo que respondió con una falla (500), no; y lo rechazado
+  // (403, 404) ya no tiene dato: lo tira `crearQueryCache`.
+  const { status, data, error } = query.state
+  if (status !== 'success' && !(data !== undefined && esSinRespuesta(error))) return false
   // `null` es "no hay dato" (p. ej. el servidor todavía no tiene el endpoint): no vale para después.
   if (query.state.data === null) return false
   if (query.meta && query.meta.persist === false) return false

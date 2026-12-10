@@ -4,10 +4,11 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { FONT, importe as cifras, radii, space, typeScale, useColors, useIsDark } from '@/libs/theme'
 import { BottomSheet, FormContainer, Notice, TopBar, TotalsRow, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useResumenVendedor, type ResumenVendedor } from '@/libs/api-client/reportes'
@@ -84,9 +85,9 @@ export function ReportesScreen() {
             <EstadoDePantalla tipo="sinPermiso" titulo="No tenés permiso para ver los reportes" />
           ) : q.isLoading ? (
             <Esqueletos bloques={ESQUELETO_REPORTE} />
-          ) : q.isError && esFallaDeRed(q.error) && q.data ? (
+          ) : q.data && conservaLoGuardado(q.error, true) ? (
             <>
-              <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+              <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
               <Secciones r={q.data} periodo={periodo} />
             </>
           ) : q.isError || !q.data ? (

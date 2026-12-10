@@ -46,6 +46,20 @@ export function esSinRespuesta(e: unknown): boolean {
 }
 
 /**
+ * True when a refresh got no answer ({@link esSinRespuesta}) and the last good data is still on the phone: the screen
+ * keeps showing it, marked as saved. A server rejection (403, 404, 500) never qualifies: that data is not shown as good.
+ */
+export function conservaLoGuardado(error: unknown, hayDatos: boolean): boolean {
+  return hayDatos && esSinRespuesta(error)
+}
+
+/** When the oldest saved data on the screen was stored, for its single mark. `undefined`: nothing on it is saved data. */
+export function guardadoMasViejo(...consultas: { error: unknown; data: unknown; dataUpdatedAt: number }[]): number | undefined {
+  const horas = consultas.filter((q) => conservaLoGuardado(q.error, q.data != null)).map((q) => q.dataUpdatedAt)
+  return horas.length ? Math.min(...horas) : undefined
+}
+
+/**
  * True si `e` es un {@link ApiError} con ese código del catálogo de errores. Es como una pantalla
  * decide qué hacer: por código, nunca leyendo el texto del mensaje.
  */

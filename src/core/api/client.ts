@@ -252,6 +252,27 @@ export async function tokenFresco(margenMs: number = MARGEN_VENCIMIENTO_MS): Pro
 
 // ── Fetch con timeout ────────────────────────────────────────────────────────
 
+export type FinDeLectura = 'respondio' | 'sinRespuesta' | 'cancelada'
+type OyenteDeLecturas = () => (fin: FinDeLectura) => void
+const _oyentesDeLecturas = new Set<OyenteDeLecturas>()
+
+/**
+ * Avisa cuando empieza y cuando termina cada lectura: un GET con el plazo de siempre. Las escrituras, el login y lo que
+ * trae plazo propio (descargas, versión mínima, sondeo) nunca pasan por acá. Solo mira: el pedido sale igual.
+ */
+export function observarLecturas(oyente: OyenteDeLecturas): () => void {
+  _oyentesDeLecturas.add(oyente)
+  return () => { _oyentesDeLecturas.delete(oyente) }
+}
+
+/**
+ * Si el servidor contesta algo dentro del límite. Cualquier estado vale, un 502 también: lo que se mide es la señal.
+ * Va a `/health` (público, sin base de datos) y sin token, así no renueva la sesión ni gasta el cupo del usuario.
+ */
+export function sondearSenal(limiteMs: number): Promise<boolean> {
+  return fetchWithTimeout(`${API_URL}/health`, {}, limiteMs).then(() => true, () => false)
+}
+
 /** The one fetch with timeout: every request of the app (login and permissions included) goes through it. */
 export function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
@@ -266,11 +287,18 @@ export function fetchWithTimeout(url: string, options: RequestInit = {}, timeout
     else delLlamador.addEventListener('abort', cancelar)
   }
 
-  return fetch(url, { ...options, signal: controller.signal })
+  const pedido = fetch(url, { ...options, signal: controller.signal })
     .finally(() => {
       clearTimeout(timeoutId)
       delLlamador?.removeEventListener('abort', cancelar)
     })
+
+  if ((options.method ?? 'GET') === 'GET' && timeoutMs === REQUEST_TIMEOUT_MS) {
+    const alTerminar = [..._oyentesDeLecturas].map((oyente) => oyente())
+    const avisar = (fin: FinDeLectura) => alTerminar.forEach((terminar) => terminar(fin))
+    pedido.then(() => avisar('respondio'), () => avisar(delLlamador?.aborted ? 'cancelada' : 'sinRespuesta'))
+  }
+  return pedido
 }
 
 // ── Sanitización de errores ──────────────────────────────────────────────────

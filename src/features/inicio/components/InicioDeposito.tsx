@@ -7,7 +7,9 @@ import { Search } from 'lucide-react-native'
 import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
@@ -53,12 +55,13 @@ export function InicioDeposito() {
   }, [dashboard, pendientes, veStock])
 
   const ir = (ruta: string) => () => irASeccion(router, ruta)
+  const stockGuardado = conservaLoGuardado(dashboard.error, !!dashboard.data)
   const alertas = dashboard.data?.lowStockAlerts ?? null
   const porRecibir = pendientes.compras?.porRecibir.cantidad ?? null
 
   const hero = !veStock ? null : dashboard.isLoading ? (
     <HeroCargando accessibilityLabel="Cargando el stock" />
-  ) : dashboard.isError ? (
+  ) : dashboard.isError && !stockGuardado ? (
     <ErrorConReintentar texto="No se pudo cargar el stock." accessibilityLabel="Reintentar stock" onReintentar={() => dashboard.refetch()} />
   ) : (
     <HeroDeInicio
@@ -116,6 +119,7 @@ export function InicioDeposito() {
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         <DepositoSesion />
+        {stockGuardado ? <AvisoGuardado guardadoA={dashboard.dataUpdatedAt} /> : null}
         {!veStock && !veCompras && !vePicking ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="Tu usuario no tiene tableros para mostrar" />
         ) : (

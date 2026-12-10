@@ -1,5 +1,9 @@
 import React from 'react'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { space } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
 import { TarjetaDeudores } from './TarjetaDeudores'
@@ -26,9 +30,10 @@ export interface DeudoresDelVendedor {
 
 /**
  * Container de la tarjeta Deudores. Los totales salen de `GET /deudas/resumen` (MOD_PAGOS:Read). Sin ese
- * permiso y sin `respaldo` no se pide ni se muestra nada (nunca un 0 inventado).
+ * permiso y sin `respaldo` no se pide ni se muestra nada (nunca un 0 inventado). Con `avisado`, la pantalla ya dice arriba
+ * que muestra lo guardado: no se repite acá.
  */
-export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor }) {
+export function DeudoresDeInicio({ respaldo, avisado = false }: { respaldo?: DeudoresDelVendedor; avisado?: boolean }) {
   const router = useRouter()
   const { canDo } = usePermissions()
   const puede = canDo('MOD_PAGOS', 'read')
@@ -48,13 +53,21 @@ export function DeudoresDeInicio({ respaldo }: { respaldo?: DeudoresDelVendedor 
       />
     )
   }
-  const estado = q.isLoading ? 'cargando' : q.isError || !q.data ? 'error' : 'datos'
-  return (
+  const guardado = conservaLoGuardado(q.error, !!q.data)
+  const estado = q.isLoading ? 'cargando' : (q.isError && !guardado) || !q.data ? 'error' : 'datos'
+  const tarjeta = (
     <TarjetaDeudores
       estado={estado}
       datos={q.data ? { clientes: q.data.clientesConDeuda, total: q.data.totalDeudaClientes, vencido: q.data.totalDeudaVencidaClientes ?? null } : null}
       onPress={alIr}
       onReintentar={() => q.refetch()}
     />
+  )
+  if (!guardado || avisado) return tarjeta
+  return (
+    <View style={{ gap: space[2] }}>
+      <AvisoGuardado guardadoA={q.dataUpdatedAt} />
+      {tarjeta}
+    </View>
   )
 }

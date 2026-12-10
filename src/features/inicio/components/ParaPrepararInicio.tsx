@@ -2,6 +2,8 @@ import { plural } from '@/core/ui/plural'
 import React from 'react'
 import { useRouter } from 'expo-router'
 import { useIsFocused } from 'expo-router/react-navigation'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { useDepositoSesionEfectivo } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
@@ -25,7 +27,9 @@ export function ParaPrepararInicio({ hoy }: { hoy: string }) {
   const q = useConteosPreparacion({ fechaDesde: hoy, fechaHasta: hoy, depositoId: veTodos ? (depositoDeSesion ?? undefined) : undefined }, { activa })
   const n = conteosDeColumnas(q.data)?.aPreparar ?? null
 
-  if (q.isError) {
+  const guardado = conservaLoGuardado(q.error, !!q.data)
+
+  if (q.isError && !guardado) {
     return (
       <SeccionDeInicio titulo="Para preparar">
         <ErrorConReintentar texto="No se pudo cargar lo que hay para preparar." accessibilityLabel="Reintentar para preparar" onReintentar={() => q.refetch()} />
@@ -35,6 +39,7 @@ export function ParaPrepararInicio({ hoy }: { hoy: string }) {
   if (n == null) return <BloqueCargando accessibilityLabel="Cargando lo que hay para preparar" />
   return (
     <SeccionDeInicio titulo="Para preparar">
+      {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
       <ListaEnTarjeta testID="deposito-preparar">
         <FilaDeInicio
           titulo={n === 0 ? 'Nada para preparar hoy' : plural(n, 'pedido para preparar hoy', 'pedidos para preparar hoy')}

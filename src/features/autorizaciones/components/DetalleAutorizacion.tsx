@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { CircleAlert } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { Button, Notice, PieFijo, TopBar, TotalsRow, chipForEstado, formatImporte, formatPorcentaje } from '@/core/ui/fw'
+import { useUltimoLeido } from '@/core/hooks/useUltimoLeido'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useAutorizacionPreview, usePendientesAutorizacion, useVenta } from '@/libs/api-client/ventas'
 import { useSocio } from '@/libs/api-client/socios'
@@ -49,12 +50,16 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
   // La ficha del cliente la abre Clientes:Read en el servidor; sin ese permiso daría 403 (y quedaría logueado).
   const veClientes = useAuthStore((s) => s.canDo('MOD_CLIENTES', 'read'))
   const q = useVenta(id)
-  const venta = q.data?.venta
+  // Quien solo autoriza deja de poder leer la venta apenas se decide (404). Con la decisión enviada o ya aceptada se sigue
+  // pintando la última leída: cerrar la hoja acá dejaría en pantalla un error por una decisión que salió bien.
+  const [enviando, setEnviando] = useState(false)
+  const [resuelta, setResuelta] = useState(false)
+  const detalle = useUltimoLeido(q.data, enviando || resuelta)
+  const venta = detalle?.venta
   const porAutorizar = POR_AUTORIZAR.includes(String(venta?.estado))
   // Decidir cambia el estado de la venta y el servidor responde 400 a la vista previa de una venta que ya no espera:
   // mientras la hoja de decisión está abierta, y una vez resuelta, no se pide (la invalidación salta a las consultas apagadas).
   const [decision, setDecision] = useState<Decision | null>(null)
-  const [resuelta, setResuelta] = useState(false)
   const preview = useAutorizacionPreview(id, vePreview && porAutorizar && decision === null && !resuelta)
   // Saldo y condición de pago del cliente: es información de apoyo, así que ni la carga ni un error
   // (403, 404, sin red) tocan los botones. `fresco`: para decidir sobre plata no sirve un saldo de hace 5 minutos.
@@ -69,8 +74,8 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
   const [verRentabilidad, setVerRentabilidad] = useState(false)
   // Cantidades que escribe quien autoriza por línea (id del detalle); vacío = sin cambio.
   const [cantidades, setCantidades] = useState<Record<string, string>>({})
-  const edicion = leerAjustes(q.data?.detalles ?? [], cantidades)
-  const totales = q.data ? estimarTotales(q.data.venta, q.data.detalles, edicion) : null
+  const edicion = leerAjustes(detalle?.detalles ?? [], cantidades)
+  const totales = detalle ? estimarTotales(detalle.venta, detalle.detalles, edicion) : null
   const abrirDecision = (d: Decision) => { setAviso(null); setDecision(d); void q.refetch() }
   const volver = onVolver ?? (() => router.back())
   const alResolver = () => { setResuelta(true); volver() }
@@ -101,15 +106,15 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
   const rotuloTotal = totales?.estimado ? ((venta.ivaAmount ?? 0) > 0 ? 'Total estimado sin IVA' : 'Total estimado') : 'Total'
   const totalMostrado = totales ? totales.total : venta.totalAmount
   const debajoDelMinimo = preview.data?.items ?? []
-  const motivos = textosDeMotivos(venta.motivoPendienteAutorizacion, q.data?.detalleMotivos)
+  const motivos = textosDeMotivos(venta.motivoPendienteAutorizacion, detalle?.detalleMotivos)
   const cliente = fila ? clienteDeBandeja(fila) : { titulo: venta.clienteNombre ?? '—', nombre: null }
   const desde = fila?.fechaPendiente ?? (porAutorizar ? venta.fechaModificacion : null)
   const lineaDeApoyo = [cliente.nombre, venta.vendedorNombre, desde ? formatRelativeTime(desde) : null].filter(Boolean).join(' · ')
 
-  const detalles = q.data?.detalles ?? []
+  const detalles = detalle?.detalles ?? []
   const hayRentabilidad = veCostos || debajoDelMinimo.length > 0
   const hayCuenta = (!socio.isError && !!socio.data) || (veCuenta && !!venta.clienteId)
-  const reparto = repartirLineas(detalles, q.data?.detalleMotivos)
+  const reparto = repartirLineas(detalles, detalle?.detalleMotivos)
   const soloDeVenta = reparto.sinVinculo && soloMotivosDeVenta(venta.motivoPendienteAutorizacion)
   const filtra = !reparto.sinVinculo || soloDeVenta
   const filaPlana = (d: (typeof detalles)[number], i: number) => (
@@ -326,7 +331,8 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
         erroresDeCantidad={edicion.errores}
         onCantidad={(id, t) => setCantidades((prev) => ({ ...prev, [id]: t }))}
         onConflicto={setAviso}
-        onClose={() => setDecision(null)}
+        onEnviando={setEnviando}
+        onClose={() => { setEnviando(false); setDecision(null) }}
         onHecho={alResolver}
       />
     </View>

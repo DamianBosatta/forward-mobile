@@ -7,8 +7,9 @@ import { space, useColors } from '@/libs/theme'
 import { Button, Notice, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
@@ -40,6 +41,7 @@ export function ListaDePagos({ onVolver }: { onVolver: () => void }) {
   const q = usePagos(filtro, texto, rango, puedeVer)
   const filas = useMemo(() => (q.data?.pages ?? []).flatMap(p => p?.items ?? []), [q.data])
   const sinRed = esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, filas.length > 0)
   // Sin red y sin nada guardado la consulta queda en pausa (sin error): también es "sin conexión".
   const enPausa = useSinConexionSinDatos(q)
   const sinConexion = (!!q.error && sinRed) || enPausa
@@ -82,8 +84,8 @@ export function ListaDePagos({ onVolver }: { onVolver: () => void }) {
       </View>
       {q.error && !(sinRed && filas.length === 0) ? (
         <View style={{ padding: space[4], gap: space[2] }}>
-          {sinRed ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+          {guardado ? (
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar el historial de pagos.')}</Notice>
           )}

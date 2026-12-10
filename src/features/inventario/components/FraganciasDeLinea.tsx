@@ -2,6 +2,8 @@ import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { AlertTriangle } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useVariantesProducto, type VarianteProducto } from '@/libs/api-client/productos'
 import type { StockItem } from '@/libs/api-client/types'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -24,7 +26,9 @@ interface Props {
 export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
   const c = useColors()
   const depositoId = linea.depositoId && linea.depositoId !== TODOS_LOS_DEPOSITOS ? linea.depositoId : undefined
-  const { data: variantes = [], isLoading, isError } = useVariantesProducto(linea.productoId, true, depositoId)
+  const { data, isLoading, isError, error, dataUpdatedAt } = useVariantesProducto(linea.productoId, true, depositoId)
+  const variantes = data ?? []
+  const guardado = conservaLoGuardado(error, !!data)
 
   const aviso = (texto: string, icono?: boolean) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3] }}>
@@ -36,11 +40,12 @@ export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
   return (
     <View accessibilityLabel={`Fragancias de ${linea.producto}`} style={{ borderRadius: radii.tarjeta, backgroundColor: c.surface, overflow: 'hidden' }}>
       <Text style={[typeScale.cuerpoDestacado, { color: c.text, paddingHorizontal: space[3], paddingVertical: space[3] }]}>{linea.producto}</Text>
+      {guardado ? <View style={{ paddingHorizontal: space[3], paddingBottom: space[3] }}><AvisoGuardado guardadoA={dataUpdatedAt} /></View> : null}
       {isLoading ? (
         <View style={{ padding: space[3] }}>
           <Esqueletos bloques={esqueletoDeFilas(3, 44)} />
         </View>
-      ) : isError ? (
+      ) : isError && !guardado ? (
         aviso('No se pudieron cargar los aromas de esta línea.', true)
       ) : variantes.length === 0 ? (
         aviso('Esta línea todavía no tiene aromas generados.')

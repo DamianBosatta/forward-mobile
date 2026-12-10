@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radii, shadowMd, space, useColors, useIsDark } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { OtraVentana } from './TopBar'
 import { useEspacioTeclado } from './useEspacioTeclado'
 
 interface BottomSheetProps {
@@ -67,7 +68,7 @@ export function BottomSheet({ visible, onClose, accessibilityLabel, children }: 
               style={{ width: 44, height: 5, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignSelf: 'center' }}
             />
           )}
-          {children}
+          <OtraVentana>{children}</OtraVentana>
         </View>
       </View>
     </Modal>

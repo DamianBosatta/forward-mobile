@@ -2,7 +2,7 @@ import React from 'react'
 import { View } from 'react-native'
 import { useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { AccionesEnEsperaContext, AvisoSinConexionContext } from './TopBar'
+import { AccionesEnEsperaContext, AvisoGlobalAjenoContext, AvisoSenalDebilContext, AvisoSinConexionContext, useAvisoGlobalALaVista } from './TopBar'
 
 /** Ancho de la lista en tablet horizontal (lámina TabVentas). */
 export const TWO_PANE_LIST_WIDTH = 420
@@ -53,9 +53,14 @@ export function TwoPane({ list, detail, emptyDetail = null }: TwoPaneProps) {
 }
 
 function SinAvisoPropio({ children }: { children: React.ReactNode }) {
+  const aLaVista = useAvisoGlobalALaVista()
   return (
-    <AvisoSinConexionContext.Provider value={false}>
-      <AccionesEnEsperaContext.Provider value={0}>{children}</AccionesEnEsperaContext.Provider>
-    </AvisoSinConexionContext.Provider>
+    <AvisoGlobalAjenoContext.Provider value={aLaVista}>
+      <AvisoSinConexionContext.Provider value={false}>
+        <AvisoSenalDebilContext.Provider value={null}>
+          <AccionesEnEsperaContext.Provider value={0}>{children}</AccionesEnEsperaContext.Provider>
+        </AvisoSenalDebilContext.Provider>
+      </AvisoSinConexionContext.Provider>
+    </AvisoGlobalAjenoContext.Provider>
   )
 }

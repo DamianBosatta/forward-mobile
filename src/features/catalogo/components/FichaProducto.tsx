@@ -3,7 +3,9 @@ import { Image as ExpoImage } from 'expo-image'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { ChevronRight, Package } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { Button, Notice, StatusChip, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useFichaCatalogo } from '@/libs/api-client/catalogo'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { useDepositoDeConsulta } from '../hooks/useDepositoDeConsulta'
@@ -59,11 +61,12 @@ export function FichaProducto({
 
   // The chip answers for one unit, same as the card. The server also tells whether the minimum sale (a box) fits.
   const depositoId = useDepositoDeConsulta()
-  const { data: p, isLoading, isError } = useFichaCatalogo(productoId, depositoId)
+  const { data: p, isLoading, isError, error, dataUpdatedAt } = useFichaCatalogo(productoId, depositoId)
   const variantes = p?.variantes ?? []
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: space[8] }} color={c.brandInk} />
-  if (isError || !p) return <View style={{ padding: space[4] }}><Notice tone="peligro">No se pudo cargar el producto.</Notice></View>
+  const guardado = conservaLoGuardado(error, !!p)
+  if ((isError && !guardado) || !p) return <View style={{ padding: space[4] }}><Notice tone="peligro">No se pudo cargar el producto.</Notice></View>
 
   const ventaMinima = p.ventaMinimaUnidades
   const chip = chipDeTarjeta(novedad?.novedad, p.disponible)
@@ -74,6 +77,7 @@ export function FichaProducto({
 
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }}>
+      {guardado ? <AvisoGuardado guardadoA={dataUpdatedAt} /> : null}
       <View style={{ height: 200, borderRadius: radii.tarjeta, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {foto ? (
           <ExpoImage source={{ uri: foto }} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory-disk" accessibilityLabel={`Foto de ${p.nombre}`} />

@@ -9,8 +9,9 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
-import { esFallaDeRed } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { FilaCliente } from '@/features/clientes/components/FilaCliente'
@@ -47,6 +48,7 @@ function ClientesScreen() {
   const secciones = useMemo(() => seccionesPorLetra(clientes), [clientes])
   const sinRed = esFallaDeRed(error)
   const hayDatos = clientes.length > 0
+  const guardado = conservaLoGuardado(error, hayDatos)
   // "Deudores": los clientes que deben (`GET /deudas/clientes`, MOD_PAGOS:Read). El servidor acota al vendedor.
   const puedeVerDeudores = usePuedeVerDeudores()
   const [soloDeudores, setSoloDeudores] = useFiltroPersistente('socios.soloDeudores', false)
@@ -89,8 +91,8 @@ function ClientesScreen() {
     <View style={{ flex: 1 }}>
       {error && !(sinRed && !hayDatos) ? (
         <View style={{ padding: space[4] }}>
-          {sinRed ? (
-            <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt || undefined)}</Notice>
+          {guardado ? (
+            <AvisoGuardado guardadoA={dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice>
           )}

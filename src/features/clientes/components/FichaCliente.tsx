@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router'
 import { ChevronRight, FilePen, FileText, HandCoins, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
+import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useSocio } from '@/libs/api-client/socios'
@@ -73,7 +75,8 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const [solapa, setSolapa] = useState<Solapa>('compras')
   const puedeAutorizar = useAuthStore(s => s.hasCapability('CAP_AUTORIZAR_VENTA'))
   const esAdmin = useAuthStore(s => s.isAdmin())
-  const { data: cliente, isLoading, error } = useSocio(id)
+  const socio = useSocio(id)
+  const { data: cliente, isLoading, error } = socio
   const verCuenta = !!cliente?.puedeVerCuentaCorriente
   const cuenta = useEstadoCuentaSocio(id, verCuenta)
   const ventas = useVentas({ clienteId: id, pageSize: 3 }, { enabled: !!cliente })
@@ -89,7 +92,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
       </View>
     )
   }
-  if (error || !cliente) {
+  if ((error && !conservaLoGuardado(error, !!cliente)) || !cliente) {
     return (
       <View style={{ flex: 1 }}>
         {barraSimple}
@@ -100,11 +103,14 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
     )
   }
 
+  // Una sola marca para toda la ficha, con la hora de lo más viejo que se está mostrando.
+  const guardadoA = guardadoMasViejo(socio, cuenta, ventas)
   const direccion = direccionDeEntrega(cliente)
   const nombre = nombreDelCliente(cliente)
   const telefono = cliente.telefono?.trim()
   const whatsapp = urlWhatsApp(telefono)
   const ultimas = ventas.data?.items ?? []
+  const ventasGuardadas = conservaLoGuardado(ventas.error, !!ventas.data)
   const puedeEditar = cliente.puedeEditar && canUpdate('MOD_CLIENTES')
   // El vendedor con Clientes:Create sobre un cliente propio solo pide el cambio (el servidor lo acepta con Create); editar directo sigue pidiendo Update.
   const puedeSolicitar = cliente.puedeEditar && (canUpdate('MOD_CLIENTES') || canDo('MOD_CLIENTES', 'create'))
@@ -143,6 +149,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             {subtitulo ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{subtitulo}</Text> : null}
           </View>
         ) : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           {telefono ? <Accion sinBorde icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
@@ -180,8 +187,8 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
           <View style={{ gap: space[3] }}>
             <Titulo>Últimas compras</Titulo>
             {ventas.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-            {ventas.error ? <Notice tone="peligro">{mensajeDelServidor(ventas.error, 'No se pudieron cargar las ventas.')}</Notice> : null}
-            {!ventas.isLoading && !ventas.error && ultimas.length === 0 ? (
+            {ventas.error && !ventasGuardadas ? <Notice tone="peligro">{mensajeDelServidor(ventas.error, 'No se pudieron cargar las ventas.')}</Notice> : null}
+            {!ventas.isLoading && (!ventas.error || ventasGuardadas) && ultimas.length === 0 ? (
               <Tarjeta>
                 <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no tiene ventas.</Text>
               </Tarjeta>
@@ -221,7 +228,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
           <View style={{ gap: space[3] }}>
             <Titulo>Cuenta corriente</Titulo>
             {cuenta.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-            {cuenta.error ? <Notice tone="peligro">{mensajeDelServidor(cuenta.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
+            {cuenta.error && !conservaLoGuardado(cuenta.error, !!estado) ? <Notice tone="peligro">{mensajeDelServidor(cuenta.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
             {estado ? (
               <>
                 {/* Totales como los del carrito (frame 6): renglones chicos y el saldo como renglón final destacado. */}

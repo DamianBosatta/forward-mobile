@@ -11,9 +11,9 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta } from '@/core/ui/estados'
-import { esFallaDeRed, TEXTO_SIN_CONEXION } from '@/core/api/errores'
+import { conservaLoGuardado, TEXTO_SIN_CONEXION } from '@/core/api/errores'
 import { RequirePermission } from '@/core/ui'
 import { ApiError } from '@/core/api/client'
 import { buscarPorCodigoBarra } from '@/libs/api-client/productos'
@@ -55,7 +55,7 @@ function CatalogoConsulta() {
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const cat = useCatalogoConsulta()
   // Sin señal: con lo guardado se sigue mostrando la lista y un aviso; sin nada, el estado "sin conexión" (R16).
-  const catSinRed = cat.isError && esFallaDeRed(cat.error)
+  const catGuardado = conservaLoGuardado(cat.error, cat.productos.length > 0)
   const [soloConStock, setSoloConStock] = useFiltroPersistente('catalogo.soloConStock', false)
   const productos = filtrarPorStock(cat.productos, cat.disponible, soloConStock)
   const columnas = grilla ? 2 : 1
@@ -118,14 +118,14 @@ function CatalogoConsulta() {
       {/* Sin red: con lo guardado sigue la lista y un aviso; sin nada, la pantalla entera. Otro error: la pantalla entera. */}
       <EstadoDeConsulta
         cargando={cat.isLoading}
-        error={cat.isError && (!catSinRed || cat.productos.length === 0) ? cat.error : undefined}
+        error={cat.isError && !catGuardado ? cat.error : undefined}
         tituloError="No pudimos cargar el catálogo"
         textoError="No se pudo cargar el catálogo. Revisá la conexión y volvé a intentar."
         tituloVacio="No hay productos que coincidan con la búsqueda."
         onReintentar={() => { void cat.refetch() }}
       >
         <FlashList
-          ListHeaderComponent={catSinRed ? <View style={{ paddingBottom: space[3] }}><Notice tone="advertencia">{textoSinConexion(cat.dataUpdatedAt)}</Notice></View> : undefined}
+          ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
           key={`columnas-${columnas}`}
           data={productos}
           numColumns={columnas}

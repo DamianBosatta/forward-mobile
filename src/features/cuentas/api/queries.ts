@@ -1,5 +1,6 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query'
+import { useQuery, useInfiniteQuery, type InfiniteData } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
+import { conservaLoGuardado } from '@/core/api/errores'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { RangoDeDias } from '../lib/periodo'
 import type {
@@ -112,12 +113,14 @@ export function useCuentaMovimientos(cuentaId: string | null | undefined, enable
  * La primera página es la que decide si el endpoint sirve: cualquier falla (404 de un servidor que no lo
  * tiene, 500, sin red, timeout) o una respuesta que no es una página da `null` y la pantalla vuelve a
  * pedir cada cuenta por separado, así que un problema de este endpoint nunca rompe la cuenta corriente.
+ * La excepción: si el pedido no tuvo respuesta y el teléfono ya tiene movimientos de este endpoint, es un error y no
+ * `null`, porque ese `null` pisaba la lista guardada y los pedidos por cuenta tampoco iban a contestar.
  * Una falla en la página 2 o posterior sí es un error: la lista ya mostrada se conserva y se puede reintentar.
  */
 export function useMovimientosSocio(socioId: string, cuenta: 'ambas' | TipoCuentaSocio, enabled = true, rango?: RangoDeDias) {
   return useInfiniteQuery({
     queryKey: cuentasKeys.movimientosSocio(socioId, cuenta, rango),
-    queryFn: async ({ pageParam = 1 }): Promise<MovimientoSocioDtoPaginatedResponse | null> => {
+    queryFn: async ({ pageParam = 1, client, queryKey }): Promise<MovimientoSocioDtoPaginatedResponse | null> => {
       const filtro = (cuenta === 'ambas' ? '' : `&cuenta=${cuenta}`) + (rango ? `&desde=${rango.desde}&hasta=${rango.hasta}` : '')
       try {
         const res = await api.get<MovimientoSocioDtoPaginatedResponse>(
@@ -129,6 +132,8 @@ export function useMovimientosSocio(socioId: string, cuenta: 'ambas' | TipoCuent
         return null
       } catch (e) {
         if (pageParam > 1) throw e
+        const guardado = client.getQueryData<InfiniteData<MovimientoSocioDtoPaginatedResponse | null>>(queryKey)
+        if (conservaLoGuardado(e, guardado?.pages[0] != null)) throw e
         return null
       }
     },

@@ -4,6 +4,8 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight, FilePen, MapPin, MessageCircle, Pencil, Phone, Plus } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
+import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -47,7 +49,8 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const [pidiendoCambio, setPidiendoCambio] = useState(false)
   const [solapa, setSolapa] = useState<Solapa>('compras')
   const esAdmin = useAuthStore(s => s.isAdmin())
-  const { data: proveedor, isLoading, error } = useSocio(id)
+  const socio = useSocio(id)
+  const { data: proveedor, isLoading, error } = socio
   const compras = useComprasDelProveedor(id, !!proveedor)
 
   const barraSimple = conBarra ? <TopBar title="Proveedor" leading={{ kind: 'atras', onPress: () => router.back() }} /> : null
@@ -61,7 +64,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
       </View>
     )
   }
-  if (error || !proveedor) {
+  if ((error && !conservaLoGuardado(error, !!proveedor)) || !proveedor) {
     return (
       <View style={{ flex: 1 }}>
         {barraSimple}
@@ -72,6 +75,9 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
     )
   }
 
+  // Una sola marca para toda la ficha, con la hora de lo más viejo que se está mostrando.
+  const guardadoA = guardadoMasViejo(socio, compras)
+  const comprasGuardadas = conservaLoGuardado(compras.error, !!compras.data)
   const telefono = proveedor.telefono?.trim()
   const whatsapp = urlWhatsApp(telefono)
   const puedeEditar = proveedor.puedeEditar && canUpdate('MOD_PROVEEDORES')
@@ -104,6 +110,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
             {subtitulo ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{subtitulo}</Text> : null}
           </View>
         ) : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           {telefono ? <Accion sinBorde icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
@@ -139,8 +146,8 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
           <View style={{ gap: space[3] }}>
             <TituloDeSeccion>Compras recientes</TituloDeSeccion>
             {compras.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-            {compras.error ? <Notice tone="peligro">{mensajeDelServidor(compras.error, 'No se pudieron cargar las compras.')}</Notice> : null}
-            {!compras.isLoading && !compras.error && ultimas.length === 0 ? (
+            {compras.error && !comprasGuardadas ? <Notice tone="peligro">{mensajeDelServidor(compras.error, 'No se pudieron cargar las compras.')}</Notice> : null}
+            {!compras.isLoading && (!compras.error || comprasGuardadas) && ultimas.length === 0 ? (
               <Seccion>
                 <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no se le compró nada.</Text>
               </Seccion>

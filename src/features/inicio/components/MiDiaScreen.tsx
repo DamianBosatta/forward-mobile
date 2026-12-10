@@ -10,7 +10,9 @@ import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useResumenVendedor } from '@/libs/api-client/reportes'
 import { useClientesRecientes } from '@/libs/api-client/socios'
+import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { Button, TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { nombreMes, mesDe } from '@/src/features/reportes/mes'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
@@ -130,11 +132,15 @@ export function MiDiaScreen() {
   // ── Hero: lo vendido hoy (GET /Dashboard/summary, lo propio) y cuántas ventas fueron ──
   const dia = diaArgentina(ahora)
   const ventasHoy = useDashboardResumen(veVentas)
+  // Lo guardado un día anterior no son "Ventas de hoy": el servidor suma el día en curso y la consulta no lleva fecha.
+  const ventasDeHoyGuardadas = conservaLoGuardado(ventasHoy.error, !!ventasHoy.data) && diaArgentina(ventasHoy.dataUpdatedAt) === dia
+  const resumenGuardado = conservaLoGuardado(resumen.error, !!resumen.data)
+  const guardadoA = ventasDeHoyGuardadas ? guardadoMasViejo(ventasHoy, resumen) : guardadoMasViejo(resumen)
   const cantidadHoy = useVentas({ pageNumber: 1, pageSize: 1, fechaDesde: dia, fechaHasta: dia }, { enabled: veVentas }).data?.totalCount ?? null
   const pendientesConocidos = !pendientes.error && !!v && v.presupuestos.cantidad != null
   const hero = !veVentas ? null : ventasHoy.isLoading ? (
     <HeroCargando accessibilityLabel="Cargando tu día" />
-  ) : ventasHoy.isError ? (
+  ) : ventasHoy.isError && !ventasDeHoyGuardadas ? (
     <ErrorConReintentar texto="No se pudieron cargar las ventas de hoy." accessibilityLabel="Reintentar ventas de hoy" onReintentar={() => ventasHoy.refetch()} />
   ) : (
     <HeroDeInicio
@@ -150,7 +156,7 @@ export function MiDiaScreen() {
     <DeudoresDeInicio
       respaldo={!veVentas ? undefined : {
         cargando: resumen.isLoading,
-        error: resumen.isError,
+        error: resumen.isError && !resumenGuardado,
         datos: resumen.data ? { clientes: resumen.data.cobrosPendientes.clientes, total: resumen.data.cobrosPendientes.total } : null,
         reintentar: () => resumen.refetch(),
       }}
@@ -180,7 +186,7 @@ export function MiDiaScreen() {
   const mesNombre = nombreMes(mes).toLowerCase()
   const numeros = !veVentas ? null : resumen.isLoading ? (
     <BloqueCargando accessibilityLabel="Cargando tus números del mes" />
-  ) : resumen.isError || !resumen.data ? (
+  ) : (resumen.isError && !resumenGuardado) || !resumen.data ? (
     <ErrorConReintentar texto="No se pudieron cargar tus números del mes." accessibilityLabel="Reintentar números" onReintentar={() => resumen.refetch()} />
   ) : (
     <SeccionDeInicio titulo={`Tus números de ${mesNombre}`}>
@@ -235,6 +241,7 @@ export function MiDiaScreen() {
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
         <DepositoSesion />
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
         {isTablet ? (
           <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: space[5] }}>{hero}{nuevaVentaSuelta}{deudores}{mosaicos}{numeros}</View>

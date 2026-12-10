@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { ArrowLeft, Menu, type LucideIcon } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
+import { AvisoSenalDebil } from './AvisoSenalDebil'
 import { Notice } from './Notice'
 import { PressableFx } from './PressableFx'
 
@@ -18,6 +19,26 @@ const TOCABLE = 48
 export const AvisoSinConexionContext = createContext(false)
 /** Cuántas acciones pausadas por falta de señal esperan para enviarse (RED-02). Lo decide OfflineBanner. */
 export const AccionesEnEsperaContext = createContext(0)
+/** Con señal débil, qué hace Reintentar; sin ella (o sin red), null. Lo decide OfflineBanner. */
+export const AvisoSenalDebilContext = createContext<(() => void) | null>(null)
+
+/**
+ * Si el aviso global está a la vista en una ventana que no lo pinta con su propia barra: el detalle de TwoPane lo tiene
+ * arriba, en la barra de la pantalla; una hoja, no. `null`: lo pinta la barra de acá, así que se mira lo que decidió OfflineBanner.
+ */
+export const AvisoGlobalAjenoContext = createContext<boolean | null>(null)
+
+/** ¿Se está viendo el aviso global (sin conexión o señal débil) junto con este contenido? */
+export function useAvisoGlobalALaVista(): boolean {
+  const sinConexion = useContext(AvisoSinConexionContext)
+  const senalDebil = useContext(AvisoSenalDebilContext) !== null
+  return useContext(AvisoGlobalAjenoContext) ?? (sinConexion || senalDebil)
+}
+
+/** Contenido de un Modal: es otra ventana y tapa el aviso de la pantalla de atrás. Con TopBar propia (`conBarra`), el aviso sale ahí. */
+export function OtraVentana({ conBarra = false, children }: { conBarra?: boolean; children: React.ReactNode }) {
+  return <AvisoGlobalAjenoContext.Provider value={conBarra ? null : false}>{children}</AvisoGlobalAjenoContext.Provider>
+}
 
 export interface TopBarAction {
   /** Stable identity of the action. Use it when `accessibilityLabel` changes with state (e.g. the unread count). */
@@ -66,6 +87,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
   const colors = useColors()
   const avisoSinConexion = useContext(AvisoSinConexionContext)
   const accionesEnEspera = useContext(AccionesEnEsperaContext)
+  const reintentarConSenalDebil = useContext(AvisoSenalDebilContext)
   const insets = useSafeAreaInsets()
   const Lead = leading?.kind === 'atras' ? ArrowLeft : Menu
   const maxLineas = lineasMultiples ? 2 : 1
@@ -176,13 +198,14 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
     </View>
   )
 
-  if (!avisoSinConexion && accionesEnEspera === 0) return barra
+  if (!avisoSinConexion && !reintentarConSenalDebil && accionesEnEspera === 0) return barra
   return (
     <>
       {barra}
       {/* Debajo de la barra, sobre el fondo: el margen del sistema ya lo puso la barra. */}
       <View testID="aviso-sin-conexion" style={{ paddingTop: space[2], paddingHorizontal: space[4], backgroundColor: colors.bg, gap: space[2] }}>
         {avisoSinConexion ? <Notice tone="advertencia">Sin conexión - Modo lectura (Cache)</Notice> : null}
+        {reintentarConSenalDebil ? <AvisoSenalDebil onReintentar={reintentarConSenalDebil} /> : null}
         {accionesEnEspera > 0 ? (
           <Notice tone="info" testID="aviso-acciones-en-espera">{textoAccionesEnEspera(accionesEnEspera)}</Notice>
         ) : null}

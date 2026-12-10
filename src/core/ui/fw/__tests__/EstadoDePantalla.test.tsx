@@ -6,7 +6,13 @@ import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { EstadoDePantalla, textoSinConexion } from '../EstadoDePantalla'
 
+// 11:12 UTC = 08:12 en Argentina.
+const GUARDADO = Date.UTC(2026, 9, 22, 11, 12)
+const ahoraEs = (ms: number) => jest.spyOn(Date, 'now').mockReturnValue(ms)
+
 describe('EstadoDePantalla', () => {
+  afterEach(() => jest.restoreAllMocks())
+
   it('lista vacía: dice qué pasa, qué va a aparecer y ofrece la acción', async () => {
     const accion = jest.fn()
     render(
@@ -24,8 +30,8 @@ describe('EstadoDePantalla', () => {
   })
 
   it('sin conexión: dice a qué hora (de Argentina) guardó el teléfono lo que se muestra', () => {
-    // 11:12 UTC = 08:12 en Argentina.
-    render(<EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar los clientes" guardadoA={Date.UTC(2026, 9, 22, 11, 12)} />)
+    ahoraEs(GUARDADO + 60_000)
+    render(<EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar los clientes" guardadoA={GUARDADO} />)
     expect(screen.getByText('Parece que no hay señal. Mostramos lo último que guardó el teléfono a las 08:12.')).toBeTruthy()
   })
 
@@ -47,9 +53,20 @@ describe('EstadoDePantalla', () => {
   })
 
   it('textoSinConexion es la misma frase de la pantalla, para un aviso sobre lo guardado', () => {
-    expect(textoSinConexion(Date.UTC(2026, 9, 22, 11, 12))).toBe('Parece que no hay señal. Mostramos lo último que guardó el teléfono a las 08:12.')
+    ahoraEs(GUARDADO + 60_000)
+    expect(textoSinConexion(GUARDADO)).toBe('Parece que no hay señal. Mostramos lo último que guardó el teléfono a las 08:12.')
     expect(textoSinConexion()).toBe('Parece que no hay señal. Probá de nuevo en un rato.')
     // react-query usa 0 cuando nunca guardó nada: tampoco se inventa la hora.
     expect(textoSinConexion(0)).toBe('Parece que no hay señal. Probá de nuevo en un rato.')
+  })
+
+  it('lo guardado otro día hábil dice también el día', () => {
+    // 22:30 de ayer en Argentina ya es el 23 en UTC: manda el calendario argentino (X9).
+    const anoche = Date.UTC(2026, 9, 23, 1, 30)
+    ahoraEs(Date.UTC(2026, 9, 23, 11, 0))
+    expect(textoSinConexion(anoche)).toBe('Parece que no hay señal. Mostramos lo último que guardó el teléfono el 22 oct a las 22:30.')
+    // El mismo instante visto a las 23:50 de ese día sigue siendo de hoy: solo la hora.
+    ahoraEs(Date.UTC(2026, 9, 23, 2, 50))
+    expect(textoSinConexion(anoche)).toBe('Parece que no hay señal. Mostramos lo último que guardó el teléfono a las 22:30.')
   })
 })

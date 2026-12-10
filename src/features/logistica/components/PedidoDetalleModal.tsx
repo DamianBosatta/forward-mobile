@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X, Package, PackageCheck, AlertCircle } from 'lucide-react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown, useReducedMotion } from 'react-native-reanimated'
 import { useVenta } from '@/libs/api-client'
-import { formatImporte, pesoSemibold } from '@/core/ui/fw'
+import { conservaLoGuardado } from '@/core/api/errores'
+import { OtraVentana, formatImporte, pesoSemibold } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 
 interface PedidoDetalleModalProps {
   ventaId: string | null
@@ -22,7 +24,8 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const reducido = useReducedMotion()
-  const { data, isLoading, isError } = useVenta(ventaId ?? '')
+  const { data, isLoading, isError, error, dataUpdatedAt } = useVenta(ventaId ?? '')
+  const guardado = conservaLoGuardado(error, !!data)
 
   const items = data?.detalles ?? []
   const totalUnidades = items.reduce((acc, it) => acc + (it.cantidad ?? 0), 0)
@@ -61,11 +64,12 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
             </TouchableOpacity>
           </View>
 
+          {guardado ? <OtraVentana><View style={{ paddingVertical: space[2] }}><AvisoGuardado guardadoA={dataUpdatedAt} /></View></OtraVentana> : null}
           {isLoading ? (
             <View style={{ paddingVertical: 48, alignItems: 'center' }}>
               <ActivityIndicator color={colors.primary} />
             </View>
-          ) : isError ? (
+          ) : isError && !guardado ? (
             <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
               <AlertCircle size={36} color={colors.danger} />
               <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: colors.textMuted }}>No se pudo cargar el pedido</Text>

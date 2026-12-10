@@ -1,7 +1,9 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
+import { conservaLoGuardado } from '@/core/api/errores'
 import { Notice } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
 import { AvisoFila } from './AvisoFila'
 import { esAvisoFiscal, fiscalesSinLeer } from './avisos'
@@ -13,6 +15,7 @@ export function PanelAvisos() {
   const c = useColors()
   const q = useBandejaAvisos(false)
   const { abrir, marcar } = useAbrirAviso()
+  const guardado = conservaLoGuardado(q.error, !!q.data)
   const avisos = (q.data?.pages[0]?.items ?? []).filter((a) => !esAvisoFiscal(a.tipo))
   const pagina0 = q.data?.pages[0]
   const noLeidas = pagina0 ? Math.max(0, pagina0.noLeidas - fiscalesSinLeer(pagina0)) : 0
@@ -34,9 +37,10 @@ export function PanelAvisos() {
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[12], gap: space[3] }}>
+        {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
         {q.isLoading ? (
           <ActivityIndicator color={c.brand} accessibilityLabel="Cargando los avisos" />
-        ) : q.isError ? (
+        ) : q.isError && !guardado ? (
           <Notice tone="peligro">No se pudieron cargar los avisos.</Notice>
         ) : avisos.length === 0 ? (
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>No tenés avisos.</Text>

@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router'
 import { FileText, HandCoins } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
+import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useResponsive } from '@/libs/useResponsive'
@@ -144,7 +146,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       </View>
     )
   }
-  if (socio.error || !socio.data) {
+  if ((socio.error && !conservaLoGuardado(socio.error, !!socio.data)) || !socio.data) {
     return (
       <View style={{ flex: 1 }}>
         {barraSimple}
@@ -158,6 +160,8 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
   const nombre = nombreDelCliente(cliente)
   const e = estado.data
   // Misma condición que `CreditoDelCliente`: lo vencido solo se dice si el servidor lo informa con importe.
+  // Una sola marca para toda la pantalla, con la hora de lo más viejo que se está mostrando.
+  const guardados = [guardadoMasViejo(socio, estado), movs.guardadoA].filter((t): t is number => t != null)
   const vencida = e?.tieneDeudaVencida === true && typeof e.deudaVencida === 'number'
 
   // La pantalla de cobro pide los medios y las cajas abiertas: MOD_PAGOS:Read además de Create. Como en la web, el
@@ -184,6 +188,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           {nombre ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{nombre}</Text> : null}
         </View>
       ) : null}
+      {guardados.length ? <AvisoGuardado guardadoA={Math.min(...guardados)} /> : null}
       {verCuenta && isTabletLandscape ? registrarCobro : null}
 
       {!verCuenta ? <Notice tone="info">No tenés acceso a la cuenta corriente de este cliente.</Notice> : null}
@@ -191,7 +196,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       {verCuenta ? (
         <>
           {estado.isLoading ? <Esqueletos bloques={[{ alto: 180, radio: radii.hoja, testID: 'esqueleto-hero' }]} /> : null}
-          {estado.error ? <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
+          {estado.error && !conservaLoGuardado(estado.error, !!e) ? <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
           {e ? (
             <>
               <HeroSaldo
@@ -232,8 +237,8 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           </View>
           {/* TODO API: "Saldo al 01/10" inicial. */}
           {movs.cargando ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-          {movs.error ? <Notice tone="peligro">{mensajeDelServidor(movs.error, 'No se pudieron cargar los movimientos.')}</Notice> : null}
-          {!movs.cargando && !movs.error && movs.movimientos.length === 0 ? (
+          {movs.error && movs.guardadoA == null ? <Notice tone="peligro">{mensajeDelServidor(movs.error, 'No se pudieron cargar los movimientos.')}</Notice> : null}
+          {!movs.cargando && (!movs.error || movs.guardadoA != null) && movs.movimientos.length === 0 ? (
             <Tarjeta>
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{periodo ? 'No hay movimientos en este período.' : 'No hay movimientos en esta cuenta.'}</Text>
             </Tarjeta>

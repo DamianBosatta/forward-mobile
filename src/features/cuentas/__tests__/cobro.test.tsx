@@ -1,9 +1,12 @@
 import React from 'react'
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { RegistrarCobro, AVISO_IMPUTACION } from '../components/RegistrarCobro'
 import { COBRO_CON_LO_DE_ANTES, COBRO_YA_ESTABA, SIN_CUENTA_CONFIRMADA } from '../components/CobroListo'
 import { leerFecha } from '../lib/cobro'
 import { api, ApiError } from '@/core/api/client'
+import { crearQueryClient } from '@/core/query/queryClient'
+import { sociosKeys } from '@/libs/api-client/socios'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas, mov, paginaDeMovimientos } from '../__testing__/servidor'
@@ -67,6 +70,22 @@ it('manda un cobro de una línea sin elegir la cuenta ni imputar: eso lo decide 
   expect(url).toBe('/api/v1/Finanzas/pagos/multilinea')
   expect(cuerpo).toEqual({ socioComercialId: 'c1', moneda: 'ARS', claveIdempotencia: expect.stringMatching(/^mobile-/), lineas: [{ medioPagoId: 'm-tr', monto: 86400 }] })
   expect(cuerpo).not.toHaveProperty('tipoCuenta')
+})
+
+it('el cobro registrado sigue a la vista aunque después el servidor rechace al cliente', async () => {
+  const qc = crearQueryClient({ retry: false })
+  render(<QueryClientProvider client={qc}><RegistrarCobro socioId="c1" onVolver={jest.fn()} /></QueryClientProvider>)
+  await cargarMontoYMedio('1.000', 'Transferencia')
+  await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
+  await screen.findByText('Cobro registrado', {}, ESPERA)
+
+  get.mockRejectedValue(new ApiError(404, 'No existe.'))
+  await act(async () => {
+      await qc.refetchQueries({ queryKey: sociosKeys.detail('c1') })
+      await new Promise(r => setTimeout(r, 50)) // react-query avisa a la pantalla en otra vuelta
+    })
+  expect(qc.getQueryData(sociosKeys.detail('c1'))).toBeUndefined()
+  expect(screen.getByText('Cobro registrado')).toBeTruthy()
 })
 
 describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {

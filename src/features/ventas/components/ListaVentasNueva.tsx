@@ -6,9 +6,9 @@ import {
   Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
-import { esFallaDeRed } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import type { Venta } from '@/libs/api-client'
@@ -130,6 +130,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
   const esBorradores = l.pestana === 'borradores'
   const sinRed = esFallaDeRed(q.error)
+  const guardado = conservaLoGuardado(q.error, l.ventas.length > 0)
   const reintentar = { label: 'Reintentar', onPress: () => { void l.refrescar() } }
   const bq = l.borradoresQuery
   // Sin red y sin nada guardado la consulta queda en pausa (sin error): también es "sin conexión".
@@ -166,8 +167,8 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
       {/* Con ventas a la vista el error va arriba de ellas; sin red y sin nada que mostrar, la pantalla entera (abajo). */}
       {q.isError && !(sinRed && l.ventas.length === 0) ? (
         <View style={{ gap: space[2] }}>
-          {sinRed ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+          {guardado ? (
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">No se pudieron cargar las ventas.</Notice>
           )}
