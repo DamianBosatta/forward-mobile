@@ -1153,6 +1153,11 @@ export const EmitirNotaCreditoCommandSchema = z.object({
   ventaId: z.string().optional(),
 })
 
+export const EmitirPermisoDeDispositivoRequestSchema = z.object({
+  dispositivo: z.string().min(0).max(100).optional(),
+  password: z.string().min(1).optional(),
+})
+
 export const EmpacarVentaCommandSchema = z.object({
   cantidadBultos: z.number().int().gt(0).max(500).optional(),
   claveIdempotencia: z.string().nullable().optional(),
