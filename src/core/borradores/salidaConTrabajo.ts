@@ -24,6 +24,11 @@ export interface AccionesDeBorrador {
   descartar: () => Promise<void> | void
   /** Qué se está por guardar; se lee al abrirse el aviso. Sin esto el aviso no muestra tarjeta de resumen. */
   resumen?: () => ResumenDeBorrador | undefined
+  /**
+   * Se llama antes de mostrar el aviso: si lo que hay no vale la pena guardarlo (una venta sin productos), la pantalla
+   * suelta su borrador y devuelve `true`, y se sale sin preguntar. Sin esto, o con `false`, se pregunta como siempre.
+   */
+  salirSinPreguntar?: () => boolean
 }
 
 export const ERROR_AL_GUARDAR_BORRADOR = 'No pudimos guardar el borrador. Revisá la conexión y probá de nuevo.'
@@ -50,6 +55,7 @@ export function registrarAnfitrionDeAviso(a: Anfitrion): () => void {
  * si no hay ninguno montado (tests, o antes de montar) cae al Alert nativo de siempre.
  */
 export function preguntarGuardarAntesDeSalir(acciones: AccionesDeBorrador): Promise<boolean> {
+  if (acciones.salirSinPreguntar?.()) return Promise.resolve(true)
   return new Promise((resolver) => {
     if (anfitrion) { anfitrion({ acciones, resolver }); return }
     const salirTras = (hacer: () => Promise<void> | void, falla: string) => async () => {

@@ -187,12 +187,12 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     valores: retenido ? hastaElTope(valores, topePedido) : valores, guardar, releer,
   })
 
+  const loReservaLaCola = (id: string) => colaReservaBorrador(leerCola(useAuthStore.getState().user?.id), id)
   const descartarEnSegundoPlano = (id: string) => void descartarConReintento(descartarMut.mutateAsync, id)
 
   /** Ante la duda no se borra: si alguien lo usa o lo puede estar por usar, queda (lo limpia la lista de Borradores). */
   const descartarElQueLlegoTarde = (id: string, claveDeCreacion: string) => {
-    if (seUsoElBorrador(id) || borradorEnUso(id) || hayCreacionVigente(claveDeCreacion)) return
-    if (colaReservaBorrador(leerCola(useAuthStore.getState().user?.id), id)) return
+    if (seUsoElBorrador(id) || borradorEnUso(id) || hayCreacionVigente(claveDeCreacion) || loReservaLaCola(id)) return
     descartarEnSegundoPlano(id)
   }
 
@@ -257,6 +257,12 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     soltar()
     if (id) void enVuelo?.then(() => descartarEnSegundoPlano(id))
   }
+  /** Se sale sin productos (S5): no queda un borrador en 0, salvo que sea de una venta de la cola. */
+  const soltarVacio = () => {
+    const id = vigente.current?.id
+    if (id && loReservaLaCola(id)) soltar()
+    else descartarSinEsperar()
+  }
 
   /**
    * La venta terminó (grabada, o en la cola sin señal; `useConfirmarVenta`): lo guardado en el teléfono se borra y no se
@@ -275,5 +281,5 @@ export function useBorradorVenta(valores: AutoguardadoVenta, topePedido = 0, lin
     : autoguardado.estado === 'guardando' ? 'Guardando…'
     : autoguardado.estado === 'error' || autoguardado.estado === 'conflicto' ? 'Sin guardar' : 'Borrador guardado'
 
-  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, idVigente: () => vigente.current?.id, etiqueta, ...autoguardado, cerrar }
+  return { borrador, errorAlCrear, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, idVigente: () => vigente.current?.id, etiqueta, ...autoguardado, cerrar }
 }

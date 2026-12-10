@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
-import { registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
+import { puedeIrA, registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
+import { cambiarEstado, encolarVenta } from '@/features/venta-sin-senal'
 import { CLAVE_VENTA_EN_CURSO, VentaNuevaPantalla } from '../components/VentaNuevaPantalla'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { producto } from '../__testing__/producto'
@@ -92,6 +93,13 @@ async function alCarrito() {
   await screen.findByText('Paso 3 de 4')
 }
 
+/** En el primer paso con un producto cargado: salir pregunta. */
+async function conUnProducto() {
+  await soloElCliente()
+  await userEvent.press(screen.getByRole('button', { name: 'Añadir pala' }))
+}
+const seDescarto = (id: string) => mockPost.mock.calls.filter((c) => c[0] === `/api/v1/Ventas/${id}/descartar-borrador`).length
+
 beforeEach(() => {
   jest.clearAllMocks()
   storage.clearAll()
@@ -128,8 +136,8 @@ describe('salir de la venta: una sola regla para el atrás de Android y la flech
     expect(mockBack).not.toHaveBeenCalled()
   })
 
-  it('regla 2: en el primer paso con datos, el atrás de Android pregunta una vez; la flecha también', async () => {
-    await soloElCliente()
+  it('regla 2: en el primer paso con productos, el atrás de Android pregunta una vez; la flecha también', async () => {
+    await conUnProducto()
     atrasDeAndroid()
     expect(titulos()).toEqual([SALIR])
     expect(mockBack).not.toHaveBeenCalled()
@@ -158,7 +166,7 @@ describe('salir de la venta: una sola regla para el atrás de Android y la flech
   })
 
   it('regla 4: Descartar borra el borrador y todo lo cargado, y sale; reabrir parte vacío en el paso 1', async () => {
-    await soloElCliente()
+    await conUnProducto()
     await waitFor(() => expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeTruthy())
     atrasDeAndroid()
     await act(async () => { botones().Descartar.onPress() })
@@ -179,6 +187,84 @@ describe('salir de la venta: una sola regla para el atrás de Android y la flech
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
     expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
     expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/b9/descartar-borrador', expect.anything())
+  })
+})
+
+describe('salir con el cliente y ningún producto: sin hoja y sin borrador en 0 (borradores en cero, S5)', () => {
+  it.each([['el atrás de Android', async () => atrasDeAndroid()], ['la flecha', flecha]])('%s: sale sin preguntar y borra el borrador recién creado', async (_, salir) => {
+    await soloElCliente()
+    await waitFor(() => expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeTruthy())
+    await salir()
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(titulos()).toEqual([])
+    await waitFor(() => expect(seDescarto('b1')).toBe(1))
+    expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Paso 1 de 4')).toBeTruthy()
+  })
+
+  it('cambiar de sección desde el menú tampoco pregunta, y lo borra', async () => {
+    await soloElCliente()
+    await waitFor(() => expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeTruthy())
+    let sale: boolean | undefined
+    await act(async () => { sale = await puedeIrA('/(tabs)/clientes') })
+    expect(sale).toBe(true)
+    expect(titulos()).toEqual([])
+    await waitFor(() => expect(seDescarto('b1')).toBe(1))
+    expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
+  })
+
+  it('un borrador que nace después de salir también se borra', async () => {
+    let nacer: (v: unknown) => void = () => undefined
+    mockPost.mockImplementation((url: string) => (url === '/api/v1/Ventas/borradores' ? new Promise((r) => { nacer = r }) : Promise.resolve({})))
+    await soloElCliente()
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.anything()))
+    atrasDeAndroid()
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(titulos()).toEqual([])
+    await act(async () => { nacer({ ventaId: 'nace-al-salir', version: 1, message: 'ok' }) })
+    await waitFor(() => expect(seDescarto('nace-al-salir')).toBe(1))
+    expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
+  })
+
+  it('un borrador retomado que quedó sin productos (también un Presupuesto) se borra al salir', async () => {
+    guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'b9', tipo: 'Presupuesto' })
+    pantalla()
+    await screen.findByText('Paso 3 de 4')
+    act(() => useCarritoVenta.setState({ lineas: [] }))
+    atrasDeAndroid()
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(titulos()).toEqual([])
+    await waitFor(() => expect(seDescarto('b9')).toBe(1))
+    expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).toBeNull()
+  })
+
+  it('S8: si el borrador es de una venta de la cola, sale sin preguntar y no lo borra', async () => {
+    guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'b9', tipo: 'Pedido' })
+    const alta = {
+      clienteId: 'c7', depositoId: 'd1', tipoOperacion: 2 as const, metodoEntrega: 1 as const, entregaInmediata: false, descuentoGeneral: 0,
+      items: [{ productoId: 'p1', cantidad: 1, descuentoPorcentaje: 0 }], claveIdempotencia: 'k-cola',
+    }
+    encolarVenta('u1', { alta, cliente: {}, visto: { total: 100, precios: { p1: 100 } } })
+    cambiarEstado('u1', 'k-cola', { tipo: 'esperando', fase: { paso: 'borradorCreado', ventaId: 'b9', version: 1, totalServidor: null }, intentos: 0 })
+    pantalla()
+    await screen.findByText('Paso 3 de 4')
+    act(() => useCarritoVenta.setState({ lineas: [] }))
+    atrasDeAndroid()
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(titulos()).toEqual([])
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    expect(seDescarto('b9')).toBe(0)
+  })
+
+  it('duplicar una venta cuyos productos todavía no entraron sigue preguntando', async () => {
+    mockPost.mockImplementation(() => new Promise(() => undefined))
+    pantalla({ abrir: { modo: 'duplicar', ventaId: 'b9' } })
+    await screen.findByText('Paso 3 de 4')
+    expect(useCarritoVenta.getState().lineas).toEqual([])
+    atrasDeAndroid()
+    expect(titulos()).toEqual([SALIR])
+    expect(mockBack).not.toHaveBeenCalled()
   })
 })
 
