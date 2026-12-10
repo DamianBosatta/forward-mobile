@@ -48,6 +48,15 @@ export function NuevaVentaCentral({ onPress }: Props) {
           ]}
         />
       )}
+      {/* Para el lector de pantalla y para quien agranda la letra: no se ve, pero está. Va detrás del botón: adelante se quedaba con los toques del centro exacto. */}
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxFontScale}
+        importantForAccessibility="no"
+        style={{ ...typeScale.etiqueta, position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0, color: c.text }}
+      >
+        Nueva venta
+      </Text>
       <PressableFx
         accessibilityRole="button"
         accessibilityLabel="Nueva venta"
@@ -68,15 +77,6 @@ export function NuevaVentaCentral({ onPress }: Props) {
       >
         <Plus size={44} strokeWidth={3.2} color={c.onFab} />
       </PressableFx>
-      {/* Para el lector de pantalla y para quien agranda la letra: no se ve, pero está. */}
-      <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={maxFontScale}
-        importantForAccessibility="no"
-        style={{ ...typeScale.etiqueta, position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0, color: c.text }}
-      >
-        Nueva venta
-      </Text>
     </View>
   )
 }
