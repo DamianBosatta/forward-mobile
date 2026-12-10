@@ -13,7 +13,9 @@ import { lineasDeIdentidad } from '@/features/perfil/lib/identidad'
 import { leerDatosDeVersion, lineasDeVersion } from '@/features/perfil/lib/version'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
 import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
-import { isBiometricLoginEnabled, isBiometricsAvailable, setBiometricLoginEnabled } from '@/features/auth/utils/biometrics'
+import { apagarHuella } from '@/features/auth/lib/permisoDeHuella'
+import { isBiometricLoginEnabled, isBiometricsAvailable } from '@/features/auth/utils/biometrics'
+import { HojaActivarHuella } from '@/features/cuenta/components/HojaActivarHuella'
 
 const THEME_OPTIONS: SegmentedOption<ThemeMode>[] = [
   { value: 'light', label: 'Claro' },
@@ -25,7 +27,9 @@ const ENTORNOS: SegmentedOption<string>[] = [
   { value: ENV_LOCAL, label: 'Local' },
 ]
 const nombreEntorno = (url: string | null) => (url === ENV_LOCAL ? 'local (docker)' : 'producción')
-const AVISO_HUELLA_PRENDIDA = 'La próxima vez que entres con tu contraseña queda lista la huella.'
+const AVISO_HUELLA_PRENDIDA = 'Listo: la próxima vez podés entrar con tu huella.'
+// Al anular el permiso, el servidor corta en la próxima renovación la sesión que se abrió con él.
+const AVISO_HUELLA_APAGADA = 'Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.'
 
 /**
  * Mi cuenta reducida (bloque 12, T2: lienzo R15; reglas mobile §14): contraseña, huella, avisos en
@@ -45,6 +49,7 @@ export default function PerfilScreen() {
   const [entornoPendiente, setEntornoPendiente] = useState<string | null>(null)
   const [huella, setHuella] = useState<{ disponible: boolean; prendida: boolean } | null>(null)
   const [avisoHuella, setAvisoHuella] = useState<string | null>(null)
+  const [activandoHuella, setActivandoHuella] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -70,10 +75,20 @@ export default function PerfilScreen() {
   )
   const cambiarHuella = async () => {
     if (!huella || !user?.username) return
-    const prendida = !huella.prendida
-    await setBiometricLoginEnabled(prendida, user.username)
-    setHuella({ ...huella, prendida })
-    setAvisoHuella(prendida ? AVISO_HUELLA_PRENDIDA : null)
+    setAvisoHuella(null)
+    if (!huella.prendida) {
+      setActivandoHuella(true)
+      return
+    }
+    await apagarHuella(user.username)
+    setHuella({ ...huella, prendida: false })
+    setAvisoHuella(AVISO_HUELLA_APAGADA)
+  }
+
+  const huellaActivada = () => {
+    setActivandoHuella(false)
+    setHuella((h) => (h ? { ...h, prendida: true } : h))
+    setAvisoHuella(AVISO_HUELLA_PRENDIDA)
   }
 
   const salir = async () => {
@@ -172,6 +187,12 @@ export default function PerfilScreen() {
         ) : null}
       </ScrollView>
 
+      <HojaActivarHuella
+        visible={activandoHuella}
+        usuario={user?.username ?? ''}
+        onCerrar={() => setActivandoHuella(false)}
+        onActivada={huellaActivada}
+      />
       {/* Propuesta Cuenta, frame 3: la confirmación pasa a hoja desde abajo, con el mismo texto. */}
       <BottomSheet visible={confirmarSalida} onClose={() => setConfirmarSalida(false)} accessibilityLabel="Cerrar sesión">
         <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>Cerrar sesión</Text>

@@ -10,10 +10,10 @@ import { forgetBiometricLogin } from '../utils/biometrics'
 /**
  * The one logout of the app (audit A-01 + M-02). Every path ends here, in one of two kinds:
  * - manual: "Cerrar sesión" (Mi cuenta and the side menu, through `useCerrarSesion`) and changing server. It keeps the
- *   fingerprint credential and its decision, so the next login offers "Entrar con huella" (S2, SEG-R3-01, owner's
+ *   fingerprint permission and its decision, so the next login offers "Entrar con huella" (S2, SEG-R3-01, owner's
  *   decision: "cada uno tiene su teléfono").
  * - forced: the server rejects the refresh (`onUnauthorized`), or a path only drops the tokens. It also deletes the
- *   fingerprint credential and its decision (SEG-04): the session was not ended by the person.
+ *   fingerprint permission and its decision (SEG-04): the session was not ended by the person.
  * Both empty the tokens, the react-query cache (memory and disk), the active trip, the saved list filters (a new
  * person does not inherit them) and any unanswered fingerprint offer. A different person logging in afterwards is
  * handled at login (`getBiometricChoiceFor`).
@@ -25,7 +25,7 @@ import { forgetBiometricLogin } from '../utils/biometrics'
  */
 
 export interface OpcionesDeCierre {
-  /** The session expired or was rejected (not the person's choice): the fingerprint credential is deleted too. */
+  /** The session expired or was rejected (not the person's choice): the fingerprint permission is deleted too. */
   forzado?: boolean
 }
 
@@ -61,7 +61,7 @@ async function borrarDatosDeLaSesion({ forzado }: OpcionesDeCierre): Promise<voi
 
 /**
  * Closes the session on this phone: drops the tokens and empties the react-query cache (memory and disk), the
- * active trip (`forward-logistica-store`); a forced logout also deletes the fingerprint credential and its decision.
+ * active trip (`forward-logistica-store`); a forced logout also deletes the fingerprint permission and its decision.
  * Callable outside React. Revoking on
  * the server and navigating are the caller's job (`useCerrarSesion`).
  */

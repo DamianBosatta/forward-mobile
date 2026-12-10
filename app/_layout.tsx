@@ -10,8 +10,7 @@ import { useAuthGuard } from '../hooks/useAuthGuard'
 import { useGuardDeRuta } from '@/core/auth/useGuardDeRuta'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { conectarCierreDeSesion } from '@/features/auth/lib/cerrarSesion'
-import { hasSavedCredentials } from '@/features/auth/utils/biometrics'
-import { logger } from '@/core/utils/logger'
+import { deleteStoredPassword } from '@/features/auth/utils/biometrics'
 import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry } from '@/core/utils/sentryPrivacidad'
 import { integracionDeRutas, iniciarMedicionDeConexion } from '@/core/observability/medicionPantallas'
 import { OfertaDeHuella } from '@/features/auth/components/OfertaDeHuella'
@@ -50,8 +49,8 @@ export function estiloDeBarraDeEstado(isDark: boolean, isTablet: boolean): 'ligh
 
 const queryClient = crearQueryClient()
 conectarCierreDeSesion(queryClient, asyncStoragePersister)
-// A fingerprint credential saved by an older build without the marker is deleted on the first start, not only when the login screen shows.
-hasSavedCredentials().catch((err) => logger.warn('Legacy fingerprint credential cleanup failed:', err))
+// The password an older build stored for the fingerprint is deleted on the first start, not only when the login screen shows.
+void deleteStoredPassword()
 
 function AuthGuardHandler() {
   useAuthGuard()
