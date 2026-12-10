@@ -173,6 +173,9 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
     r.current.pendiente = false
   }, [])
 
+  /** Espera el guardado en vuelo, si hay uno, sin guardar nada más y sin fallar (antes de descartar el borrador). */
+  const esperarEnVuelo = useCallback(async (): Promise<void> => { await enVuelo.current?.catch(() => undefined) }, [])
+
   /** Reintentar a mano tras agotar los reintentos automáticos. */
   const reintentar = useCallback(() => {
     const s = r.current
@@ -196,5 +199,5 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
     }
   }, [flush])
 
-  return { estado, motivo, reintentable, reintentar, flush, cerrar }
+  return { estado, motivo, reintentable, reintentar, flush, cerrar, esperarEnVuelo }
 }

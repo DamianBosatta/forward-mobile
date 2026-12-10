@@ -4,8 +4,10 @@ import { invalidarPorCambioDeVenta } from '@/libs/api-client/invalidaciones'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { api } from '@/core/api/client'
-import type { BorradorVenta } from '@/libs/api-client/ventas'
-import { limpiarBorradoresResueltos, limpiarEnviadasViejas, parsearCola, suscribirCola, textoDeCola, type VentaEnCola } from '../lib/cola'
+import { useDescartarBorradorVenta, type BorradorVenta } from '@/libs/api-client/ventas'
+import { descartarConReintento } from '@/features/venta-nueva/lib/descartarConReintento'
+import { borradorEnUso } from '@/features/venta-nueva/lib/ventaEnCurso'
+import { borradorPendiente, colaReservaBorrador, limpiarBorradoresResueltos, limpiarEnviadasViejas, olvidarBorrador, parsearCola, suscribirCola, textoDeCola, type VentaEnCola } from '../lib/cola'
 import { enviarPendientes } from '../lib/enviar'
 
 const PRIMERA_ESPERA_MS = 15_000
@@ -77,6 +79,25 @@ export function useVentasSinSenal() {
     reintento.current = null
     fallos.current = 0
   }, [usuarioId])
+
+  // La venta ya se grabó: el borrador del que salió se borra. Nunca antes (esperando o para revisar, es lo que el vendedor
+  // puede retomar) ni si lo está usando la venta en curso. Si no se pudo, se prueba con el próximo cambio o la próxima señal.
+  const { mutateAsync: descartarBorrador } = useDescartarBorradorVenta()
+  const descartando = useRef(new Set<string>())
+  useEffect(() => {
+    if (!usuarioId || isConnected === false) return
+    for (const v of items) {
+      const id = borradorPendiente(v)
+      if (!id || descartando.current.has(v.clave) || borradorEnUso(id) || colaReservaBorrador(items, id)) continue
+      descartando.current.add(v.clave)
+      void descartarConReintento(descartarBorrador, id).then((resuelto) => {
+        descartando.current.delete(v.clave)
+        if (!resuelto || usuarioActual.current !== usuarioId) return
+        olvidarBorrador(usuarioId, v.clave)
+        limpiarEnviadasViejas(usuarioId)
+      })
+    }
+  }, [usuarioId, isConnected, items, descartarBorrador])
 
   // Las que quedaron en Borradores se sacan de la cola cuando el vendedor ya las resolvió (confirmó o descartó).
   const enBorradores = items.flatMap((v) => (v.estado.tipo === 'enBorradores' ? [v.estado.ventaId] : [])).join(',')
