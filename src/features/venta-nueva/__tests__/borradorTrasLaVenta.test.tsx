@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { leerBorrador } from '@/core/borradores/almacen'
-import { leerCola } from '@/features/venta-sin-senal'
+import { cambiarEstado, encolarVenta, leerCola } from '@/features/venta-sin-senal'
 import { CLAVE_VENTA_EN_CURSO, VentaNuevaPantalla } from '../components/VentaNuevaPantalla'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { producto } from '../__testing__/producto'
@@ -177,6 +177,24 @@ describe('S2: un borrador que termina de crearse después de que la venta termin
     expect(leerCola('u1')[0].alta.items).toEqual([expect.objectContaining({ productoId: 'p1', cantidad: 3 })])
   })
 
+  it('la cola puede estar creando un borrador propio (S4): el que llega tarde no se descarta', async () => {
+    const lento = retenido()
+    nacimientos = [lento.pedido]
+    abrir()
+    await armar()
+    await confirmar()
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
+    const { alta: cuerpo } = encolarVenta('u1', {
+      alta: { clienteId: 'c1', depositoId: 'd1', tipoOperacion: 2, metodoEntrega: 1, entregaInmediata: false, descuentoGeneral: 0, items: [{ productoId: 'p1', cantidad: 1, descuentoPorcentaje: 0 }], claveIdempotencia: 'k-cola' },
+      cliente: {}, visto: { total: 1, precios: {} },
+    })
+    cambiarEstado('u1', cuerpo.claveIdempotencia!, { tipo: 'esperando', fase: { paso: 'creandoBorrador', desde: Date.now(), totalServidor: null }, intentos: 0 })
+
+    await lento.soltar('tarde-3')
+
+    expect(descartes()).toEqual([])
+  })
+
   it('el borrador nace mientras el alta está en vuelo: también se descarta al confirmar', async () => {
     const lento = retenido()
     nacimientos = [lento.pedido]
@@ -255,5 +273,19 @@ describe('S3: al confirmar con señal el borrador se borra sin demorar la venta'
 
     await waitFor(() => expect(alDescartar('b1')).toHaveLength(1))
     expect(mockPut).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('S4: sin señal el borrador queda hasta que la venta se grabe', () => {
+  it('la venta se encola con el id de su borrador y no lo descarta', async () => {
+    alta = () => Promise.reject(new TypeError('Network request failed'))
+    abrir()
+    await armar()
+    await waitFor(() => expect(leerBorrador(CLAVE_VENTA_EN_CURSO)).not.toBeNull())
+    await confirmar()
+    await waitFor(() => expect(leerCola('u1')).toHaveLength(1))
+    await asentar()
+    expect(leerCola('u1')[0].borradorId).toBe('b1')
+    expect(descartes()).toEqual([])
   })
 })
