@@ -19,6 +19,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { esChofer } from '@/src/components/layout/menuModules'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
+import { useParadasPospuestas } from '@/features/logistica/store/paradasPospuestas.store'
 import { RouteSelector } from '@/features/logistica/components/RouteSelector'
 import { AvisoHojaGuardada } from '@/features/logistica/components/AvisoHojaGuardada'
 import { HojaDeRutaVista } from '@/features/logistica/consola/HojaDeRutaVista'
@@ -35,7 +36,7 @@ import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
-import { resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
+import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -95,6 +96,8 @@ export default function ConsolaChoferScreen() {
   /** Cierre de "No pude entregar": `claveCola` es la de la cola si quedó en el teléfono por falta de señal. */
   const [avisado, setAvisado] = useState<{ claveCola: string | null } | null>(null)
   const [notaCargando, setNotaCargando] = useState(false)
+  /** Lo que se le dice al chofer al dejar una parada "para más tarde": cuál es la próxima. */
+  const [avisoPosponer, setAvisoPosponer] = useState<string | null>(null)
 
   // Sin id de navegación, un viaje cerrado que quedó guardado no secuestra la consola.
   useEffect(() => {
@@ -142,6 +145,8 @@ export default function ConsolaChoferScreen() {
 
   // El guardado sirve sin señal, pero solo si es el viaje pedido; si no, manda el servidor.
   const viaje = activeTrip && activeTrip.id === objetivo ? activeTrip : remota.data ?? null
+  // The stops left "for later" on this phone (its own persistence, per trip): never sent to the server.
+  const ordenLocal = useParadasPospuestas((s) => (viaje ? s.porHoja[viaje.id] : undefined))
   // El GPS es del viaje del chofer asignado: quien mira la hoja de otro no registra nada.
   const gps = useRegistroGps(viaje && viaje.choferId === user?.id ? viaje.id : undefined, user?.id, !!viaje && esEstadoHojaRuta(viaje.estado, 'EnCurso'))
 
@@ -235,7 +240,8 @@ export default function ConsolaChoferScreen() {
   const detalles = conAccionesEnCola((viaje.detalles ?? []) as ParadaDto[], deEsteViaje)
   const paradasCobro = paradasCobroDe(viaje)
   // Lo cobrado sin señal también cuenta como hecho: la próxima parada sale de la lista ya con eso aplicado.
-  const resumen = resumenRuta(detalles, paradasCobro ? conAccionesCobroEnCola(paradasCobro, deEsteViaje) : [])
+  const cobrosConCola = paradasCobro ? conAccionesCobroEnCola(paradasCobro, deEsteViaje) : []
+  const resumen = resumenRuta(detalles, cobrosConCola, ordenLocal ?? SIN_ORDEN_LOCAL)
   const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada')
   // Documentada (confirmada con remitos, sin salir) se inicia igual que Programada.
   const programada = esEstadoHojaRuta(viaje.estado, 'Programada', 'Documentada')
@@ -247,6 +253,27 @@ export default function ConsolaChoferScreen() {
   const subtitulo = [fecha ? tituloDelDia(fecha) : null, viaje.vehiculoPatente].filter(Boolean).join(' · ')
   // El manifiesto existe desde que el viaje arranca; antes daría 404.
   const conManifiesto = esEstadoHojaRuta(viaje.estado, 'EnCurso') || finalizada
+
+  // "Volver más tarde": the stop stays Pendiente on the server; only this phone moves it to the end of the route.
+  const puedePosponer = !soloLectura && esEstadoHojaRuta(viaje.estado, 'EnCurso')
+  const posponer = (paradaId: string) => {
+    if (!puedePosponer) return
+    const ahora = Date.now()
+    useParadasPospuestas.getState().posponer(viaje.id, paradaId, ahora)
+    const despuesDeLaAccion = {
+      pospuestas: { ...(ordenLocal?.pospuestas ?? {}), [paradaId]: ahora },
+      irAhora: ordenLocal?.irAhora === paradaId ? null : ordenLocal?.irAhora ?? null,
+    }
+    setAvisoPosponer(avisoDePosponer(resumenRuta(detalles, cobrosConCola, despuesDeLaAccion), paradaId))
+    setLlegue(null)
+    setReportando(null)
+    safeHaptics.impact('light')
+  }
+  const irAhora = (paradaId: string) => {
+    if (!puedePosponer) return
+    useParadasPospuestas.getState().irAhora(viaje.id, paradaId)
+    setAvisoPosponer(null)
+  }
 
   const compartirManifiesto = async () => {
     setAviso(null)
@@ -335,6 +362,7 @@ export default function ConsolaChoferScreen() {
         <Notice tone="info" title="Ruta sin recalcular.">La oficina cambió las paradas: el orden puede no ser el más corto.</Notice>
       ) : null}
       {gps.sinUbicacion ? <AvisoSinRegistro alReintentar={() => { void gps.reintentarConDialogo() }} /> : null}
+      {avisoPosponer ? <Notice tone="info">{avisoPosponer}</Notice> : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
     </View>
   )
@@ -384,6 +412,7 @@ export default function ConsolaChoferScreen() {
           avisos={avisos}
           onLlegue={(p) => {
             setErrorReporte(null)
+            setAvisoPosponer(null)
             setLlegue({ parada: p, numero: resumen.proxima?.numero ?? 0 })
           }}
           onComoLlegar={(p) => abrir(urlComoLlegar(p.direccion))}
@@ -392,6 +421,8 @@ export default function ConsolaChoferScreen() {
           puedeLlamar={(p) => urlLlamar(p.telefono) !== null}
           onNota={compartirNota}
           notaCargando={notaCargando}
+          onIrAhora={puedePosponer ? irAhora : undefined}
+          onPosponerCobro={puedePosponer ? posponer : undefined}
           pie={pie}
           refrescando={revisando}
           onRefrescar={revisar}
@@ -402,6 +433,7 @@ export default function ConsolaChoferScreen() {
             parada={llegue.parada}
             onLlamarCliente={() => abrir(urlLlamar(llegue.parada.telefono))}
             onVolver={() => setLlegue(null)}
+            onVolverMasTarde={puedePosponer ? () => posponer(llegue.parada.id) : undefined}
             onEntregueTodo={() => {
               setReportando({ ...llegue, resultado: 'entregado' })
               setLlegue(null)
@@ -424,6 +456,7 @@ export default function ConsolaChoferScreen() {
             error={errorReporte}
             onCerrar={() => setReportando(null)}
             onConfirmar={confirmarReporte}
+            onVolverMasTarde={puedePosponer ? () => posponer(reportando.parada.id) : undefined}
           />
         ) : null}
         {lista ? (

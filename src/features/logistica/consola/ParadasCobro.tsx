@@ -17,6 +17,7 @@ import { encolarAccion, olvidarRevisarDeParada } from '../cola/colaConsola'
 import { claveDeParada, olvidarClaveDeParada, usoCobro } from '../cola/clavesDeParada'
 import { useColaConsola } from '../cola/useColaConsola'
 import { conAccionesCobroEnCola } from '../cola/conAccionesEnCola'
+import { ChipPospuesta } from './ChipPospuesta'
 import { ParadaCobroPantalla, lineasParaEnviar, type ResultadoParadaCobro } from './ParadaCobroPantalla'
 import { montoDeLinea, type LineaCobroForm } from './entrega'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
@@ -33,6 +34,8 @@ interface Props {
   numeros?: ReadonlyMap<string, number>
   totalParadas?: number
   filas?: (ctx: { abrir: (id: string) => void }) => React.ReactNode
+  /** "Volver más tarde" en la pantalla de un cobro: solo con el orden compartido, donde el cobro es parte de la secuencia. */
+  onPosponer?: (id: string) => void
   /** Antes de iniciar el recorrido (o en solo lectura) se ven, pero no se reportan. */
   puedeReportar: boolean
 }
@@ -45,7 +48,7 @@ const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
  * chip "Solo cobro". Cobrar y "No cobré" usan la cola sin señal de la consola (misma FIFO), con la clave de idempotencia
  * del cobro guardada por parada: reintentar manda la misma clave. Una parada pendiente no frena el finalizar el viaje.
  */
-export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, puedeReportar }: Props) {
+export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, onPosponer, puedeReportar }: Props) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const qc = useQueryClient()
@@ -148,6 +151,9 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
       onCerrar={cerrar}
       onCobrar={(form) => alCobrar(lista[seleccionada], form)}
       onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
+      onVolverMasTarde={filas && onPosponer && puedeReportar && lista[seleccionada].estado === PARADA_COBRO_PENDIENTE
+        ? () => { const id = lista[seleccionada].id; cerrar(); onPosponer(id) }
+        : undefined}
     />
   ) : null
 
@@ -174,17 +180,17 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
 }
 
 /** Un cobro suelto en la lista mezclada: la misma tarjeta de siempre (ícono de billetes, chip "Solo cobro", Cobrar). */
-export function TarjetaCobro({ parada, numero, puedeCobrar, onCobrar }: { parada: ParadaCobro; numero: number; puedeCobrar: boolean; onCobrar: () => void }) {
+export function TarjetaCobro({ parada, numero, puedeCobrar, onCobrar, pospuestaA, onIrAhora }: { parada: ParadaCobro; numero: number; puedeCobrar: boolean; onCobrar: () => void; pospuestaA?: number; onIrAhora?: () => void }) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   return (
     <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, ...sombra }}>
-      <FilaCobro parada={parada} numero={numero} ultima puedeCobrar={puedeCobrar} onCobrar={onCobrar} />
+      <FilaCobro parada={parada} numero={numero} ultima puedeCobrar={puedeCobrar} onCobrar={onCobrar} pospuestaA={pospuestaA} onIrAhora={onIrAhora} />
     </View>
   )
 }
 
-function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar }: { parada: ParadaCobro; numero: number; ultima: boolean; puedeCobrar: boolean; onCobrar: () => void }) {
+function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar, pospuestaA, onIrAhora }: { parada: ParadaCobro; numero: number; ultima: boolean; puedeCobrar: boolean; onCobrar: () => void; pospuestaA?: number; onIrAhora?: () => void }) {
   const c = useColors()
   const titulo = parada.direccion ?? parada.clienteNombre
   return (
@@ -218,7 +224,9 @@ function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar }: { parada: 
           </>
         )}
       </View>
+      {pospuestaA !== undefined ? <ChipPospuesta pospuestaA={pospuestaA} /> : null}
       {puedeCobrar ? <Button label="Cobrar" accessibilityLabel={`Cobrar en ${titulo}`} icon={HandCoins} onPress={onCobrar} /> : null}
+      {pospuestaA !== undefined && onIrAhora ? <Button label="Ir ahora" variant="secundario" accessibilityLabel={`Ir ahora a la parada ${numero} de solo cobro: ${titulo}`} onPress={onIrAhora} /> : null}
     </View>
   )
 }

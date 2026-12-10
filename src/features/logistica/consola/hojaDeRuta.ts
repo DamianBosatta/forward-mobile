@@ -16,6 +16,20 @@ export interface CobroNumerado {
 
 export type ItemRuta = ParadaNumerada | CobroNumerado
 
+/** Una parada pendiente que el chofer dejó "para más tarde", con la hora (ms) en que la pospuso. */
+export type ItemPospuesto = ItemRuta & { pospuestaA: number }
+
+/**
+ * El orden que el chofer arma en el teléfono (el servidor no lo sabe): paradas pospuestas con la hora en que se
+ * pospusieron y la parada a la que eligió "Ir ahora". Solo mueve paradas pendientes; los números no cambian.
+ */
+export interface OrdenLocal {
+  pospuestas: Readonly<Record<string, number>>
+  irAhora: string | null
+}
+
+export const SIN_ORDEN_LOCAL: OrdenLocal = { pospuestas: {}, irAhora: null }
+
 export interface ResumenRuta {
   /** Cuántas entregas tiene la ruta: es el total del "2 de 8 entregadas". Los cobros no suman. */
   total: number
@@ -28,6 +42,8 @@ export interface ResumenRuta {
   /** La próxima parada pendiente si es un cobro (solo con la numeración compartida). */
   proximaCobro: CobroNumerado | null
   despues: ItemRuta[]
+  /** Pendientes que el chofer pospuso, en el orden en que las pospuso. Con nada más pendiente, la primera pasa a ser la próxima. */
+  pospuestas: ItemPospuesto[]
   reportadas: ItemRuta[]
   /** Hay cobros entre las entregas (orden compartido del servidor nuevo); si no, los cobros van aparte, al final. */
   mixto: boolean
@@ -59,7 +75,7 @@ export function numeracionMezclada(entregas: readonly number[], cobros: readonly
  * orden compartido del servidor, es una sola lista con el número que ven la oficina y el manifiesto; con el orden del
  * servidor anterior las entregas se renumeran 1..N y los cobros siguen aparte, como siempre.
  */
-export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[] = []): ResumenRuta {
+export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[] = [], orden: OrdenLocal = SIN_ORDEN_LOCAL): ResumenRuta {
   const ordenadas = [...detalles].sort((a, b) => a.orden - b.orden)
   const mixto = numeracionMezclada(ordenadas.map((p) => p.orden), cobros.map((c) => c.orden))
   const entregas: ItemRuta[] = ordenadas.map((parada, i) => ({ parada, numero: mixto ? parada.orden : i + 1 }))
@@ -69,7 +85,19 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
   const estaHecha = (i: ItemRuta) => ('cobro' in i ? cobroHecho(i.cobro) : reportada(i.parada))
   const pendientes = todas.filter((i) => !estaHecha(i))
   const hechas = todas.filter(estaHecha)
-  const proxima = pendientes[0]
+  // Orden local: "Ir ahora" va primero; las pospuestas salen de la secuencia y siguen por la hora en que se pospusieron.
+  const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
+  const horaPospuesta = (i: ItemRuta) => orden.pospuestas[idDe(i)]
+  const pospuestas = pendientes
+    .flatMap((i) => (horaPospuesta(i) === undefined ? [] : [{ ...i, pospuestaA: horaPospuesta(i) } as ItemPospuesto]))
+    .sort((a, b) => a.pospuestaA - b.pospuestaA)
+  const enSecuencia = pendientes.filter((i) => horaPospuesta(i) === undefined)
+  const elegida = enSecuencia.find((i) => idDe(i) === orden.irAhora)
+  const secuencia = elegida ? [elegida, ...enSecuencia.filter((i) => i !== elegida)] : enSecuencia
+  // Sin otra parada pendiente, las pospuestas pasan a ser la próxima: la ruta no termina con una pendiente.
+  const proxima = secuencia[0] ?? pospuestas[0]
+  const resto = secuencia.length > 0 ? secuencia.slice(1) : []
+  const aparte = secuencia.length > 0 ? pospuestas : pospuestas.slice(1)
   const reportadasEntrega = ordenadas.filter(reportada)
   return {
     total: ordenadas.length,
@@ -77,11 +105,25 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     entregadas: reportadasEntrega.filter((p) => p.estado === EstadoParada.Entregado).length,
     proxima: proxima && 'parada' in proxima ? proxima : null,
     proximaCobro: proxima && 'cobro' in proxima ? proxima : null,
-    despues: pendientes.slice(1),
+    despues: resto,
+    pospuestas: aparte,
     reportadas: hechas,
     mixto,
     totalParadas: mixto ? todas.length : ordenadas.length,
   }
+}
+
+/**
+ * Lo que se le dice al chofer al pasar "Volver más tarde": cuál es la próxima parada. Si la pospuesta es la única
+ * pendiente, sigue siendo la próxima y se le avisa que es la última. `resumen` ya lleva la parada pospuesta.
+ */
+export function avisoDePosponer(resumen: ResumenRuta, paradaId: string): string {
+  const proxima = resumen.proxima ?? resumen.proximaCobro
+  if (!proxima) return 'Quedó para más tarde.'
+  const id = 'cobro' in proxima ? proxima.cobro.id : proxima.parada.id
+  if (id === paradaId) return 'Es la última parada que te queda: sigue siendo la próxima.'
+  const donde = 'cobro' in proxima ? (proxima.cobro.direccion ?? proxima.cobro.clienteNombre) : proxima.parada.direccion
+  return `Quedó para más tarde. La próxima es la parada ${proxima.numero}: ${donde}.`
 }
 
 /** Abre el mapa del teléfono con el camino hasta la dirección de la parada. */

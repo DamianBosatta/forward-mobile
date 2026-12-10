@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Modal, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronRight, Phone, ScanLine } from 'lucide-react-native'
+import { Check, ChevronRight, Clock, Phone, ScanLine } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, MarcaDeCasilla, TopBar, useColumnaDeFormulario } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -17,6 +17,8 @@ interface Props {
   /** "Entregué todo": sigue al reporte de la entrega (quién recibió, remito, devolución, cobro). */
   onEntregueTodo: () => void
   onNoPudeEntregar: () => void
+  /** "Volver más tarde": la parada queda pendiente en la ruta y se sigue con la próxima. Sin esto (solo lectura) no se ofrece. */
+  onVolverMasTarde?: () => void
   /** "Llamar cliente": marca `parada.telefono`; sin número válido el botón queda apagado y dice por qué. */
   onLlamarCliente?: () => void
 }
@@ -25,7 +27,7 @@ interface Props {
  * Lámina chofer-02-llegue: qué se entrega acá. La lista de piezas es una ayuda visual: tildarlas o no
  * no cambia lo que se manda (el primario "Entregué todo" no pregunta por piezas sin tildar).
  */
-export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntregar, onLlamarCliente }: Props) {
+export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntregar, onVolverMasTarde, onLlamarCliente }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
@@ -96,6 +98,11 @@ export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntrega
             <Button size="xl" variant="listo" icon={Check} label="Entregué todo" onPress={entregueTodo} />
             {/* En columna: en un teléfono angosto "No pude entregar" partía en dos líneas y quedaba desalineado de "Llamar cliente" (F706). */}
             <View style={{ gap: space[3] }}>
+              {onVolverMasTarde ? (
+                <View>
+                  <Button size="lg" variant="secundario" icon={Clock} label="Volver más tarde" onPress={onVolverMasTarde} />
+                </View>
+              ) : null}
               <View>
                 <Button size="lg" variant="secundario" label="No pude entregar" onPress={onNoPudeEntregar} />
               </View>
