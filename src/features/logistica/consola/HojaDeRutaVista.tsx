@@ -6,12 +6,14 @@ import { useResponsive } from '@/libs/useResponsive'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
-import type { ParadaNumerada, ResumenRuta } from './hojaDeRuta'
+import type { ItemPospuesto, ItemRuta, ParadaNumerada, ResumenRuta } from './hojaDeRuta'
+import { horaDe } from '@/features/ventas/lib/agruparPorDia'
+import { ChipPospuesta } from './ChipPospuesta'
 import { chipCobro, etiquetaNota, importeParada, leyendaSinCobro } from './cobroParada'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import { PARADA_COBRO_PENDIENTE } from '@/features/cobros/paradaCobro'
 import { ParadaGrande } from './ParadaGrande'
-import { ParadasCobro } from './ParadasCobro'
+import { ParadasCobro, TarjetaCobro } from './ParadasCobro'
 import { PlanParada } from './PlanParada'
 import { HorarioDelDia } from './HorarioDelDia'
 import { piezasDeParada, textoPiezas } from './piezasParada'
@@ -24,11 +26,17 @@ interface Props {
   /** "¡Llegué!": abre la pantalla de la parada. */
   onLlegue: (p: ParadaDto) => void
   onComoLlegar: (p: ParadaDto) => void
+  /** "Ir" cuando la próxima parada es un cobro (solo con el orden compartido). */
+  onComoLlegarCobro?: (p: ParadaCobro) => void
   onLlamar: (p: ParadaDto) => void
   puedeLlamar: (p: ParadaDto) => boolean
   /** Comparte el PDF de la nota de entrega de la parada. */
   onNota: (p: ParadaDto) => void
   notaCargando: boolean
+  /** "Ir ahora" en una parada pospuesta (la que se dejó "para volver más tarde"): pasa a ser la próxima. Recibe el id de la parada o del cobro. */
+  onIrAhora?: (id: string) => void
+  /** "Volver más tarde" en la pantalla de un cobro de la lista mezclada. */
+  onPosponerCobro?: (id: string) => void
   /** Progreso y total a cobrar del día, arriba de la próxima parada. */
   cabecera?: React.ReactNode
   /** Avisos (sin señal, hoja ajena…), entre la cabecera y la parada. */
@@ -45,29 +53,51 @@ interface Props {
 }
 
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
-export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onLlamar, puedeLlamar, onNota, notaCargando, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
+export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
-  const { proxima, despues, reportadas } = resumen
+  const { proxima, proximaCobro, despues, pospuestas, reportadas } = resumen
+  // Con el orden compartido la próxima puede ser un cobro; "Ir" y el resto de la hoja siguen a la que toque.
+  const hayProxima = !!proxima || !!proximaCobro
+  const puedeCobrarAhora = !soloLectura && puedeReportar
   // Tablet: la hoja queda en una columna legible, no estirada.
   const columnaForm = useColumnaDeFormulario()
   // Wide tablet: next stop on the left, the rest of the route on the right, using the full width.
   const { isTabletLandscape } = useResponsive()
-  const dosColumnas = isTabletLandscape && !!proxima && despues.length > 0
+  const dosColumnas = isTabletLandscape && hayProxima && (despues.length > 0 || pospuestas.length > 0)
   const columna = dosColumnas ? null : columnaForm
   const tituloSeccion = { ...typeScale.titulo, color: c.text }
   // Cada parada es su propia tarjeta (radio fila, sin sombra ni borde), separadas por 8.
   const lista = { gap: space[2] }
   const puedeLlegar = !!proxima && !soloLectura && puedeReportar
-  const cobrosPendientes = (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
+  // Con el orden compartido los cobros pendientes son parte de la lista: la ruta termina cuando no queda ninguna parada.
+  const cobrosPendientes = resumen.mixto ? 0 : (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
 
-  const bloqueProxima = (
+  const filaDe = (i: ItemRuta, abrir?: (id: string) => void) =>
+    'cobro' in i ? (
+      <TarjetaCobro key={i.cobro.id} parada={i.cobro} numero={i.numero} puedeCobrar={puedeCobrarAhora && i.cobro.estado === PARADA_COBRO_PENDIENTE} onCobrar={() => abrir?.(i.cobro.id)} />
+    ) : (
+      <Fila key={i.parada.id} n={i} />
+    )
+
+  // Una pospuesta se queda en la ruta con su número de siempre, la hora en que se pasó y "Ir ahora".
+  const irAhoraDe = puedeCobrarAhora && onIrAhora ? onIrAhora : undefined
+  const filaPospuesta = (i: ItemPospuesto, abrir?: (id: string) => void) =>
+    'cobro' in i ? (
+      <TarjetaCobro key={i.cobro.id} parada={i.cobro} numero={i.numero} puedeCobrar={puedeCobrarAhora && i.cobro.estado === PARADA_COBRO_PENDIENTE} onCobrar={() => abrir?.(i.cobro.id)} pospuestaA={i.pospuestaA} onIrAhora={irAhoraDe && (() => irAhoraDe(i.cobro.id))} />
+    ) : (
+      <Fila key={i.parada.id} n={i} pospuestaA={i.pospuestaA} onIrAhora={irAhoraDe && (() => irAhoraDe(i.parada.id))} />
+    )
+
+  const bloqueProxima = (abrir?: (id: string) => void) => (
     <>
-        {proxima ? (
+        {proximaCobro ? (
+          <TarjetaCobro parada={proximaCobro.cobro} numero={proximaCobro.numero} puedeCobrar={puedeCobrarAhora} onCobrar={() => abrir?.(proximaCobro.cobro.id)} />
+        ) : proxima ? (
           <ParadaGrande
             parada={proxima.parada}
             numero={proxima.numero}
-            total={resumen.total}
+            total={resumen.totalParadas}
             puedeLlamar={puedeLlamar(proxima.parada)}
             notaCargando={notaCargando}
             onLlamar={() => onLlamar(proxima.parada)}
@@ -86,21 +116,51 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
 
     </>
   )
-  const bloqueDespues = (
+  const bloqueDespues = (abrir?: (id: string) => void) => (
     <>
         {despues.length > 0 ? (
           <>
             <Text accessibilityRole="header" style={tituloSeccion}>{`Después (${despues.length})`}</Text>
             <View style={lista}>
-              {despues.map((n) => (
-                <Fila key={n.parada.id} n={n} />
-              ))}
+              {despues.map((n) => filaDe(n, abrir))}
+            </View>
+          </>
+        ) : null}
+        {pospuestas.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={tituloSeccion}>{`Para volver más tarde (${pospuestas.length})`}</Text>
+            <View style={lista}>
+              {pospuestas.map((n) => filaPospuesta(n, abrir))}
             </View>
           </>
         ) : null}
 
     </>
   )
+
+  const cuerpo = (abrir?: (id: string) => void) => (
+    <>
+      {dosColumnas ? (
+        <View testID="consola-dos-columnas" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[4] }}>
+          <View testID="consola-columna-proxima" style={{ flex: 1, gap: space[3] }}>{bloqueProxima(abrir)}</View>
+          <View testID="consola-columna-despues" style={{ flex: 1, gap: space[3] }}>{bloqueDespues(abrir)}</View>
+        </View>
+      ) : (
+        <>
+          {bloqueProxima(abrir)}
+          {bloqueDespues(abrir)}
+        </>
+      )}
+      {reportadas.length > 0 ? (
+        <>
+          <Text accessibilityRole="header" style={tituloSeccion}>{`Hechas (${reportadas.length})`}</Text>
+          <View style={lista}>{reportadas.map((n) => filaDe(n, abrir))}</View>
+        </>
+      ) : null}
+    </>
+  )
+  const conCobros = resumen.mixto && !!hojaDeRutaId && !!paradasCobro && paradasCobro.length > 0
+  const numerosDeCobro = new Map<string, number>([...despues, ...pospuestas, ...reportadas, ...(proximaCobro ? [proximaCobro] : [])].flatMap((i) => ('cobro' in i ? [[i.cobro.id, i.numero] as const] : [])))
 
   return (
     <View style={{ flex: 1 }}>
@@ -110,40 +170,34 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
       >
         {cabecera}
         {avisos}
-        {dosColumnas ? (
-          <View testID="consola-dos-columnas" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[4] }}>
-            <View testID="consola-columna-proxima" style={{ flex: 1, gap: space[3] }}>{bloqueProxima}</View>
-            <View testID="consola-columna-despues" style={{ flex: 1, gap: space[3] }}>{bloqueDespues}</View>
-          </View>
+        {conCobros ? (
+          // Orden compartido: una sola lista; el cobro se abre desde su fila y la pantalla de la parada cuelga de la sección.
+          <ParadasCobro
+            hojaDeRutaId={hojaDeRutaId}
+            paradas={paradasCobro}
+            paradasDeEntrega={resumen.total}
+            numeros={numerosDeCobro}
+            totalParadas={resumen.totalParadas}
+            puedeReportar={puedeCobrarAhora}
+            filas={({ abrir }) => cuerpo(abrir)}
+            onPosponer={onPosponerCobro}
+          />
         ) : (
           <>
-            {bloqueProxima}
-            {bloqueDespues}
+            {cuerpo()}
+            {hojaDeRutaId && paradasCobro && paradasCobro.length > 0 ? (
+              <ParadasCobro hojaDeRutaId={hojaDeRutaId} paradas={paradasCobro} paradasDeEntrega={resumen.total} puedeReportar={puedeCobrarAhora} />
+            ) : null}
           </>
         )}
-
-        {hojaDeRutaId && paradasCobro && paradasCobro.length > 0 ? (
-          <ParadasCobro hojaDeRutaId={hojaDeRutaId} paradas={paradasCobro} paradasDeEntrega={resumen.total} puedeReportar={!soloLectura && puedeReportar} />
-        ) : null}
-
-        {reportadas.length > 0 ? (
-          <>
-            <Text accessibilityRole="header" style={tituloSeccion}>{`Hechas (${reportadas.length})`}</Text>
-            <View style={lista}>
-              {reportadas.map((n) => (
-                <Fila key={n.parada.id} n={n} />
-              ))}
-            </View>
-          </>
-        ) : null}
       </ScrollView>
-      {proxima || pie ? (
+      {hayProxima || pie ? (
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
           <View style={{ gap: space[3], ...columna }}>
-            {proxima ? (
+            {hayProxima ? (
               <View style={{ flexDirection: 'row', gap: space[3] }}>
                 <View style={{ width: puedeLlegar ? 112 : undefined, flex: puedeLlegar ? undefined : 1 }}>
-                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => onComoLlegar(proxima.parada)} />
+                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaCobro && onComoLlegarCobro?.(proximaCobro.cobro))} />
                 </View>
                 {puedeLlegar ? (
                   <View style={{ flex: 1 }}>
@@ -160,23 +214,28 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   )
 }
 
-function Fila({ n }: { n: ParadaNumerada }) {
+function Fila({ n, pospuestaA, onIrAhora }: { n: ParadaNumerada; pospuestaA?: number; onIrAhora?: () => void }) {
   const c = useColors()
   const { parada, numero } = n
   const pendiente = parada.estado === EstadoParada.Pendiente
+  const pospuesta = pospuestaA !== undefined
+  // Con "Ir ahora" la fila no es un solo elemento accesible: el botón tiene que poder enfocarse aparte del texto.
+  const conBoton = pospuesta && !!onIrAhora
+  const etiqueta = `Parada ${numero}: ${parada.direccion}${pospuesta ? `, pasaste ${horaDe(new Date(pospuestaA).toISOString())}` : ''}`
   return (
     <View
-      accessible
-      accessibilityLabel={`Parada ${numero}: ${parada.direccion}`}
+      accessible={!conBoton}
+      accessibilityLabel={conBoton ? undefined : etiqueta}
       style={{
         minHeight: 64,
         paddingVertical: space[3],
         paddingHorizontal: space[5],
-        gap: space[1],
+        gap: space[2],
         backgroundColor: c.surface,
         borderRadius: radii.fila,
       }}
     >
+      <View accessible={conBoton} accessibilityLabel={conBoton ? etiqueta : undefined} style={{ gap: space[1] }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }}>{`${numero} · ${parada.direccion}`}</Text>
         {/* Estado = texto + ícono del chip, nunca solo color. */}
@@ -203,9 +262,13 @@ function Fila({ n }: { n: ParadaNumerada }) {
       </View>
       {pendiente ? <PlanParada parada={parada} /> : null}
       {pendiente ? <HorarioDelDia horario={parada.horarioDelDia} /> : null}
+      {pospuesta ? <ChipPospuesta pospuestaA={pospuestaA} /> : null}
+      </View>
+      {conBoton ? <Button label="Ir ahora" accessibilityLabel={`Ir ahora a la parada ${numero}: ${parada.direccion}`} onPress={onIrAhora} /> : null}
     </View>
   )
 }
+
 
 function ChipCobro({ parada }: { parada: ParadaDto }) {
   const chip = chipCobro(parada)

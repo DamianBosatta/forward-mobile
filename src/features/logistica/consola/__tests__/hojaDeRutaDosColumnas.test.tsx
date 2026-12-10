@@ -17,7 +17,7 @@ const p = (id: string, orden: number, direccion: string) =>
   ({ id, orden, ventaId: 'v' + id, clienteNombre: 'Cli ' + id, direccion, telefono: '1', cantidadBultos: 1, montoTotal: 10, latitud: 0, longitud: 0, estado: 1 }) as unknown as ParadaDto
 const resumen = {
   total: 2, proxima: { parada: p('a', 1, 'Calle A 1'), numero: 1 },
-  despues: [{ parada: p('b', 2, 'Calle B 2'), numero: 2 }], reportadas: [],
+  despues: [{ parada: p('b', 2, 'Calle B 2'), numero: 2 }], reportadas: [], pospuestas: [],
 } as never
 const base = { resumen, soloLectura: false, puedeReportar: true, onLlegue: jest.fn(), onComoLlegar: jest.fn(), onLlamar: jest.fn(), puedeLlamar: () => true, onNota: jest.fn(), notaCargando: false }
 

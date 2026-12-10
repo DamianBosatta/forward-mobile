@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Modal, ScrollView, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Check, Clock } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, OptionCard, PieFijo, TopBar, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -26,6 +26,8 @@ interface Props {
   onCerrar: () => void
   onCobrar: (lineas: LineaCobroForm[]) => void
   onNoCobre: (motivo: MotivoNoCobro) => void
+  /** "Volver más tarde": la parada sigue pendiente en la ruta. Solo con el orden compartido y permiso para reportar. */
+  onVolverMasTarde?: () => void
 }
 
 /** El monto como se escribe en el campo (coma decimal): `85000` o `85000,5`. */
@@ -36,7 +38,7 @@ const comoCampo = (n: number) => String(n).replace('.', ',')
  * mercadería, el cobro con las mismas líneas de la entrega (sin "No paga") y, aparte, "No cobré" con su motivo obligatorio.
  * Monta una vez por parada: el estado arranca limpio. El envío (con o sin señal) lo resuelve quien la abre.
  */
-export function ParadaCobroPantalla({ parada, numero, total, enviando, error, resultado, onCerrar, onCobrar, onNoCobre }: Props) {
+export function ParadaCobroPantalla({ parada, numero, total, enviando, error, resultado, onCerrar, onCobrar, onNoCobre, onVolverMasTarde }: Props) {
   const c = useColors()
   const columna = useColumnaDeFormulario()
   const medios = useMediosCobroChofer(true)
@@ -124,6 +126,7 @@ export function ParadaCobroPantalla({ parada, numero, total, enviando, error, re
             ) : (
               <Button label="No cobré" variant="secundario" onPress={() => setVerMotivos(true)} />
             )}
+            {onVolverMasTarde ? <Button label="Volver más tarde" icon={Clock} variant="secundario" onPress={onVolverMasTarde} /> : null}
             {verMotivos ? (
               <>
                 {motivo === null ? <MotivoDeshabilitado>Falta elegir el motivo</MotivoDeshabilitado> : null}

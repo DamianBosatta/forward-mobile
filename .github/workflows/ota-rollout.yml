@@ -53,18 +53,26 @@ jobs:
           # Same pin as publish-update in ci.yml.
           eas-version: 27.2.0
           token: ${{ secrets.EXPO_TOKEN }}
+      # Android and iOS have different runtimes, so every merge starts one rollout per platform.
+      - name: Find the rollouts in progress
+        run: |
+          eas update:list --branch production --limit 10 --json --non-interactive > "$RUNNER_TEMP/updates.json"
+          GROUPS_EN_CURSO=$(node scripts/rollouts-activos.js < "$RUNNER_TEMP/updates.json") || { echo "::error::There is no rollout in progress, or the list could not be read."; exit 1; }
+          echo "GROUPS_EN_CURSO=$(echo $GROUPS_EN_CURSO)" >> "$GITHUB_ENV"
+      # Without a terminal, EAS only accepts --group and needs --message.
       - name: Revert the rollout
         if: inputs.accion == 'revertir'
-        run: eas update:revert-update-rollout --channel production --non-interactive
+        run: |
+          FAILED=0
+          for GROUP in $GROUPS_EN_CURSO; do
+            eas update:revert-update-rollout --group "$GROUP" --message "Revert of the rollout $GROUP" --non-interactive || { echo "::error::Could not revert $GROUP."; FAILED=1; }
+          done
+          exit $FAILED
       - name: Change the rollout percentage
         if: inputs.accion == 'promover'
         run: |
-          # The rollout is the newest update group of the production branch.
-          eas update:list --branch production --platform android --limit 1 --json --non-interactive > "$RUNNER_TEMP/update.json"
-          GROUP=$(node -e '
-            const j = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/update.json", "utf8"))
-            const item = Array.isArray(j) ? j[0] : j && Array.isArray(j.currentPage) ? j.currentPage[0] : null
-            if (!item || typeof item.group !== "string") process.exit(1)
-            console.log(item.group)
-          ') || { echo "::error::Could not read the update group of the production branch."; exit 1; }
-          eas update:edit "$GROUP" --rollout-percentage "$PORCENTAJE" --non-interactive
+          FAILED=0
+          for GROUP in $GROUPS_EN_CURSO; do
+            eas update:edit "$GROUP" --rollout-percentage "$PORCENTAJE" --non-interactive || { echo "::error::Could not change $GROUP."; FAILED=1; }
+          done
+          exit $FAILED

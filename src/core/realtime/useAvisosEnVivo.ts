@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidarPorAvisos, refrescarAlReconectar } from '@/libs/api-client/invalidaciones'
 import { gestorStock, type GestorStock } from './stockEnVivo'
+import { seEditaAca } from './ventaEnEdicion'
 
 /**
  * Avisos en vivo de cambios de datos: mientras `activo` (hay sesión) se escucha `EntidadCambio` en la
- * conexión de `/hubs/stock` y cada aviso refresca lo afectado por la regla central. Al reconectar o
+ * conexión de `/hubs/stock` y cada aviso refresca lo afectado por la regla central; el de la venta que se está editando
+ * acá solo lo marca viejo, porque es el eco del propio autoguardado (`useVentaEnEdicion`). Al reconectar o
  * volver de segundo plano pudo perderse algún aviso: se vuelven a pedir las consultas montadas que ya vencieron y
  * se marca vieja la caché sin pantalla (MP-03).
  *
@@ -24,7 +26,7 @@ export function useAvisosEnVivo(
   useEffect(() => {
     if (!activo) return
     return gestor.suscribirAvisos({
-      alAvisos: (avisos) => { void invalidarPorAvisos(queryClient, avisos) },
+      alAvisos: (avisos) => { void invalidarPorAvisos(queryClient, avisos, seEditaAca) },
       alReconectar: () => {
         void refrescarAlReconectar(queryClient)
         sesion.current?.()

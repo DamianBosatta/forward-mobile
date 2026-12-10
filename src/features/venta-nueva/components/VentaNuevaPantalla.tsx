@@ -14,6 +14,7 @@ import { useSocio } from '@/libs/api-client/socios'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { useTecladoVisible } from '@/core/utils/useTecladoVisible'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { useVentaEnEdicion } from '@/core/realtime/ventaEnEdicion'
 import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { direccionDeEntrega } from '@/features/clientes/lib/cliente'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
@@ -132,6 +133,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // Pedido sobre el tope (el del perfil rige también a quien está exento): con un servidor que no guarda el tipo
   // del borrador, éste (Presupuesto allá) guarda hasta el tope y lo demás va al confirmar (ver useBorradorVenta).
   const b = useBorradorVenta(paraGuardar, tipo === 'Pedido' ? tope : 0, lineas)
+  useVentaEnEdicion(activa ? b.borrador?.id : undefined)
   const comision = useComisionEstimada(lineas, descuentoValido, cab.cabecera.flete, cab.porcentajeCedido)
   const [edicion, setEdicion] = useState<{ ventaId: string; version: number; codigo: string } | null>(null)
   // Editar: lo que la venta ya tenía por producto. El servidor ya lo descontó del `disponible`; sin esto la revisión avisa de más.

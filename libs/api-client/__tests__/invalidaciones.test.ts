@@ -1,6 +1,20 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { inicioKeys } from '@/core/query/inicioKeys'
+import { cuentasKeys } from '@/features/cuentas/api/queries'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
-import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarVencidas } from '../invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarMarcadas, refrescarVencidas } from '../invalidaciones'
+import { calendarioKeys } from '../calendario'
+import { catalogoKeys } from '../catalogo'
+import { comprasKeys } from '../compras'
+import { finanzasKeys } from '../finanzas'
+import { logisticaKeys, pickingKeys } from '../logistica'
+import { notificacionesKeys } from '../notificaciones'
+import { productosKeys } from '../productos'
+import { reportesKeys } from '../reportes'
+import { sociosKeys } from '../socios'
+import { stockConsultaKeys, stockKeys } from '../stock'
+import { tesoreriaKeys } from '../tesoreria'
+import { comisionesKeys, ventasKeys } from '../ventas'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -121,6 +135,60 @@ describe('invalidarPorAvisos', () => {
     sembrar(qc, ['ventas', 'list'])
     await invalidarPorAvisos(qc, { tipo: 'venta' })
     expect(vieja(qc, ['ventas', 'list'])).toBe(false)
+  })
+})
+
+describe('la venta que se está editando acá (el eco de su autoguardado)', () => {
+  const propia = (id: string) => id === 'b9'
+  // La regla escrita de «cambió una venta», con las claves reales: ventas, preparación, logística, comisión estimada,
+  // avisos, Inicio, stock, catálogo de consulta, reportes, productos, cuentas y socios.
+  const DE_UNA_VENTA: readonly unknown[][] = [
+    ventasKeys.all, pickingKeys.all, logisticaKeys.all, comisionesKeys.simulacion, notificacionesKeys.all, inicioKeys.all, stockKeys.all,
+    stockConsultaKeys.all, catalogoKeys.all, reportesKeys.all, productosKeys.all, cuentasKeys.all, sociosKeys.all,
+  ].map((raiz) => [...raiz, 'x'])
+  const AJENAS: readonly unknown[][] = [comprasKeys.all, tesoreriaKeys.all, finanzasKeys.caja, calendarioKeys.all].map((raiz) => [...raiz, 'x'])
+
+  it.each([
+    ['de otra venta', 'v1', 2],
+    ['de la que se edita acá', 'b9', 1],
+  ])('el aviso %s deja viejo lo mismo: lo que mueve una venta y nada más', async (_n, id, pedidosDeCadaUna) => {
+    const qc = nuevo()
+    const pedir = jest.fn(async () => 1)
+    const bajas = [...DE_UNA_VENTA, ...AJENAS, [...CLAVE_CATALOGO]].map((queryKey) =>
+      new QueryObserver(qc, { queryKey, queryFn: () => pedir(), staleTime: Infinity }).subscribe(() => undefined))
+    await new Promise((r) => setTimeout(r, 0))
+    const montadas = DE_UNA_VENTA.length + AJENAS.length + 1
+    expect(pedir).toHaveBeenCalledTimes(montadas)
+    const viejas: unknown[] = []
+    const baja = qc.getQueryCache().subscribe((e) => { if (e.type === 'updated' && e.action.type === 'invalidate') viejas.push(e.query.queryKey) })
+    await invalidarPorAvisos(qc, [{ tipo: 'venta', id }], propia)
+    expect(new Set(viejas.map((k) => JSON.stringify(k)))).toEqual(new Set(DE_UNA_VENTA.map((k) => JSON.stringify(k))))
+    expect(pedir).toHaveBeenCalledTimes(montadas + DE_UNA_VENTA.length * (pedidosDeCadaUna - 1))
+    baja()
+    bajas.forEach((soltar) => soltar())
+  })
+
+  it('no pide nada hasta `refrescarMarcadas`, que pide una vez lo montado y comparte lo que ya está en vuelo', async () => {
+    const qc = nuevo()
+    const pedir = jest.fn(async () => 1)
+    const catalogo = jest.fn(async () => 1)
+    const bajas = [
+      new QueryObserver(qc, { queryKey: ['ventas', 'list'], queryFn: pedir, staleTime: Infinity }).subscribe(() => undefined),
+      new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: catalogo, staleTime: Infinity }).subscribe(() => undefined),
+    ]
+    await new Promise((r) => setTimeout(r, 0))
+    for (let i = 0; i < 5; i++) await invalidarPorAvisos(qc, [{ tipo: 'venta', id: 'b9' }], propia)
+    expect(pedir).toHaveBeenCalledTimes(1)
+    await invalidarPorCambioDeVenta(qc)
+    expect(pedir).toHaveBeenCalledTimes(2)
+    // Ya se trajo: no queda nada por pedir, y el catálogo completo (marcado viejo por la venta) no se baja entero.
+    await refrescarMarcadas(qc)
+    expect(pedir).toHaveBeenCalledTimes(2)
+    await invalidarPorAvisos(qc, [{ tipo: 'venta', id: 'b9' }], propia)
+    await Promise.all([refrescarVencidas(qc, [['ventas']]), refrescarMarcadas(qc)])
+    expect(pedir).toHaveBeenCalledTimes(3)
+    expect(catalogo).toHaveBeenCalledTimes(1)
+    bajas.forEach((baja) => baja())
   })
 })
 

@@ -5,6 +5,7 @@ import { immer } from 'zustand/middleware/immer';
 import { zustandStorageMudadoDesde } from '@/core/utils/storage';
 
 import { useHojaRutaGuardada, type ActiveHojaRuta } from './hojaRutaGuardada.store';
+import { useParadasPospuestas } from './paradasPospuestas.store';
 
 /**
  * Client-only pointer of the driver console: which trip is open. The trip itself (stops, clients, addresses) is in
@@ -31,11 +32,13 @@ export const useLogisticaStore = create<LogisticaState>()(
 
       clearActiveTrip: () => {
         useHojaRutaGuardada.getState().borrar();
+        useParadasPospuestas.getState().olvidarTodo();
         set((state) => { state.activeTripId = null; });
       },
 
       reset: () => {
         useHojaRutaGuardada.getState().borrar();
+        useParadasPospuestas.getState().olvidarTodo();
         set((state) => { state.activeTripId = null; });
       },
     })),

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, Text, View } from 'react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
-import { Check, Plus } from 'lucide-react-native'
+import { Check, Clock, Plus } from 'lucide-react-native'
 import { BottomSheet, Button, Field, Notice, OptionCard, PieFijo, TopBar, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
@@ -41,6 +41,8 @@ interface Props {
   resultadoInicial?: Resultado
   onCerrar: () => void
   onConfirmar: (r: ReporteParada) => void
+  /** "Volver más tarde" desde "Cerrado o sin nadie": la parada sigue pendiente. Sin esto (solo lectura) no se ofrece. */
+  onVolverMasTarde?: () => void
 }
 
 export type Resultado = 'entregado' | 'noEntregado'
@@ -57,7 +59,7 @@ const TITULO_PASO: Record<Paso, string> = { devolucion: 'Devoluciones', cobro: '
  * S8), con la misma operación única de siempre. "No pude entregar" se confirma desde su única pantalla. Monta una
  * vez por parada: el estado arranca limpio.
  */
-export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, exigeFotoRemito, resultadoInicial = 'entregado', onCerrar, onConfirmar }: Props) {
+export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, exigeFotoRemito, resultadoInicial = 'entregado', onCerrar, onConfirmar, onVolverMasTarde }: Props) {
   const c = useColors()
   // Tablet: los pasos van en una columna centrada, no se estiran a todo el ancho.
   const columna = useColumnaDeFormulario()
@@ -219,6 +221,13 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 {MOTIVOS_NO_ENTREGA.map((m) => (
                   <OptionCard key={m} label={m} detail={DETALLE_MOTIVO_NO_ENTREGA[m]} selected={motivo === m} onPress={() => setMotivo(m)} />
                 ))}
+                {motivo === 'Cerrado o sin nadie' && onVolverMasTarde ? (
+                  // Cerrado ahora puede abrir más tarde: se ofrece dejarla en la ruta antes de cerrarla por error.
+                  <View accessibilityLabel="Volver más tarde" style={{ gap: space[2] }}>
+                    <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>¿Pasás más tarde?</Text>
+                    <Button variant="secundario" icon={Clock} label="Volver más tarde" onPress={onVolverMasTarde} />
+                  </View>
+                ) : null}
                 <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Ventas reprograma la entrega. Vos seguís con la próxima parada.</Text>
               </View>
               <FotoEntrega

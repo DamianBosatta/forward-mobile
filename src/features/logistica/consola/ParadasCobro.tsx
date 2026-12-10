@@ -17,6 +17,7 @@ import { encolarAccion, olvidarRevisarDeParada } from '../cola/colaConsola'
 import { claveDeParada, olvidarClaveDeParada, usoCobro } from '../cola/clavesDeParada'
 import { useColaConsola } from '../cola/useColaConsola'
 import { conAccionesCobroEnCola } from '../cola/conAccionesEnCola'
+import { ChipPospuesta } from './ChipPospuesta'
 import { ParadaCobroPantalla, lineasParaEnviar, type ResultadoParadaCobro } from './ParadaCobroPantalla'
 import { montoDeLinea, type LineaCobroForm } from './entrega'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
@@ -26,6 +27,15 @@ interface Props {
   paradas: ParadaCobro[]
   /** Cuántas paradas de entrega tiene la ruta: las de solo cobro vienen después y siguen su numeración. */
   paradasDeEntrega: number
+  /**
+   * Con el orden compartido (entregas y cobros en una sola lista) la hoja dibuja las filas ella misma: acá van el número de
+   * cada parada, cuántas hay en total y las filas en sí (con `abrir` para empezar un cobro). Sin esto, la sección aparte de siempre.
+   */
+  numeros?: ReadonlyMap<string, number>
+  totalParadas?: number
+  filas?: (ctx: { abrir: (id: string) => void }) => React.ReactNode
+  /** "Volver más tarde" en la pantalla de un cobro: solo con el orden compartido, donde el cobro es parte de la secuencia. */
+  onPosponer?: (id: string) => void
   /** Antes de iniciar el recorrido (o en solo lectura) se ven, pero no se reportan. */
   puedeReportar: boolean
 }
@@ -38,7 +48,7 @@ const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
  * chip "Solo cobro". Cobrar y "No cobré" usan la cola sin señal de la consola (misma FIFO), con la clave de idempotencia
  * del cobro guardada por parada: reintentar manda la misma clave. Una parada pendiente no frena el finalizar el viaje.
  */
-export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeReportar }: Props) {
+export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, onPosponer, puedeReportar }: Props) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const qc = useQueryClient()
@@ -56,7 +66,8 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
   if (paradas.length === 0) return null
   // Lo cobrado o cerrado sin señal ya cuenta como hecho aunque el servidor todavía no lo sepa.
   const lista = conAccionesCobroEnCola(paradas, items.filter((a) => a.hojaDeRutaId === hojaDeRutaId))
-  const total = paradasDeEntrega + lista.length
+  const total = totalParadas ?? paradasDeEntrega + lista.length
+  const numeroDe = (id: string, i: number) => numeros?.get(id) ?? paradasDeEntrega + i + 1
   const seleccionada = lista.findIndex((p) => p.id === abierta)
 
   // The cobro key lives on the phone, not in memory (RED-08): closing the app keeps it, so a retry never collects twice.
@@ -128,6 +139,26 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
     }
   }
 
+  const pantalla = seleccionada >= 0 ? (
+    <ParadaCobroPantalla
+      key={lista[seleccionada].id}
+      parada={lista[seleccionada]}
+      numero={numeroDe(lista[seleccionada].id, seleccionada)}
+      total={total}
+      enviando={cobrar.isPending || noCobrar.isPending}
+      error={error}
+      resultado={resultado}
+      onCerrar={cerrar}
+      onCobrar={(form) => alCobrar(lista[seleccionada], form)}
+      onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
+      onVolverMasTarde={filas && onPosponer && puedeReportar && lista[seleccionada].estado === PARADA_COBRO_PENDIENTE
+        ? () => { const id = lista[seleccionada].id; cerrar(); onPosponer(id) }
+        : undefined}
+    />
+  ) : null
+
+  if (filas) return <>{filas({ abrir })}{pantalla}</>
+
   return (
     <>
       <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{`Solo cobro (${lista.length})`}</Text>
@@ -136,32 +167,30 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, puedeRep
           <FilaCobro
             key={p.id}
             parada={p}
-            numero={paradasDeEntrega + i + 1}
+            numero={numeroDe(p.id, i)}
             ultima={i === lista.length - 1}
             puedeCobrar={puedeReportar && p.estado === PARADA_COBRO_PENDIENTE}
             onCobrar={() => abrir(p.id)}
           />
         ))}
       </View>
-      {seleccionada >= 0 ? (
-        <ParadaCobroPantalla
-          key={lista[seleccionada].id}
-          parada={lista[seleccionada]}
-          numero={paradasDeEntrega + seleccionada + 1}
-          total={total}
-          enviando={cobrar.isPending || noCobrar.isPending}
-          error={error}
-          resultado={resultado}
-          onCerrar={cerrar}
-          onCobrar={(form) => alCobrar(lista[seleccionada], form)}
-          onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
-        />
-      ) : null}
+      {pantalla}
     </>
   )
 }
 
-function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar }: { parada: ParadaCobro; numero: number; ultima: boolean; puedeCobrar: boolean; onCobrar: () => void }) {
+/** Un cobro suelto en la lista mezclada: la misma tarjeta de siempre (ícono de billetes, chip "Solo cobro", Cobrar). */
+export function TarjetaCobro({ parada, numero, puedeCobrar, onCobrar, pospuestaA, onIrAhora }: { parada: ParadaCobro; numero: number; puedeCobrar: boolean; onCobrar: () => void; pospuestaA?: number; onIrAhora?: () => void }) {
+  const c = useColors()
+  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
+  return (
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, ...sombra }}>
+      <FilaCobro parada={parada} numero={numero} ultima puedeCobrar={puedeCobrar} onCobrar={onCobrar} pospuestaA={pospuestaA} onIrAhora={onIrAhora} />
+    </View>
+  )
+}
+
+function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar, pospuestaA, onIrAhora }: { parada: ParadaCobro; numero: number; ultima: boolean; puedeCobrar: boolean; onCobrar: () => void; pospuestaA?: number; onIrAhora?: () => void }) {
   const c = useColors()
   const titulo = parada.direccion ?? parada.clienteNombre
   return (
@@ -195,7 +224,9 @@ function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar }: { parada: 
           </>
         )}
       </View>
+      {pospuestaA !== undefined ? <ChipPospuesta pospuestaA={pospuestaA} /> : null}
       {puedeCobrar ? <Button label="Cobrar" accessibilityLabel={`Cobrar en ${titulo}`} icon={HandCoins} onPress={onCobrar} /> : null}
+      {pospuestaA !== undefined && onIrAhora ? <Button label="Ir ahora" variant="secundario" accessibilityLabel={`Ir ahora a la parada ${numero} de solo cobro: ${titulo}`} onPress={onIrAhora} /> : null}
     </View>
   )
 }

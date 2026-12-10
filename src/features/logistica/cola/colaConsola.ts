@@ -1,5 +1,6 @@
 import { storage } from '@/core/utils/storage'
 import { respaldarLoRoto } from '@/core/storage/respaldarLoRoto'
+import type { components } from '@/libs/api-client/generated/schema'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import type { CuerpoCobroParada, CuerpoNoCobroParada } from '@/features/cobros/paradaCobro'
 import { borrarFotoPendiente } from './fotoPendiente'
@@ -21,6 +22,9 @@ export interface CuerpoNoEntrega {
   claveIdempotencia?: string
 }
 
+/** Body of `POST …/paradas/{id}/posponer` and `…/paradas-cobro/{id}/posponer`: both fields always travel. */
+export type CuerpoPosponer = { [K in keyof components['schemas']['PosponerParadaCommand']]-?: string }
+
 interface Comun {
   /** Identifica la acción en la cola. En una entrega es su `claveIdempotencia` (D2): la misma entrega es siempre la misma clave. */
   clave: string
@@ -41,6 +45,11 @@ export type DatosAccion =
   | (Comun & { tipo: 'cobroParada'; cuerpo: CuerpoCobroParada; cobrado: number })
   /** "No cobré": el servidor no pide clave (mismo motivo = 200), la cola usa `no-cobrada:{paradaCobroId}` para no duplicarla. */
   | (Comun & { tipo: 'noCobroParada'; cuerpo: CuerpoNoCobroParada })
+  /**
+   * "Volver más tarde": tells the office the driver passed by and will return. It resolves nothing (`resuelveParada`).
+   * `deCobro`: `paradaId` is a `paradaCobroId`. The body is sent as stored: `pasoEn` is part of the key's fingerprint.
+   */
+  | (Comun & { tipo: 'posponer'; deCobro: boolean; cuerpo: CuerpoPosponer })
 
 export type EstadoAccion =
   /**
@@ -53,8 +62,17 @@ export type EstadoAccion =
 
 export type AccionEnCola = DatosAccion & { encoladaEn: number; estado: EstadoAccion }
 
+/**
+ * Does this action resolve its stop? Everything but a postponement does. Whoever asks "is there something queued?" to
+ * hold a delivery, block closing the trip or say "Guardado sin señal" asks this first: a postponement holds nothing.
+ */
+export const resuelveParada = (a: Pick<DatosAccion, 'tipo'>): boolean => a.tipo !== 'posponer'
+
 const claveDeCola = (usuarioId: string) => `consola-sin-senal:${usuarioId}`
 const oyentes = new Set<() => void>()
+
+/** The types this version knows how to send. Adding one keeps the queues already saved on the phones readable. */
+const TIPOS: readonly unknown[] = ['entrega', 'noEntrega', 'cobroParada', 'noCobroParada', 'posponer'] satisfies DatosAccion['tipo'][]
 
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -62,7 +80,7 @@ const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const esAccion = (v: unknown): v is AccionEnCola =>
   esObjeto(v) && typeof v.clave === 'string' && !!v.clave && typeof v.encoladaEn === 'number'
   && typeof v.hojaDeRutaId === 'string' && typeof v.paradaId === 'string'
-  && (v.tipo === 'entrega' || v.tipo === 'noEntrega' || v.tipo === 'cobroParada' || v.tipo === 'noCobroParada') && esObjeto(v.cuerpo)
+  && TIPOS.includes(v.tipo) && esObjeto(v.cuerpo)
   && esObjeto(v.estado) && (v.estado.tipo === 'revisar' || (v.estado.tipo === 'esperando' && typeof v.estado.intentos === 'number'))
   && (v.fotoRemitoPendiente === undefined || typeof v.fotoRemitoPendiente === 'string')
 
@@ -103,8 +121,12 @@ export function suscribirCola(oyente: () => void): () => void {
   return () => { oyentes.delete(oyente) }
 }
 
-/** An entrega and its aviso resolve the same stop; a cobro and a "No cobré" resolve the same collection stop. */
-const familia = (tipo: DatosAccion['tipo']) => (tipo === 'cobroParada' || tipo === 'noCobroParada' ? 'cobro' : 'entrega')
+/**
+ * An entrega and its aviso resolve the same stop; a cobro and a "No cobré" resolve the same collection stop. A
+ * postponement is a visit: it never replaces what was left for review, nor is it replaced.
+ */
+const familia = (tipo: DatosAccion['tipo']) =>
+  (tipo === 'posponer' ? 'visita' : tipo === 'cobroParada' || tipo === 'noCobroParada' ? 'cobro' : 'entrega')
 
 type Parada = Pick<DatosAccion, 'tipo' | 'hojaDeRutaId' | 'paradaId'>
 

@@ -169,6 +169,40 @@ describe('ProductoCatalogoCard (CalleCatalogo)', () => {
       expect(onCambiar).toHaveBeenLastCalledWith('pk', 12)
     })
 
+    const deAUnaConBultoDe6 = (over: Record<string, unknown> = {}) => producto({ ventaMinimaUnidades: 1, bultoContenido: 6, ...over })
+
+    it('sumando de a una unidad, al completar un bulto sigue en unidades: el "+" siguiente suma 1, no un bulto', async () => {
+      const onCambiarCantidad = jest.fn()
+      const conCantidad = (p: ReturnType<typeof producto>, cantidad: number) => (
+        <ProductoCatalogoCard producto={p} cantidad={cantidad} verCantidades onAbrirOferta={noop}
+          linea={{ productoId: p.id, producto: p, cantidad, descuentoPct: 0 }} onCambiarCantidad={onCambiarCantidad} />
+      )
+      const p = deAUnaConBultoDe6()
+      render(conCantidad(p, 5))
+      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
+      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 6)
+      screen.rerender(conCantidad(p, 6))
+      expect(screen.getByLabelText('Unidades: 6')).toBeTruthy()
+      await userEvent.press(screen.getByRole('button', { name: /^Sumar / }))
+      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 7)
+      screen.rerender(conCantidad(p, 6))
+      await userEvent.press(screen.getByRole('button', { name: /^Restar / }))
+      expect(onCambiarCantidad).toHaveBeenLastCalledWith(p.id, 5)
+    })
+
+    it('el modo elegido es de ese producto: la lista reusa la tarjeta y el siguiente abre con el suyo', async () => {
+      const onCambiarCantidad = jest.fn()
+      const conProducto = (p: ReturnType<typeof producto>) => (
+        <ProductoCatalogoCard producto={p} cantidad={6} verCantidades onAbrirOferta={noop}
+          linea={{ productoId: p.id, producto: p, cantidad: 6, descuentoPct: 0 }} onCambiarCantidad={onCambiarCantidad} />
+      )
+      render(conProducto(deAUnaConBultoDe6()))
+      await userEvent.press(screen.getByText('Unid.'))
+      expect(screen.getByLabelText('Unidades: 6')).toBeTruthy()
+      screen.rerender(conProducto(deAUnaConBultoDe6({ id: 'p2' })))
+      expect(screen.getByLabelText('Bultos: 1')).toBeTruthy()
+    })
+
     it('"−" está apagado en el mínimo de venta', () => {
       conLineaDe(pack(), 6)
       expect(screen.getByRole('button', { name: /^Restar / })).toBeDisabled()

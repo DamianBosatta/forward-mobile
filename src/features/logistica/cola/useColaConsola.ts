@@ -4,7 +4,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
-import { parsearCola, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
+import { parsearCola, resuelveParada, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
 import { enviarPendientesConsola } from './enviarConsola'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
 
@@ -54,16 +54,20 @@ export function useEnvioConsolaSinSenal() {
       return
     }
     fallos.current += 1
+    // Two calls can share one round (an action queued while it runs): only one retry stays scheduled.
+    if (reintento.current) clearTimeout(reintento.current)
     reintento.current = setTimeout(() => { void enviar() }, esperaDeReintento(fallos.current))
   }, [usuarioId, qc])
 
   const hayEsperando = esperando.length > 0
+  // A delivery queued while only a "Volver más tarde" was waiting for its retry goes out at once too.
+  const hayQueResolver = esperando.some(resuelveParada)
   useEffect(() => {
     if (isConnected === false || !hayEsperando) return
     // Volvió la señal (o llegó una acción nueva): se manda ya, sin esperar el reintento.
     fallos.current = 0
     void enviar()
-  }, [isConnected, hayEsperando, enviar])
+  }, [isConnected, hayEsperando, hayQueResolver, enviar])
 
   // Cambiar de usuario o cerrar sesión (y desmontar) corta el reintento y la cuenta de fallos: son de la cola de quien se fue.
   useEffect(() => () => {
