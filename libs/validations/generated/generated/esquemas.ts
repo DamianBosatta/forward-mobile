@@ -1315,6 +1315,11 @@ export const PagarComisionVendedorCommandSchema = z.object({
   vendedorId: z.string().optional(),
 })
 
+export const PosponerParadaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  pasoEn: z.string().nullable().optional(),
+})
+
 export const ReabrirPeriodoFiscalCommandSchema = z.object({
   motivo: z.string().min(1).max(500).nullable().optional(),
   periodo: z.number().int().optional(),
@@ -1873,6 +1878,7 @@ export const UpdateParametrosCostoCommandSchema = z.object({
   margenAltoPct: z.number().gt(0).lt(100).optional(),
   margenObjetivoPct: z.number().gt(0).lt(100).optional(),
   percepcionesPct: z.number().min(0).optional(),
+  pisoRentableExigidoDesde: z.string().nullable().optional(),
   umbralDesvioRatioPct: z.number().min(0).max(9999.99).optional(),
   ventanaPricingMeses: z.number().int().min(3).max(24).optional(),
 })

@@ -4901,6 +4901,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Configuracion/piso-rentable-vigencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PisoRentableVigenciaDtoResponse"];
+                        "application/json": components["schemas"]["PisoRentableVigenciaDtoResponse"];
+                        "text/json": components["schemas"]["PisoRentableVigenciaDtoResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Configuracion/parametros-costo": {
         parameters: {
             query?: never;
@@ -12317,6 +12354,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas-cobro/{paradaCobroId}/posponer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaCobroId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PosponerParadaCommand"];
+                    "text/json": components["schemas"]["PosponerParadaCommand"];
+                    "application/*+json": components["schemas"]["PosponerParadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/recalcular": {
         parameters: {
             query?: never;
@@ -12513,6 +12596,65 @@ export interface paths {
                 };
                 /** @description Bad Request */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/fotos-del-dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FotosDelDiaDtoResponse"];
+                        "application/json": components["schemas"]["FotosDelDiaDtoResponse"];
+                        "text/json": components["schemas"]["FotosDelDiaDtoResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13354,6 +13496,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas/{paradaId}/posponer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PosponerParadaCommand"];
+                    "text/json": components["schemas"]["PosponerParadaCommand"];
+                    "application/*+json": components["schemas"]["PosponerParadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/paradas/{paradaId}/lineas": {
         parameters: {
             query?: never;
@@ -14013,7 +14201,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PedidoParaAjustarDto"];
+                        "application/json": components["schemas"]["PedidoParaAjustarDto"];
+                        "text/json": components["schemas"]["PedidoParaAjustarDto"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -24650,6 +24861,8 @@ export interface components {
         ClaseAbc: "A" | "B" | "C";
         /** @enum {string} */
         ClaseComprobanteEmitido: "FacturaA" | "FacturaB" | "FacturaC" | "NotaCredito" | "NotaDebito";
+        /** @enum {string} */
+        ClaseDeFoto: "Transferencia" | "Remito" | "Cheque" | "Otra";
         ClienteConDeudaDto: {
             /** Format: uuid */
             socioId: string;
@@ -24708,6 +24921,11 @@ export interface components {
             lineas?: components["schemas"]["LineaCobroEntregaInput"][] | null;
             /** Format: date-time */
             resueltaEn?: string | null;
+        };
+        CobroDeEntregaDto: {
+            medio: string;
+            /** Format: double */
+            importe: number;
         };
         CobroDelDiaDto: {
             /** Format: uuid */
@@ -26479,6 +26697,10 @@ export interface components {
             id: string;
             snapshotAntes: unknown;
             snapshotDespues: unknown;
+            /** Format: double */
+            baseComisionAntes?: number | null;
+            /** Format: double */
+            baseComisionDespues?: number | null;
             motivo: string;
             /** Format: date-time */
             fecha: string;
@@ -26640,6 +26862,24 @@ export interface components {
             bultos: number;
             /** Format: double */
             unidadesSueltas: number;
+        };
+        EntregaConFotosDto: {
+            clave: string;
+            /** Format: date-time */
+            momento: string;
+            /** Format: uuid */
+            ventaId?: string | null;
+            clienteNombre: string;
+            direccion?: string | null;
+            /** Format: uuid */
+            hojaRutaId: string;
+            numeroViaje: string;
+            /** Format: uuid */
+            choferId?: string | null;
+            choferNombre: string;
+            recibio?: string | null;
+            cobros: components["schemas"]["CobroDeEntregaDto"][];
+            fotos: components["schemas"]["FotoDelDiaDto"][];
         };
         EntregaParadaResultadoDto: {
             /** Format: uuid */
@@ -27260,6 +27500,31 @@ export interface components {
         FormatoCatalogoPdf: "Lista" | "Tarjeta" | "Informativo";
         /** @enum {string} */
         FormatoExport: "Excel" | "Pdf";
+        FotoDelDiaDto: {
+            tipo: components["schemas"]["TipoEvidencia"];
+            /** Format: uuid */
+            evidenciaId: string;
+            clase: components["schemas"]["ClaseDeFoto"];
+            /** Format: double */
+            importe?: number | null;
+            ruta: string;
+        };
+        FotosDelDiaDto: {
+            /** Format: date */
+            fecha: string;
+            recortado: boolean;
+            entregas: components["schemas"]["EntregaConFotosDto"][];
+        };
+        FotosDelDiaDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["FotosDelDiaDto"];
+            codigo?: string | null;
+        };
         FraganciaResponse: {
             /** Format: uuid */
             id?: string;
@@ -27491,6 +27756,8 @@ export interface components {
             fechaSalida: string;
             /** Format: int32 */
             cantidadParadas: number;
+            /** Format: int32 */
+            cantidadCobros: number;
             /** Format: double */
             distanciaTotalMetros: number;
             rutaCalculada: boolean;
@@ -27759,6 +28026,21 @@ export interface components {
             /** Format: double */
             cantidad?: number;
         };
+        LineaParaAjustarDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productoId: string;
+            productoNombre: string;
+            marca?: string | null;
+            codigoPropio?: string | null;
+            /** Format: uuid */
+            productoPadreId?: string | null;
+            productoPadreNombre?: string | null;
+            productoPadreCodigo?: string | null;
+            /** Format: double */
+            cantidad: number;
+        };
         LineaParaPrepararDto: {
             /** Format: uuid */
             productoId: string;
@@ -28014,7 +28296,7 @@ export interface components {
             porcentajeComisionConfigurado?: number | null;
         };
         /** @enum {string} */
-        MotivoCobroNoEntra: "OtroDeposito" | "FechaPosterior" | "EnOtraParada" | "ClienteYaEnElViaje";
+        MotivoCobroNoEntra: "OtroDeposito" | "FechaPosterior" | "EnOtraParada" | "ClienteYaEnElViaje" | "SinDireccion";
         /** @enum {string} */
         MotivoCot: "Importe" | "Peso" | "UmbralPropio";
         /** @enum {string} */
@@ -28611,6 +28893,10 @@ export interface components {
             montoCobrado?: number | null;
             /** Format: uuid */
             eventoCalendarioId?: string | null;
+            /** Format: date-time */
+            ultimaVisitaPospuestaEn?: string | null;
+            /** Format: int32 */
+            visitasPospuestas?: number;
         };
         ParadaDeViajeDto: {
             /** Format: int32 */
@@ -28626,6 +28912,10 @@ export interface components {
             /** Format: date-time */
             resueltaEn?: string | null;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
+            /** Format: date-time */
+            ultimaVisitaPospuestaEn?: string | null;
+            /** Format: int32 */
+            visitasPospuestas?: number;
         };
         ParadaDocumentacionDto: {
             /** Format: int32 */
@@ -28716,6 +29006,10 @@ export interface components {
             /** Format: int32 */
             advertenciaVentana: number;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
+            /** Format: date-time */
+            ultimaVisitaPospuestaEn?: string | null;
+            /** Format: int32 */
+            visitasPospuestas?: number;
         };
         ParadaRendicionDto: {
             /** Format: uuid */
@@ -28781,6 +29075,8 @@ export interface components {
             ventanaPricingMeses: number;
             /** Format: double */
             umbralDesvioRatioPct: number;
+            /** Format: date */
+            pisoRentableExigidoDesde: string | null;
         };
         ParametrosCostoDtoResponse: {
             /** Format: int32 */
@@ -28828,6 +29124,13 @@ export interface components {
             resueltaUtc?: string | null;
             resolucion?: components["schemas"]["ResolucionSolicitudArca"];
             motivoResolucion?: string | null;
+        };
+        PedidoParaAjustarDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            version: number;
+            detalles: components["schemas"]["LineaParaAjustarDto"][];
         };
         PedidoSinFacturaDto: {
             /** Format: uuid */
@@ -29001,6 +29304,21 @@ export interface components {
             precioMinimo?: number | null;
             esCalculable?: boolean;
         };
+        PisoRentableVigenciaDto: {
+            /** Format: date */
+            exigidoDesde: string | null;
+            seExigeHoy: boolean;
+        };
+        PisoRentableVigenciaDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["PisoRentableVigenciaDto"];
+            codigo?: string | null;
+        };
         /** @enum {string} */
         PisoVerdict: "Rojo" | "Amarillo" | "Verde";
         PlanDeParadaDto: {
@@ -29139,6 +29457,11 @@ export interface components {
             errors?: string[] | null;
             data?: components["schemas"]["PosicionesRegistradasDto"];
             codigo?: string | null;
+        };
+        PosponerParadaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: date-time */
+            pasoEn?: string | null;
         };
         PreferenciaNotificacionDto: {
             tipo: components["schemas"]["TipoNotificacion"];
@@ -31972,6 +32295,8 @@ export interface components {
             ventanaPricingMeses?: number;
             /** Format: double */
             umbralDesvioRatioPct?: number;
+            /** Format: date */
+            pisoRentableExigidoDesde?: string | null;
         };
         UpdateParametrosItinerarioCommand: {
             /** Format: int32 */
