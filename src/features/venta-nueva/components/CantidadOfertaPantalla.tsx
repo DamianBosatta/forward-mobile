@@ -34,6 +34,8 @@ interface Props {
   conexion?: ConexionStockVivo
   /** Editando una venta: las unidades que ya tenía de este producto (ya descontadas del `disponible`). */
   yaReservada?: number
+  /** Lo que llevó la última vez (unidades), si la última venta lo tenía: pasó de la tarjeta del catálogo a esta pantalla. */
+  llevoAntes?: number
   /** Vuelve sin cambios, o después de quitar la línea. */
   onClose: () => void
   /** "Listo, seguir cargando": la línea ya quedó en el carrito; el padre cierra la pantalla. */
@@ -55,7 +57,7 @@ export function CantidadOfertaPantalla(props: Props) {
 
 const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conectando…', enVivo: 'En vivo', sinConexion: 'Sin conexión' }
 
-function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose, onListo }: Props) {
+function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAntes, onClose, onListo }: Props) {
   const c = useColors()
   const sombra = useSombraTarjeta()
   const user = useAuthStore((s) => s.user)
@@ -146,6 +148,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
               <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>
               <Text style={{ ...typeScale.titulo, color: c.text }}>{p.nombre}</Text>
               <Text style={secundario}>{`${rotuloPresentacion(pr)} · lista ${formatImporte(base)}`}</Text>
+              {llevoAntes ? <Text style={secundario}>{`Llevó ${mostrarNumero(llevoAntes)} la última vez`}</Text> : null}
             </View>
           </View>
 

@@ -351,3 +351,20 @@ describe('Cantidad y oferta: nivel con el que abre', () => {
     expect(screen.getByText('6 unidades en total')).toBeTruthy()
   })
 })
+
+describe('Cantidad y oferta: "Llevó N la última vez" (pasó de la tarjeta a esta pantalla)', () => {
+  const abrirCon = (llevoAntes?: number) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={qc}><CantidadOfertaPantalla visible producto={bulto10()} llevoAntes={llevoAntes} onClose={jest.fn()} onListo={jest.fn()} /></QueryClientProvider>)
+  }
+
+  it('si la última venta lo tenía, lo dice junto al producto', () => {
+    abrirCon(12)
+    expect(screen.getByText('Llevó 12 la última vez')).toBeTruthy()
+  })
+
+  it('sin último pedido, o con 0, no dice nada', () => {
+    abrirCon()
+    expect(screen.queryByText(/Llevó/)).toBeNull()
+  })
+})
