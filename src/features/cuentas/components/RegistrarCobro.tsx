@@ -22,7 +22,7 @@ import { useMediosOperables } from '../hooks/useMediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
-import { useClienteDelCobro } from '../hooks/useClienteDelCobro'
+import { useUltimoLeido } from '@/core/hooks/useUltimoLeido'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { subirFotoCheque } from '../api/fotos'
@@ -59,7 +59,8 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const { operables, cargando: cargandoCuentas } = useMediosOperables(medios.data, 'cliente', f.medioPagoId)
   // La clave de idempotencia, la caja del depósito de la sesión y el POST: los mismos que el cobro en pasos (ver useEnvioDelCobro).
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
-  const cliente = useClienteDelCobro(socio.data, !!cobro)
+  // Ya registrado, el comprobante sigue a la vista aunque el servidor deje de mostrar el cliente.
+  const cliente = useUltimoLeido(socio.data, !!cobro)
   const [subiendo, setSubiendo] = useState(false)
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
   const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)

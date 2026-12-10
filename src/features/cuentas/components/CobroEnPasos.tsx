@@ -31,7 +31,7 @@ import {
 import { usePuedeCobrar } from '../lib/permiso'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { textosDe, type Contraparte } from '../lib/contraparte'
-import { useClienteDelCobro } from '../hooks/useClienteDelCobro'
+import { useUltimoLeido } from '@/core/hooks/useUltimoLeido'
 import { useEnvioDelCobro } from '../hooks/useEnvioDelCobro'
 import { CobroRegistradoPantalla } from './CobroRegistradoPantalla'
 import { PagoRegistradoPantalla } from './PagoRegistradoPantalla'
@@ -155,7 +155,8 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
   // Solo los medios que este usuario puede completar (auditoría 11): quien opera su depósito no ve banco, tarjeta ni cheque.
   const { operables } = useMediosOperables(medios.data, contraparte, editor?.borrador.medioPagoId)
   const { registrar, cajaDelCobro, sinCajaUtil, aviso, cobro, enviar, reiniciar } = useEnvioDelCobro(socioId, f, !!editor?.borrador.requiereCaja, contraparte)
-  const cliente = useClienteDelCobro(socio.data, !!cobro)
+  // Ya registrado, el comprobante sigue a la vista aunque el servidor deje de mostrar el cliente.
+  const cliente = useUltimoLeido(socio.data, !!cobro)
   const { hasCapability, canDo } = usePermissions()
   const cuentasDestino = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
   // Borrador local: se guarda mientras se carga (y al salir) y se borra al registrar o descartar.
