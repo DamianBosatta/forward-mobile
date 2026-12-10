@@ -6,7 +6,7 @@ import {
   Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -168,7 +168,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
       {q.isError && !(sinRed && l.ventas.length === 0) ? (
         <View style={{ gap: space[2] }}>
           {guardado ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">No se pudieron cargar las ventas.</Notice>
           )}

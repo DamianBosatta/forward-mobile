@@ -8,7 +8,7 @@ import { ArrowLeftRight } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Button, FiltroChip, Notice, Segmented, TopBar, TwoPane, useColumnaDeFormulario, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -104,7 +104,7 @@ function CuentasCorrientesScreen() {
       {error && hayDatos ? (
         <View style={{ padding: space[4] }}>
           {guardado ? (
-            <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt || undefined)}</Notice>
+            <AvisoGuardado guardadoA={dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice>
           )}

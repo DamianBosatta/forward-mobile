@@ -41,6 +41,9 @@ import { PanelAvisos } from '@/features/notificaciones/PanelAvisos'
 import { ListaDePagos } from '@/features/pagos/components/ListaDePagos'
 import { FichaProveedor } from '@/features/proveedores/components/FichaProveedor'
 import { ReportesScreen } from '@/features/reportes/ReportesScreen'
+import { ponerSenalDebil, useSenalDebil } from '@/core/network/senalDebil'
+import { BottomSheet } from '@/core/ui/fw'
+import { AvisoSenalDebilContext } from '@/core/ui/fw/TopBar'
 import { ListaVentasNueva } from '@/features/ventas/components/ListaVentasNueva'
 
 const mockGet = jest.fn()
@@ -68,6 +71,7 @@ jest.mock('@/libs/useResponsive', () => ({
 jest.setTimeout(30_000)
 const ESPERA = { timeout: 8000 }
 const MARCA = /^Parece que no hay señal\. Mostramos lo último que guardó el teléfono a las \d\d:\d\d\.$/
+const RENGLON = /^Guardado a las \d\d:\d\d$/
 /** Lo que tira el cliente HTTP cuando el pedido pasa el plazo: un aborto, no un error de red. */
 const corte = () => Object.assign(new Error('Aborted'), { name: 'AbortError' })
 
@@ -87,6 +91,14 @@ interface Caso {
   error403?: string
   /** Una falla del servidor (500) deja el dato viejo debajo del aviso rojo. Un 403 no: ese dato se tira siempre. */
   laFallaDejaElDato?: boolean
+  /** Otra ventana sin barra: el aviso global queda tapado detrás y la marca va siempre entera. */
+  tapaElAvisoGlobal?: boolean
+}
+
+/** El aviso global de señal débil, como lo reparte OfflineBanner. */
+function ConAvisoGlobal({ children }: { children: React.ReactNode }) {
+  const debil = useSenalDebil()
+  return <AvisoSenalDebilContext.Provider value={debil ? () => {} : null}>{children}</AvisoSenalDebilContext.Provider>
 }
 
 const AHORA = new Date().toISOString()
@@ -190,7 +202,7 @@ const CASOS: Caso[] = [
     nombre: 'Stock: fragancias de una línea', permisos: STOCK, ui: <StockScreen />, abrir: tocar('Ver fragancias'), dato: '96 disponibles · 12 reservadas', error: 'No pudimos cargar el stock', rutas: RUTAS_STOCK,
   },
   {
-    nombre: 'Stock: movimientos', permisos: STOCK, ui: <MovimientosDeStock visible onCerrar={() => {}} productoId="p-make" producto="Make Lavajean" />, dato: 'Vendedor Ejemplo', error: 'No pudimos cargar el historial', rutas: RUTAS_STOCK,
+    nombre: 'Stock: movimientos', permisos: STOCK, ui: <BottomSheet visible onClose={() => {}} accessibilityLabel="Detalle"><MovimientosDeStock visible onCerrar={() => {}} productoId="p-make" producto="Make Lavajean" /></BottomSheet>, dato: 'Vendedor Ejemplo', error: 'No pudimos cargar el historial', rutas: RUTAS_STOCK,
   },
   {
     nombre: 'Cuenta corriente del cliente', permisos: CUENTAS, ui: <CuentaCorrienteCliente socioId="c1" />, dato: /Venta A00417/, error: 'ApiError rechazo', rutas: RUTAS_CLIENTE,
@@ -207,7 +219,7 @@ const CASOS: Caso[] = [
   { nombre: 'Hojas de ruta', permisos: ['MOD_VIAJES'], ui: <HojasDeRutaScreen />, dato: /HR-0142/, error: 'No se pudieron cargar las hojas de ruta.', rutas: [['/hojas-ruta', [HOJA]]] },
   { nombre: 'Pedido por preparar', permisos: ['MOD_VENTAS'], ui: <PedidoPorPrepararDetalle pedido={PEDIDO as never} />, dato: /Lavandina Ayudín 2 L/, error: 'No pudimos cargar las líneas del pedido', error403: 'No tenés acceso a las líneas de este pedido', rutas: [['/Ventas/v1', VENTA]] },
   {
-    nombre: 'Contenido del pedido', permisos: ['MOD_VENTAS'], ui: <PedidoDetalleModal ventaId="v1" clienteNombre="Carlos" isVisible onClose={() => {}} />, dato: /Lavandina Ayudín 2 L/, error: 'No se pudo cargar el pedido', rutas: [['/Ventas/v1', VENTA]],
+    nombre: 'Contenido del pedido', tapaElAvisoGlobal: true, permisos: ['MOD_VENTAS'], ui: <PedidoDetalleModal ventaId="v1" clienteNombre="Carlos" isVisible onClose={() => {}} />, dato: /Lavandina Ayudín 2 L/, error: 'No se pudo cargar el pedido', rutas: [['/Ventas/v1', VENTA]],
   },
   {
     nombre: 'Tablero de preparación', permisos: ['MOD_VIAJES', 'CAP_OPERAR_DEPOSITO', 'MOD_VENTAS'], ui: <PreparacionScreen />, dato: /Juan B\. Justo 6376/, laFallaDejaElDato: true,
@@ -239,7 +251,7 @@ function pintar(caso: Caso) {
   } as never)
   // El mismo cliente de la app: lo que el servidor rechaza se tira ahí (crearQueryClient).
   const qc = crearQueryClient({ retry: false, retryDelay: 1, gcTime: Infinity, staleTime: 0 })
-  render(<QueryClientProvider client={qc}>{caso.ui}</QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><ConAvisoGlobal>{caso.ui}</ConAvisoGlobal></QueryClientProvider>)
   return qc
 }
 /** Vuelve a pedir todo y espera a que la pantalla se entere: react-query le avisa en otra vuelta. */
@@ -259,12 +271,20 @@ async function cargarYFallar(caso: Caso, error: () => Error) {
   return qc
 }
 
+afterEach(() => act(() => ponerSenalDebil(false)))
+
 describe.each(CASOS)('$nombre', (caso) => {
   it('si el pedido vence, sigue a la vista lo último con la hora en que se guardó', async () => {
     await cargarYFallar(caso, corte)
     expect((await screen.findAllByText(MARCA, {}, ESPERA)).length).toBeGreaterThan(0)
     expect(screen.queryAllByText(caso.dato).length).toBeGreaterThan(0)
     if (caso.error) expect(screen.queryByText(caso.error)).toBeNull()
+
+    // Con el aviso global a la vista, la marca es un renglón: nunca dos avisos naranjas juntos.
+    act(() => ponerSenalDebil(true))
+    const [va, noVa] = caso.tapaElAvisoGlobal ? [MARCA, RENGLON] : [RENGLON, MARCA]
+    expect(screen.queryAllByText(va).length).toBeGreaterThan(0)
+    expect(screen.queryByText(noVa)).toBeNull()
   })
 
   it('si el servidor falla (500), se ve el error de siempre', async () => {

@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { ChevronRight, FilePen, MapPin, MessageCircle, Pencil, Phone, Plus } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -110,7 +110,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
             {subtitulo ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{subtitulo}</Text> : null}
           </View>
         ) : null}
-        {guardadoA ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           {telefono ? <Accion sinBorde icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}

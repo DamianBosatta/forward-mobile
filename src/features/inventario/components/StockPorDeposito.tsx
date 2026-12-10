@@ -5,7 +5,8 @@ import { ActivityIndicator, ScrollView, View } from 'react-native'
 import { radii, space, useColors } from '@/libs/theme'
 import { Notice, StatusChip, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta } from '@/core/ui/estados'
 import { conservaLoGuardado } from '@/core/api/errores'
 import type { StockItem } from '@/libs/api-client/types'
@@ -108,7 +109,7 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
       ItemSeparatorComponent={SEPARADOR}
       ListHeaderComponent={
         <View style={{ gap: space[2], paddingBottom: space[2] }}>
-          {guardado ? <Notice tone="advertencia">{textoSinConexion(cat.dataUpdatedAt)}</Notice> : null}
+          {guardado ? <AvisoGuardado guardadoA={cat.dataUpdatedAt} /> : null}
           <Notice tone="info">Tu perfil no ve cantidades: se muestra solo si hay o no hay stock.</Notice>
         </View>
       }
@@ -226,7 +227,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
           ListHeaderComponent={
             guardado || (lista && tablet) ? (
               <View style={{ gap: space[2], paddingBottom: space[2] }}>
-                {guardado ? <Notice tone="advertencia">{textoSinConexion(s.dataUpdatedAt || undefined)}</Notice> : null}
+                {guardado ? <AvisoGuardado guardadoA={s.dataUpdatedAt || undefined} /> : null}
                 {lista && tablet ? <CabeceraDeTabla /> : null}
               </View>
             ) : undefined

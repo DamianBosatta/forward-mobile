@@ -19,14 +19,19 @@ interface EstadoDePantallaProps {
 
 const ICONO: Record<TipoEstadoDePantalla, LucideIcon> = { vacio: Inbox, sinConexion: WifiOff, sinPermiso: Lock, error: TriangleAlert }
 
-/** La frase de "sin conexión" (lienzo R16): sirve a la pantalla entera y a un aviso sobre lo ya guardado. Sin hora no se inventa; si se guardó otro día hábil, dice el día. */
-export function textoSinConexion(guardadoA?: number): string {
-  if (!guardadoA) return 'Parece que no hay señal. Probá de nuevo en un rato.'
+/** "a las 08:12", o "el 22 oct a las 08:12" si se guardó otro día hábil. */
+export function momentoGuardado(guardadoA: number): string {
   const p = partesArgentina(guardadoA)
   const dos = (n: number) => String(n).padStart(2, '0')
   const dia = diaArgentina(guardadoA)
   const elDia = dia === diaArgentina(Date.now()) ? '' : `el ${fechaCorta(dia)} `
-  return `Parece que no hay señal. Mostramos lo último que guardó el teléfono ${elDia}a las ${dos(p.hora)}:${dos(p.minuto)}.`
+  return `${elDia}a las ${dos(p.hora)}:${dos(p.minuto)}`
+}
+
+/** La frase de "sin conexión" (lienzo R16): sirve a la pantalla entera y a un aviso sobre lo ya guardado. Sin hora no se inventa; si se guardó otro día hábil, dice el día. */
+export function textoSinConexion(guardadoA?: number): string {
+  if (!guardadoA) return 'Parece que no hay señal. Probá de nuevo en un rato.'
+  return `Parece que no hay señal. Mostramos lo último que guardó el teléfono ${momentoGuardado(guardadoA)}.`
 }
 
 function textoDeSiempre(tipo: TipoEstadoDePantalla, guardadoA?: number): string | null {

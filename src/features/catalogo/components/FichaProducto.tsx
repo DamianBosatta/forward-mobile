@@ -5,7 +5,7 @@ import { ChevronRight, Package } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { Button, Notice, StatusChip, formatImporte, useInsetInferior } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useFichaCatalogo } from '@/libs/api-client/catalogo'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { useDepositoDeConsulta } from '../hooks/useDepositoDeConsulta'
@@ -77,7 +77,7 @@ export function FichaProducto({
 
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }}>
-      {guardado ? <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt)}</Notice> : null}
+      {guardado ? <AvisoGuardado guardadoA={dataUpdatedAt} /> : null}
       <View style={{ height: 200, borderRadius: radii.tarjeta, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {foto ? (
           <ExpoImage source={{ uri: foto }} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory-disk" accessibilityLabel={`Foto de ${p.nombre}`} />

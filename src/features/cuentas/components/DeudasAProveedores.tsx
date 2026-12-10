@@ -5,7 +5,8 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta } from '@/core/ui/estados'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
@@ -50,7 +51,7 @@ export function DeudasAProveedores({ onPagar }: { onPagar?: (socioId: string) =>
       {q.error && filas.length > 0 ? (
         <View style={{ padding: space[4] }}>
           {guardado ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudieron cargar las deudas con proveedores.')}</Notice>
           )}

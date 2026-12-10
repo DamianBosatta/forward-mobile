@@ -9,7 +9,8 @@ import { useResponsive } from '@/libs/useResponsive'
 import { usePendientesAutorizacion, type VentaPendienteAutorizacion } from '@/libs/api-client/ventas'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { formatRelativeTime } from '@/core/utils/fecha'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { filtrosConConteo, motivosDe, pideRazon, tieneMotivo, type ClaveMotivo } from '../lib/motivos'
@@ -172,7 +173,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
       </View>
       ) : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
-      {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+      {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
     </View>
   )
 

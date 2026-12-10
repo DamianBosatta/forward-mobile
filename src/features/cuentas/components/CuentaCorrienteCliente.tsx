@@ -5,7 +5,7 @@ import { FileText, HandCoins } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useResponsive } from '@/libs/useResponsive'
@@ -188,7 +188,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           {nombre ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{nombre}</Text> : null}
         </View>
       ) : null}
-      {guardados.length ? <Notice tone="advertencia">{textoSinConexion(Math.min(...guardados))}</Notice> : null}
+      {guardados.length ? <AvisoGuardado guardadoA={Math.min(...guardados)} /> : null}
       {verCuenta && isTabletLandscape ? registrarCobro : null}
 
       {!verCuenta ? <Notice tone="info">No tenés acceso a la cuenta corriente de este cliente.</Notice> : null}

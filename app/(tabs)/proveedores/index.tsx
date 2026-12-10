@@ -7,7 +7,8 @@ import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
@@ -66,7 +67,7 @@ export default function ProveedoresScreen() {
       {error && !(sinRed && !hayDatos) ? (
         <View style={{ padding: space[4] }}>
           {guardado ? (
-            <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt || undefined)}</Notice>
+            <AvisoGuardado guardadoA={dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la lista de proveedores.')}</Notice>
           )}

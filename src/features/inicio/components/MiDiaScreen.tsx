@@ -11,8 +11,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useResumenVendedor } from '@/libs/api-client/reportes'
 import { useClientesRecientes } from '@/libs/api-client/socios'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
-import { Button, Notice, TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { Button, TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { nombreMes, mesDe } from '@/src/features/reportes/mes'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
@@ -241,7 +241,7 @@ export function MiDiaScreen() {
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
         <DepositoSesion />
-        {guardadoA ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
         {isTablet ? (
           <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: space[5] }}>{hero}{nuevaVentaSuelta}{deudores}{mosaicos}{numeros}</View>

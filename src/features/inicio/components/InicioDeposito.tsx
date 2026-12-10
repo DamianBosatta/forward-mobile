@@ -8,8 +8,9 @@ import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { Notice, TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
@@ -118,7 +119,7 @@ export function InicioDeposito() {
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         <DepositoSesion />
-        {stockGuardado ? <Notice tone="advertencia">{textoSinConexion(dashboard.dataUpdatedAt)}</Notice> : null}
+        {stockGuardado ? <AvisoGuardado guardadoA={dashboard.dataUpdatedAt} /> : null}
         {!veStock && !veCompras && !vePicking ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="Tu usuario no tiene tableros para mostrar" />
         ) : (

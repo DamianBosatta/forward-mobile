@@ -22,6 +22,24 @@ export const AccionesEnEsperaContext = createContext(0)
 /** Con señal débil, qué hace Reintentar; sin ella (o sin red), null. Lo decide OfflineBanner. */
 export const AvisoSenalDebilContext = createContext<(() => void) | null>(null)
 
+/**
+ * Si el aviso global está a la vista en una ventana que no lo pinta con su propia barra: el detalle de TwoPane lo tiene
+ * arriba, en la barra de la pantalla; una hoja, no. `null`: lo pinta la barra de acá, así que se mira lo que decidió OfflineBanner.
+ */
+export const AvisoGlobalAjenoContext = createContext<boolean | null>(null)
+
+/** ¿Se está viendo el aviso global (sin conexión o señal débil) junto con este contenido? */
+export function useAvisoGlobalALaVista(): boolean {
+  const sinConexion = useContext(AvisoSinConexionContext)
+  const senalDebil = useContext(AvisoSenalDebilContext) !== null
+  return useContext(AvisoGlobalAjenoContext) ?? (sinConexion || senalDebil)
+}
+
+/** Contenido de un Modal: es otra ventana y tapa el aviso de la pantalla de atrás. Con TopBar propia (`conBarra`), el aviso sale ahí. */
+export function OtraVentana({ conBarra = false, children }: { conBarra?: boolean; children: React.ReactNode }) {
+  return <AvisoGlobalAjenoContext.Provider value={conBarra ? null : false}>{children}</AvisoGlobalAjenoContext.Provider>
+}
+
 export interface TopBarAction {
   /** Stable identity of the action. Use it when `accessibilityLabel` changes with state (e.g. the unread count). */
   id?: string

@@ -7,7 +7,8 @@ import { space, useColors } from '@/libs/theme'
 import { Button, Notice, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
@@ -84,7 +85,7 @@ export function ListaDePagos({ onVolver }: { onVolver: () => void }) {
       {q.error && !(sinRed && filas.length === 0) ? (
         <View style={{ padding: space[4], gap: space[2] }}>
           {guardado ? (
-            <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+            <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
           ) : (
             <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar el historial de pagos.')}</Notice>
           )}

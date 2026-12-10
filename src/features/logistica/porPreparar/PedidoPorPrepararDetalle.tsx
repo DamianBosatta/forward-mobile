@@ -3,7 +3,8 @@ import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ErrorDeConsulta } from '@/core/ui/estados'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ApiError } from '@/core/api/client'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
@@ -72,7 +73,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
         {dato('Lugar', pedido.direccion)}
       </View>
       <Text style={{ ...typeScale.seccion, color: c.text }}>{`Productos (${pedido.itemsCount})`}</Text>
-      {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice> : null}
+      {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
       {!puedeLeerVenta ? null : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError && !guardado ? (

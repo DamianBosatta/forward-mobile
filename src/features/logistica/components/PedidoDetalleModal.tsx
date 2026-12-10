@@ -6,8 +6,8 @@ import { X, Package, PackageCheck, AlertCircle } from 'lucide-react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown, useReducedMotion } from 'react-native-reanimated'
 import { useVenta } from '@/libs/api-client'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { Notice, formatImporte, pesoSemibold } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { OtraVentana, formatImporte, pesoSemibold } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 
 interface PedidoDetalleModalProps {
   ventaId: string | null
@@ -64,7 +64,7 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
             </TouchableOpacity>
           </View>
 
-          {guardado ? <View style={{ paddingVertical: space[2] }}><Notice tone="advertencia">{textoSinConexion(dataUpdatedAt)}</Notice></View> : null}
+          {guardado ? <OtraVentana><View style={{ paddingVertical: space[2] }}><AvisoGuardado guardadoA={dataUpdatedAt} /></View></OtraVentana> : null}
           {isLoading ? (
             <View style={{ paddingVertical: 48, alignItems: 'center' }}>
               <ActivityIndicator color={colors.primary} />

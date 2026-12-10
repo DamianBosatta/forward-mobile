@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { CHIP_DE_TONO, Entrada, Notice, StatusChip, TopBar, useColumnaDeFormulario, useMenuLeading } from '@/core/ui/fw'
+import { CHIP_DE_TONO, Entrada, StatusChip, TopBar, useColumnaDeFormulario, useMenuLeading } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { fechaCorta } from '@/core/utils/fecha'
@@ -89,7 +90,7 @@ export function HojasDeRutaScreen() {
         {FILTROS.map((f) => <FiltroChip key={f.clave} label={f.label} activo={f.clave === clave} onPress={() => setClave(f.clave)} />)}
       </View>
       {guardado ? (
-        <View style={[{ paddingHorizontal: space[4], paddingTop: space[2] }, columna]}><Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice></View>
+        <View style={[{ paddingHorizontal: space[4], paddingTop: space[2] }, columna]}><AvisoGuardado guardadoA={q.dataUpdatedAt} /></View>
       ) : null}
       {q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las hojas de ruta" style={{ marginTop: space[8] }} />

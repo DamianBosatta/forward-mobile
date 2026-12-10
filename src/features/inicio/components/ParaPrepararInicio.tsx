@@ -3,8 +3,7 @@ import React from 'react'
 import { useRouter } from 'expo-router'
 import { useIsFocused } from 'expo-router/react-navigation'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { Notice } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { useDepositoSesionEfectivo } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
@@ -40,7 +39,7 @@ export function ParaPrepararInicio({ hoy }: { hoy: string }) {
   if (n == null) return <BloqueCargando accessibilityLabel="Cargando lo que hay para preparar" />
   return (
     <SeccionDeInicio titulo="Para preparar">
-      {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice> : null}
+      {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
       <ListaEnTarjeta testID="deposito-preparar">
         <FilaDeInicio
           titulo={n === 0 ? 'Nada para preparar hoy' : plural(n, 'pedido para preparar hoy', 'pedidos para preparar hoy')}

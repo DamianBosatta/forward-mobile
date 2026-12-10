@@ -4,7 +4,8 @@ import { Plus } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui/fw'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
@@ -176,7 +177,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
                 deposito={deposito}
                 onDeposito={setDeposito}
               />
-              {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+              {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
               {contenido}
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
                 Ves tus eventos personales. Los vencimientos de cheques y compras aparecen solo si tu puesto los puede ver.

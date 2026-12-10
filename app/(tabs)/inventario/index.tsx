@@ -11,7 +11,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta } from '@/core/ui/estados'
 import { conservaLoGuardado, TEXTO_SIN_CONEXION } from '@/core/api/errores'
 import { RequirePermission } from '@/core/ui'
@@ -125,7 +125,7 @@ function CatalogoConsulta() {
         onReintentar={() => { void cat.refetch() }}
       >
         <FlashList
-          ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><Notice tone="advertencia">{textoSinConexion(cat.dataUpdatedAt)}</Notice></View> : undefined}
+          ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
           key={`columnas-${columnas}`}
           data={productos}
           numColumns={columnas}

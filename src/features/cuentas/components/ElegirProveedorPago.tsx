@@ -8,7 +8,7 @@ import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -67,9 +67,7 @@ export function ElegirProveedorPago({ seleccionadoId, onElegir, onContinuar, pue
             <BuscadorCartera sobre="pantalla" etiqueta="Buscar proveedor" valor={busqueda} onCambio={setBusqueda} placeholder="Nombre o CUIT" />
             {error && proveedores.length > 0 ? (
               <View style={{ gap: space[2], paddingHorizontal: space[4] }}>
-                <Notice tone={guardado ? 'advertencia' : 'peligro'}>
-                  {guardado ? textoSinConexion(dataUpdatedAt || undefined) : mensajeDelServidor(error, 'No se pudieron cargar los proveedores.')}
-                </Notice>
+                {guardado ? <AvisoGuardado guardadoA={dataUpdatedAt || undefined} /> : <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudieron cargar los proveedores.')}</Notice>}
                 <Button label="Reintentar" variant="secundario" onPress={() => { void refetch() }} />
               </View>
             ) : null}

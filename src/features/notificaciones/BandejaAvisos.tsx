@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router'
 import { CheckCheck, Settings } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, Segmented, TopBar, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
@@ -107,7 +108,7 @@ export function BandejaAvisos() {
                 ]}
               />
             </FormContainer>
-            {guardado ? <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice> : null}
+            {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
             {marcar.isError ? <Notice tone="peligro">{mensajeDe(marcar.error, 'No se pudo marcar como leído.')}</Notice> : null}
           </View>
         }

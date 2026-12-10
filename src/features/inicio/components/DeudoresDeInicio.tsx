@@ -3,8 +3,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { space } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { Notice } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
 import { TarjetaDeudores } from './TarjetaDeudores'
@@ -67,7 +66,7 @@ export function DeudoresDeInicio({ respaldo, avisado = false }: { respaldo?: Deu
   if (!guardado || avisado) return tarjeta
   return (
     <View style={{ gap: space[2] }}>
-      <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt)}</Notice>
+      <AvisoGuardado guardadoA={q.dataUpdatedAt} />
       {tarjeta}
     </View>
   )

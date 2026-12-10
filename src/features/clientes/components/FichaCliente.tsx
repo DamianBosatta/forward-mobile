@@ -5,7 +5,7 @@ import { ChevronRight, FilePen, FileText, HandCoins, MapPin, MessageCircle, Penc
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useSocio } from '@/libs/api-client/socios'
@@ -149,7 +149,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             {subtitulo ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{subtitulo}</Text> : null}
           </View>
         ) : null}
-        {guardadoA ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
           {telefono ? <Accion sinBorde icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}

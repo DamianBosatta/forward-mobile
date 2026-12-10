@@ -2,8 +2,8 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { Notice, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
 import { useValorDelStockACosto } from '../hooks/useConsultasDeStock'
@@ -27,7 +27,7 @@ function ValorACosto({ depositoId, avisado }: { depositoId: string; avisado: boo
   const total = data?.total?.valorCosto
   return (
     <>
-      {guardado && !avisado ? <Notice tone="advertencia">{textoSinConexion(dataUpdatedAt)}</Notice> : null}
+      {guardado && !avisado ? <AvisoGuardado guardadoA={dataUpdatedAt} /> : null}
       <Total label="Valor del stock a costo" valor={isError && !guardado ? '—' : total == null ? '…' : formatImporte(total, { centavos: false })} />
     </>
   )
@@ -77,7 +77,7 @@ export function TotalesDeStock({ resumen, conError, guardadoA, avisado = false, 
 
   return (
     <View testID="totales-de-stock" style={[{ gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }, alineada]}>
-      {guardadoA && !avisado ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
+      {guardadoA && !avisado ? <AvisoGuardado guardadoA={guardadoA} /> : null}
       {filas.map((fila) => (
         <View key={fila[0].label} style={{ flexDirection: 'row', gap: space[2] }}>
           {fila.map((t) => <Total key={t.label} label={t.label} valor={mostrarNumero(t.valor)} protagonista={t.label === 'Artículos'} />)}

@@ -6,7 +6,8 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { Notice, TopBar, useMenuLeading, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed, guardadoMasViejo } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
 import { useConteosPreparacion, useTableroPreparacion } from '@/libs/api-client/logistica'
@@ -200,7 +201,7 @@ function Tablero() {
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }}>
         {cabeza}
         {/* Sin señal con datos guardados: se avisa y se sigue mostrando lo último. */}
-        {guardadoA ? <Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice> : null}
+        {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
         {hayDatos ? (
           <Text accessibilityRole="header" style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>
             {textoTotalDelDia(etiquetaRango, totalDelDia(columnas))}

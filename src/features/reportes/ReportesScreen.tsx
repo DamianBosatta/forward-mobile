@@ -4,7 +4,8 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { FONT, importe as cifras, radii, space, typeScale, useColors, useIsDark } from '@/libs/theme'
 import { BottomSheet, FormContainer, Notice, TopBar, TotalsRow, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
-import { EstadoDePantalla, textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { conservaLoGuardado } from '@/core/api/errores'
@@ -86,7 +87,7 @@ export function ReportesScreen() {
             <Esqueletos bloques={ESQUELETO_REPORTE} />
           ) : q.data && conservaLoGuardado(q.error, true) ? (
             <>
-              <Notice tone="advertencia">{textoSinConexion(q.dataUpdatedAt || undefined)}</Notice>
+              <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} />
               <Secciones r={q.data} periodo={periodo} />
             </>
           ) : q.isError || !q.data ? (

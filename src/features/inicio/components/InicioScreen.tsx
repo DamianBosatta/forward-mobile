@@ -10,9 +10,9 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useVentas } from '@/libs/api-client/ventas'
 import type { Venta } from '@/libs/api-client/types'
-import { Button, Notice, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { Button, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { guardadoMasViejo } from '@/core/api/errores'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useMenuLeading } from '@/core/ui/fw/useMenuLeading'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { diaArgentina, msHastaProximaMedianocheArgentina, partesArgentina } from '@/core/utils/fecha'
@@ -127,7 +127,7 @@ export function InicioScreen() {
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
         <DepositoSesion style={{ paddingHorizontal: space[4] }} />
-        {guardadoA ? <View style={{ paddingHorizontal: space[4] }}><Notice tone="advertencia">{textoSinConexion(guardadoA)}</Notice></View> : null}
+        {guardadoA ? <View style={{ paddingHorizontal: space[4] }}><AvisoGuardado guardadoA={guardadoA} /></View> : null}
         {canDo('MOD_VENTAS', 'read') ? (
           <PulsoDelNegocio
             ventasDelDia={cifras.ventasDelDia}

@@ -8,7 +8,7 @@ import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
-import { textoSinConexion } from '@/core/ui/fw/EstadoDePantalla'
+import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'
 import { useSocio } from '@/libs/api-client/socios'
@@ -93,9 +93,7 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
             </View>
             {error && clientes.length > 0 ? (
               <View style={{ gap: space[2], paddingHorizontal: space[4] }}>
-                <Notice tone={guardado ? 'advertencia' : 'peligro'}>
-                  {guardado ? textoSinConexion(dataUpdatedAt || undefined) : mensajeDelServidor(error, 'No se pudo cargar la cartera.')}
-                </Notice>
+                {guardado ? <AvisoGuardado guardadoA={dataUpdatedAt || undefined} /> : <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice>}
                 <Button label="Reintentar" variant="secundario" onPress={() => { void refetch() }} />
               </View>
             ) : null}
