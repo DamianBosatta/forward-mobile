@@ -4,8 +4,11 @@ import { space } from '@/libs/theme'
 import { Button } from './Button'
 import { Notice } from './Notice'
 
-/** Cuánto queda en espera el botón tras tocarlo: con mala señal se toca muchas veces y cada toque vuelve a pedir todo. */
-const ESPERA_MS = 2_000
+/**
+ * Cuánto queda en espera el botón tras tocarlo: con mala señal se toca muchas veces y cada toque vuelve a pedir lo que falta.
+ * Inicio tiene unas 12 lecturas: a un toque cada 5 s son menos de 150 por minuto, bajo el tope de 200 por usuario.
+ */
+const ESPERA_MS = 5_000
 
 /** Aviso de señal débil, con Reintentar al lado (no adentro: el lector de pantalla lee el aviso como una sola pieza). */
 export function AvisoSenalDebil({ onReintentar }: { onReintentar: () => void }) {

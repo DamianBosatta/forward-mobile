@@ -237,6 +237,21 @@ describe('plazo por request', () => {
     expect(await enCurso).toMatchObject({ name: 'AbortError' })
   })
 
+  it.each(['post', 'put', 'patch', 'delete'] as const)('S3: con la señal vigilada, un %s se corta a los 15 s, ni antes ni después, y nadie lo mira', async (metodo) => {
+    const oyente = jest.fn(() => jest.fn())
+    const soltar = observarLecturas(oyente)
+    mockFetch.mockImplementationOnce(fetchLento(60_000))
+    let corte: unknown = null
+    void fallo(api[metodo]('/api/v1/Ventas', { total: 1 })).then((e) => { corte = e })
+    await jest.advanceTimersByTimeAsync(14_900)
+    expect(corte).toBeNull()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(corte).toMatchObject({ name: 'AbortError' })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(oyente).not.toHaveBeenCalled()
+    soltar()
+  })
+
   it('a POST without its own deadline is still cut at 15 s (the default every existing caller keeps)', async () => {
     mockFetch.mockImplementationOnce(fetchLento(60_000))
     const enCurso = fallo(api.post('/api/v1/Lento', { a: 1 }))
