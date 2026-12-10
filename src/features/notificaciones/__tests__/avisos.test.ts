@@ -58,6 +58,14 @@ describe('avisos del servidor', () => {
     expect(rutaDeAccion({ destino: 'ConfiguracionFacturacion', entidadId: null, etiqueta: 'Cargar talonario' })).toBeNull()
   })
 
+  it('la transferencia del chofer (28) se nombra, es de Cobros y pagos y su foto (destino 14) se abre desde la web', () => {
+    expect(avisoDeTipo('TransferenciaDelChofer')?.etiqueta).toBe('Transferencia del chofer a confirmar')
+    expect(grupoDeTipo('TransferenciaDelChofer')).toBe('Cobros y pagos')
+    expect(valoresDelEnum('AccionDestino')).toContain('FotosDelDia')
+    expect(rutaDeAccion({ destino: 'FotosDelDia', entidadId: 'linea-1', etiqueta: 'Ver foto' })).toBeNull()
+    expect(rutaDeAccion({ destino: 'FotosDelDia', entidadId: null, etiqueta: 'Ver foto' })).toBeNull()
+  })
+
   it('una ficha lleva a su id y sin id no navega', () => {
     expect(rutaDeAccion({ destino: 'Venta', entidadId: 'v-1', etiqueta: 'Ver venta' })).toBe('/ventas/v-1')
     expect(rutaDeAccion({ destino: 'Venta', entidadId: null, etiqueta: 'Ver venta' })).toBeNull()
