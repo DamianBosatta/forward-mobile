@@ -3,6 +3,7 @@ import { logger } from '@/src/core/utils/logger'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { mmkvPersister } from '@/core/query/persistConfig'
 import { CATALOGO_DE_ERRORES, type CodigoError } from '@/libs/api-client/generated/codigos-error'
+import { numeroDeSesion } from '@/features/auth/lib/numeroDeSesion'
 import { ponerEncabezadoDepositoDeSesion } from './depositoSesion'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -129,9 +130,8 @@ export function alRenovarToken(oyente: () => void): () => void {
   return () => { _alRenovarToken.delete(oyente) }
 }
 
-// Mutex para prevenir refresh concurrentes
-let _isRefreshing = false
-let _refreshPromise: Promise<boolean> | null = null
+// Mutex para prevenir refresh concurrentes: el refresh en curso, el refresh token que mandó y su sesión.
+let _refreshEnCurso: { refreshToken: string; sesion: number; promesa: Promise<boolean> } | null = null
 
 export function configureApiClient(options: {
   getToken: () => string | null
@@ -152,12 +152,11 @@ export const esRechazoDefinitivoDelRefresh = (status: number): boolean =>
   status >= 400 && status < 500 && status !== 408 && status !== 429
 
 export async function attemptRefresh(): Promise<boolean> {
-  // Si ya hay un refresh en curso, esperar su resultado (mutex)
-  if (_isRefreshing && _refreshPromise) {
-    return _refreshPromise
-  }
-
   const refreshToken = _getRefreshToken?.()
+  const sesion = numeroDeSesion()
+  // Si ya hay un refresh en curso de esta misma sesión, esperar su resultado (mutex)
+  if (_refreshEnCurso?.refreshToken === refreshToken && _refreshEnCurso?.sesion === sesion) return _refreshEnCurso.promesa
+
   if (!refreshToken) {
     logger.warn('No refresh token available, redirecting to login')
     _onUnauthorized?.({ invalidGrant: false })
@@ -165,8 +164,13 @@ export async function attemptRefresh(): Promise<boolean> {
   }
 
   logger.info('Attempting to refresh token...')
-  _isRefreshing = true
-  _refreshPromise = (async () => {
+  // Asked right before each effect, after the last `await`: the person may have signed out, or someone else signed in.
+  const esDeOtraSesion = () => {
+    const ajena = numeroDeSesion() !== sesion || _getRefreshToken() !== refreshToken
+    if (ajena) logger.info('Late refresh answer of a closed session: ignored')
+    return ajena
+  }
+  const promesa = (async () => {
     try {
       const body = new URLSearchParams({
         grant_type: 'refresh_token',
@@ -194,12 +198,13 @@ export async function attemptRefresh(): Promise<boolean> {
         // al usuario.
         if (esRechazoDefinitivoDelRefresh(response.status)) {
           const cuerpo: { error?: unknown } | null = await response.json().catch(() => null)
-          _onUnauthorized?.({ invalidGrant: cuerpo?.error === 'invalid_grant' })
+          if (!esDeOtraSesion()) _onUnauthorized?.({ invalidGrant: cuerpo?.error === 'invalid_grant' })
         }
         return false
       }
 
       const data = await response.json()
+      if (esDeOtraSesion()) return false
       if (!data.refresh_token) {
         // Con offline_access el server SIEMPRE debería rotar el refresh token.
         // Si no vino uno nuevo, lo registramos en vez de ocultarlo: reusar el
@@ -219,13 +224,14 @@ export async function attemptRefresh(): Promise<boolean> {
       // Error de red/timeout → transitorio. NO desloguear; se reintenta luego.
       logger.error('Network error during token refresh (session preserved):', err)
       return false
-    } finally {
-      _isRefreshing = false
-      _refreshPromise = null
     }
-  })()
+  })().finally(() => {
+    // Only its own: by now the next session may have a refresh in flight.
+    if (_refreshEnCurso?.promesa === promesa) _refreshEnCurso = null
+  })
+  _refreshEnCurso = { refreshToken, sesion, promesa }
 
-  return _refreshPromise
+  return promesa
 }
 
 const MARGEN_VENCIMIENTO_MS = 60_000
@@ -424,16 +430,18 @@ export interface OpcionesGet extends OpcionesPedido {
 
 /**
  * The one policy for an authenticated request: try, and if it came back 401 renew the token once (shared mutex of
- * `attemptRefresh`) and try once more. If the renewal fails it throws ApiError(401). It never loops.
+ * `attemptRefresh`) and try once more. If the renewal fails it throws ApiError(401). It never loops. If the session that
+ * made the request was closed meanwhile it throws the same: it never goes out again with the next person's token.
  */
 export async function reintentarTrasRenovar<T>(
   intento: (esReintento: boolean) => Promise<T>,
   noAutorizado: (resultado: T) => boolean,
 ): Promise<T> {
+  const sesion = numeroDeSesion()
   const primero = await intento(false)
   if (!noAutorizado(primero)) return primero
-  const refreshed = await attemptRefresh()
-  if (!refreshed) throw new ApiError(401, 'Sesión expirada')
+  const refreshed = numeroDeSesion() === sesion && (await attemptRefresh())
+  if (!refreshed || numeroDeSesion() !== sesion) throw new ApiError(401, 'Sesión expirada')
   return intento(true)
 }
 

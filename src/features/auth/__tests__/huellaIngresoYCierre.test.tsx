@@ -266,6 +266,118 @@ it('opening the app with a half-saved session (no access token) closes it and ke
   expect(mockSecure.has(PERMISO)).toBe(true)
 })
 
+describe('a refresh of a closed session answers after someone signed in again', () => {
+  const esRefresh = (init?: RequestInit) => String(init?.body).includes('grant_type=refresh_token')
+  /** Every sign-in gets the same refresh token on purpose: the closed session is told apart without comparing tokens. */
+  const normal = (url: string) => {
+    if (url.includes('/connect/token')) return json(200, { access_token: 'a', refresh_token: 'r' })
+    return url.includes('/users/me') ? perfil('ana') : json(200, {})
+  }
+  /** Session 1 (p-1) asked for something, got a 401 and its refresh is still unanswered when the person signs out. */
+  const salirConUnRefreshPendiente = async () => {
+    await savePermission(DE_ANA)
+    servidor = normal
+    const auth = montarAuth()
+    await act(async () => { expect(await auth.current.entrarConPermiso(DE_ANA)).toEqual({ entro: true }) })
+    let responder: (r: Response) => void = () => {}
+    servidor = (url, init) => {
+      if (esRefresh(init)) return new Promise<Response>((r) => { responder = r })
+      return url.includes('/cosa') ? json(401, {}) : normal(url)
+    }
+    const deLaPrimera = api.get('/api/v1/cosa').then(() => 'ok', (e: { status?: number }) => e.status)
+    await asentar()
+    await cerrarSesion()
+    return { auth, deLaPrimera, responder: async (r: Response) => { await act(async () => { responder(r) }); await asentar() } }
+  }
+
+  it.each([
+    ['the same permission', DE_ANA, 'huella'],
+    ['another permission', { ...DE_ANA, id: 'p-2' }, 'huella'],
+    ['the password', { ...DE_ANA, id: 'p-2' }, 'clave'],
+  ])('invalid_grant, after signing in with %s: that session and its permission stay', async (_caso, permiso, modo) => {
+    const { auth, deLaPrimera, responder } = await salirConUnRefreshPendiente()
+    await savePermission(permiso)
+    await act(async () => {
+      if (modo === 'huella') await auth.current.entrarConPermiso(permiso)
+      else await auth.current.login('ana', 'x')
+    })
+    await responder(json(400, { error: 'invalid_grant' }))
+    expect(await deLaPrimera).toBe(401)
+    expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: true, accessToken: 'a' })
+    expect(JSON.parse(mockSecure.get(PERMISO)!).id).toBe(permiso.id)
+  })
+
+  it('success: nothing of the first session is written, and its request fails instead of going out as the second person', async () => {
+    const { auth, deLaPrimera, responder } = await salirConUnRefreshPendiente()
+    const conTokenDeBeto: string[] = []
+    servidor = (url, init) => {
+      if (url.includes('/connect/token')) return json(200, { access_token: 'tokB', refresh_token: 'rB' })
+      if (url.includes('/cosa') && new Headers(init?.headers).get('Authorization') === 'Bearer tokB') conTokenDeBeto.push(url)
+      return url.includes('/users/me') ? perfil('beto') : json(200, {})
+    }
+    await act(async () => { await auth.current.login('beto', 'x') })
+    await responder(json(200, { access_token: 'tokA2', refresh_token: 'rA2' }))
+    expect(await deLaPrimera).toBe(401)
+    expect(conTokenDeBeto).toEqual([])
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: 'tokB', refreshToken: 'rB', user: { id: 'beto' } })
+  })
+
+  it('a 401 of the second session does not wait for that refresh: it renews its own, once', async () => {
+    const { auth, responder } = await salirConUnRefreshPendiente()
+    const renovados: (string | null)[] = []
+    let contestar: () => void = () => {}
+    servidor = (url, init) => {
+      if (esRefresh(init)) {
+        renovados.push(new URLSearchParams(String(init?.body)).get('refresh_token'))
+        return new Promise<Response>((r) => { contestar = () => r(json(200, { access_token: 'tokB2', refresh_token: 'rB2' })) })
+      }
+      if (url.includes('/connect/token')) return json(200, { access_token: 'tokB', refresh_token: 'rB' })
+      if (url.includes('/users/me')) return perfil('beto')
+      return new Headers(init?.headers).get('Authorization') === 'Bearer tokB2' ? json(200, { deQuien: 'beto' }) : json(401, {})
+    }
+    await act(async () => { await auth.current.login('beto', 'x') })
+    const primero = api.get('/api/v1/cosa')
+    await asentar()
+    // The old answer lands in the middle: a request that comes later still joins the second session's own refresh.
+    await responder(json(400, { error: 'invalid_grant' }))
+    const segundo = api.get('/api/v1/otra')
+    await asentar()
+    await act(async () => { contestar() })
+    expect(await Promise.all([primero, segundo])).toEqual([{ deQuien: 'beto' }, { deQuien: 'beto' }])
+    expect(renovados).toEqual(['rB'])
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: 'tokB2', refreshToken: 'rB2', user: { id: 'beto' } })
+  })
+
+  it('a request of the first session whose 401 arrives that late fails, without renewing the second one', async () => {
+    servidor = normal
+    const auth = montarAuth()
+    await act(async () => { await auth.current.login('ana', 'x') })
+    let responder: (r: Response) => void = () => {}
+    servidor = (url) => (url.includes('/cosa') ? new Promise<Response>((r) => { responder = r }) : normal(url))
+    const deLaPrimera = api.post('/api/v1/cosa', {}).then(() => 'ok', (e: { status?: number }) => e.status)
+    await asentar()
+    await cerrarSesion()
+    await act(async () => { await auth.current.login('beto', 'x') })
+    const antes = pedidos.length
+    await act(async () => { responder(json(401, {})) })
+    expect(await deLaPrimera).toBe(401)
+    expect(pedidos.slice(antes)).toEqual([])
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
+  })
+
+  it('within the same session the refresh still renews the tokens and the request goes through', async () => {
+    servidor = normal
+    const auth = montarAuth()
+    await act(async () => { await auth.current.login('ana', 'x') })
+    servidor = (url, init) => {
+      if (url.includes('/connect/token')) return json(200, { access_token: 'a2', refresh_token: 'r2' })
+      return new Headers(init?.headers).get('Authorization') === 'Bearer a2' ? json(200, { listo: true }) : json(401, {})
+    }
+    expect(await api.get('/api/v1/cosa')).toEqual({ listo: true })
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: 'a2', refreshToken: 'r2', user: { id: 'ana' } })
+  })
+})
+
 describe('what the server answers to the permission', () => {
   const canjear = async (auth = montarAuth()) => {
     let r = null as ResultadoDeHuella | null

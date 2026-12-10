@@ -152,7 +152,12 @@ describe('turning the fingerprint off', () => {
   it.each([
     ['200', () => mockFetch.mockResolvedValue(responde(200, {})), 'anulada', 0],
     ['404, already revoked', () => mockFetch.mockResolvedValue(responde(404, { codigo: 'NoEncontrado' })), 'anulada', 0],
-    ['403, not this person\'s', () => mockFetch.mockResolvedValue(responde(403, {})), 'solo-telefono', 0],
+    ['403, not this person\'s', () => mockFetch.mockResolvedValue(responde(403, { codigo: 'SinPermiso' })), 'solo-telefono', 0],
+    // Without the API's own code it was a proxy or a firewall: the server never said anything about the permission.
+    ['404 html', () => mockFetch.mockImplementation(async () => new Response('<html>nginx</html>', { status: 404 })), 'pendiente', 1],
+    ['404 without codigo', () => mockFetch.mockImplementation(async () => responde(404, {})), 'pendiente', 1],
+    ['403 html', () => mockFetch.mockImplementation(async () => new Response('<html>blocked</html>', { status: 403 })), 'pendiente', 1],
+    ['403 without codigo', () => mockFetch.mockImplementation(async () => responde(403, {})), 'pendiente', 1],
     ['500', () => mockFetch.mockImplementation(async () => responde(500, {})), 'pendiente', 1],
     ['429', () => mockFetch.mockImplementation(async () => responde(429, { codigo: 'DemasiadosIntentos' })), 'pendiente', 1],
     ['no network', () => mockFetch.mockRejectedValue(new TypeError('Network request failed')), 'pendiente', 1],
