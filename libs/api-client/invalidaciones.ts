@@ -96,6 +96,17 @@ export function marcarVieja(queryClient: Qc, queryKey: QueryKey): Promise<void> 
   return queryClient.invalidateQueries({ queryKey, refetchType: 'none' })
 }
 
+/**
+ * Vuelve a pedir, una vez, lo montado que quedó marcado viejo sin pedirse (ver `marcarPorCambioDeVenta`). Comparte el
+ * pedido que ya esté en vuelo (el de `useRefrescarAlEnfocar`). El catálogo completo de la venta no entra: no se baja entero.
+ */
+export function refrescarMarcadas(queryClient: Qc): Promise<void> {
+  return queryClient.refetchQueries(
+    { type: 'active', predicate: (q) => q.state.isInvalidated && !esCatalogoDeVenta(q.queryKey) },
+    { cancelRefetch: false },
+  )
+}
+
 // ── Stock y productos ────────────────────────────────────────────────────────
 
 /**
@@ -128,10 +139,17 @@ function marcarViejoElCatalogoDeVenta(queryClient: Qc): Promise<void> {
  * completo de la venta no entra: el aviso en vivo parchea su stock en sitio (`invalidarCatalogoDeVenta` lo refresca).
  */
 export function invalidarStock(queryClient: Qc): Promise<void> {
-  return juntar(
-    refrescar(queryClient, stockKeys.all, stockConsultaKeys.all, catalogoKeys.all, reportesKeys.all),
-    queryClient.invalidateQueries({ queryKey: productosKeys.all, predicate: (q) => !esCatalogoDeVenta(q.queryKey) }),
-  )
+  return invalidarSalvoCatalogoDeVenta(queryClient, raicesDeStock())
+}
+
+// Función y no constante: este archivo y los de las claves se importan entre sí.
+const raicesDeStock = (): QueryKey[] => [stockKeys.all, stockConsultaKeys.all, catalogoKeys.all, reportesKeys.all, productosKeys.all]
+
+/** Invalida cada raíz salvo el catálogo completo de la venta. Con `refetchType: 'none'` solo las marca viejas. */
+async function invalidarSalvoCatalogoDeVenta(queryClient: Qc, raices: readonly QueryKey[], refetchType?: 'none'): Promise<void> {
+  await Promise.all(raices.map((queryKey) =>
+    queryClient.invalidateQueries({ queryKey, refetchType, predicate: (q) => !esCatalogoDeVenta(q.queryKey) }),
+  ))
 }
 
 /** Precio, costo, estado o variantes de un producto: ficha, listados, stock y catálogo. */
@@ -153,8 +171,10 @@ export function invalidarDepositosYStock(queryClient: Qc): Promise<void> {
 
 /** Cuentas corrientes, sus deudas y los socios (saldo y deuda de cada uno). */
 function invalidarCuentasYDeudas(queryClient: Qc): Promise<void> {
-  return refrescar(queryClient, cuentasKeys.all, sociosKeys.all)
+  return refrescar(queryClient, ...raicesDeCuentasYDeudas())
 }
+
+const raicesDeCuentasYDeudas = (): QueryKey[] => [cuentasKeys.all, sociosKeys.all]
 
 /** La caja del depósito: cajas activas y movimientos. */
 export function invalidarCaja(queryClient: Qc): Promise<void> {
@@ -204,20 +224,28 @@ export function invalidarPorCambioDeVenta(queryClient: Qc): Promise<void> {
 
 /** Lo que mueve una venta, sin tocar el catálogo completo: es la regla del aviso en vivo, que parchea su stock en sitio. */
 function efectosDeCambioDeVenta(queryClient: Qc): Promise<void> {
-  return juntar(
-    refrescar(
-      queryClient,
-      ventasKeys.all,
-      pickingKeys.all,
-      logisticaKeys.all,
-      comisionesKeys.simulacion,
-      notificacionesKeys.all,
-      inicioKeys.all,
-    ),
-    invalidarStock(queryClient),
-    invalidarCuentasYDeudas(queryClient),
-  )
+  return invalidarSalvoCatalogoDeVenta(queryClient, raicesDeVenta())
 }
+
+/**
+ * El aviso de la venta que se está editando acá: es el eco del propio autoguardado (uno por cada cambio). Alcanza a lo
+ * mismo que `efectosDeCambioDeVenta`, pero solo lo marca viejo: pedirlo en cada autoguardado pasaba el límite de 200
+ * pedidos por minuto y congelaba la app. Se pide al salir de la venta (`refrescarMarcadas`) o al montar otra pantalla.
+ */
+function marcarPorCambioDeVenta(queryClient: Qc): Promise<void> {
+  return invalidarSalvoCatalogoDeVenta(queryClient, raicesDeVenta(), 'none')
+}
+
+const raicesDeVenta = (): QueryKey[] => [
+  ventasKeys.all,
+  pickingKeys.all,
+  logisticaKeys.all,
+  comisionesKeys.simulacion,
+  notificacionesKeys.all,
+  inicioKeys.all,
+  ...raicesDeStock(),
+  ...raicesDeCuentasYDeudas(),
+]
 
 /** Borradores automáticos de la venta del usuario. */
 export function invalidarBorradoresDeVenta(queryClient: Qc): Promise<void> {
@@ -368,8 +396,15 @@ export function invalidarPorEntidad(queryClient: Qc, tipo: string, id?: string |
 /**
  * Un lote de avisos (el backend los junta cada ~300 ms). Descarta lo que no tiene forma de aviso y
  * los repetidos, y aplica cada uno por `invalidarPorEntidad`.
+ *
+ * `seEditaAca`: si esa venta es la que se está editando en esta pantalla. Su aviso no vuelve a pedir nada ahora
+ * (`marcarPorCambioDeVenta`); el de otra venta, o uno sin id, sigue la regla de siempre.
  */
-export async function invalidarPorAvisos(queryClient: Qc, avisos: unknown): Promise<void> {
+export async function invalidarPorAvisos(
+  queryClient: Qc,
+  avisos: unknown,
+  seEditaAca: (ventaId: string) => boolean = () => false,
+): Promise<void> {
   if (!Array.isArray(avisos)) return
   const vistos = new Set<string>()
   const efectos: Promise<void>[] = []
@@ -381,7 +416,8 @@ export async function invalidarPorAvisos(queryClient: Qc, avisos: unknown): Prom
     const llave = `${tipo}|${idValido ?? ''}`
     if (vistos.has(llave)) continue
     vistos.add(llave)
-    efectos.push(invalidarPorEntidad(queryClient, tipo, idValido))
+    const esLaPropia = tipo === 'venta' && idValido !== undefined && seEditaAca(idValido)
+    efectos.push(esLaPropia ? marcarPorCambioDeVenta(queryClient) : invalidarPorEntidad(queryClient, tipo, idValido))
   }
   await juntar(...efectos)
 }

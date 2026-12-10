@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
-import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarVencidas } from '../invalidaciones'
+import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarMarcadas, refrescarVencidas } from '../invalidaciones'
 
 const nuevo = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const sembrar = (qc: QueryClient, ...claves: unknown[][]) => claves.forEach((k) => qc.setQueryData(k, { ok: true }))
@@ -121,6 +121,50 @@ describe('invalidarPorAvisos', () => {
     sembrar(qc, ['ventas', 'list'])
     await invalidarPorAvisos(qc, { tipo: 'venta' })
     expect(vieja(qc, ['ventas', 'list'])).toBe(false)
+  })
+})
+
+describe('la venta que se está editando acá (el eco de su autoguardado)', () => {
+  const propia = (id: string) => id === 'b9'
+  const todas = (qc: QueryClient) => qc.getQueryCache().getAll()
+  const RAICES = [
+    'ventas', 'picking', 'logistica', 'notificaciones', 'inicio', 'stock', 'stock-consulta', 'catalogo', 'reportes', 'productos', 'cuentas-corrientes', 'socios', 'otra-cosa',
+  ].map((raiz) => [raiz, 'x'])
+
+  it('marca viejo exactamente lo mismo que refresca el aviso de otra venta', async () => {
+    const marcadas = async (id: string) => {
+      const qc = nuevo()
+      sembrar(qc, ...RAICES, ['comisiones', 'simulacion', 'x'], [...CLAVE_CATALOGO])
+      await invalidarPorAvisos(qc, [{ tipo: 'venta', id }], propia)
+      return todas(qc).filter((q) => q.state.isInvalidated).map((q) => q.queryKey)
+    }
+    const deOtra = await marcadas('v1')
+    expect(deOtra).toContainEqual(['ventas', 'x'])
+    expect(deOtra).not.toContainEqual([...CLAVE_CATALOGO])
+    expect(await marcadas('b9')).toEqual(deOtra)
+  })
+
+  it('no pide nada hasta `refrescarMarcadas`, que pide una vez lo montado y comparte lo que ya está en vuelo', async () => {
+    const qc = nuevo()
+    const pedir = jest.fn(async () => 1)
+    const catalogo = jest.fn(async () => 1)
+    const bajas = [
+      new QueryObserver(qc, { queryKey: ['ventas', 'list'], queryFn: pedir, staleTime: Infinity }).subscribe(() => undefined),
+      new QueryObserver(qc, { queryKey: [...CLAVE_CATALOGO], queryFn: catalogo, staleTime: Infinity }).subscribe(() => undefined),
+    ]
+    await new Promise((r) => setTimeout(r, 0))
+    for (let i = 0; i < 5; i++) await invalidarPorAvisos(qc, [{ tipo: 'venta', id: 'b9' }], propia)
+    expect(pedir).toHaveBeenCalledTimes(1)
+    await invalidarPorCambioDeVenta(qc)
+    expect(pedir).toHaveBeenCalledTimes(2)
+    // Ya se trajo: no queda nada por pedir, y el catálogo completo (marcado viejo por la venta) no se baja entero.
+    await refrescarMarcadas(qc)
+    expect(pedir).toHaveBeenCalledTimes(2)
+    await invalidarPorAvisos(qc, [{ tipo: 'venta', id: 'b9' }], propia)
+    await Promise.all([refrescarVencidas(qc, [['ventas']]), refrescarMarcadas(qc)])
+    expect(pedir).toHaveBeenCalledTimes(3)
+    expect(catalogo).toHaveBeenCalledTimes(1)
+    bajas.forEach((baja) => baja())
   })
 })
 
