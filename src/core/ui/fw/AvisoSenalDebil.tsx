@@ -1,0 +1,27 @@
+import React, { useEffect, useState } from 'react'
+import { View } from 'react-native'
+import { space } from '@/libs/theme'
+import { Button } from './Button'
+import { Notice } from './Notice'
+
+/** Cuánto queda en espera el botón tras tocarlo: con mala señal se toca muchas veces y cada toque vuelve a pedir todo. */
+const ESPERA_MS = 2_000
+
+/** Aviso de señal débil, con Reintentar al lado (no adentro: el lector de pantalla lee el aviso como una sola pieza). */
+export function AvisoSenalDebil({ onReintentar }: { onReintentar: () => void }) {
+  const [enEspera, setEnEspera] = useState(false)
+  useEffect(() => {
+    if (!enEspera) return
+    const t = setTimeout(() => setEnEspera(false), ESPERA_MS)
+    return () => clearTimeout(t)
+  }, [enEspera])
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flex: 1 }}>
+        <Notice tone="advertencia">Señal débil, mostrando lo último guardado</Notice>
+      </View>
+      <Button label="Reintentar" variant="secundario" loading={enEspera} onPress={() => { setEnEspera(true); onReintentar() }} />
+    </View>
+  )
+}

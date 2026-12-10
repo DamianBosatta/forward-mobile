@@ -1,9 +1,15 @@
-import React from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { usePathname } from 'expo-router'
-import { useMutationState } from '@tanstack/react-query'
+import { useMutationState, useQueryClient } from '@tanstack/react-query'
+import { reintentarLecturas } from '@/core/network/reintentarLecturas'
+import { useSenalDebil } from '@/core/network/senalDebil'
+import { vigilarSenal } from '@/core/network/vigiaDeSenal'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
-import { AccionesEnEsperaContext, AvisoSinConexionContext } from './fw/TopBar'
+import { AccionesEnEsperaContext, AvisoSenalDebilContext, AvisoSinConexionContext } from './fw/TopBar'
+
+/** Lo que se espera al volver la señal antes de pedir de nuevo: lo que ya venía en camino llega solo. */
+const ASENTAR_MS = 1_000
 
 /**
  * Pantallas que trabajan sin señal (encolan y mandan solo al volver) y muestran su propio aviso:
@@ -23,6 +29,9 @@ export function ocultaAvisoGlobalSinConexion(pathname: string | null | undefined
  * No toca el margen del sistema: la barra ya lo pone y los modales de pantalla completa (otra ventana)
  * lo necesitan entero para que su barra no quede bajo la hora. El árbol es siempre el mismo (con o
  * sin aviso) para que perder la señal no vuelva a montar la navegación.
+ *
+ * La señal débil (hay red, pero nada contesta) se vigila desde acá y va en el mismo lugar, en todas las rutas: los avisos
+ * propios de la consola y la venta nueva solo cubren estar sin red, y que se ve lo último guardado ahí también es cierto.
  */
 export function OfflineBanner({ children }: { children?: React.ReactNode }) {
   const { isConnected } = useNetworkStatus()
@@ -30,12 +39,36 @@ export function OfflineBanner({ children }: { children?: React.ReactNode }) {
   const visible = !isConnected && !ocultaAvisoGlobalSinConexion(pathname)
   // RED-02: acciones de react-query pausadas por falta de señal; se avisa en toda pantalla, no solo en las de lectura.
   const enEspera = useMutationState({ filters: { status: 'pending' }, select: (m) => m.state.isPaused }).filter(Boolean).length
+  const reintentar = useSenalDebilConReintento(!!isConnected)
 
   return (
     <AvisoSinConexionContext.Provider value={visible}>
-      <AccionesEnEsperaContext.Provider value={enEspera}>
-        <View style={{ flex: 1 }}>{children}</View>
-      </AccionesEnEsperaContext.Provider>
+      <AvisoSenalDebilContext.Provider value={reintentar}>
+        <AccionesEnEsperaContext.Provider value={enEspera}>
+          <View style={{ flex: 1 }}>{children}</View>
+        </AccionesEnEsperaContext.Provider>
+      </AvisoSenalDebilContext.Provider>
     </AvisoSinConexionContext.Provider>
   )
+}
+
+/** Vigila la señal; débil y con red, devuelve qué hace Reintentar. Al volver, pide una vez lo que quedó sin respuesta. */
+function useSenalDebilConReintento(hayRed: boolean): (() => void) | null {
+  const qc = useQueryClient()
+  const debil = useSenalDebil() && hayRed
+  const venimosDeDebil = useRef(false)
+  const reintentar = useCallback(() => reintentarLecturas(qc), [qc])
+
+  // De layout: corre antes que los efectos de las pantallas de adentro, y así se miran también las lecturas con las que abre la app.
+  useLayoutEffect(() => vigilarSenal(), [])
+  useEffect(() => {
+    // Sin red no hay nada que pedir: al volver, React Query reanuda solo lo que quedó en pausa.
+    const volvio = hayRed && !debil && venimosDeDebil.current
+    venimosDeDebil.current = debil
+    if (!volvio) return
+    const t = setTimeout(reintentar, ASENTAR_MS)
+    return () => clearTimeout(t)
+  }, [debil, hayRed, reintentar])
+
+  return debil ? reintentar : null
 }
