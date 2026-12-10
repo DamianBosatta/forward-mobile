@@ -47,12 +47,16 @@ jest.mock('expo-updates', () => ({
   get createdAt() { return mockUpdates.createdAt },
 }))
 const mockHuella = { disponible: true, prendida: true }
-const mockSetHuella = jest.fn()
+const mockApagar = jest.fn()
+const mockActivar = jest.fn()
 jest.mock('@/features/auth/utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockHuella.disponible,
   isBiometricLoginEnabled: async () => mockHuella.prendida,
-  setBiometricLoginEnabled: (v: boolean, u: string) => mockSetHuella(v, u),
   forgetBiometricLogin: async () => {},
+}))
+jest.mock('@/features/auth/lib/permisoDeHuella', () => ({
+  apagarHuella: (u: string) => mockApagar(u),
+  activarHuella: (c: unknown) => mockActivar(c),
 }))
 jest.mock('expo-router/react-navigation', () => ({ useNavigation: () => ({ dispatch: jest.fn() }), DrawerActions: { openDrawer: jest.fn() } }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: 390, isTablet: false, isTabletLandscape: false, isLarge: false }) }))
@@ -83,7 +87,8 @@ beforeEach(() => {
   mockGet.mockReset().mockResolvedValue([])
   mockDelete.mockResolvedValue(undefined)
   mockBajaPush.mockResolvedValue(undefined)
-  mockSetHuella.mockResolvedValue(undefined)
+  mockApagar.mockResolvedValue(undefined)
+  mockActivar.mockResolvedValue({ activada: true })
   mockHuella.disponible = true
   mockHuella.prendida = true
   mockBuild.nativeBuildVersion = '12'
@@ -119,24 +124,58 @@ describe('Mi cuenta reducida (bloque 12, T2: R15 y reglas mobile §14)', () => {
     for (const t of ['Seguridad', 'En este equipo', 'Equipo']) expect(screen.getByRole('header', { name: t })).toBeTruthy()
   })
 
-  it('apagar "Entrar con huella" lo guarda y borra la contraseña del teléfono', async () => {
+  it('apagar "Entrar con huella" borra el permiso y avisa que puede pedir la contraseña', async () => {
     usuario()
     pintar()
     const huella = await screen.findByRole('switch', { name: 'Entrar con huella' })
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(true))
     await userEvent.press(huella)
-    expect(mockSetHuella).toHaveBeenCalledWith(false, 'eparraquini')
+    expect(mockApagar).toHaveBeenCalledWith('eparraquini')
+    expect(await screen.findByText('Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.')).toBeTruthy()
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(false))
   })
 
-  it('prenderla avisa que vale desde el próximo ingreso con contraseña', async () => {
-    mockHuella.prendida = false
-    usuario()
-    pintar()
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(false))
-    await userEvent.press(screen.getByRole('switch', { name: 'Entrar con huella' }))
-    expect(mockSetHuella).toHaveBeenCalledWith(true, 'eparraquini')
-    expect(await screen.findByText('La próxima vez que entres con tu contraseña queda lista la huella.')).toBeTruthy()
+  describe('prender la huella', () => {
+    const interruptor = () => screen.getByRole('switch', { name: 'Entrar con huella' })
+    const abrirHoja = async () => {
+      mockHuella.prendida = false
+      usuario()
+      pintar()
+      await waitFor(() => expect(interruptor().props.accessibilityState.checked).toBe(false))
+      await userEvent.press(interruptor())
+    }
+    const activar = () => screen.getByRole('button', { name: 'Activar huella' })
+
+    it('pide la contraseña, la activa en el momento y lo dice', async () => {
+      await abrirHoja()
+      expect(mockActivar).not.toHaveBeenCalled()
+      expect(activar()).toBeDisabled()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123')
+      await userEvent.press(activar())
+      expect(mockActivar).toHaveBeenCalledWith({ usuario: 'eparraquini', password: 'secreta123' })
+      expect(await screen.findByText('Listo: la próxima vez podés entrar con tu huella.')).toBeTruthy()
+      expect(interruptor().props.accessibilityState.checked).toBe(true)
+      expect(screen.queryByLabelText('Contraseña')).toBeNull()
+    })
+
+    it('si el servidor no da el permiso, dice por qué y queda apagada', async () => {
+      mockActivar.mockResolvedValue({ activada: false, motivo: 'La contraseña no es correcta o la cuenta está bloqueada.' })
+      await abrirHoja()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'otra')
+      await userEvent.press(activar())
+      expect(await screen.findByText('La contraseña no es correcta o la cuenta está bloqueada.')).toBeTruthy()
+      await userEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(interruptor().props.accessibilityState.checked).toBe(false)
+    })
+
+    it('cancelar olvida la contraseña escrita y no pide nada al servidor', async () => {
+      await abrirHoja()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123')
+      await userEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(mockActivar).not.toHaveBeenCalled()
+      await userEvent.press(interruptor())
+      expect(screen.getByLabelText('Contraseña').props.value).toBe('')
+    })
   })
 
   it('sin huella en el teléfono no ofrece el interruptor', async () => {

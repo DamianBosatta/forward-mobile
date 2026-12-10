@@ -32,7 +32,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
 import { cerrarSesion, conectarCierreDeSesion } from '../lib/cerrarSesion'
 
-const CREDENCIAL_HUELLA = 'forward_biometric_credentials'
+const PERMISO_HUELLA = 'forward_biometric_permiso'
 const DECISION_HUELLA = 'forward_biometric_enabled'
 const VIAJE = { id: 'hoja-1', detalles: [{ id: 'p1', clienteNombre: 'Almacén Don Pepe', direccion: 'Mitre 123' }] }
 
@@ -54,7 +54,7 @@ async function conSesion() {
   qc.getMutationCache().build(qc, { mutationKey: ['cobro'] })
   useHojaRutaGuardada.getState().guardar(VIAJE as never)
   useLogisticaStore.getState().setActiveTripId((VIAJE as { id: string }).id)
-  mockSecure.set(CREDENCIAL_HUELLA, JSON.stringify({ username: 'chofer', password: 'secreta' }))
+  mockSecure.set(PERMISO_HUELLA, JSON.stringify({ username: 'chofer', password: 'secreta' }))
   mockSecure.set(DECISION_HUELLA, 'true')
   useOfertaDeHuella.getState().ofrecer({ username: 'chofer', password: 'secreta' })
   useFiltrosStore.getState().poner('socios.lista', { busqueda: 'pepe' })
@@ -83,7 +83,7 @@ async function sinNadaDeLaSesion(qc: ReturnType<typeof crearQueryClient>, huella
   // An unanswered offer holds a password in memory: it goes in both kinds.
   expect(useOfertaDeHuella.getState().pendiente).toBeNull()
   const conservada = huella === 'conservada'
-  expect(mockSecure.has(CREDENCIAL_HUELLA)).toBe(conservada)
+  expect(mockSecure.has(PERMISO_HUELLA)).toBe(conservada)
   expect(mockSecure.has(DECISION_HUELLA)).toBe(conservada)
 }
 
@@ -133,7 +133,7 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
     expect(qc.getQueryData(['inicio', 'resumen'])).toBeTruthy()
     expect(await mmkvPersister.restoreClient()).toBeTruthy()
     expect(useHojaRutaGuardada.getState().hoja).not.toBeNull()
-    expect(mockSecure.has(CREDENCIAL_HUELLA)).toBe(true)
+    expect(mockSecure.has(PERMISO_HUELLA)).toBe(true)
     soltar()
   })
 

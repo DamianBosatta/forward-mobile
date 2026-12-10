@@ -29,11 +29,9 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.4.0' } } }))
 const mockHuella = { disponible: true, prendida: true }
-const mockSetHuella = jest.fn()
 jest.mock('@/features/auth/utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockHuella.disponible,
   isBiometricLoginEnabled: async () => mockHuella.prendida,
-  setBiometricLoginEnabled: (v: boolean) => mockSetHuella(v),
 }))
 jest.mock('expo-router/react-navigation', () => ({ useNavigation: () => ({ dispatch: jest.fn() }), DrawerActions: { openDrawer: jest.fn() } }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: 390, isTablet: false, isTabletLandscape: false, isLarge: false }) }))
@@ -64,7 +62,6 @@ beforeEach(() => {
   mockGet.mockReset().mockResolvedValue([])
   mockDelete.mockResolvedValue(undefined)
   mockBajaPush.mockResolvedValue(undefined)
-  mockSetHuella.mockResolvedValue(undefined)
   mockHuella.disponible = true
   mockHuella.prendida = true
   ;(globalThis as { __DEV__?: boolean }).__DEV__ = true
