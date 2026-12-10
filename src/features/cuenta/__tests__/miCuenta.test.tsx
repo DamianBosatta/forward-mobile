@@ -7,8 +7,9 @@ import fs from 'fs'
 import path from 'path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'react-native'
-import { fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { themeColors } from '@/libs/theme'
 import PerfilScreen from '../../../../app/(tabs)/perfil'
@@ -352,6 +353,55 @@ describe('Mi cuenta', () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
     expect(alRevocar).toEqual([null])
+  })
+
+  describe('si la sesión se cierra sola mientras sale y otra persona entra', () => {
+    const CAMINOS: [string, () => Promise<void>][] = [
+      ['cerrar sesión', async () => {
+        await userEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }))
+        await userEvent.press(screen.getByTestId('confirmar-cerrar-sesion'))
+      }],
+      ['cambiar de servidor', async () => {
+        await userEvent.press(screen.getByRole('radio', { name: 'Local' }))
+        await userEvent.press(screen.getByLabelText('Confirmar: Cambiar y salir'))
+      }],
+    ]
+    const entraOtraPersona = async () => {
+      await act(async () => { await cerrarSesionEnElTelefono() })
+      act(() => { useAuthStore.setState({ isAuthenticated: true, accessToken: 'tokB', user: { id: 'u2', username: 'beto', permissions: [] } } as never) })
+    }
+    const sigueLaOtra = () => {
+      expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: true, accessToken: 'tokB', user: { id: 'u2' } })
+      expect(jest.requireMock('@/core/api/client').setApiUrl).not.toHaveBeenCalled()
+      expect(mockReplace).not.toHaveBeenCalled()
+    }
+
+    it.each(CAMINOS)('%s, esperando al servidor: no cierra la sesión nueva ni le cambia el servidor', async (_camino, salir) => {
+      usuario()
+      let terminar: (v: boolean) => void = () => {}
+      mockPost.mockReturnValueOnce(new Promise<boolean>((r) => { terminar = r }))
+      pintar()
+      await salir()
+      await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1))
+      await entraOtraPersona()
+      await act(async () => { terminar(true) })
+      sigueLaOtra()
+      // Lo que quedó a medias no deja trabado el botón de la sesión nueva.
+      expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeEnabled()
+    })
+
+    it.each(CAMINOS)('%s, esperando la baja del push: tampoco la revoca en el servidor', async (_camino, salir) => {
+      usuario()
+      let terminar: () => void = () => {}
+      mockBajaPush.mockReturnValueOnce(new Promise<void>((r) => { terminar = r }))
+      pintar()
+      await salir()
+      await waitFor(() => expect(mockBajaPush).toHaveBeenCalledTimes(1))
+      await entraOtraPersona()
+      await act(async () => { terminar() })
+      expect(mockPost).not.toHaveBeenCalled()
+      sigueLaOtra()
+    })
   })
 
   it('el texto no promete cerrar la web al instante', () => {
