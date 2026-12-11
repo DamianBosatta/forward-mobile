@@ -382,6 +382,15 @@ describe('Ingreso', () => {
       expect(screen.getByRole('button', { name: 'Entrar con huella' })).toBeTruthy();
     });
 
+    it('si el teléfono se quedó sin huellas con la pantalla abierta, lo dice, saca el botón y conserva el permiso', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'unavailable' });
+      await tocarHuella();
+      expect(await screen.findByText('Este teléfono ya no tiene una huella cargada. Entrá con tu contraseña.')).toBeTruthy();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+      expect(boton()).toBeNull();
+    });
+
     it('si las huellas del teléfono cambiaron, lo dice y hay que activarla de nuevo', async () => {
       mockReadPermission.mockResolvedValue({ status: 'lost' });
       await tocarHuella();

@@ -125,8 +125,9 @@ describe('device permission behind the fingerprint', () => {
     await savePermission(PERMISSION)
     ;(SecureStore.getItemAsync as jest.Mock).mockClear()
     mockEnrolled.mockResolvedValue(false)
-    expect(await readPermission()).toEqual({ status: 'cancelled' })
+    expect(await readPermission()).toEqual({ status: 'unavailable' })
     expect(SecureStore.getItemAsync).not.toHaveBeenCalled()
+    expect(mockStore.has(PERMISO)).toBe(true)
   })
 
   it('turning it off deletes the permission and returns its id to revoke it', async () => {
