@@ -119,6 +119,14 @@ describe('Mi cuenta reducida (bloque 12, T2: R15 y reglas mobile §14)', () => {
     expect(await screen.findByText('Apagada')).toBeTruthy()
   })
 
+  it('debajo de "Cerrar sesión" dice con qué se vuelve a entrar: con la huella prendida, también con ella', async () => {
+    usuario()
+    pintar()
+    expect(await screen.findByText(/Para volver a entrar vas a poder usar tu huella o tu contraseña\.$/)).toBeTruthy()
+    await userEvent.press(screen.getByRole('switch', { name: 'Entrar con huella' }))
+    expect(await screen.findByText(/Para volver a entrar vas a necesitar tu usuario y tu contraseña\.$/)).toBeTruthy()
+  })
+
   it('agrupa las filas con encabezados: Seguridad, En este equipo y Equipo (solo con permiso)', () => {
     usuario({ permissions: [{ module: 'MOD_USUARIOS', canRead: true }] })
     pintar()
