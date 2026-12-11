@@ -116,6 +116,7 @@ export function ParadaCobroPantalla({ parada, numero, total, enviando, error, re
             lineas={lineas}
             onLineas={cambiarLineas}
             onSubiendo={alSubir}
+            pagadoSinRendir={parada.pagadoAlChoferSinRendir}
           />
           <View accessibilityLabel="Si no pudiste cobrar" style={{ gap: space[3] }}>
             <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Si no pudiste cobrar</Text>

@@ -1,5 +1,5 @@
 import {
-  AlarmClock, BadgeCheck, Ban, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
+  AlarmClock, ArrowLeftRight, BadgeCheck, Ban, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
   FileWarning, Hourglass, Landmark, PackageX, Receipt, ShieldAlert, Truck, UserCheck, UserPen, UserX,
   Vault, type LucideIcon,
 } from 'lucide-react-native'
@@ -41,6 +41,7 @@ export const AVISO_POR_TIPO: Record<TipoNotificacion, { etiqueta: string; Icono:
   RemitosSinFacturaAntesDelCierre: { etiqueta: 'Remitos por facturar antes del cierre', Icono: Receipt },
   RemitosEntregadosSinFactura: { etiqueta: 'Remitos entregados sin factura', Icono: Receipt },
   RemitosSinFacturaAlCierre: { etiqueta: 'Remitos sin facturar al cierre del mes', Icono: FileWarning },
+  TransferenciaDelChofer: { etiqueta: 'Transferencia del chofer a confirmar', Icono: ArrowLeftRight },
 }
 
 export const GRUPOS_DE_AVISOS = ['Ventas', 'Cobros y pagos', 'Calendario', 'Facturación y stock', 'Clientes y cargas'] as const
@@ -63,6 +64,7 @@ export const GRUPO_POR_TIPO: Record<TipoNotificacion, GrupoDeAvisos> = {
   PagoProveedorPorVencer: 'Cobros y pagos',
   PagoProveedorVencido: 'Cobros y pagos',
   CajaSinCerrar: 'Cobros y pagos',
+  TransferenciaDelChofer: 'Cobros y pagos',
   VencimientoCalendario: 'Calendario',
   RecordatorioPersonal: 'Calendario',
   ResumenSemanal: 'Calendario',
@@ -114,6 +116,7 @@ export const RUTA_POR_DESTINO: Record<AccionDestino, (id: string | null) => stri
   Inventario: () => '/inventario',
   ConfiguracionFacturacion: () => null, // Talonarios y CAI se cargan desde la web.
   PosicionIva: () => null, // La posición de IVA es de la web.
+  FotosDelDia: () => null, // La página de fotos del día (y la foto del aviso de transferencia) es solo de la web.
 }
 
 export function rutaDeAccion(accion: AccionSugerida | null | undefined): string | null {

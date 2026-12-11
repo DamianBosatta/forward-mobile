@@ -34,7 +34,7 @@ import { CatalogoVenta } from './CatalogoVenta'
 import { CantidadOfertaPantalla } from './CantidadOfertaPantalla'
 import { CreditoDeudaVenta } from './CreditoDeudaVenta'
 import { PasosVenta } from './PasosVenta'
-import { ClienteDeLaVenta } from './ClienteDeLaVenta'
+import { ClienteDeLaVenta, ClienteEnLaBarra } from './ClienteDeLaVenta'
 import { RevisarVenta } from './RevisarVenta'
 import { ConFactura, MOTIVO_PRESUPUESTO_SOBRE_TOPE } from './ConFactura'
 import { DescuentoGeneralSheet } from './DescuentoGeneralSheet'
@@ -47,11 +47,10 @@ import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { conStockFresco } from '../lib/avisoStockVivo'
 import { useVentaCargada } from '../hooks/useVentaCargada'
 import type { VentaCargada } from '../lib/hidratar'
+import { CLAVE_VENTA_EN_CURSO, type VentaEnCurso } from '../lib/ventaEnCurso'
 
-/** Puntero al borrador de la venta que quedó a medias en el servidor (por usuario): al volver a la pantalla se retoma. */
-export const CLAVE_VENTA_EN_CURSO = 'venta:en-curso'
+export { CLAVE_VENTA_EN_CURSO }
 export const RUTA_VENTA_NUEVA = '/(tabs)/ventas/nueva'
-interface VentaEnCurso { ventaId: string; tipo: TipoDocumento }
 
 export type AbrirVenta =
   /** Un borrador de la pestaña Borradores: sigue autoguardándose como pedido o presupuesto. */
@@ -157,8 +156,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   useEffect(() => { if (b.borrador && !edicion) guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId: b.borrador.id, tipo }) }, [b.borrador?.id, tipo, edicion]) // eslint-disable-line react-hooks/exhaustive-deps
   // Con productos cargados, irse pregunta siempre «¿Querés guardar antes de salir?». Guardar sube lo pendiente y deja el
   // puntero (el carrito sin borrador ya está en el teléfono); Descartar borra el borrador. Editar una venta ya grabada no usa borrador.
-  const descartarTodo = async () => {
-    await b.descartar()
+  const limpiarPantalla = () => {
     borrarBorrador(CLAVE_VENTA_EN_CURSO)
     setEnCurso(null)
     vaciar()
@@ -168,6 +166,18 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     setVista('catalogo')
     setTipo('Pedido')
     alTerminar?.()
+  }
+  const descartarTodo = async () => {
+    await b.descartar()
+    limpiarPantalla()
+  }
+  // Con el cliente y ningún producto no hay nada que guardar: se sale sin preguntar y sin dejar un borrador en 0. Al
+  // duplicar, los productos que todavía no entraron cuentan como cargados.
+  const salirSinProductos = () => {
+    if (useCarritoVenta.getState().lineas.length > 0 || aDuplicar) return false
+    b.soltarVacio()
+    limpiarPantalla()
+    return true
   }
   const guardarParaDespues = async () => {
     if (b.borrador) { await b.flush(); guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId: b.borrador.id, tipo }) }
@@ -182,7 +192,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   })
   const salida = useCambiosSinGuardar(lineas, {
     activo: !edicion && abrirEf?.modo !== 'editar', hayDatos: lineas.length > 0 || !!cliente, ruta: RUTA_VENTA_NUEVA,
-    borrador: { guardar: guardarParaDespues, descartar: descartarTodo, resumen: resumenDeLaVenta },
+    borrador: { guardar: guardarParaDespues, descartar: descartarTodo, resumen: resumenDeLaVenta, salirSinPreguntar: salirSinProductos },
     atrasInterno: () => atrasDentroDeLaVenta(),
   })
   soltarSalida.current = salida.soltar
@@ -409,7 +419,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
       {Object.entries(stockVivo.avisos).map(([id, texto]) => <Notice key={id} tone="advertencia" testID={`aviso-stock-${id}`}>{texto}</Notice>)}
       {avisosRechazo}
       {b.retenido && b.borrador ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`El borrador guarda los descuentos hasta tu tope (${mostrarNumero(tope)} %); el resto se guarda al confirmar el pedido.`}</Text> : null}
-      {filaAjuste('Descuento a toda la venta', `${mostrarNumero(descuentoValido)} %`, () => setDescGeneral(true))}
+      {filaAjuste('Descuento a toda la venta', descuentoValido > 0 ? `${mostrarNumero(descuentoValido)} %` : 'Sin descuento', () => setDescGeneral(true))}
     </View>
   )
   const ajustesEntrega = (
@@ -469,15 +479,16 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // "Ver carrito" (la barra del carrito) lleva al carrito.
   const vistaCatalogo = (
     <>
-      <TopBar
-        title="Nueva venta"
-        leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
-        syncLabel={b.etiqueta}
-      />
-      <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />
-      {compacto ? null : <PasosVenta paso={2} />}
+      {compacto ? null : (
+        <TopBar
+          title="Nueva venta"
+          leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
+          lineasMultiples
+          campo={<ClienteEnLaBarra cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} paso="Paso 2 de 4" guardado={b.etiqueta} />}
+        />
+      )}
       {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
-      {avisoDelBorrador}
+      {compacto ? null : avisoDelBorrador}
       <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
     </>
   )
@@ -495,7 +506,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
       />
       {ofertaVivo ? (
         <CantidadOfertaPantalla visible producto={ofertaVivo} linea={lineas.find((l) => l.productoId === ofertaVivo.id) ?? null}
-          enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} yaReservada={yaReservadas?.[ofertaVivo.id]} onClose={() => setOferta(null)} onListo={() => setOferta(null)} />
+          enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} yaReservada={yaReservadas?.[ofertaVivo.id]} llevoAntes={llevo?.get(ofertaVivo.id)} onClose={() => setOferta(null)} onListo={() => setOferta(null)} />
       ) : null}
       {/* Una fragancia suelta se edita en el detalle (tope por stock disponible). */}
       <EditarLineaSheet linea={conLoVivo(editando)} onClose={() => setEditando(null)} descuentoGeneral={descuentoValido}

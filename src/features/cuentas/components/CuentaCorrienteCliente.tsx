@@ -6,7 +6,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { Button, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useResponsive } from '@/libs/useResponsive'
 import { useSocio } from '@/libs/api-client/socios'
@@ -208,6 +208,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
                 accessibilityLabel={`Saldo: ${formatImporte(e.saldoActual)}`}
               />
               <SaldosPorCuenta tst={e.saldoTst} normal={e.saldoNormal} />
+              <AvisoPagadoAlChofer monto={e.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" />
               {/* El resto como los totales del carrito (frame 13). */}
               {cliente.topeCredito != null || e.saldoAFavor > 0 || vencida || typeof e.creditoDisponible === 'number' ? (
                 <Tarjeta>

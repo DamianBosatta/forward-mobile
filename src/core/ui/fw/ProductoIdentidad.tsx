@@ -13,6 +13,8 @@ export interface ProductoIdentidadProps {
   estiloNombre?: TextStyle
   /** Dentro de una tarjeta teal (producto en la compra): todo el texto en `ink` y la insignia sobre un velo `ink`. */
   sobreTeal?: boolean
+  /** Renglón compacto del catálogo: "Marca · código" en una línea chica y el nombre en `filaCompacta`, sin insignia de código. */
+  compacto?: boolean
 }
 
 /**
@@ -20,10 +22,19 @@ export interface ProductoIdentidadProps {
  * insignia al lado del nombre. Sin marca no hay renglón de marca; sin código no hay insignia. Es la única
  * convención de la app: no se arma a mano en cada pantalla (web: `ProductoIdentidad` de `@forward/ui`).
  */
-export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, estiloNombre, sobreTeal = false }: ProductoIdentidadProps) {
+export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, estiloNombre, sobreTeal = false, compacto = false }: ProductoIdentidadProps) {
   const c = useColors()
   const marcaLimpia = marca?.trim()
   const codigoLimpio = codigo?.trim()
+  if (compacto) {
+    const linea = [marcaLimpia, codigoLimpio].filter(Boolean).join(' · ')
+    return (
+      <View style={{ flexShrink: 1, minWidth: 0 }}>
+        {linea ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{linea}</Text> : null}
+        <Text numberOfLines={lineasNombre} style={[typeScale.filaCompacta, { color: c.text }, estiloNombre]}>{nombre}</Text>
+      </View>
+    )
+  }
   return (
     <View style={{ flexShrink: 1, minWidth: 0, gap: space[1] }}>
       {marcaLimpia ? (

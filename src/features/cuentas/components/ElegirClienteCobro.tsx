@@ -3,7 +3,7 @@ import { FlashList } from '@shopify/flash-list'
 import { Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Notice, PieFijo, TotalsRow } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Notice, PieFijo, TotalsRow } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
@@ -45,6 +45,7 @@ function SaldoDelCliente({ socioId }: { socioId: string }) {
       <TotalsRow label="TST" importe={estado.data.saldoTst} />
       <TotalsRow label="Normal (con factura)" importe={estado.data.saldoNormal} />
       <TotalsRow label="A favor" importe={estado.data.saldoAFavor} />
+      <AvisoPagadoAlChofer monto={estado.data.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" />
       {typeof tope === 'number' ? <TotalsRow label="Tope de crédito" importe={tope} /> : null}
     </View>
   )

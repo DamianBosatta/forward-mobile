@@ -45,6 +45,7 @@ describe('Cantidad y oferta: producto y cabecera', () => {
     expect(screen.getByText('Maxi Bag · PRO11923')).toBeTruthy()
     expect(screen.getByText('Pala c/Cabo Fija LP')).toBeTruthy()
     expect(screen.getByText('Bulto x 10 u · lista $ 2.496,00')).toBeTruthy()
+    expect(screen.getByText('$ 24.960,00 por bulto')).toBeTruthy()
     expect(screen.getByText('Cantidad y oferta')).toBeTruthy()
   })
 
@@ -242,11 +243,24 @@ describe('Cantidad y oferta: descuento y precio con descuento', () => {
     expect(screen.getByTestId('oferta-subtotal')).toHaveTextContent('$ 22.464,00')
   })
 
-  it('los chips llegan hasta el tope del vendedor', () => {
+  it('los chips son 5, 10, 15 y 20, sin 0 %, y el que pasa el tope avisa que queda por autorizar', async () => {
     conUsuario(10, [VER_STOCK])
     abrir()
-    expect(screen.getByRole('button', { name: '10 %' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '15 %' })).toBeNull()
+    for (const name of ['5 %', '10 %', '15 %', '20 %']) expect(screen.getByRole('button', { name })).not.toBeSelected()
+    expect(screen.queryByRole('button', { name: '0 %' })).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: '20 %' }))
+    expect(screen.getByText('Tu tope de descuento es 10 %. Con 20 % la venta va a necesitar autorización.')).toBeTruthy()
+    expect(listo()).toBeEnabled()
+  })
+
+  it('tocar de nuevo el chip elegido saca el descuento', async () => {
+    abrir()
+    await userEvent.press(screen.getByRole('button', { name: '10 %' }))
+    expect(screen.getByRole('button', { name: '10 %' })).toBeSelected()
+    await userEvent.press(screen.getByRole('button', { name: '10 %' }))
+    expect(screen.getByRole('button', { name: '10 %' })).not.toBeSelected()
+    expect(valorCampo('Descuento (%)')).toBe('0')
+    expect(valorCampo('Precio con descuento ($)')).toBe('2496')
   })
 
   it('pasarse del tope no bloquea: avisa que queda por autorizar', () => {
@@ -349,5 +363,22 @@ describe('Cantidad y oferta: nivel con el que abre', () => {
     abrir(cajaDe6({ disponible: 100 }))
     expect(screen.queryByRole('button', { name: 'Unidades' })).toBeNull()
     expect(screen.getByText('6 unidades en total')).toBeTruthy()
+  })
+})
+
+describe('Cantidad y oferta: "Llevó N la última vez" (pasó de la tarjeta a esta pantalla)', () => {
+  const abrirCon = (llevoAntes?: number) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={qc}><CantidadOfertaPantalla visible producto={bulto10()} llevoAntes={llevoAntes} onClose={jest.fn()} onListo={jest.fn()} /></QueryClientProvider>)
+  }
+
+  it('si la última venta lo tenía, lo dice junto al producto', () => {
+    abrirCon(12)
+    expect(screen.getByText('Llevó 12 la última vez')).toBeTruthy()
+  })
+
+  it('sin último pedido, o con 0, no dice nada', () => {
+    abrirCon()
+    expect(screen.queryByText(/Llevó/)).toBeNull()
   })
 })

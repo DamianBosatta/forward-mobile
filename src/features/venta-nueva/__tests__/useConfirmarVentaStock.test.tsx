@@ -18,7 +18,7 @@ jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: j
 const CAP = { module: 'CAP_VER_CANTIDADES_STOCK', canRead: true }
 let qc: QueryClient
 const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), flush: jest.fn() }
+const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), descartarSinEsperar: jest.fn(), paraLaCola: () => ({}), flush: jest.fn() }
 
 function hook(lineas: LineaCarrito[]) {
   return renderHook(() => useConfirmarVenta({

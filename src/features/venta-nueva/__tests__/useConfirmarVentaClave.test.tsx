@@ -19,7 +19,7 @@ jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: j
 const { ApiError } = jest.requireActual('@/core/api/client')
 let qc: QueryClient
 const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), flush: jest.fn() }
+const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), descartarSinEsperar: jest.fn(), paraLaCola: () => ({}), flush: jest.fn() }
 const lineas = [{ productoId: 'p1', producto: producto({ disponible: 99 }), cantidad: 2, descuentoPct: 0 }]
 
 const hook = (edicion?: { ventaId: string; version: number }) => renderHook(() => useConfirmarVenta({

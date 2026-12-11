@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { HandCoins } from 'lucide-react-native'
 import { importe, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
-import { Button, StatusChip, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { esSinRespuesta } from '@/core/api/errores'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -224,6 +224,7 @@ function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar, pospuestaA, 
           </>
         )}
       </View>
+      {parada.estado === PARADA_COBRO_PENDIENTE ? <AvisoPagadoAlChofer monto={parada.pagadoAlChoferSinRendir} compacto /> : null}
       {pospuestaA !== undefined ? <ChipPospuesta pospuestaA={pospuestaA} /> : null}
       {puedeCobrar ? <Button label="Cobrar" accessibilityLabel={`Cobrar en ${titulo}`} icon={HandCoins} onPress={onCobrar} /> : null}
       {pospuestaA !== undefined && onIrAhora ? <Button label="Ir ahora" variant="secundario" accessibilityLabel={`Ir ahora a la parada ${numero} de solo cobro: ${titulo}`} onPress={onIrAhora} /> : null}

@@ -4,7 +4,7 @@ import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Field, MarcaDeCasilla, Notice, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Field, MarcaDeCasilla, Notice, formatImporte } from '@/core/ui/fw'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { mostrarNumero } from '@/core/utils/numero'
 import { formatToLocalTime } from '@/core/utils/fecha'
@@ -61,6 +61,7 @@ export function ElegirComprobantes({ socioId, valor, onCambio, sinPendientes = '
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{nombre}</Text>
                 <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`${formatToLocalTime(d.fecha, 'd MMM')} · ${NOMBRE_CUENTA[d.tipoCuenta]}`}</Text>
+                <AvisoPagadoAlChofer monto={d.pagadoAlChoferSinRendir} compacto />
               </View>
               <Text style={[typeScale.cuerpo, importe, { color: c.text }]}>{formatImporte(d.saldoPendiente)}</Text>
             </Pressable>

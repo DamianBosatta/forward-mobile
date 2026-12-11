@@ -6,14 +6,20 @@ import { useIniciarBorradorVenta } from '@/libs/api-client/ventas'
 import { borrarCarritoSinBorrador, leerCarritoSinBorrador, useBorradorVenta } from '../hooks/useBorradorVenta'
 import { aAutoguardado, type AutoguardadoVenta } from '../lib/payload'
 
+const mockDescartar = jest.fn(async (_id: string) => undefined)
 jest.mock('@/libs/api-client/ventas', () => ({
   guardarBorradorVenta: jest.fn(),
   servidorGuardaElTipo: jest.fn(async () => false),
-  useDescartarBorradorVenta: () => ({ mutateAsync: jest.fn(async () => undefined) }),
+  useDescartarBorradorVenta: () => ({ mutateAsync: mockDescartar }),
   useIniciarBorradorVenta: jest.fn(),
   ventasKeys: { detail: (id: string) => ['ventas', id] },
 }))
-jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn() }) }))
+/** El borrador releído antes de borrarlo: como nació, vacío y en su primera versión. */
+jest.mock('@/core/api/client', () => ({
+  ...jest.requireActual('@/core/api/client'),
+  api: { get: async () => ({ venta: { version: 1 }, detalles: [] }) },
+}))
+jest.mock('../hooks/useAutoguardado', () => ({ useAutoguardado: () => ({ estado: 'guardado', cerrar: jest.fn(), esperarEnVuelo: async () => undefined }) }))
 jest.mock('../hooks/useDepositoDeVenta', () => ({ useDepositoDeVenta: () => 'dep-1' }))
 
 const iniciar = useIniciarBorradorVenta as jest.Mock
@@ -41,6 +47,7 @@ function montar(inicial: AutoguardadoVenta = aAutoguardado([])) {
 beforeEach(() => {
   qc = new QueryClient()
   sesion('u1')
+  mockDescartar.mockClear()
   borrarCarritoSinBorrador()
 })
 
@@ -85,12 +92,44 @@ describe('carrito armado sin señal antes de que exista el borrador (MR-02)', ()
     expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-2', valores: conItems('p9') })
   })
 
+  it('salir de esa otra venta sin haber cargado productos tampoco borra lo guardado de antes (S5, S7)', async () => {
+    const red = sinSenal()
+    const antes = montar()
+    act(() => { void antes.result.current.crear('cli-1', 'Pedido') })
+    antes.rerender({ v: conItems('p1') })
+    antes.unmount()
+
+    const despues = montar()
+    act(() => { void despues.result.current.crear('cli-2', 'Pedido') })
+    act(() => despues.result.current.soltarVacio())
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
+
+    // El borrador vacío que nace tarde se descarta y lo guardado sigue.
+    await act(async () => { red.volvioLaSenal('tarde') })
+    expect(mockDescartar).toHaveBeenCalledWith('tarde')
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
+  })
+
   it('una venta duplicada (el carrito ya lleno al crear) se guarda enseguida', () => {
     sinSenal()
     const r = montar(conItems('p9'))
     act(() => { void r.result.current.crear('cli-1', 'Pedido') })
 
     expect(leerCarritoSinBorrador()?.valores).toEqual(conItems('p9'))
+  })
+
+  it('la pantalla se cierra antes de que nazca el borrador: el vacío que llega tarde se descarta y el carrito guardado sigue (S2)', async () => {
+    const red = sinSenal()
+    const r = montar()
+    act(() => { void r.result.current.crear('cli-1', 'Pedido') })
+    r.rerender({ v: conItems('p1') })
+    r.unmount()
+
+    await act(async () => { red.volvioLaSenal('tarde') })
+
+    expect(mockDescartar).toHaveBeenCalledTimes(1)
+    expect(mockDescartar).toHaveBeenCalledWith('tarde')
+    expect(leerCarritoSinBorrador()).toMatchObject({ clienteId: 'cli-1', valores: conItems('p1') })
   })
 
   it('al vaciar el carrito o al descartar, lo guardado se borra', async () => {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useThemeStore } from '@/libs/theme'
 import { CampoBuscador, Field } from '..'
@@ -10,6 +10,13 @@ describe.each(['light', 'dark'] as const)('CampoBuscador, tema %s', (modo) => {
   })
   const campo = (value: string, onChangeText = jest.fn()) =>
     render(<CampoBuscador value={value} onChangeText={onChangeText} label="Buscar cliente" placeholder="Dirección" />)
+
+  it('con `inicio` reemplaza a la lupa (la flecha de volver del buscador compacto)', () => {
+    render(
+      <CampoBuscador value="" onChangeText={jest.fn()} label="Buscar" placeholder="Producto" inicio={<Text>volver</Text>} />,
+    )
+    expect(screen.getByText('volver')).toBeTruthy()
+  })
 
   it('sin texto no muestra la "X"', () => {
     campo('')

@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { ProductoIdentidad } from '../ProductoIdentidad'
 import { StyleSheet } from 'react-native'
-import { themeColors, useThemeStore } from '@/libs/theme'
+import { themeColors, typeScale, useThemeStore } from '@/libs/theme'
 
 describe.each(['light', 'dark'] as const)('ProductoIdentidad (%s)', (modo) => {
   beforeEach(() => useThemeStore.setState({ mode: modo }))
@@ -36,5 +36,13 @@ describe.each(['light', 'dark'] as const)('ProductoIdentidad (%s)', (modo) => {
     const c = themeColors[modo]
     render(<ProductoIdentidad nombre="Esencia Lavanda" marca="Aromas del Sur" codigo="LAV-01" />)
     expect(StyleSheet.flatten(screen.getByText('Esencia Lavanda').props.style).color).toBe(c.text)
+  })
+
+  it('compacto: "Marca · código" en una línea, el nombre aparte hasta 2 renglones con el token 14/800, sin insignia', () => {
+    render(<ProductoIdentidad compacto nombre="Esencia Lavanda" marca="Aromas del Sur" codigo="LAV-01" />)
+    expect(screen.getByText('Aromas del Sur · LAV-01').props.numberOfLines).toBe(1)
+    expect(screen.getByText('Esencia Lavanda').props.numberOfLines).toBe(2)
+    expect(StyleSheet.flatten(screen.getByText('Esencia Lavanda').props.style)).toMatchObject({ fontSize: typeScale.filaCompacta.fontSize, color: themeColors[modo].text })
+    expect(screen.queryByLabelText('Código LAV-01')).toBeNull()
   })
 })

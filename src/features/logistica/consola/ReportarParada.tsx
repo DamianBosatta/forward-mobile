@@ -278,6 +278,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 faltaACuenta={faltaACuenta(ctxCobro)}
                 aviso={avisoDeCobro(ctxCobro)}
                 deudaAnterior={parada.deudaAnterior}
+                pagadoSinRendir={parada.pagadoAlChoferSinRendir}
                 onNoPaga={() => {
                   setErrorForm(null)
                   setPaso('confirmar')

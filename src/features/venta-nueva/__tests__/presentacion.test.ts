@@ -60,20 +60,15 @@ describe('conversión Bultos ↔ Unidades', () => {
   })
 })
 
-describe('chipsDeDescuento: 0 / 5 / 10 / 15 hasta el tope del vendedor', () => {
-  it('no ofrece más que su tope', () => {
-    expect(chipsDeDescuento(15, false)).toEqual([0, 5, 10, 15])
-    expect(chipsDeDescuento(10, false)).toEqual([0, 5, 10])
-    expect(chipsDeDescuento(0, false)).toEqual([0])
+describe('chipsDeDescuento: 5 / 10 / 15 / 20, sin 0 %', () => {
+  it('son siempre los mismos cuatro, sea cual sea el tope del vendedor', () => {
+    expect(chipsDeDescuento(20, false)).toEqual([5, 10, 15, 20])
+    expect(chipsDeDescuento(10, false)).toEqual([5, 10, 15, 20])
+    expect(chipsDeDescuento(12, false)).toEqual([5, 10, 15, 20])
+    expect(chipsDeDescuento(0, true)).toEqual([5, 10, 15, 20])
   })
 
-  it('quien está exento del tope ve todos', () => {
-    expect(chipsDeDescuento(0, true)).toEqual([0, 5, 10, 15])
-  })
-
-  it('suma el tope del vendedor si no cae en la grilla', () => {
-    expect(chipsDeDescuento(12, false)).toEqual([0, 5, 10, 12])
-    expect(chipsDeDescuento(3, false)).toEqual([0, 3])
-    expect(chipsDeDescuento(20, false)).toEqual([0, 5, 10, 15, 20])
+  it('sin tope configurado no ofrece ninguno: el servidor no acepta esos descuentos', () => {
+    expect(chipsDeDescuento(0, false)).toEqual([])
   })
 })

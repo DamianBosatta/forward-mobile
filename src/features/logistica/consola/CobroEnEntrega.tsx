@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, formatImporte, Field, Notice, OptionCard } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, formatImporte, Field, Notice, OptionCard } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { MedioCobroChofer } from '@/libs/api-client/logistica'
 import { FotoEntrega } from './FotoEntrega'
@@ -25,6 +25,8 @@ interface Props {
   aviso?: string | null
   /** Lo que el cliente ya debía antes de este pedido: solo informa (S18), en la cuenta del cliente (S8). */
   deudaAnterior?: number | null
+  /** Lo que el cliente ya le pagó a un chofer y falta rendir: el saldo no lo descuenta, solo se avisa (null, ausente o 0: nada). */
+  pagadoSinRendir?: number | null
   /**
    * "No paga" (S8): sin líneas, todo queda en su cuenta corriente y se sigue a cerrar la entrega. Sin esta función la
    * opción no se ofrece (la parada de solo cobro tiene su propio "No cobré").
@@ -43,7 +45,7 @@ const DETALLE_MEDIO: Partial<Record<string, string>> = { Transferencia: 'Bancari
  * lleva un solo monto, sin "Te dio" ni vuelto. Pagos ya cargados con su X de 44 px; sumar otro lo pregunta "¿Sumar otro cobro?" al continuar. El servidor
  * imputa y valida.
  */
-export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubiendo, aCobrar, codigoFactura, faltaACuenta, aviso, deudaAnterior, onNoPaga, elegirAlEntrar = false }: Props) {
+export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubiendo, aCobrar, codigoFactura, faltaACuenta, aviso, deudaAnterior, pagadoSinRendir, onNoPaga, elegirAlEntrar = false }: Props) {
   const c = useColors()
   const [agregando, setAgregando] = useState(elegirAlEntrar)
   const cambiar = (i: number, cambio: Partial<LineaCobroForm>) => onLineas(lineas.map((l, j) => (j === i ? { ...l, ...cambio } : l)))
@@ -57,6 +59,7 @@ export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubien
   return (
     <View accessibilityLabel="Cobro" style={{ gap: space[3] }}>
       <CuentaDelCliente deudaAnterior={deudaAnterior} factura={aCobrar} codigoFactura={codigoFactura} />
+      <AvisoPagadoAlChofer monto={pagadoSinRendir} testID="aviso-pagado-al-chofer" />
       {mediosError ? <Notice tone="peligro">No se pudieron cargar los medios de cobro.</Notice> : null}
       {hayPagos ? <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Pagos de hoy</Text> : null}
       {lineas.map((l, i) => {

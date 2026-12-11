@@ -970,7 +970,7 @@ describe('cliente primero, catálogo después', () => {
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', { clienteId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, tipoOperacion: 'Pedido', claveIdempotencia: expect.any(String) }))
     // El cliente se identifica por la dirección; el nombre va en otra línea.
     expect(screen.getByText('Tarantino 1898')).toBeTruthy()
-    expect(screen.getByText('Autoservicio Abel')).toBeTruthy()
+    expect(screen.getByText(/Autoservicio Abel · /)).toBeTruthy()
   })
 
   it('el tipo se elige antes que el cliente: un Presupuesto viaja al crear el borrador', async () => {
@@ -1173,9 +1173,14 @@ describe('integración del flujo: cliente → productos → oferta → confirmar
     expect(screen.queryByText(AVISO_DEUDA_VENCIDA)).toBeNull()
   })
 
-  it('la barra de pasos marca el paso actual: Productos en el catálogo, Carrito en el carrito', async () => {
+  it('el catálogo junta todo en la barra (dirección, nombre, paso y guardado) sin barra de pasos; el carrito la muestra', async () => {
     await arrancar()
-    expect(screen.getByLabelText('Paso 2 de 4: Productos')).toHaveProp('accessibilityState', { selected: true })
+    const barra = within(screen.getByTestId('cliente-de-la-venta'))
+    expect(barra.getByText('Tarantino 1898')).toBeTruthy()
+    expect(barra.getByText(/Autoservicio Abel · /)).toBeTruthy()
+    expect(barra.getByText('Paso 2 de 4')).toBeTruthy()
+    expect(barra.getByLabelText(/Borrador guardado|Guardando…|Creando borrador…/)).toBeTruthy()
+    expect(screen.queryByLabelText('Paso 2 de 4: Productos')).toBeNull()
     await userEvent.press(screen.getByRole('button', { name: 'Ver venta' }))
     expect(screen.getByLabelText('Paso 3 de 4: Carrito')).toHaveProp('accessibilityState', { selected: true })
   })
