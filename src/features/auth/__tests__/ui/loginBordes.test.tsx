@@ -19,12 +19,10 @@ jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default:
 jest.mock('../../hooks/useAuth', () => ({ useAuth: jest.fn() }))
 jest.mock('../../utils/biometrics', () => ({
   isBiometricsAvailable: async () => false,
-  hasSavedCredentials: async () => false,
-  getBiometricChoice: async () => null,
   getBiometricChoiceFor: async () => null,
   isBiometricLoginEnabled: async () => false,
-  saveCredentials: jest.fn(),
-  authenticateWithBiometrics: jest.fn(),
+  deleteStoredPassword: async () => {},
+  takeReactivateNotice: async () => false,
 }))
 
 const montar = () => {

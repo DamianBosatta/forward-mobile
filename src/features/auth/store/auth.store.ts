@@ -39,10 +39,13 @@ interface AuthState {
   user:            UserProfile | null
   isAuthenticated: boolean
   isHydrated:      boolean
+  /** Id of the fingerprint permission that opened this session; null if it was the password. Survives token refreshes. */
+  permisoDeOrigen: string | null
 
   // Actions
   setTokens:   (tokens: TokenResponse) => void
   setUser:     (user: UserProfile) => void
+  setPermisoDeOrigen: (id: string | null) => void
   logout:      () => void
   setHydrated: () => void
   getToken:    () => string | null
@@ -65,6 +68,7 @@ export const useAuthStore = create<AuthState>()(
       user:            null,
       isAuthenticated: false,
       isHydrated:      false,
+      permisoDeOrigen: null,
 
       setTokens: (tokens) => set({
         accessToken:     tokens.accessToken,
@@ -73,12 +77,14 @@ export const useAuthStore = create<AuthState>()(
       }),
 
       setUser: (user) => set({ user }),
+      setPermisoDeOrigen: (permisoDeOrigen) => set({ permisoDeOrigen }),
 
       logout: () => set({
         accessToken:     null,
         refreshToken:    null,
         user:            null,
         isAuthenticated: false,
+        permisoDeOrigen: null,
       }),
 
       setHydrated: () => set({ isHydrated: true }),
@@ -106,6 +112,7 @@ export const useAuthStore = create<AuthState>()(
         refreshToken:    state.refreshToken,
         isAuthenticated: state.isAuthenticated,
         user:            state.user,
+        permisoDeOrigen: state.permisoDeOrigen,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated()

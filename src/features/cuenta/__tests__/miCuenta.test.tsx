@@ -7,8 +7,9 @@ import fs from 'fs'
 import path from 'path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'react-native'
-import { fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { themeColors } from '@/libs/theme'
 import PerfilScreen from '../../../../app/(tabs)/perfil'
@@ -47,12 +48,16 @@ jest.mock('expo-updates', () => ({
   get createdAt() { return mockUpdates.createdAt },
 }))
 const mockHuella = { disponible: true, prendida: true }
-const mockSetHuella = jest.fn()
+const mockApagar = jest.fn()
+const mockActivar = jest.fn()
 jest.mock('@/features/auth/utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockHuella.disponible,
   isBiometricLoginEnabled: async () => mockHuella.prendida,
-  setBiometricLoginEnabled: (v: boolean, u: string) => mockSetHuella(v, u),
   forgetBiometricLogin: async () => {},
+}))
+jest.mock('@/features/auth/lib/permisoDeHuella', () => ({
+  apagarHuella: (u: string) => mockApagar(u),
+  activarHuella: (c: unknown) => mockActivar(c),
 }))
 jest.mock('expo-router/react-navigation', () => ({ useNavigation: () => ({ dispatch: jest.fn() }), DrawerActions: { openDrawer: jest.fn() } }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: 390, isTablet: false, isTabletLandscape: false, isLarge: false }) }))
@@ -83,7 +88,8 @@ beforeEach(() => {
   mockGet.mockReset().mockResolvedValue([])
   mockDelete.mockResolvedValue(undefined)
   mockBajaPush.mockResolvedValue(undefined)
-  mockSetHuella.mockResolvedValue(undefined)
+  mockApagar.mockResolvedValue(undefined)
+  mockActivar.mockResolvedValue({ activada: true })
   mockHuella.disponible = true
   mockHuella.prendida = true
   mockBuild.nativeBuildVersion = '12'
@@ -113,30 +119,73 @@ describe('Mi cuenta reducida (bloque 12, T2: R15 y reglas mobile §14)', () => {
     expect(await screen.findByText('Apagada')).toBeTruthy()
   })
 
+  it('debajo de "Cerrar sesión" dice con qué se vuelve a entrar: con la huella prendida, también con ella', async () => {
+    usuario()
+    pintar()
+    expect(await screen.findByText(/Para volver a entrar vas a poder usar tu huella o tu contraseña\.$/)).toBeTruthy()
+    await userEvent.press(screen.getByRole('switch', { name: 'Entrar con huella' }))
+    expect(await screen.findByText(/Para volver a entrar vas a necesitar tu usuario y tu contraseña\.$/)).toBeTruthy()
+  })
+
   it('agrupa las filas con encabezados: Seguridad, En este equipo y Equipo (solo con permiso)', () => {
     usuario({ permissions: [{ module: 'MOD_USUARIOS', canRead: true }] })
     pintar()
     for (const t of ['Seguridad', 'En este equipo', 'Equipo']) expect(screen.getByRole('header', { name: t })).toBeTruthy()
   })
 
-  it('apagar "Entrar con huella" lo guarda y borra la contraseña del teléfono', async () => {
+  it('apagar "Entrar con huella" borra el permiso y avisa que puede pedir la contraseña', async () => {
+    mockApagar.mockResolvedValue('anulada')
     usuario()
     pintar()
     const huella = await screen.findByRole('switch', { name: 'Entrar con huella' })
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(true))
     await userEvent.press(huella)
-    expect(mockSetHuella).toHaveBeenCalledWith(false, 'eparraquini')
+    expect(mockApagar).toHaveBeenCalledWith('eparraquini')
+    expect(await screen.findByText('Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.')).toBeTruthy()
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(false))
   })
 
-  it('prenderla avisa que vale desde el próximo ingreso con contraseña', async () => {
-    mockHuella.prendida = false
-    usuario()
-    pintar()
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Entrar con huella' }).props.accessibilityState.checked).toBe(false))
-    await userEvent.press(screen.getByRole('switch', { name: 'Entrar con huella' }))
-    expect(mockSetHuella).toHaveBeenCalledWith(true, 'eparraquini')
-    expect(await screen.findByText('La próxima vez que entres con tu contraseña queda lista la huella.')).toBeTruthy()
+  describe('prender la huella', () => {
+    const interruptor = () => screen.getByRole('switch', { name: 'Entrar con huella' })
+    const abrirHoja = async () => {
+      mockHuella.prendida = false
+      usuario()
+      pintar()
+      await waitFor(() => expect(interruptor().props.accessibilityState.checked).toBe(false))
+      await userEvent.press(interruptor())
+    }
+    const activar = () => screen.getByRole('button', { name: 'Activar huella' })
+
+    it('pide la contraseña, la activa en el momento y lo dice', async () => {
+      await abrirHoja()
+      expect(mockActivar).not.toHaveBeenCalled()
+      expect(activar()).toBeDisabled()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123')
+      await userEvent.press(activar())
+      expect(mockActivar).toHaveBeenCalledWith({ usuario: 'eparraquini', password: 'secreta123' })
+      expect(await screen.findByText('Listo: la próxima vez podés entrar con tu huella.')).toBeTruthy()
+      expect(interruptor().props.accessibilityState.checked).toBe(true)
+      expect(screen.queryByLabelText('Contraseña')).toBeNull()
+    })
+
+    it('si el servidor no da el permiso, dice por qué y queda apagada', async () => {
+      mockActivar.mockResolvedValue({ activada: false, motivo: 'La contraseña no es correcta o la cuenta está bloqueada.' })
+      await abrirHoja()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'otra')
+      await userEvent.press(activar())
+      expect(await screen.findByText('La contraseña no es correcta o la cuenta está bloqueada.')).toBeTruthy()
+      await userEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(interruptor().props.accessibilityState.checked).toBe(false)
+    })
+
+    it('cancelar olvida la contraseña escrita y no pide nada al servidor', async () => {
+      await abrirHoja()
+      fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123')
+      await userEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(mockActivar).not.toHaveBeenCalled()
+      await userEvent.press(interruptor())
+      expect(screen.getByLabelText('Contraseña').props.value).toBe('')
+    })
   })
 
   it('sin huella en el teléfono no ofrece el interruptor', async () => {
@@ -298,6 +347,69 @@ describe('Mi cuenta', () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
     expect(mockBajaPush.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0])
+  })
+
+  // Un 401 de fondo mientras el servidor revoca cerraría la sesión como forzada: sin permiso de origen, la huella queda.
+  it('cambiar de servidor suelta el permiso de huella de la sesión antes de revocar', async () => {
+    usuario()
+    useAuthStore.setState({ permisoDeOrigen: 'p-1' })
+    const alRevocar: (string | null)[] = []
+    mockPost.mockImplementationOnce(async () => { alRevocar.push(useAuthStore.getState().permisoDeOrigen); return true })
+    pintar()
+    await userEvent.press(screen.getByRole('radio', { name: 'Local' }))
+    await userEvent.press(screen.getByLabelText('Confirmar: Cambiar y salir'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
+    expect(alRevocar).toEqual([null])
+  })
+
+  describe('si la sesión se cierra sola mientras sale y otra persona entra', () => {
+    const CAMINOS: [string, () => Promise<void>][] = [
+      ['cerrar sesión', async () => {
+        await userEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }))
+        await userEvent.press(screen.getByTestId('confirmar-cerrar-sesion'))
+      }],
+      ['cambiar de servidor', async () => {
+        await userEvent.press(screen.getByRole('radio', { name: 'Local' }))
+        await userEvent.press(screen.getByLabelText('Confirmar: Cambiar y salir'))
+      }],
+    ]
+    const entraOtraPersona = async () => {
+      await act(async () => { await cerrarSesionEnElTelefono() })
+      act(() => { useAuthStore.setState({ isAuthenticated: true, accessToken: 'tokB', user: { id: 'u2', username: 'beto', permissions: [] } } as never) })
+    }
+    const sigueLaOtra = () => {
+      expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: true, accessToken: 'tokB', user: { id: 'u2' } })
+      expect(jest.requireMock('@/core/api/client').setApiUrl).not.toHaveBeenCalled()
+      expect(mockReplace).not.toHaveBeenCalled()
+    }
+
+    it.each(CAMINOS)('%s, esperando al servidor: no cierra la sesión nueva ni le cambia el servidor', async (_camino, salir) => {
+      usuario()
+      let terminar: (v: boolean) => void = () => {}
+      mockPost.mockReturnValueOnce(new Promise<boolean>((r) => { terminar = r }))
+      pintar()
+      await salir()
+      await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1))
+      await entraOtraPersona()
+      await act(async () => { terminar(true) })
+      sigueLaOtra()
+      // Lo que quedó a medias no deja trabado el botón de la sesión nueva.
+      expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeEnabled()
+    })
+
+    it.each(CAMINOS)('%s, esperando la baja del push: tampoco la revoca en el servidor', async (_camino, salir) => {
+      usuario()
+      let terminar: () => void = () => {}
+      mockBajaPush.mockReturnValueOnce(new Promise<void>((r) => { terminar = r }))
+      pintar()
+      await salir()
+      await waitFor(() => expect(mockBajaPush).toHaveBeenCalledTimes(1))
+      await entraOtraPersona()
+      await act(async () => { terminar() })
+      expect(mockPost).not.toHaveBeenCalled()
+      sigueLaOtra()
+    })
   })
 
   it('el texto no promete cerrar la web al instante', () => {

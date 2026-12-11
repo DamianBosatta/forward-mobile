@@ -36,6 +36,7 @@ import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
+import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
 import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, siguienteParada, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
@@ -149,6 +150,8 @@ export default function ConsolaChoferScreen() {
   // The stops left "for later" on this phone (its own persistence, per trip): the order is local; the office only gets the visit.
   const ordenLocal = useParadasPospuestas((s) => (viaje ? s.porHoja[viaje.id] : undefined))
   // El GPS es del viaje del chofer asignado: quien mira la hoja de otro no registra nada.
+  // The fingerprint offer shows up at the same time after a login: the location sheet waits for its answer.
+  const ofertaDeHuella = useOfertaDeHuella((st) => st.pendiente !== null)
   const gps = useRegistroGps(viaje && viaje.choferId === user?.id ? viaje.id : undefined, user?.id, !!viaje && esEstadoHojaRuta(viaje.estado, 'EnCurso'))
 
   const { confirmar: confirmarReporte, enviando } = useConfirmarReporte({
@@ -496,7 +499,7 @@ export default function ConsolaChoferScreen() {
           <Button label={avisoCobros ? 'Cerrar igual' : 'Cerrar viaje'} loading={finalizar.isPending} onPress={() => accionViaje('finalizar')} />
           <Button label="Cancelar" variant="secundario" onPress={() => setFinalizando(false)} />
         </BottomSheet>
-        <PermisoGps visible={gps.preguntar} onAceptar={gps.aceptar} onRechazar={gps.rechazar} />
+        <PermisoGps visible={gps.preguntar && !ofertaDeHuella} onAceptar={gps.aceptar} onRechazar={gps.rechazar} />
       </View>
     </RequirePermission>
   )

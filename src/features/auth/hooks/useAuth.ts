@@ -2,8 +2,10 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuthStore, parsePermissionsFromArray } from '../store/auth.store';
 import { configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { cerrarSesion } from '../lib/cerrarSesion';
-import { esTiempoAgotado } from '@/core/api/errores';
+import { alRechazarElRefresh, cerrarSesion } from '../lib/cerrarSesion';
+import { numeroDeSesion } from '../lib/numeroDeSesion';
+import { anularPermisosPendientes } from '../lib/permisoDeHuella';
+import { esSinRespuesta, esTiempoAgotado, mensajeDeError } from '@/core/api/errores';
 import { logger } from '@/core/utils/logger';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +15,40 @@ import { logger } from '@/core/utils/logger';
 const MAX_ATTEMPTS = 5
 const LOCKOUT_DURATION_MS = 30_000
 const BASE_DELAY_MS = 1000
+
+const SIN_PERMISOS = 'No pudimos cargar tus permisos. Intentá de nuevo.'
+
+/** The one token request of the app's sign-ins: with the password, or with the fingerprint's permission. */
+function pedirTokens(credenciales: { username: string; password: string; credencial?: 'dispositivo' }): Promise<Response> {
+  return fetchWithTimeout(`${API_URL}/connect/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'password',
+      ...credenciales,
+      client_id: 'forward_mobile',
+      scope: 'openid profile email roles offline_access',
+    }).toString(),
+  });
+}
+
+/** `permisoInvalido`: the server no longer accepts the permission. In any other failure it is still good. */
+export type ResultadoDeHuella = { entro: true } | { entro: false; permisoInvalido: boolean; mensaje: string };
+
+/** Only `error` decides (api-contract): never the status nor the text. Anything unknown keeps the permission. */
+function rechazoDelPermiso(error: unknown, status: number): ResultadoDeHuella {
+  if (error === 'invalid_grant') {
+    return {
+      entro: false,
+      permisoInvalido: true,
+      mensaje: 'Tu huella ya no sirve para entrar en este teléfono. Entrá con tu contraseña y activala de nuevo.',
+    };
+  }
+  let mensaje = 'No pudimos entrar con tu huella. Probá de nuevo en un rato o entrá con tu contraseña.';
+  if (error === 'temporarily_unavailable') mensaje = 'Tu cuenta está bloqueada por un rato. Tu huella sigue activa: probá de nuevo más tarde.';
+  else if (status === 429) mensaje = 'Hubo demasiados intentos. Esperá un momento y probá de nuevo.';
+  return { entro: false, permisoInvalido: false, mensaje };
+}
 
 export function useAuth() {
   const setTokens = useAuthStore((s) => s.setTokens);
@@ -43,6 +79,7 @@ export function useAuth() {
   const refreshPermissions = useCallback(async (token?: string): Promise<boolean> => {
     const accessToken = token ?? useAuthStore.getState().accessToken;
     if (!accessToken) return false;
+    const sesion = numeroDeSesion();
 
     try {
       const [profileRes, permissionsRes] = await Promise.all([
@@ -65,6 +102,8 @@ export function useAuth() {
       if (profileRes.ok && permissionsRes.ok) {
         const profile = await profileRes.json();
         const permissionsData = await permissionsRes.json();
+        // That session was closed meanwhile: the store may already be someone else's.
+        if (numeroDeSesion() !== sesion) return false;
         
         const rawPermissions = permissionsData.permissions ?? permissionsData.Permissions ?? [];
         const parsedPermissions = parsePermissionsFromArray(rawPermissions);
@@ -85,6 +124,38 @@ export function useAuth() {
       return false;
     }
   }, [setUser]);
+
+  /**
+   * Opens the session with the tokens of either sign-in; `permisoDeOrigen` is the fingerprint permission's id, or null
+   * for the password. False if the profile and permissions did not load: there is no usable session, so it is closed.
+   */
+  const abrirSesion = useCallback(async (tokens: { access_token: string; refresh_token?: string }, permisoDeOrigen: string | null): Promise<boolean> => {
+    // Lo que quedó en la caché (y en el teléfono) es de la sesión anterior, quizá de otro usuario.
+    queryClient.clear();
+    setTokens({
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token ?? '',
+    });
+    useAuthStore.getState().setPermisoDeOrigen(permisoDeOrigen);
+    const sesion = numeroDeSesion();
+
+    // Configurar el cliente HTTP
+    configureApiClient({
+      getToken: () => useAuthStore.getState().accessToken,
+      getRefreshToken: () => useAuthStore.getState().refreshToken,
+      onTokensRefreshed: (newTokens) => {
+        useAuthStore.getState().setTokens(newTokens);
+      },
+      onUnauthorized: alRechazarElRefresh,
+    });
+
+    // Cargar perfil y permisos inmediatamente. Sin ellos no hay sesión usable: no se reporta éxito.
+    const cargado = await refreshPermissions(tokens.access_token);
+    if (cargado) void anularPermisosPendientes();
+    // Not a forced logout: the fingerprint stays. If it was already closed, the open one belongs to a later sign-in.
+    else if (numeroDeSesion() === sesion) await cerrarSesion();
+    return cargado;
+  }, [queryClient, setTokens, refreshPermissions]);
 
   const login = useCallback(async (username: string, password: string): Promise<boolean> => {
     // ── Rate limit check ──
@@ -109,19 +180,7 @@ export function useAuth() {
     lastAttemptRef.current = Date.now();
 
     try {
-      const body = new URLSearchParams({
-        grant_type: 'password',
-        username: username.trim(),
-        password: password.trim(),
-        client_id: 'forward_mobile',
-        scope: 'openid profile email roles offline_access',
-      }).toString();
-
-      const tokenRes = await fetchWithTimeout(`${API_URL}/connect/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body,
-      });
+      const tokenRes = await pedirTokens({ username: username.trim(), password: password.trim() });
 
       if (!tokenRes.ok) {
         const err = await tokenRes.json().catch(() => ({}));
@@ -159,30 +218,9 @@ export function useAuth() {
       setFailedAttempts(0);
       setLockedUntil(null);
 
-      // Lo que quedó en la caché (y en el teléfono) es de la sesión anterior, quizá de otro usuario.
-      queryClient.clear();
-      setTokens({
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token ?? '',
-      });
-
-      // Configurar el cliente HTTP
-      configureApiClient({
-        getToken: () => useAuthStore.getState().accessToken,
-        getRefreshToken: () => useAuthStore.getState().refreshToken,
-        onTokensRefreshed: (newTokens) => {
-          useAuthStore.getState().setTokens(newTokens);
-        },
-        onUnauthorized: () => {
-          void cerrarSesion({ forzado: true });
-        },
-      });
-
-      // Cargar perfil y permisos inmediatamente. Sin ellos no hay sesión usable: no se reporta éxito.
-      if (!(await refreshPermissions(tokens.access_token))) {
-        useAuthStore.getState().logout();
+      if (!(await abrirSesion(tokens, null))) {
         setIsLoading(false);
-        setError('No pudimos cargar tus permisos. Intentá de nuevo.');
+        setError(SIN_PERMISOS);
         return false;
       }
 
@@ -195,7 +233,29 @@ export function useAuth() {
         : (err as { message?: string } | null)?.message ?? 'No se pudo conectar al servidor.');
       return false;
     }
-  }, [failedAttempts, isLocked, lockRemainingMs, setTokens, refreshPermissions, queryClient]);
+  }, [failedAttempts, isLocked, lockRemainingMs, abrirSesion]);
+
+  /**
+   * "Entrar con huella": exchanges the device permission for a normal session. Apart from `login` on purpose: a
+   * rejected permission is not a wrong password, so it neither counts as an attempt nor marks the fields, and the
+   * result says whether the permission is still good. It is sent as the server gave it.
+   */
+  const entrarConPermiso = useCallback(async (permiso: { id: string; usuario: string; permiso: string }): Promise<ResultadoDeHuella> => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await pedirTokens({ username: permiso.usuario, password: permiso.permiso, credencial: 'dispositivo' });
+      const cuerpo = await res.json().catch(() => null);
+      if (!res.ok || !cuerpo?.access_token) return rechazoDelPermiso(res.ok ? null : cuerpo?.error, res.status);
+      if (await abrirSesion(cuerpo, permiso.id)) return { entro: true };
+      return { entro: false, permisoInvalido: false, mensaje: SIN_PERMISOS };
+    } catch (err: unknown) {
+      if (esSinRespuesta(err)) return { entro: false, permisoInvalido: false, mensaje: mensajeDeError(err) };
+      return rechazoDelPermiso(null, 0);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [abrirSesion]);
 
   const logout = useCallback(async () => {
     await cerrarSesion();
@@ -203,6 +263,7 @@ export function useAuth() {
 
   return {
     login,
+    entrarConPermiso,
     logout,
     refreshPermissions,
     isLoading,
