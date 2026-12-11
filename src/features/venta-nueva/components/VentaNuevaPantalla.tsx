@@ -34,7 +34,7 @@ import { CatalogoVenta } from './CatalogoVenta'
 import { CantidadOfertaPantalla } from './CantidadOfertaPantalla'
 import { CreditoDeudaVenta } from './CreditoDeudaVenta'
 import { PasosVenta } from './PasosVenta'
-import { ClienteDeLaVenta } from './ClienteDeLaVenta'
+import { ClienteDeLaVenta, ClienteEnLaBarra } from './ClienteDeLaVenta'
 import { RevisarVenta } from './RevisarVenta'
 import { ConFactura, MOTIVO_PRESUPUESTO_SOBRE_TOPE } from './ConFactura'
 import { DescuentoGeneralSheet } from './DescuentoGeneralSheet'
@@ -483,11 +483,10 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         <TopBar
           title="Nueva venta"
           leading={abrirEf ? { kind: 'atras', onPress: () => setVista('carrito') } : volver}
-          syncLabel={b.etiqueta}
+          lineasMultiples
+          campo={<ClienteEnLaBarra cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} paso="Paso 2 de 4" guardado={b.etiqueta} />}
         />
       )}
-      {compacto ? null : <ClienteDeLaVenta cliente={cliente} rotulo={tipo === 'Presupuesto' ? 'Presupuesto' : undefined} />}
-      {compacto ? null : <PasosVenta paso={2} />}
       {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
       {compacto ? null : avisoDelBorrador}
       <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />

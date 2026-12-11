@@ -30,7 +30,7 @@ export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, est
     const linea = [marcaLimpia, codigoLimpio].filter(Boolean).join(' · ')
     return (
       <View style={{ flexShrink: 1, minWidth: 0 }}>
-        {linea ? <Text numberOfLines={1} style={[typeScale.etiqueta, { color: c.textSecondary }]}>{linea}</Text> : null}
+        {linea ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{linea}</Text> : null}
         <Text numberOfLines={lineasNombre} style={[typeScale.filaCompacta, { color: c.text }, estiloNombre]}>{nombre}</Text>
       </View>
     )

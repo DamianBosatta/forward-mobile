@@ -114,7 +114,9 @@ describe('CatalogoVenta (agregar productos)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))
     const barra = screen.getByTestId('carrito-barra')
     expect(within(barra).getByText('1 producto · 1 u')).toBeTruthy()
-    expect(within(barra).getByText('Total estimado')).toBeTruthy()
+    // Una sola fila: el resumen sobre el total a la izquierda y el botón al lado. "Total estimado" lo dice el lector de pantalla.
+    expect(within(barra).getByTestId('carrito-barra-fila')).toHaveStyle({ flexDirection: 'row' })
+    expect(within(within(barra).getByTestId('carrito-barra-fila')).getByRole('button', { name: 'Ver carrito: 1 producto, total estimado $ 1.000,00' })).toBeTruthy()
     expect(within(barra).getByTestId('carrito-total')).toHaveTextContent('$ 1.000,00')
     expect(within(barra).getByRole('button', { name: /^Ver carrito/ })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg })
     await userEvent.press(within(barra).getByText('Ver carrito'))

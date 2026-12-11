@@ -79,6 +79,17 @@ interface TopBarProps {
   campo?: React.ReactNode
 }
 
+/** El punto y el texto del guardado ("Borrador guardado"), para la barra y para quien arme su propio `campo`. */
+export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; compacto?: boolean }) {
+  const colors = useColors()
+  return (
+    <View accessible accessibilityLabel={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.brand }} />
+      <Text style={{ ...(compacto ? typeScale.detalleCompacto : typeScale.secundario), color: colors.onTopBar }}>{texto}</Text>
+    </View>
+  )
+}
+
 /**
  * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya lime. Sin señal,
  * el aviso global va debajo de la barra (propuesta de Inicio, frame 10), sobre el fondo de la pantalla.
@@ -135,13 +146,8 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
           </Text>
         ) : null}
         {syncLabel ? (
-          <View
-            accessible
-            accessibilityLabel={syncLabel}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], paddingRight: space[3] }}
-          >
-            <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.brand }} />
-            <Text style={{ ...typeScale.secundario, color: colors.onTopBar }}>{syncLabel}</Text>
+          <View style={{ paddingRight: space[3] }}>
+            <EstadoDeGuardado texto={syncLabel} />
           </View>
         ) : null}
         {actions.map(({ id, icon: Icono, accessibilityLabel, onPress, disabled = false, label, badge }) => (

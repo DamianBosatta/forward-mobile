@@ -1,7 +1,6 @@
 import React from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ScrollView, Text, View } from 'react-native'
-import { ShoppingCart } from 'lucide-react-native'
 import { space, typeScale, importe, useColors } from '@/libs/theme'
 import { Button, PieFijo, formatImporte } from '@/core/ui/fw'
 import { plural } from '@/core/ui/plural'
@@ -15,7 +14,10 @@ interface CarritoProps {
 const ROTULO = 'Total estimado'
 const textoProductos = (n: number) => plural(n, 'producto', 'productos')
 
-/** Teléfono: barra fija abajo con el total estimado, productos y bultos, y "Ver carrito" (lámina CalleCatalogo). */
+/**
+ * Teléfono: barra fija abajo en una sola fila (maqueta de la búsqueda compacta): productos y bultos sobre el total, y al lado
+ * "Ver carrito". Que el total es estimado lo dice el lector de pantalla; en el carrito se lee con su nombre.
+ */
 export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
   const c = useColors()
   // La lámina la dibuja siempre: sin productos queda en 0 y "Ver carrito" no responde.
@@ -23,15 +25,13 @@ export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
   const total = formatImporte(totalEstimado(lineas))
   return (
     <PieFijo testID="carrito-barra" relleno={space[3]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{resumenCarrito(lineas)}</Text>
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{ROTULO}</Text>
+      <View testID="carrito-barra-fila" style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ ...typeScale.detalleCompacto, color: c.textSecondary }}>{resumenCarrito(lineas)}</Text>
+          <Text testID="carrito-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{total}</Text>
         </View>
-        <Text testID="carrito-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{total}</Text>
+        <Button label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoProductos(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
       </View>
-      {/* La lámina la dibuja siempre: sin productos queda en 0 y "Ver carrito" no responde. */}
-      <Button size="lg" icon={ShoppingCart} label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoProductos(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
     </PieFijo>
   )
 }

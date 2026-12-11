@@ -45,6 +45,7 @@ describe('Cantidad y oferta: producto y cabecera', () => {
     expect(screen.getByText('Maxi Bag · PRO11923')).toBeTruthy()
     expect(screen.getByText('Pala c/Cabo Fija LP')).toBeTruthy()
     expect(screen.getByText('Bulto x 10 u · lista $ 2.496,00')).toBeTruthy()
+    expect(screen.getByText('$ 24.960,00 por bulto')).toBeTruthy()
     expect(screen.getByText('Cantidad y oferta')).toBeTruthy()
   })
 

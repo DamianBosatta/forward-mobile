@@ -1,6 +1,6 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { formatImporte } from '@/core/ui/fw'
 import { maxFontScale, themeColors, typeScale, useThemeStore } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
@@ -60,7 +60,7 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.UNSAFE_queryByType(require('expo-image').Image)).toBeNull()
   })
 
-  it('normal: stock con texto, presentación, precio con "por unidad" y "+" redondo de 36 en un toque de 48', () => {
+  it('normal: stock con texto, presentación, precio con "por unidad" y "+" redondo de 36', () => {
     const p = cajaDe6({ disponible: 10, puedeVenderse: true, precioVenta: 100 })
     fila(p)
     expect(screen.getByText('Hay stock')).toBeTruthy()
@@ -68,7 +68,16 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.getByText('$ 100,00')).toBeTruthy()
     expect(screen.getByText('por unidad')).toBeTruthy()
     expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 36, height: 36, backgroundColor: t.primaryBg })
-    expect(StyleSheet.flatten(screen.getByTestId('fila-toque-p6').props.style)).toMatchObject({ minWidth: 48, minHeight: 48 })
+  })
+
+  it('como la maqueta: precio, "por unidad" y el "+" apilados en una sola columna a la derecha, así el nombre tiene lugar', () => {
+    fila(cajaDe6({ precioVenta: 100 }))
+    const columna = screen.getByTestId('fila-derecha-p6')
+    expect(StyleSheet.flatten(columna.props.style)).toMatchObject({ flexShrink: 0, alignItems: 'flex-end' })
+    expect(StyleSheet.flatten(columna.props.style).flexDirection).toBeUndefined()
+    expect(within(columna).getByText('$ 100,00')).toBeTruthy()
+    expect(within(columna).getByText('por unidad')).toBeTruthy()
+    expect(within(columna).getByTestId('fila-mas-p6')).toBeTruthy()
   })
 
   it('nombre y precio usan un solo token de 14/800 y el precio es de cifras tabulares', () => {
@@ -77,10 +86,11 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.getByText('Pala c/Cabo Fija LP')).toHaveStyle({ fontSize: typeScale.filaCompacta.fontSize })
   })
 
-  it('se vende por bulto: el precio por unidad y debajo el del bulto, como hoy', () => {
+  it('se vende por bulto: el renglón muestra el precio por unidad; el del bulto se ve en la pantalla de cantidad', () => {
     fila(cajaDe6({ precioVenta: 100, ventaMinimaUnidades: 6, fraccionMinimaVenta: 'Bulto', bultoContenido: 6 }))
     expect(screen.getByText('$ 100,00')).toBeTruthy()
-    expect(screen.getByText('$ 600,00 por bulto')).toBeTruthy()
+    expect(screen.getByText('por unidad')).toBeTruthy()
+    expect(screen.queryByText(/por bulto/)).toBeNull()
   })
 
   it('con oferta: chip "Oferta" con texto y el precio de la oferta, en lugar de "por unidad"', () => {
@@ -114,6 +124,14 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     fila(producto({ disponible: 5, stockMinimo: 5 }), { verCantidades: true })
     expect(screen.getByText('Quedan 5 u')).toBeTruthy()
     expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.teal })
+  })
+
+  it('stock y presentación son un solo texto que ocupa el ancho: sueltos, Android los mide justos y "Sin stock" se leía "Sin"', () => {
+    fila(producto({ id: 'p9', disponible: 0, puedeVenderse: false }))
+    const linea = screen.getByTestId('fila-stock-p9')
+    expect(linea).toHaveStyle({ flex: 1 })
+    expect(within(linea).getByText('Sin stock')).toBeTruthy()
+    expect(linea).toHaveTextContent(/^Sin stock\s+\S/)
   })
 
   it('sin stock: "Sin stock" en rojo con texto (el color nunca va solo) y se puede pedir igual', async () => {
@@ -188,11 +206,24 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
 
     it('muestra "Por fragancia" y una flecha en lugar del "+", sin stock propio', () => {
       padre()
-      expect(screen.getByText('Por fragancia')).toBeTruthy()
+      expect(screen.getByText('Por fragancia')).toHaveStyle({ color: t.textSecondary })
       expect(screen.getByTestId('elegir-fragancias-pf')).toBeTruthy()
       expect(screen.queryByTestId('fila-mas-pf')).toBeNull()
       expect(screen.queryByTestId('stock-punto-pf')).toBeNull()
       expect(screen.queryByText(/Sin stock|Hay stock/)).toBeNull()
+    })
+
+    it('muestra el precio, "por unidad" y la presentación, como la maqueta', () => {
+      padre({ precioVenta: 2450, bultoContenido: 12 })
+      expect(screen.getByText(formatImporte(2450))).toBeTruthy()
+      expect(screen.getByText('por unidad')).toBeTruthy()
+      expect(screen.getByText('Bulto x 12 u')).toBeTruthy()
+    })
+
+    it('sin precio propio no muestra "$ 0,00"', () => {
+      padre({ precioVenta: 0 })
+      expect(screen.queryByText(formatImporte(0))).toBeNull()
+      expect(screen.getByTestId('producto-pf').props.accessibilityValue.text).toBe('Por fragancia')
     })
 
     it('tocar el renglón o la flecha abre las fragancias, no la pantalla de cantidad', async () => {

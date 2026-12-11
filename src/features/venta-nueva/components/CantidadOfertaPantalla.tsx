@@ -12,7 +12,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { calcularSubtotalConDescuento, canViewCost, pctFromPrecio, precioFromPct } from '@/features/ventas/lib/descuentos'
 import { calcularRentabilidadVenta } from '@/features/ventas/lib/rentabilidad-venta'
-import { multiploDe, precioServidor, type LineaCarrito } from '../lib/carrito'
+import { multiploDe, precioServidor, unidadesPorBultoDe, vendePorBulto, type LineaCarrito } from '../lib/carrito'
 import { useAlcanzaStock } from '../hooks/useAlcanzaStock'
 import { disponibleParaLinea, faltaStock } from '../lib/avisos'
 import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoPiso, avisoTope, leerNumero, mostrarNumero } from '../lib/linea'
@@ -148,6 +148,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
               <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>
               <Text style={{ ...typeScale.titulo, color: c.text }}>{p.nombre}</Text>
               <Text style={secundario}>{`${rotuloPresentacion(pr)} · lista ${formatImporte(base)}`}</Text>
+              {vendePorBulto(p) ? <Text style={secundario}>{`${formatImporte(base * unidadesPorBultoDe(p))} por bulto`}</Text> : null}
               {llevoAntes ? <Text style={secundario}>{`Llevó ${mostrarNumero(llevoAntes)} la última vez`}</Text> : null}
             </View>
           </View>

@@ -7,7 +7,7 @@ import { maxFontScale, radii, space, typeScale, importe, useColors } from '@/lib
 import { formatImporte } from '@/core/ui/fw'
 import type { ForwardColors } from '@/libs/theme'
 import type { CatalogoStockItem } from '@/libs/api-client'
-import { cantidadEnPresentacion, precioServidor, stockDeTarjeta, unidadesPorBultoDe, vendePorBulto, type LineaCarrito } from '../lib/carrito'
+import { cantidadEnPresentacion, precioServidor, stockDeTarjeta, type LineaCarrito } from '../lib/carrito'
 import { mostrarNumero } from '../lib/linea'
 import { presentacionDe, rotuloPresentacion } from '../lib/presentacion'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
@@ -39,13 +39,15 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   const stock = stockDeTarjeta(p, verCantidades, enVivo)
   const sinStock = stock.nivel === 'sin'
   const colorPunto = stock.nivel === 'hay' ? c.teal : stock.nivel === 'poco' ? c.warning : c.dangerFill
-  const porBulto = vendePorBulto(p)
   const unitario = precioServidor(p)
   const conOferta = p.precioConOferta != null
   const padre = !!p.esPadreDeVariantes
   const enPedido = cantidad > 0
   const abrir = () => (padre ? onElegirFragancias?.(p.id) : onAbrirOferta(p))
   const precio = formatImporte(unitario)
+  /** La línea con fragancias puede no tener precio propio: un "$ 0,00" sería mentira. */
+  const conPrecio = !padre || unitario > 0
+  const Accion = padre ? ChevronRight : Plus
   const estado = padre ? 'Por fragancia' : sinStock ? 'Sin stock' : stock.texto
   const etiqueta = padre ? 'Elegir fragancias' : enPedido ? `Editar ${p.nombre}` : `Añadir ${p.nombre}`
 
@@ -54,12 +56,12 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
       testID={`producto-${p.id}`}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityValue={{ text: `${precio}. ${estado}` }}
+      accessibilityValue={{ text: conPrecio ? `${precio}. ${estado}` : estado }}
       onPress={abrir}
       android_ripple={{ color: c.surfaceAlt }}
       style={{
         flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
-        paddingHorizontal: space[3], paddingVertical: space[2],
+        paddingHorizontal: space[3], paddingVertical: space[1],
         backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
       }}
     >
@@ -73,44 +75,48 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
       <View style={{ flex: 1, minWidth: 0 }}>
         <ProductoIdentidad compacto nombre={p.nombre} marca={p.marca} codigo={p.codigoPropio} lineasNombre={2} />
         {/* La línea con fragancias no tiene stock propio: el stock se ve por fragancia, en el selector. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           {padre ? null : <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorPunto }} />}
-          <Text style={{ ...typeScale.etiqueta, color: sinStock ? c.danger : c.textSecondary }}>{estado}</Text>
-          {enPedido && linea && !padre ? (
-            <Text testID={`linea-resumen-${p.id}`} style={{ ...typeScale.etiqueta, ...importe, color: c.text }}>
-              {`${mostrarNumero(linea.cantidad)} ${linea.cantidad === 1 ? 'unidad' : 'unidades'}`}
-            </Text>
-          ) : padre || verCantidades ? null : (
-            <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{rotuloPresentacion(presentacionDe(p))}</Text>
-          )}
+          {/* Un solo texto: sueltos en la fila, Android los mide justos y a veces "Sin stock" se cortaba en "Sin". */}
+          <Text testID={`fila-stock-${p.id}`} style={{ ...typeScale.detalleCompacto, color: c.textSecondary, flex: 1 }}>
+            <Text style={{ color: sinStock && !padre ? c.danger : c.textSecondary }}>{estado}</Text>
+            {enPedido && linea && !padre ? (
+              <>{'   '}<Text testID={`linea-resumen-${p.id}`} style={{ ...importe, color: c.text }}>
+                {`${mostrarNumero(linea.cantidad)} ${linea.cantidad === 1 ? 'unidad' : 'unidades'}`}
+              </Text></>
+            ) : verCantidades && !padre ? null : (
+              <>{'   '}<Text>{rotuloPresentacion(presentacionDe(p))}</Text></>
+            )}
+          </Text>
         </View>
       </View>
-      {padre ? null : (
-        <View style={{ flexShrink: 0, alignItems: 'flex-end' }}>
-          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{precio}</Text>
-          {conOferta ? (
-            <View style={{ paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.chipFill.porAutorizar.bg }}>
-              <Text style={{ ...typeScale.etiqueta, color: c.chipFill.porAutorizar.text }}>Oferta</Text>
-            </View>
-          ) : (
-            <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>por unidad</Text>
-          )}
-          {porBulto ? <Text numberOfLines={1} style={{ ...typeScale.etiqueta, ...importe, color: c.textSecondary }}>{`${formatImporte(unitario * unidadesPorBultoDe(p))} por bulto`}</Text> : null}
-        </View>
-      )}
-      <View testID={`fila-toque-${p.id}`} style={{ minWidth: 48, minHeight: 48, flexShrink: 0, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space[1] }}>
-        {enPedido ? (
-          <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.ink }}>{cantidadEnPresentacion(p, cantidad)}</Text>
-          </View>
+      {/* Una sola columna a la derecha (precio, unidad y acción apilados): al lado del precio, el "+" le sacaba lugar al nombre.
+          El toque es el renglón entero. */}
+      <View testID={`fila-derecha-${p.id}`} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
+        {conPrecio ? (
+          <>
+            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{precio}</Text>
+            {conOferta ? (
+              <View style={{ paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.chipFill.porAutorizar.bg }}>
+                <Text style={{ ...typeScale.etiqueta, color: c.chipFill.porAutorizar.text }}>Oferta</Text>
+              </View>
+            ) : (
+              <Text style={{ ...typeScale.detalleCompacto, color: c.textSecondary }}>por unidad</Text>
+            )}
+          </>
         ) : null}
-        {padre ? (
-          <View testID={`elegir-fragancias-${p.id}`}><ChevronRight size={24} color={c.textSecondary} /></View>
-        ) : enPedido ? null : (
-          <View testID={`fila-mas-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: c.primaryBg, alignItems: 'center', justifyContent: 'center' }}>
-            <Plus size={20} color={c.primaryFg} />
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[1] }}>
+          {enPedido ? (
+            <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
+              <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.ink }}>{cantidadEnPresentacion(p, cantidad)}</Text>
+            </View>
+          ) : null}
+          {enPedido && !padre ? null : (
+            <View testID={`${padre ? 'elegir-fragancias' : 'fila-mas'}-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: c.primaryBg, alignItems: 'center', justifyContent: 'center' }}>
+              <Accion size={20} color={c.primaryFg} />
+            </View>
+          )}
+        </View>
       </View>
     </Pressable>
   )
