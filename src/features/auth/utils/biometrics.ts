@@ -41,13 +41,15 @@ export interface DevicePermission {
 }
 
 /**
- * `cancelled`: the person did not authenticate, nothing changes. `unreadable`: the phone's key store failed, nothing
+ * `cancelled`: the person did not authenticate, nothing changes. `unavailable`: the phone has no fingerprint enrolled
+ * right now; nothing is deleted, the system decides when there is one again. `unreadable`: the phone's key store failed, nothing
  * changes either. `lost`: the system no longer gives it back (the fingerprints of the phone changed), so it has to be
  * activated again. `someone-else`: it is not the permission of who turned the fingerprint on.
  */
 export type PermissionRead =
   | { status: 'read'; permission: DevicePermission }
   | { status: 'cancelled' }
+  | { status: 'unavailable' }
   | { status: 'unreadable' }
   | { status: 'lost' }
   | { status: 'someone-else' };
@@ -130,7 +132,7 @@ export async function hasSavedPermission(): Promise<boolean> {
 
 /** The "Entrar con huella" button. Reading the protected permission is what asks for the fingerprint: one prompt. */
 export async function readPermission(): Promise<PermissionRead> {
-  if (!(await isBiometricsAvailable())) return { status: 'cancelled' };
+  if (!(await isBiometricsAvailable())) return { status: 'unavailable' };
   let json: string | null;
   let duenio: string | null;
   try {

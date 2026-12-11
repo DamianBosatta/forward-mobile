@@ -37,6 +37,7 @@ const ENTORNOS: SegmentedOption<string>[] = [
 
 /** Una sola vez, al actualizar desde una versión que guardaba la contraseña en el teléfono. */
 const AVISO_REACTIVAR = 'Por seguridad, la huella se activa de nuevo: entrá una vez con tu contraseña y te la ofrecemos.'
+const TELEFONO_SIN_HUELLA = 'Este teléfono ya no tiene una huella cargada. Entrá con tu contraseña.'
 const HUELLAS_CAMBIADAS = 'Las huellas de este teléfono cambiaron. Entrá con tu contraseña y activala de nuevo.'
 const HUELLA_DE_OTRO = 'La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.'
 const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.'
@@ -105,6 +106,10 @@ export default function LoginScreen() {
     setAvisoHuella(null)
     const lectura = await readPermission()
     if (lectura.status === 'cancelled') return
+    if (lectura.status === 'unavailable') {
+      setOfrecerHuella(false)
+      return setAvisoHuella({ tono: 'advertencia', texto: TELEFONO_SIN_HUELLA })
+    }
     if (lectura.status === 'unreadable') return setAvisoHuella({ tono: 'advertencia', texto: HUELLA_ILEGIBLE })
     if (lectura.status === 'lost') return olvidarHuella(HUELLAS_CAMBIADAS)
     if (lectura.status === 'someone-else') return olvidarHuella(HUELLA_DE_OTRO)
