@@ -1,6 +1,6 @@
 /**
  * Qué hace tocar un aviso según su `accion` (`AccionDestino`), para cada destino que emite el
- * servidor (forward-system: `AccionDestino.cs`; los 13 se usan en algún emisor). La tabla de abajo
+ * servidor (forward-system: `AccionDestino.cs`; los 14 se usan en algún emisor). La tabla de abajo
  * es la decisión escrita: si el contrato suma un destino, el `it.each` sobre el `schema.ts`
  * generado falla hasta que se decida acá.
  */
@@ -29,11 +29,12 @@ const ESPERADO: Record<AccionDestino, string> = {
   Inventario: '/inventario',
   ConfiguracionFacturacion: 'web',
   PosicionIva: 'web',
+  FotosDelDia: 'web',
 }
 
 describe('destinoDelAviso', () => {
-  it('el contrato tiene los 13 destinos que emite el servidor', () => {
-    expect(DESTINOS).toHaveLength(13)
+  it('el contrato tiene los 14 destinos que emite el servidor', () => {
+    expect(DESTINOS).toHaveLength(14)
   })
 
   it.each(DESTINOS)('%s: navega a su pantalla de mobile o dice que se abre desde la web', (destino) => {

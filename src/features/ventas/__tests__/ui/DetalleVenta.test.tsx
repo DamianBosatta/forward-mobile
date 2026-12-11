@@ -127,6 +127,17 @@ describe('R1 · detalle del pedido (ResVentaDetalle, TV7)', () => {
     expect(cobro).toBeTruthy()
   })
 
+  it.each([[12000, true], [0, false], [null, false], [undefined, false]])('lo pagado al chofer sin rendir (%p): aviso %p, sin restar nada del saldo', async (monto, hay) => {
+    const pagos = { ventaId: 'v9', total: 88738.89, montoPagado: 0, saldoPendiente: 88738.89, estadoPago: 'Pendiente', imputaciones: [], pagadoAlChoferSinRendir: monto }
+    mockGet.mockImplementation((url: string) => Promise.resolve(
+      url === '/api/v1/Ventas/v9' ? mockVenta : url === '/api/v1/socios-comerciales/c7' ? socio : url === '/api/v1/Ventas/v9/pagos' ? pagos : undefined))
+    pantalla()
+    expect(await screen.findByText('Pedido A00419')).toBeTruthy()
+    if (hay) expect(await screen.findByText('Ya pagó $ 12.000,00 al chofer, falta rendir')).toBeTruthy()
+    else await waitFor(() => expect(screen.queryByText(/al chofer/)).toBeNull())
+    expect(screen.getByLabelText(/^Total: /)).toBeTruthy()
+  })
+
   it('sin cobros no hay tarjeta "Cobro"', async () => {
     pantalla()
     await screen.findByText('Pedido A00419')

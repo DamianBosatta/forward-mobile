@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
 import { useAutoguardado } from '../hooks/useAutoguardado'
+import { claveCanonica } from '../lib/comparar'
 
 const sinRed = () => new TypeError('Network request failed')
 
@@ -186,5 +187,34 @@ describe('autoguardado: conciliación tolerante al orden y a los decimales', () 
     expect(releer).toHaveBeenCalledTimes(1)
     expect(h.result.current.estado).not.toBe('conflicto')
     expect(guardar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('autoguardado: lo que se sabe del borrador (para no borrarlo si lo cambió otro)', () => {
+  const claves = (...ns: number[]) => ns.map((n) => claveCanonica({ n }))
+
+  it('con mala señal, recuerda todo lo que se mandó sin respuesta: cualquiera pudo haber entrado', async () => {
+    const guardar = jest.fn().mockRejectedValue(sinRed())
+    const h = montar(guardar, jest.fn().mockRejectedValue(sinRed()))
+    await avanzar(800)
+    h.rerender({ valores: { n: 2 } })
+    await avanzar(2000)
+    expect(guardar.mock.calls.map((c) => c[0])).toEqual([{ n: 1 }, { n: 2 }])
+    expect(h.result.current.loConocido()).toEqual({ version: 1, sinConfirmar: claves(1, 2) })
+  })
+
+  it('un guardado confirmado borra lo que estaba sin respuesta', async () => {
+    const guardar = jest.fn().mockRejectedValueOnce(sinRed()).mockResolvedValue(2)
+    const h = montar(guardar, jest.fn().mockRejectedValue(sinRed()))
+    await avanzar(800)
+    h.rerender({ valores: { n: 2 } })
+    await avanzar(2000)
+    expect(h.result.current.loConocido()).toEqual({ version: 2, sinConfirmar: [] })
+  })
+
+  it('después de un 409, no se sabe nada: cambió desde otro lado', async () => {
+    const h = montar(jest.fn().mockRejectedValue(new ApiError(409, 'El registro cambió.')))
+    await avanzar(800)
+    expect(h.result.current.loConocido()).toBeNull()
   })
 })

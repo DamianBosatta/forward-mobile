@@ -33,7 +33,7 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
   const exento = hasCapability(user?.permissions, 'CAP_EXENTO_TOPE_DESCUENTO')
   const opciones = chipsDeDescuento(tope, exento)
   const [texto, setTexto] = useState(mostrarNumero(valor))
-  const [otro, setOtro] = useState(() => !opciones.includes(valor))
+  const [otro, setOtro] = useState(() => valor > 0 && !opciones.includes(valor))
   const leido = leerNumero(texto)
   const invalido = leido === null || leido < 0 || leido > 100
   const pct = invalido ? 0 : leido
@@ -52,7 +52,7 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
           const activo = !otro && pct === o
           return (
             <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${mostrarNumero(o)} %`} accessibilityState={{ selected: activo }}
-              onPress={() => { setOtro(false); setTexto(mostrarNumero(o)) }} style={chip(activo)}>
+              onPress={() => { setOtro(false); setTexto(mostrarNumero(activo ? 0 : o)) }} style={chip(activo)}>
               <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${mostrarNumero(o)} %`}</Text>
             </Pressable>
           )
@@ -67,7 +67,7 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
       ) : null}
       <View style={{ gap: space[2] }}>
         <TotalsRow label="Subtotal" importe={t.subtotal} />
-        <TotalsRow label={`Descuento ${mostrarNumero(pct)} %`} importe={-t.descuento} />
+        <TotalsRow label={pct > 0 ? `Descuento ${mostrarNumero(pct)} %` : 'Descuento'} importe={-t.descuento} />
         {flete > 0 ? <TotalsRow label="Flete" importe={t.flete} /> : null}
         <TotalsRow label="Total" importe={t.total} destacado />
       </View>

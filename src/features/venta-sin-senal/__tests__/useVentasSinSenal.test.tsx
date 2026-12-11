@@ -5,6 +5,9 @@ import NetInfo from '@react-native-community/netinfo'
 import { api } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { AltaVenta } from '@/features/venta-nueva/lib/payload'
+import { claveCanonica } from '@/features/venta-nueva/lib/comparar'
+import type { BorradorConocido } from '@/features/venta-nueva/lib/descartarSiNoCambio'
+import { autoguardadoDesdeVenta } from '@/features/venta-nueva/lib/hidratar'
 
 const mockDisco = new Map<string, string>()
 jest.mock('@/core/utils/storage', () => ({
@@ -27,6 +30,8 @@ jest.mock('@react-native-community/netinfo', () => ({
 }))
 
 import { encolarVenta, cambiarEstado, leerCola } from '../lib/cola'
+import { guardarBorrador, borrarBorrador } from '@/core/borradores/almacen'
+import { CLAVE_VENTA_EN_CURSO } from '@/features/venta-nueva/lib/ventaEnCurso'
 import { useVentasSinSenal, esperaDeReintento } from '../hooks/useVentasSinSenal'
 
 let qc: QueryClient
@@ -239,5 +244,202 @@ describe('useVentasSinSenal', () => {
         expect(result.current.paraRevisar).toHaveLength(1)
       })
     })
+  })
+})
+
+describe('S4: el borrador de una venta hecha sin señal se borra cuando la venta se grabó', () => {
+  const visto = { total: 600, precios: { p1: 100 } }
+  /** Lo que el teléfono sabía de b1 al encolar: es como está en el servidor, salvo que la prueba lo cambie. */
+  const CONOCIDO: BorradorConocido = { version: 7, sinConfirmar: [] }
+  const enCola = (borradorConocido = CONOCIDO) => encolarVenta('u1', { alta: alta(), cliente: {}, visto, yaSeIntento: true, borradorId: 'b1', borradorConocido })
+  const linea = (productoId: string, cantidad: number) => ({ id: `i-${productoId}`, productoId, productoNombre: 'Pala', cantidad, precioUnitario: 100, porcentajeDescuentoItem: 0 })
+  /** b1 como está en el servidor. */
+  let b1: { version: number; detalles: ReturnType<typeof linea>[] }
+  const detalleDeB1 = () => ({
+    venta: { id: 'b1', clienteId: 'c1', version: b1.version, estado: 1, tipoOperacion: 2, porcentajeDescuento: 0, metodoEntrega: 2, fechaEntrega: null, cargoFleteAmount: 0, observaciones: '' },
+    detalles: b1.detalles, bultos: [],
+  })
+  const releidas = () => get.mock.calls.filter(([u]) => u === '/api/v1/Ventas/b1').length
+  let releer: () => Promise<unknown>
+  beforeEach(() => {
+    b1 = { version: 7, detalles: [linea('p1', 6)] }
+    releer = async () => detalleDeB1()
+    get.mockImplementation((url: string) => (url === '/api/v1/Ventas/b1' ? releer() : Promise.resolve({ venta: { codigoPedido: 'A1', estado: 2 } })))
+  })
+  const descartes = () => post.mock.calls.filter(([u]) => String(u).endsWith('/descartar-borrador')).map(([u]) => u)
+  const servidor = (responde: { alta: () => Promise<unknown>; descarte?: () => Promise<unknown> }) =>
+    post.mockImplementation((url: string) => (url.endsWith('/descartar-borrador') ? (responde.descarte ?? (async () => true))() : responde.alta()))
+  const grabada = async () => ({ ventaId: 'v1', version: 1, message: '', estado: 2 })
+  const { ApiError } = jest.requireActual('@/core/api/client')
+
+  it('mientras espera no se descarta; al quedar enviada, una sola vez', async () => {
+    let hayRed = false
+    servidor({ alta: () => (hayRed ? grabada() : Promise.reject(new TypeError('Network request failed'))) })
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await drenar()
+    expect(leerCola('u1')[0].estado.tipo).toBe('esperando')
+    expect(descartes()).toEqual([])
+
+    await conexion(false)
+    hayRed = true
+    await conexion(true)
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    await conexion(false)
+    await conexion(true)
+    await drenar()
+
+    expect(descartes()).toEqual(['/api/v1/Ventas/b1/descartar-borrador'])
+    expect(leerCola('u1')[0]).not.toHaveProperty('borradorId')
+  })
+
+  it('si el servidor la rechaza (para revisar), el borrador queda', async () => {
+    servidor({ alta: () => Promise.reject(new ApiError(400, 'Cliente inválido')) })
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('revisar'))
+    await drenar()
+    expect(descartes()).toEqual([])
+    expect(leerCola('u1')[0].borradorId).toBe('b1')
+  })
+
+  it('si el vendedor lo reabrió y le agregó productos mientras la venta esperaba, queda', async () => {
+    let hayRed = false
+    servidor({ alta: () => (hayRed ? grabada() : Promise.reject(new TypeError('Network request failed'))) })
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await drenar()
+    b1 = { version: 9, detalles: [linea('p1', 6), linea('p2', 1)] }
+    await conexion(false)
+    hayRed = true
+    await conexion(true)
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(releidas()).toBe(1)
+    expect(descartes()).toEqual([])
+    // Ya no es de esta venta: la cola deja de recordarlo y no vuelve a mirar.
+    expect(leerCola('u1')[0]).not.toHaveProperty('borradorId')
+    expect(leerCola('u1')[0]).not.toHaveProperty('borradorConocido')
+  })
+
+  it('un autoguardado de la misma venta que entró después de encolarla no cuenta como cambio: se borra', async () => {
+    servidor({ alta: grabada })
+    const enviado = claveCanonica(autoguardadoDesdeVenta(detalleDeB1() as never))
+    b1 = { ...b1, version: 8 }
+    enCola({ version: 7, sinConfirmar: [enviado] })
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(descartes()).toEqual(['/api/v1/Ventas/b1/descartar-borrador']))
+  })
+
+  it.each([
+    ['sin el dato (la guardó la versión anterior)', undefined],
+    ['con el dato ilegible', 'x'],
+    ['con otra forma', { version: '7', sinConfirmar: 'x' }],
+  ])('una entrada con borrador y %s: la venta se manda y el borrador queda', async (_, borradorConocido) => {
+    servidor({ alta: grabada })
+    const v = enCola()
+    mockDisco.set('ventas-sin-senal:u1', JSON.stringify([{ ...v, borradorConocido }]))
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(altas()).toHaveLength(1)
+    expect(descartes()).toEqual([])
+    expect(leerCola('u1')[0]).not.toHaveProperty('borradorId')
+  })
+
+  it('si el borrador ya no está (404 al releerlo), está resuelto', async () => {
+    servidor({ alta: grabada })
+    releer = () => Promise.reject(new ApiError(404, 'No existe'))
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0]).not.toHaveProperty('borradorId'))
+    expect(descartes()).toEqual([])
+  })
+
+  it('si no se pudo releer, no se borra y se prueba con la próxima señal', async () => {
+    servidor({ alta: grabada })
+    releer = () => Promise.reject(new TypeError('Network request failed'))
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(descartes()).toEqual([])
+    expect(leerCola('u1')[0].borradorId).toBe('b1')
+    releer = async () => detalleDeB1()
+    await conexion(false)
+    await conexion(true)
+    await waitFor(() => expect(descartes()).toHaveLength(1))
+  })
+
+  it('si el vendedor lo retoma mientras se relee, no se borra', async () => {
+    servidor({ alta: grabada })
+    let contestar: () => void = () => undefined
+    releer = () => new Promise((r) => { contestar = () => r(detalleDeB1()) })
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(releidas()).toBe(1))
+    guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'b1', tipo: 'Pedido' })
+    await act(async () => { contestar() })
+    await drenar()
+    expect(descartes()).toEqual([])
+    expect(leerCola('u1')[0].borradorId).toBe('b1')
+  })
+
+  it('una entrada guardada por la versión anterior (sin el campo) se manda igual y no descarta nada', async () => {
+    servidor({ alta: grabada })
+    encolarVenta('u1', { alta: alta(), cliente: {}, visto, yaSeIntento: true })
+    const guardada = JSON.parse(mockDisco.get('ventas-sin-senal:u1')!)
+    expect(guardada[0]).not.toHaveProperty('borradorId')
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(altas()).toHaveLength(1)
+    expect(descartes()).toEqual([])
+  })
+
+  it('un borradorId ilegible no saca la venta de la cola ni descarta nada', async () => {
+    servidor({ alta: grabada })
+    const v = enCola()
+    mockDisco.set('ventas-sin-senal:u1', JSON.stringify([{ ...v, borradorId: 7 }]))
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(descartes()).toEqual([])
+  })
+
+  it('si el descarte no llegó, el id queda (aunque pase el día) y se prueba con la próxima señal', async () => {
+    let falla = true
+    servidor({ alta: grabada, descarte: () => (falla ? Promise.reject(new TypeError('Network request failed')) : Promise.resolve(true)) })
+    const v = enCola()
+    const ayer = v.encoladaEn - 36 * 3600_000
+    mockDisco.set('ventas-sin-senal:u1', JSON.stringify([{ ...v, encoladaEn: ayer }]))
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(descartes()).toHaveLength(2))
+    await drenar()
+    expect(leerCola('u1')[0]).toMatchObject({ borradorId: 'b1', estado: { tipo: 'enviada' } })
+
+    const otra = renderHook(() => useVentasSinSenal()) // abrir la app de nuevo: no se pierde por ser de ayer
+    await drenar()
+    expect(leerCola('u1')).toHaveLength(1)
+    falla = false
+    await conexion(false)
+    await conexion(true)
+    await waitFor(() => expect(leerCola('u1')).toEqual([]))
+    otra.unmount()
+  })
+
+  it('si el vendedor está usando ese borrador en la venta en curso, no se descarta', async () => {
+    servidor({ alta: grabada })
+    guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'B1', tipo: 'Pedido' })
+    enCola()
+    renderHook(() => useVentasSinSenal())
+    await waitFor(() => expect(leerCola('u1')[0].estado.tipo).toBe('enviada'))
+    await drenar()
+    expect(descartes()).toEqual([])
+    borrarBorrador(CLAVE_VENTA_EN_CURSO)
+    await conexion(false)
+    await conexion(true)
+    await waitFor(() => expect(descartes()).toHaveLength(1))
   })
 })

@@ -12,7 +12,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { calcularSubtotalConDescuento, canViewCost, pctFromPrecio, precioFromPct } from '@/features/ventas/lib/descuentos'
 import { calcularRentabilidadVenta } from '@/features/ventas/lib/rentabilidad-venta'
-import { multiploDe, precioServidor, type LineaCarrito } from '../lib/carrito'
+import { multiploDe, precioServidor, unidadesPorBultoDe, vendePorBulto, type LineaCarrito } from '../lib/carrito'
 import { useAlcanzaStock } from '../hooks/useAlcanzaStock'
 import { disponibleParaLinea, faltaStock } from '../lib/avisos'
 import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoPiso, avisoTope, leerNumero, mostrarNumero } from '../lib/linea'
@@ -34,6 +34,8 @@ interface Props {
   conexion?: ConexionStockVivo
   /** Editando una venta: las unidades que ya tenía de este producto (ya descontadas del `disponible`). */
   yaReservada?: number
+  /** Lo que llevó la última vez (unidades), si la última venta lo tenía: pasó de la tarjeta del catálogo a esta pantalla. */
+  llevoAntes?: number
   /** Vuelve sin cambios, o después de quitar la línea. */
   onClose: () => void
   /** "Listo, seguir cargando": la línea ya quedó en el carrito; el padre cierra la pantalla. */
@@ -55,7 +57,7 @@ export function CantidadOfertaPantalla(props: Props) {
 
 const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conectando…', enVivo: 'En vivo', sinConexion: 'Sin conexión' }
 
-function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose, onListo }: Props) {
+function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAntes, onClose, onListo }: Props) {
   const c = useColors()
   const sombra = useSombraTarjeta()
   const user = useAuthStore((s) => s.user)
@@ -146,6 +148,8 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
               <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>
               <Text style={{ ...typeScale.titulo, color: c.text }}>{p.nombre}</Text>
               <Text style={secundario}>{`${rotuloPresentacion(pr)} · lista ${formatImporte(base)}`}</Text>
+              {vendePorBulto(p) ? <Text style={secundario}>{`${formatImporte(base * unidadesPorBultoDe(p))} por bulto`}</Text> : null}
+              {llevoAntes ? <Text style={secundario}>{`Llevó ${mostrarNumero(llevoAntes)} la última vez`}</Text> : null}
             </View>
           </View>
 
@@ -217,7 +221,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, onClose,
               {chipsDeDescuento(tope, exento).map((o) => {
                 const activo = !pctInvalido && pct === o
                 return (
-                  <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(o)}
+                  <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
                     style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? c.action : c.surface2, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong }}>
                     <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${o} %`}</Text>
                   </Pressable>

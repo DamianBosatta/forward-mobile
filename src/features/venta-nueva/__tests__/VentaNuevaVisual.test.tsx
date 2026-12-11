@@ -93,12 +93,12 @@ describe.each(['light', 'dark'] as const)('venta nueva: ajustes visuales (%s)', 
     })
     it('sin stock el texto lo dice igual', () => {
       render(<ProductoCatalogoCard producto={producto({ id: 'p1', nombre: 'Rollo', disponible: 0 })} cantidad={0} verCantidades onAbrirOferta={jest.fn()} />)
-      expect(screen.getByText('Sin stock · se puede pedir')).toBeTruthy()
+      expect(screen.getByText('Sin stock')).toBeTruthy()
     })
-    it('con cantidad en el carrito, el control se llama "Editar <producto>" y lleva el lápiz junto a la cantidad', () => {
+    it('con cantidad en el carrito, el control se llama "Editar <producto>" y muestra la pastilla con la cantidad', () => {
       tarjeta(3)
       const editar = screen.getByRole('button', { name: 'Editar Rollo' })
-      expect(within(editar).UNSAFE_getAllByType(Pencil)).toHaveLength(1)
+      expect(within(editar).getByTestId('fila-cantidad-p1')).toBeTruthy()
     })
     it('sin cantidad el control es "Añadir <producto>" y no lleva lápiz', () => {
       tarjeta(0)

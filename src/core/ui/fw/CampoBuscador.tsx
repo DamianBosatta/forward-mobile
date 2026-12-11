@@ -31,18 +31,20 @@ interface CampoBuscadorProps extends Pick<TextInputProps, 'autoFocus' | 'returnK
   /** Colores propios cuando el campo va sobre la barra superior. Por defecto, los del tema sobre superficie. */
   colores?: { icono: string; texto: string; placeholder: string; cursor?: string }
   testID?: string
+  /** Lo que va a la izquierda en lugar de la lupa (la flecha de volver del buscador compacto). */
+  inicio?: React.ReactNode
   /** Lo que va a la derecha de la "X" (el botón de escanear de la venta). */
   children?: React.ReactNode
 }
 
 /** Campo de búsqueda con lupa y "X" para limpiar (visible solo con texto). La única copia: todos los buscadores de la app lo usan. */
-export function CampoBuscador({ value, onChangeText, label, placeholder, style, colores, testID, children, autoFocus, returnKeyType = 'search', autoCapitalize, onSubmitEditing, onFocus, onBlur }: CampoBuscadorProps) {
+export function CampoBuscador({ value, onChangeText, label, placeholder, style, colores, testID, inicio, children, autoFocus, returnKeyType = 'search', autoCapitalize, onSubmitEditing, onFocus, onBlur }: CampoBuscadorProps) {
   const c = useColors()
   const input = useRef<TextInputInstance>(null)
   const icono = colores?.icono ?? c.textSecondary
   return (
     <View testID={testID} style={[{ flexDirection: 'row', alignItems: 'center', gap: space[2] }, style]}>
-      <Search size={20} color={icono} />
+      {inicio ?? <Search size={20} color={icono} />}
       <TextInput
         ref={input}
         accessibilityLabel={label}

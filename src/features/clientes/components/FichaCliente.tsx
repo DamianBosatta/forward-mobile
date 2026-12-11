@@ -6,7 +6,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useSocio } from '@/libs/api-client/socios'
 import { useVentas } from '@/libs/api-client/ventas'
@@ -178,6 +178,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
               accessibilityLabel={`Saldo ${formatImporte(estado.saldoActual)}`}
             />
             <SaldosPorCuenta tst={estado.saldoTst} normal={estado.saldoNormal} />
+            <AvisoPagadoAlChofer monto={estado.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" />
           </>
         ) : null}
 

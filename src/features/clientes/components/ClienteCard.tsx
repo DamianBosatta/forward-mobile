@@ -2,7 +2,7 @@ import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { ChevronRight, Lock, Phone } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '../lib/cliente'
@@ -54,6 +54,9 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
   // El servidor manda null sin permiso de saldo o sin deuda pendiente; sin dato, ni chip ni texto.
   const dias = conAntiguedad && verSaldo ? cliente.diasDeudaMasVieja : null
   const antiguedad = chipAntiguedadDeuda(dias)?.texto
+  // Lo que ya pagó al chofer y falta rendir: solo a quien el servidor deja ver el saldo.
+  const sinRendir = verSaldo ? cliente.pagadoAlChoferSinRendir : null
+  const avisoSinRendir = <AvisoPagadoAlChofer monto={sinRendir} compacto />
   const linea2 = [nombre, localidad].filter(Boolean).join(' · ')
   const accessibilityLabel = [direccion, vencida && 'deuda vencida', nombre, localidad, saldo && !sinDeuda && `debe ${saldo}`, antiguedad, !verSaldo && TAG_CARTERA_AJENA].filter(Boolean).join(', ')
   const secundario = (t: string) => <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{t}</Text>
@@ -81,6 +84,7 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
         {lineaDeuda}
         <ChipAntiguedadDeuda dias={dias} />
         {vencido ? <StatusChip estado="anulado" label={`Vencido ${vencido}`} /> : null}
+        {avisoSinRendir}
         {tagAjena}
       </>
     )
@@ -171,6 +175,7 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
           {lineaDeuda}
           <ChipAntiguedadDeuda dias={dias} />
           {vencido ? <StatusChip estado="anulado" label={`Vencido ${vencido}`} /> : null}
+          {avisoSinRendir}
           {tagAjena}
         </>
       }

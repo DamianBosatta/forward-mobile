@@ -5,6 +5,7 @@ import { useBorradoresVentaMios, useInfiniteVentas, useVentasResumen } from '@/l
 import { itemsCargados, totalDelServidor } from '@/features/listas/lib/contador'
 import { contadorVentas, totalesDeLaLista } from '../lib/resumenVentas'
 import { useAlLlegarFiltro, type FiltroVentasRuta } from '@/features/listas/lib/filtroDeRuta'
+import { useBorradoresSinVacios } from './useBorradoresSinVacios'
 import type { EstadoVenta, Venta } from '@/libs/api-client'
 
 export type PestanaVentas = 'presupuestos' | 'pedidos' | 'borradores'
@@ -63,7 +64,8 @@ export function useVentasListaNueva(filtroDeRuta: FiltroVentasRuta | null = null
   }
   const ventas = useInfiniteVentas({ pageSize: 20, ...filtro }, { enabled: !esBorradores })
   const resumen = useVentasResumen(filtro, { enabled: !esBorradores })
-  const borradores = useBorradoresVentaMios(esBorradores)
+  const borradoresQuery = useBorradoresVentaMios(esBorradores)
+  const borradores = useBorradoresSinVacios(borradoresQuery)
 
   const items = useMemo(() => itemsCargados<Venta>(ventas.data?.pages), [ventas.data])
   const contador = contadorVentas(items.length, totalDelServidor(ventas.data?.pages))
@@ -80,7 +82,7 @@ export function useVentasListaNueva(filtroDeRuta: FiltroVentasRuta | null = null
     ventasQuery: ventas,
     /** Deslizar para actualizar trae de nuevo la lista y su resumen, para que el contador no quede viejo. */
     refrescar: () => Promise.all([ventas.refetch(), resumen.refetch()]),
-    borradores: Array.isArray(borradores.data) ? borradores.data : [],
-    borradoresQuery: borradores,
+    borradores,
+    borradoresQuery,
   }
 }

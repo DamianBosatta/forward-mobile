@@ -147,7 +147,7 @@ export function useConfirmarVenta(d: Datos) {
           // Sin respuesta: no llegó (red) o un gateway cortó (5xx); el alta pudo haberse grabado igual.
           if (!(e instanceof ApiError) || e.status >= 500) sinRespuesta.current.add(firma)
           // Sin señal (V9): la venta queda en el teléfono con esta misma clave y se manda sola al volver la red.
-          const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado }, cliente: d.cliente ?? {}, visto })
+          const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado }, cliente: d.cliente ?? {}, visto, ...b.paraLaCola() })
           if (enCola) {
             renovarClave()
             b.cerrar()
@@ -163,8 +163,8 @@ export function useConfirmarVenta(d: Datos) {
         r = grabada
         conLoDeAntes = true
       }
-      // La venta ya existe: el borrador quedó huérfano. Si no se puede descartar, vence solo a las 48 h.
-      if (b.borrador) await b.descartar().catch(() => undefined)
+      // La venta ya existe: el borrador quedó huérfano y se borra en segundo plano, sin demorar la confirmación.
+      b.descartarSinEsperar()
     }
     // Reintento idéntico: el texto del servidor («…clave de idempotencia (operación repetida)») es técnico.
     let mensaje = yaExistia(r) ? 'El pedido ya estaba grabado.' : r.message

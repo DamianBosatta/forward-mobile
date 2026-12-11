@@ -58,13 +58,6 @@ describe('CatalogoVenta (agregar productos)', () => {
     expect(onAbrirOferta).toHaveBeenCalledTimes(2)
   })
 
-  it('el "+" de la tarjeta suma un bulto a la línea del carrito', async () => {
-    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
-    act(() => useCarritoVenta.getState().agregar(mockProductos[1]))
-    await userEvent.press(screen.getByRole('button', { name: 'Sumar Bettanin Pala Rebatible' }))
-    expect(useCarritoVenta.getState().lineas.find((l) => l.productoId === 'p6')?.cantidad).toBe(12)
-  })
-
   it('el vendedor ve "Hay stock / Sin stock" y no la cantidad', () => {
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
     expect(within(screen.getByTestId('producto-p1')).getByText('Hay stock')).toBeTruthy()
@@ -121,7 +114,9 @@ describe('CatalogoVenta (agregar productos)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))
     const barra = screen.getByTestId('carrito-barra')
     expect(within(barra).getByText('1 producto · 1 u')).toBeTruthy()
-    expect(within(barra).getByText('Total estimado')).toBeTruthy()
+    // Una sola fila: el resumen sobre el total a la izquierda y el botón al lado. "Total estimado" lo dice el lector de pantalla.
+    expect(within(barra).getByTestId('carrito-barra-fila')).toHaveStyle({ flexDirection: 'row' })
+    expect(within(within(barra).getByTestId('carrito-barra-fila')).getByRole('button', { name: 'Ver carrito: 1 producto, total estimado $ 1.000,00' })).toBeTruthy()
     expect(within(barra).getByTestId('carrito-total')).toHaveTextContent('$ 1.000,00')
     expect(within(barra).getByRole('button', { name: /^Ver carrito/ })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg })
     await userEvent.press(within(barra).getByText('Ver carrito'))
@@ -167,18 +162,19 @@ describe('CatalogoVenta: filtros y escáner (V4)', () => {
     expect(screen.getByTestId('producto-po')).toBeTruthy()
     expect(screen.queryByTestId('producto-p1')).toBeNull()
     await userEvent.press(screen.getByRole('button', { name: 'Con oferta' }))
-    await userEvent.press(screen.getByRole('button', { name: 'Hay stock' }))
+    await userEvent.press(within(screen.getByTestId('catalogo-encabezado')).getByRole('button', { name: 'Hay stock' }))
     expect(screen.queryByTestId('producto-p6')).toBeNull()
     expect(screen.getByTestId('producto-p1')).toBeTruthy()
     mockProductos.pop()
   })
 
-  it('"Del último pedido" solo se ofrece si hay último pedido, y deja lo que llevó con la pista de cuánto', async () => {
+  it('"Del último pedido" solo se ofrece si hay último pedido, y deja lo que llevó', async () => {
     const { unmount } = render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
     expect(screen.queryByRole('button', { name: 'Del último pedido' })).toBeNull()
     unmount()
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} llevo={new Map([['p1', 12]])} />)
-    expect(screen.getByText('Llevó 12 la última vez')).toBeTruthy()
+    // La pista de "Llevó N" pasó a la pantalla de cantidad: el renglón queda de 84.
+    expect(screen.queryByText('Llevó 12 la última vez')).toBeNull()
     await userEvent.press(screen.getByRole('button', { name: 'Del último pedido' }))
     expect(screen.getByTestId('producto-p1')).toBeTruthy()
     expect(screen.queryByTestId('producto-p6')).toBeNull()
@@ -216,10 +212,10 @@ describe('CatalogoVenta (propuesta T3)', () => {
     expect(within(screen.getByTestId('carrito-barra')).getByText('1 producto · 2 bultos')).toBeTruthy()
   })
 
-  it('el pie dice cuántos muestra de cuántos tiene el catálogo, y el filtro lo achica', async () => {
+  it('el conteo de arriba dice cuántos muestra de cuántos tiene el catálogo, y el filtro lo achica', async () => {
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
     expect(screen.getByText('Mostrando 3 de 3')).toBeTruthy()
-    await userEvent.press(screen.getByRole('button', { name: 'Hay stock' }))
+    await userEvent.press(within(screen.getByTestId('catalogo-encabezado')).getByRole('button', { name: 'Hay stock' }))
     expect(screen.getByText('Mostrando 2 de 3')).toBeTruthy()
   })
 

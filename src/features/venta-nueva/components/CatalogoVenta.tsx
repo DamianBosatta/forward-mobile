@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
-import { ScanBarcode } from 'lucide-react-native'
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
+import { ArrowLeft, ScanBarcode } from 'lucide-react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
@@ -53,6 +54,7 @@ interface CatalogoVentaProps {
  */
 export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta, onBuscando, compacto = false }: CatalogoVentaProps) {
   const c = useColors()
+  const insets = useSafeAreaInsets()
   const estadoConexion = conexion ?? conexionDeBooleano(enVivo)
   const { formFactor, isTabletLandscape } = useResponsive()
   const [busqueda, setBusqueda] = useState('')
@@ -72,7 +74,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
     () => filtrarCatalogo(todos, filtros, idsDelUltimo).filter((p) => !p.productoPadreId),
     [todos, filtros, idsDelUltimo],
   )
-  const { lineas, agregar, reemplazar } = useCarritoVenta()
+  const { lineas, agregar } = useCarritoVenta()
   const [fragancias, setFragancias] = useState<string | null>(null)
   const [escaneando, setEscaneando] = useState(escanearAlAbrir)
   const [avisoEscaneo, setAvisoEscaneo] = useState<string | null>(null)
@@ -87,14 +89,8 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
 
   // Rows stay stable across +/-: one line map per cart change, and callbacks that read the latest cart through a ref.
   const lineaPorProducto = useMemo(() => new Map(lineas.map((l) => [l.productoId, l])), [lineas])
-  const lineasRef = useRef(lineas)
-  lineasRef.current = lineas
-  const cambiarCantidad = useCallback((productoId: string, unidades: number) => {
-    const l = lineasRef.current.find((x) => x.productoId === productoId)
-    if (l) reemplazar({ ...l, cantidad: unidades })
-  }, [reemplazar])
   const renderItem = useCallback(({ item }: { item: CatalogoStockItem }) => (
-    <CeldaDeGrilla columnas={columnas} espacio={space[3]}>
+    <CeldaDeGrilla columnas={columnas} espacio={columnas > 1 ? space[3] : 0}>
     <ProductoCatalogoCard
       producto={item}
       linea={lineaPorProducto.get(item.id)}
@@ -102,12 +98,10 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
       verCantidades={verCantidades}
       enVivo={enVivo}
       onAbrirOferta={onAbrirOferta}
-      onCambiarCantidad={cambiarCantidad}
-      llevoAntes={llevo?.get(item.id)}
       onElegirFragancias={setFragancias}
     />
     </CeldaDeGrilla>
-  ), [columnas, lineaPorProducto, lineas, verCantidades, enVivo, onAbrirOferta, cambiarCantidad, llevo])
+  ), [columnas, lineaPorProducto, lineas, verCantidades, enVivo, onAbrirOferta])
 
   const alLeer = (codigo: string) => {
     setEscaneando(false)
@@ -126,7 +120,9 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
 
   const lista = (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View testID="catalogo-encabezado" style={{ paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
+      <View testID="catalogo-encabezado" style={compacto
+        ? { paddingTop: insets.top, backgroundColor: c.topBar }
+        : { paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
         <CampoBuscador
           value={busqueda}
           onChangeText={setBusqueda}
@@ -134,30 +130,43 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           onFocus={() => onBuscando?.(true)}
           onBlur={() => onBuscando?.(false)}
           placeholder="Producto, marca o código"
-          style={{ height: 56, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
+          colores={compacto ? { icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.lime } : undefined}
+          inicio={compacto ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar búsqueda" onPress={() => Keyboard.dismiss()} android_ripple={{ color: c.surfaceAlt, borderless: true }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowLeft size={22} color={c.onTopBarStrong} />
+            </Pressable>
+          ) : undefined}
+          style={compacto ? { height: 56, paddingLeft: space[1], paddingRight: space[1] } : { height: 48, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
         >
           <Pressable accessibilityRole="button" accessibilityLabel="Escanear código de barras" onPress={() => setEscaneando(true)} android_ripple={{ color: c.surfaceAlt }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <ScanBarcode size={22} color={c.text} />
+            <ScanBarcode size={22} color={compacto ? c.onTopBarStrong : c.text} />
           </Pressable>
         </CampoBuscador>
-        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
-          <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
-          {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
-          <FiltroChip label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
-          <FiltroChip label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
-        </ScrollView>
-        {estadoConexion === undefined || compacto ? null : (
-          <View accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ alignSelf: 'flex-start', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-            {/* Es un estado, no un filtro: punto (o rueda de carga) y texto suelto, sin la forma de pastilla de los chips de arriba. */}
-            {estadoConexion === 'conectando' ? (
-              <ActivityIndicator testID="conexion-cargando" size="small" color={c.textSecondary} />
-            ) : (
-              <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
+        {compacto ? null : (
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
+            <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
+            {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
+            <FiltroChip label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
+            <FiltroChip label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
+          </ScrollView>
+        )}
+        {compacto ? null : (
+          <View testID="catalogo-conteo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Mostrando ${productos.length} de ${Math.max(totalVendible, productos.length)}`}</Text>
+            {estadoConexion === undefined ? null : (
+              <View accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+                {/* Es un estado, no un filtro: punto (o rueda de carga) y texto suelto, sin la forma de pastilla de los chips. */}
+                {estadoConexion === 'conectando' ? (
+                  <ActivityIndicator testID="conexion-cargando" size="small" color={c.textSecondary} />
+                ) : (
+                  <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
+                )}
+                <Text style={{ ...typeScale.secundario, flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
+              </View>
             )}
-            <Text style={{ ...typeScale.secundario, flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
           </View>
         )}
-        {avisoEscaneo ? <Notice tone="advertencia">{avisoEscaneo}</Notice> : null}
+        {avisoEscaneo && !compacto ? <Notice tone="advertencia">{avisoEscaneo}</Notice> : null}
       </View>
       <FlashList
         onLayout={(e) => setAnchoLista(Math.round(e.nativeEvent.layout.width))}
@@ -165,10 +174,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         keyboardShouldPersistTaps="handled"
         numColumns={columnas}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: space[4] }}
-        ListFooterComponent={
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary, textAlign: 'center' }}>{`Mostrando ${productos.length} de ${Math.max(totalVendible, productos.length)}`}</Text>
-        }
+        contentContainerStyle={{ paddingHorizontal: columnas > 1 ? paddingDeGrilla(space[4], columnas, space[3]) : 0, paddingBottom: columnas > 1 ? space[4] : 0 }}
         ListEmptyComponent={
           <EstadoDeConsulta
             cargando={isLoading}

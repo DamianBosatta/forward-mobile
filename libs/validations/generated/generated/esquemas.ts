@@ -99,6 +99,7 @@ export const TipoNotificacionSchema = z.enum([
   'RemitosSinFacturaAntesDelCierre',
   'RemitosEntregadosSinFactura',
   'RemitosSinFacturaAlCierre',
+  'TransferenciaDelChofer',
 ])
 
 export const PreferenciaToastDtoSchema = z.object({
@@ -430,6 +431,13 @@ export const CargarNotaCreditoDevolucionCommandSchema = z.object({
 export const CargarPendientesCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   movimientoIds: z.array(z.string()).nullable().optional(),
+})
+
+export const CargarSaldoInicialCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  id: z.string().optional(),
+  monto: z.number().min(0).optional(),
+  motivo: z.string().min(1).max(400).nullable().optional(),
 })
 
 export const CatalogoExcelRequestSchema = z.object({
@@ -1027,6 +1035,12 @@ export const DarDeBajaPendienteRendicionRequestSchema = z.object({
   motivo: z.string().nullable().optional(),
 })
 
+export const DebitarChequeCommandSchema = z.object({
+  chequeId: z.string().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
+  cuentaCorrienteId: z.string().optional(),
+})
+
 export const DepositarChequeCommandSchema = z.object({
   chequeId: z.string().optional(),
   claveIdempotencia: z.string().nullable().optional(),
@@ -1283,6 +1297,10 @@ export const IniciarPreparacionTransferenciaStockCommandSchema = z.object({
 
 export const ListaSurtidoPdfRequestSchema = z.object({
   ventaIds: z.array(z.string()).nullable().optional(),
+})
+
+export const ListaSurtidoTransferenciasPdfRequestSchema = z.object({
+  transferenciaIds: z.array(z.string()).nullable().optional(),
 })
 
 export const MarcarNotificacionesLeidasCommandSchema = z.object({

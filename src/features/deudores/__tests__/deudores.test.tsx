@@ -91,6 +91,22 @@ describe('Deudores en Cuentas', () => {
     expect(p.get('SearchTerm')).toBeNull()
   })
 
+  it('avisa lo que el deudor ya pagó al chofer y falta rendir, sin tocar su saldo', async () => {
+    deudas = () => paginaDeDeudas([deudor({ pagadoAlChoferSinRendir: 30000 })])
+    await abrirDeudores()
+
+    expect(await screen.findByText('Ya pagó $ 30.000,00 al chofer, falta rendir', {}, ESPERA)).toBeTruthy()
+    expect(screen.getAllByText($(186420)).length).toBeGreaterThan(0)
+  })
+
+  it('sin lo pagado al chofer (null o 0) la fila queda como siempre', async () => {
+    deudas = () => paginaDeDeudas([deudor({ pagadoAlChoferSinRendir: 0 }), deudor({ socioId: 'c2', pagadoAlChoferSinRendir: null })])
+    await abrirDeudores()
+
+    await screen.findAllByText(/Graciela Ruiz/, {}, ESPERA)
+    expect(screen.queryByText(/al chofer/)).toBeNull()
+  })
+
   // MC-4 (maqueta aprobada 2026-11-24): la dirección identifica al cliente; el nombre va en la línea de abajo.
   it('MC-4: la fila muestra la dirección primero, "Debe" con el importe y el nombre debajo; el CUIT no va en la lista', async () => {
     deudas = () => paginaDeDeudas([deudor({ direccion: 'Av. Siempreviva 742' })])

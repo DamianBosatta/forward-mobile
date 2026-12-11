@@ -2253,6 +2253,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cheques/{id}/debitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DebitarChequeCommand"];
+                    "text/json": components["schemas"]["DebitarChequeCommand"];
+                    "application/*+json": components["schemas"]["DebitarChequeCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cheques/{id}/rechazar": {
         parameters: {
             query?: never;
@@ -4485,6 +4574,69 @@ export interface paths {
                         "text/plain": string;
                         "application/json": string;
                         "text/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Compras/{id}/pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    formato?: components["schemas"]["FormatoExport"];
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -7305,8 +7457,86 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuentas-corrientes/{id}/saldo-inicial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CargarSaldoInicialCommand"];
+                    "text/json": components["schemas"]["CargarSaldoInicialCommand"];
+                    "application/*+json": components["schemas"]["CargarSaldoInicialCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12635,7 +12865,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    foto?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -12666,6 +12898,17 @@ export interface paths {
                 };
                 /** @description Forbidden */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13862,6 +14105,198 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/transferencias/lista-surtido-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ListaSurtidoTransferenciasPdfRequest"];
+                    "text/json": components["schemas"]["ListaSurtidoTransferenciasPdfRequest"];
+                    "application/*+json": components["schemas"]["ListaSurtidoTransferenciasPdfRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/transferencias/{id}/nota-entrega-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/transferencias/{id}/etiquetas-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -23692,7 +24127,7 @@ export interface components {
         /** @enum {string} */
         AccionAuditoria: "Otorgo" | "Quito" | "Modifico" | "Creo" | "Anulo";
         /** @enum {string} */
-        AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva";
+        AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva" | "FotosDelDia";
         /** @enum {string} */
         AccionMasivaProducto: "Activar" | "Desactivar" | "AjustarMarkup" | "AumentarCosto";
         AccionSugeridaDto: {
@@ -24516,6 +24951,14 @@ export interface components {
             claveIdempotencia: string | null;
             movimientoIds?: string[] | null;
         };
+        CargarSaldoInicialCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            id?: string;
+            /** Format: double */
+            monto?: number;
+            motivo?: string | null;
+        };
         CarteraChequesResumenDto: {
             /** Format: double */
             saldoCartera: number;
@@ -24529,6 +24972,10 @@ export interface components {
             montoVencidosSinDepositar: number;
             /** Format: int32 */
             cantidadRechazadosMes: number;
+            /** Format: int32 */
+            cantidadPropiosSinDebitar: number;
+            /** Format: double */
+            montoPropiosSinDebitar: number;
         };
         CatalogoComercialItemDto: {
             /** Format: uuid */
@@ -25003,6 +25450,10 @@ export interface components {
             sinImputar?: number;
             lineas?: components["schemas"]["LineaCobroParadaDto"][] | null;
             cheques?: components["schemas"]["ChequeCobroParadaDto"][] | null;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
+            /** Format: double */
+            aAplicarAlPedido?: number | null;
         };
         CobroParadaResultadoDto: {
             /** Format: uuid */
@@ -25209,6 +25660,7 @@ export interface components {
             /** Format: uuid */
             proveedorId: string;
             razonSocialProveedor: string;
+            proveedorTelefono?: string | null;
             /** Format: uuid */
             depositoId: string;
             nombreDeposito: string;
@@ -26214,6 +26666,8 @@ export interface components {
             depositoId?: string | null;
             depositoNombre?: string | null;
             esCuentaDeEfectivo?: boolean;
+            /** Format: double */
+            saldoInicial?: number | null;
             /** Format: int32 */
             movimientosCount?: number;
             puedeCambiarTitular?: boolean;
@@ -26343,6 +26797,13 @@ export interface components {
             /** Format: date */
             fecha?: string;
             habilitacion?: string | null;
+        };
+        DebitarChequeCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            chequeId?: string;
+            /** Format: uuid */
+            cuentaCorrienteId?: string;
         };
         DepositarChequeCommand: {
             claveIdempotencia: string | null;
@@ -26507,6 +26968,8 @@ export interface components {
             saldoTst: number;
             /** Format: double */
             saldoNormal: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             moneda?: string | null;
             puedeVerCuentaCorriente: boolean;
             /** Format: int32 */
@@ -26726,6 +27189,8 @@ export interface components {
             moneda?: string | null;
             /** Format: double */
             saldoPendiente: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             tipoCuenta: components["schemas"]["TipoCuentaSocio"];
             tipo?: components["schemas"]["TipoDocumentoPendiente"];
             numeroFactura?: string | null;
@@ -27014,6 +27479,8 @@ export interface components {
             saldoTst: number;
             /** Format: double */
             saldoNormal: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             /** Format: double */
             saldoAFavor: number;
             movimientosPendientes: components["schemas"]["MovimientoPendienteDto"][];
@@ -27443,6 +27910,12 @@ export interface components {
             nombre: string;
             fraganciaNombre?: string | null;
             disponible: boolean;
+        };
+        FichaDelOtroLadoDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            nombre: string;
         };
         FilaAbcDto: {
             /** Format: uuid */
@@ -28199,6 +28672,9 @@ export interface components {
         ListaSurtidoPdfRequest: {
             ventaIds?: string[] | null;
         };
+        ListaSurtidoTransferenciasPdfRequest: {
+            transferenciaIds?: string[] | null;
+        };
         MarcaDto: {
             nombre?: string | null;
             /** Format: int32 */
@@ -28263,6 +28739,7 @@ export interface components {
             /** Format: int32 */
             chequesCount: number;
             chequeEstado?: components["schemas"]["EstadoCheque"];
+            chequeTipo?: components["schemas"]["TipoCheque"] | null;
         };
         MedioPagoResponse: {
             /** Format: uuid */
@@ -28800,6 +29277,8 @@ export interface components {
             /** Format: double */
             montoAmount: number;
             montoMoneda?: string | null;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             medioPago: string;
             activo: boolean;
             /** Format: uuid */
@@ -28923,6 +29402,8 @@ export interface components {
             montoAcordado?: number | null;
             /** Format: double */
             deudaCliente: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             /** Format: int32 */
             motivoNoCobro?: number | null;
             motivoNoCobroTexto?: string | null;
@@ -29044,6 +29525,8 @@ export interface components {
             nombreContacto?: string | null;
             /** Format: double */
             deudaAnterior?: number | null;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             /** Format: date-time */
             llegadaEstimadaEn?: string | null;
             /** Format: int32 */
@@ -30857,6 +31340,7 @@ export interface components {
             /** Format: double */
             totalUnidades?: number;
             contacto?: components["schemas"]["ContactoPublicoDto"];
+            depositoDestino?: string | null;
         };
         ResumenPublicoDeBultoDtoResponse: {
             /** Format: int32 */
@@ -31262,6 +31746,8 @@ export interface components {
             saldoTstAmount?: number;
             /** Format: double */
             saldoNormalAmount?: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             saldoCurrency?: string | null;
             /** Format: uuid */
             cuentaId?: string | null;
@@ -31291,6 +31777,7 @@ export interface components {
             /** Format: double */
             creditoDisponible?: number | null;
             depositoIds: string[];
+            fichaDelOtroLado?: components["schemas"]["FichaDelOtroLadoDto"] | null;
         };
         SocioDuplicadoDto: {
             /** Format: uuid */
@@ -31333,6 +31820,8 @@ export interface components {
             saldoTstAmount?: number;
             /** Format: double */
             saldoNormalAmount?: number;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             saldoCurrency?: string | null;
             /** Format: uuid */
             cuentaId?: string | null;
@@ -31806,7 +32295,7 @@ export interface components {
         /** @enum {string} */
         TipoMovimientoStockFiscal: "CompraFacturada" | "AnulacionCompra" | "DevolucionProveedor" | "VentaFacturada" | "AnulacionFactura" | "NotaCredito" | "NotaDebito" | "AjusteManual" | "AnulacionDevolucionProveedor" | "AnulacionNotaCredito";
         /** @enum {string} */
-        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre";
+        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre" | "TransferenciaDelChofer";
         /** @enum {string} */
         TipoOferta: "Porcentaje" | "PrecioFijo";
         /** @enum {string} */
@@ -31903,6 +32392,8 @@ export interface components {
             /** Format: uuid */
             depositoDestinoId: string;
             depositoDestinoNombre: string;
+            /** Format: int32 */
+            numeroNotaEntrega?: number | null;
             /** Format: int32 */
             bultos?: number | null;
             observacion?: string | null;
@@ -33129,6 +33620,8 @@ export interface components {
             montoCobrado?: number | null;
             /** Format: double */
             saldoPendiente?: number | null;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
             estadoPago: string;
             /** Format: date */
             vencimientoSaldo?: string | null;
@@ -33227,6 +33720,8 @@ export interface components {
             totalCurrency: string;
             /** Format: double */
             faltaCobrar?: number | null;
+            /** Format: double */
+            pagadoAlChoferSinRendir?: number | null;
         };
         VentaRecorridoDtoResponse: {
             /** Format: int32 */

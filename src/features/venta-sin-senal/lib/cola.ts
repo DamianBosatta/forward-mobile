@@ -5,6 +5,7 @@ import { redondear2 } from '@/libs/reglas/dinero'
 import { errorDeAltaVenta, type AltaVenta } from '@/features/venta-nueva/lib/payload'
 import { precioServidor, type LineaCarrito } from '@/features/venta-nueva/lib/carrito'
 import { totalesEstimados } from '@/features/venta-nueva/lib/avisos'
+import type { BorradorConocido } from '@/features/venta-nueva/lib/descartarSiNoCambio'
 import type { ClienteNombrable } from '@/features/clientes/lib/cliente'
 import type { EstadoVentaNombre } from '@/core/constants/estados'
 
@@ -78,6 +79,16 @@ export interface VentaEnCola {
   cliente: ClienteNombrable
   visto: LoQueVio
   estado: EstadoEnCola
+  /**
+   * El borrador del que salió la venta: se borra en el servidor recién cuando queda `enviada`, y ahí se quita de la entrada.
+   * Falta en las colas guardadas por versiones anteriores, y se lee siempre con `borradorPendiente`.
+   */
+  borradorId?: string
+  /**
+   * Cómo estaba ese borrador al encolar: si después cambió (el vendedor lo reabrió, u otro dispositivo), no se borra. Si falta
+   * (colas de versiones anteriores, o ya se sabía que había cambiado) o no se puede leer, el borrador queda.
+   */
+  borradorConocido?: BorradorConocido
 }
 
 /**
@@ -94,6 +105,10 @@ export interface DatosParaEncolar {
   alta: AltaVenta
   cliente: ClienteNombrable
   visto: LoQueVio
+  /** El borrador que tenía la venta en el servidor, si tenía. */
+  borradorId?: string
+  /** Lo que se sabía de ese borrador (`VentaEnCola.borradorConocido`). */
+  borradorConocido?: BorradorConocido
   /** El alta ya se intentó con esa clave: pudo haberse grabado, así que no pasa por la vista previa ni por Borradores. */
   yaSeIntento?: boolean
 }
@@ -171,6 +186,7 @@ export function encolarVenta(usuarioId: string, d: DatosParaEncolar, ahora = Dat
     cliente: d.cliente,
     visto: d.visto,
     estado: { tipo: 'esperando', fase: { paso: d.yaSeIntento ? 'altaEnviada' : 'nueva' }, intentos: 0 },
+    ...(d.borradorId ? { borradorId: d.borradorId, ...(d.borradorConocido ? { borradorConocido: d.borradorConocido } : {}) } : {}),
   }
   escribir(usuarioId, [...lista, venta])
   return venta
@@ -201,16 +217,52 @@ export function reintentarVenta(usuarioId: string, clave: string): void {
   cambiarEstado(usuarioId, clave, { tipo: 'esperando', fase: v.estado.fase, intentos: 0 })
 }
 
+/** El paso del envío donde está la venta: esperando, o detenida por el tope (se retoma desde ahí). */
+const faseDe = (v: VentaEnCola): FaseEnvio | undefined =>
+  v.estado.tipo === 'esperando' || v.estado.tipo === 'revisar' ? v.estado.fase : undefined
+
+/**
+ * La cola necesita ese borrador: es el de una venta que todavía no se grabó, lo creó para una venta que cambió de precio, o puede estar creándolo ahora (todavía sin
+ * id: cualquiera puede ser). Quien borre borradores solo pregunta acá antes.
+ */
+export function colaReservaBorrador(cola: readonly VentaEnCola[], ventaId: string): boolean {
+  const id = ventaId.toLowerCase()
+  const es = (otro: unknown) => typeof otro === 'string' && otro.toLowerCase() === id
+  return cola.some((v) => {
+    const fase = faseDe(v)
+    if (fase?.paso === 'creandoBorrador') return true
+    if ((v.estado.tipo === 'esperando' || v.estado.tipo === 'revisar') && es(v.borradorId)) return true
+    return (fase?.paso === 'borradorCreado' && es(fase.ventaId)) || (v.estado.tipo === 'enBorradores' && es(v.estado.ventaId))
+  })
+}
+
 /** Saca una venta que el vendedor ya revisó (para revisar o en Borradores). Las que esperan no se sacan acá. */
 export function quitarDeCola(usuarioId: string, clave: string): void {
   escribir(usuarioId, leerCola(usuarioId).filter((v) => v.clave !== clave || v.estado.tipo === 'esperando'))
 }
 
-/** "Mis ventas de hoy": las enviadas y las que quedaron en Borradores de otro día argentino se borran. */
+/** El borrador de una venta ya enviada que todavía hay que borrar en el servidor. */
+export const borradorPendiente = (v: VentaEnCola): string | undefined =>
+  v.estado.tipo === 'enviada' && typeof v.borradorId === 'string' && v.borradorId ? v.borradorId : undefined
+
+/** Su borrador ya no está en el servidor, o cambió y dejó de ser de esta venta: no lo recuerda más. */
+export function olvidarBorrador(usuarioId: string, clave: string): void {
+  escribir(usuarioId, leerCola(usuarioId).map((v) => {
+    if (v.clave !== clave) return v
+    const { borradorId: _, borradorConocido: __, ...resto } = v
+    return resto
+  }))
+}
+
+/**
+ * "Mis ventas de hoy": las enviadas y las que quedaron en Borradores de otro día argentino se borran. Una enviada con su
+ * borrador todavía por borrar espera: es lo único que sabe cuál era.
+ */
 export function limpiarEnviadasViejas(usuarioId: string, ahora = Date.now()): void {
   const hoy = diaArgentina(ahora)
   const lista = leerCola(usuarioId)
-  const quedan = lista.filter((v) => (v.estado.tipo !== 'enviada' && v.estado.tipo !== 'enBorradores') || diaArgentina(v.encoladaEn) === hoy)
+  const quedan = lista.filter((v) =>
+    (v.estado.tipo !== 'enviada' && v.estado.tipo !== 'enBorradores') || !!borradorPendiente(v) || diaArgentina(v.encoladaEn) === hoy)
   if (quedan.length !== lista.length) escribir(usuarioId, quedan)
 }
 

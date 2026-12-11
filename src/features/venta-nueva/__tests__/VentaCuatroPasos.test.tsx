@@ -87,12 +87,12 @@ describe('venta en cuatro pasos: Cliente, Productos, Carrito, Entrega', () => {
   it('la barra tiene los cuatro nombres y el encabezado dice "Paso N de 4" en cada paso', async () => {
     pantalla()
     expect(screen.getByText('Paso 1 de 4')).toBeTruthy()
-    await userEvent.press(screen.getByRole('button', { name: 'Elegir Tarantino' }))
-    await userEvent.press(screen.getByRole('button', { name: /^Continuar a productos/ }))
-    expect(screen.getByText('Paso 2 de 4')).toBeTruthy()
     for (const [n, nombre] of [[1, 'Cliente'], [2, 'Productos'], [3, 'Carrito'], [4, 'Entrega']] as const) {
       expect(screen.getByLabelText(`Paso ${n} de 4: ${nombre}`)).toBeTruthy()
     }
+    await userEvent.press(screen.getByRole('button', { name: 'Elegir Tarantino' }))
+    await userEvent.press(screen.getByRole('button', { name: /^Continuar a productos/ }))
+    expect(screen.getByText('Paso 2 de 4')).toBeTruthy()
     await userEvent.press(screen.getByRole('button', { name: 'Añadir pala' }))
     await userEvent.press(screen.getByRole('button', { name: 'Ver venta' }))
     expect(screen.getByText('Paso 3 de 4')).toBeTruthy()
@@ -105,7 +105,7 @@ describe('venta en cuatro pasos: Cliente, Productos, Carrito, Entrega', () => {
   it('el paso 3 es solo el carrito: líneas, descuento general y "Continuar", sin entrega ni factura ni confirmar', async () => {
     await alCarrito()
     expect(screen.getByText('Pala c/Cabo Fija LP')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Descuento a toda la venta' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Descuento a toda la venta' })).toHaveTextContent(/Sin descuento$/)
     expect(screen.getByRole('button', { name: 'Agregar productos' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continuar a entrega' })).toBeEnabled()
     expect(screen.queryByRole('switch', { name: 'Con factura' })).toBeNull()

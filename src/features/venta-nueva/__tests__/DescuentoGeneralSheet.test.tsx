@@ -26,6 +26,21 @@ describe('R6 Descuento a toda la venta', () => {
     expect(onAplicar).toHaveBeenCalledWith(5)
   })
 
+  it('ofrece 5, 10, 15 y 20, sin 0 %: sin descuento no hay ninguno elegido ni se abre "Otro"', () => {
+    abrirGeneral()
+    for (const name of ['5 %', '10 %', '15 %', '20 %', 'Otro porcentaje']) expect(screen.getByRole('button', { name })).not.toBeSelected()
+    expect(screen.queryByText(/(^|\s)0 %/)).toBeNull()
+    expect(screen.queryByLabelText('Descuento general (%)')).toBeNull()
+  })
+
+  it('tocar de nuevo el elegido saca el descuento y se aplica 0', async () => {
+    const onAplicar = abrirGeneral(5)
+    await userEvent.press(screen.getByRole('button', { name: '5 %' }))
+    expect(screen.getByRole('button', { name: '5 %' })).not.toBeSelected()
+    await userEvent.press(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(onAplicar).toHaveBeenCalledWith(0)
+  })
+
   it('"Otro" acepta cualquier valor de 0 a 100 y avisa si pasa el tope', async () => {
     const onAplicar = abrirGeneral()
     await userEvent.press(screen.getByRole('button', { name: 'Otro porcentaje' }))
