@@ -1,8 +1,9 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { storage } from '@/core/utils/storage'
@@ -133,6 +134,18 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     await userEvent.press(activar)
     await waitFor(() => expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1))
     expect(loc.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('con la oferta de huella sin contestar, el pedido de ubicación espera su turno', async () => {
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false))
+    useOfertaDeHuella.getState().ofrecer({ username: 'c', password: 'x' })
+    pintar({ ...HOJA, estado: EN_CURSO })
+    expect(await screen.findByText('1 de 1 entregadas')).toBeTruthy()
+    await waitFor(() => expect(loc.getForegroundPermissionsAsync).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByLabelText('Activar ubicación')).toBeNull()
+    act(() => useOfertaDeHuella.getState().descartar())
+    expect(await screen.findByLabelText('Activar ubicación')).toBeTruthy()
   })
 
   it('"Ahora no" no bloquea el viaje, no pide permiso y no vuelve a preguntar en ese viaje', async () => {
