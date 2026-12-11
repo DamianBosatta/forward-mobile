@@ -221,7 +221,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
               {chipsDeDescuento(tope, exento).map((o) => {
                 const activo = !pctInvalido && pct === o
                 return (
-                  <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(o)}
+                  <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
                     style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? c.action : c.surface2, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong }}>
                     <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${o} %`}</Text>
                   </Pressable>

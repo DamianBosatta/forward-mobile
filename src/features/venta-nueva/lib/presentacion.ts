@@ -96,10 +96,10 @@ export function convertirModo(pr: Presentacion, modo: ModoCantidad, unidades: nu
 }
 
 /**
- * Descuentos de un toque (por línea y a toda la venta): 0 / 5 / 10 / 15 % más el tope del vendedor, sin pasarse de él
- * (quien está exento no tiene tope). Para otro valor está "Otro", que sí deja pasarse y avisa que queda por autorizar.
+ * Descuentos de un toque (por línea y a toda la venta): siempre 5 / 10 / 15 / 20 %. El que pasa el tope del vendedor avisa
+ * que la venta queda por autorizar; sin tope configurado no hay ninguno, porque el servidor no acepta el descuento.
+ * No hay "0 %": tocar de nuevo el elegido saca el descuento.
  */
 export function chipsDeDescuento(tope: number, exento: boolean): number[] {
-  const base = [0, 5, 10, 15].filter((p) => exento || p <= tope)
-  return exento || tope <= 0 || base.includes(tope) ? base : [...base, tope].sort((a, b) => a - b)
+  return exento || tope > 0 ? [5, 10, 15, 20] : []
 }

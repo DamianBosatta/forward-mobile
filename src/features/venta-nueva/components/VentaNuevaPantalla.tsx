@@ -419,7 +419,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
       {Object.entries(stockVivo.avisos).map(([id, texto]) => <Notice key={id} tone="advertencia" testID={`aviso-stock-${id}`}>{texto}</Notice>)}
       {avisosRechazo}
       {b.retenido && b.borrador ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`El borrador guarda los descuentos hasta tu tope (${mostrarNumero(tope)} %); el resto se guarda al confirmar el pedido.`}</Text> : null}
-      {filaAjuste('Descuento a toda la venta', `${mostrarNumero(descuentoValido)} %`, () => setDescGeneral(true))}
+      {filaAjuste('Descuento a toda la venta', descuentoValido > 0 ? `${mostrarNumero(descuentoValido)} %` : 'Sin descuento', () => setDescGeneral(true))}
     </View>
   )
   const ajustesEntrega = (

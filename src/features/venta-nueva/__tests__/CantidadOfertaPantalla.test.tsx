@@ -243,11 +243,24 @@ describe('Cantidad y oferta: descuento y precio con descuento', () => {
     expect(screen.getByTestId('oferta-subtotal')).toHaveTextContent('$ 22.464,00')
   })
 
-  it('los chips llegan hasta el tope del vendedor', () => {
+  it('los chips son 5, 10, 15 y 20, sin 0 %, y el que pasa el tope avisa que queda por autorizar', async () => {
     conUsuario(10, [VER_STOCK])
     abrir()
-    expect(screen.getByRole('button', { name: '10 %' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '15 %' })).toBeNull()
+    for (const name of ['5 %', '10 %', '15 %', '20 %']) expect(screen.getByRole('button', { name })).not.toBeSelected()
+    expect(screen.queryByRole('button', { name: '0 %' })).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: '20 %' }))
+    expect(screen.getByText('Tu tope de descuento es 10 %. Con 20 % la venta va a necesitar autorización.')).toBeTruthy()
+    expect(listo()).toBeEnabled()
+  })
+
+  it('tocar de nuevo el chip elegido saca el descuento', async () => {
+    abrir()
+    await userEvent.press(screen.getByRole('button', { name: '10 %' }))
+    expect(screen.getByRole('button', { name: '10 %' })).toBeSelected()
+    await userEvent.press(screen.getByRole('button', { name: '10 %' }))
+    expect(screen.getByRole('button', { name: '10 %' })).not.toBeSelected()
+    expect(valorCampo('Descuento (%)')).toBe('0')
+    expect(valorCampo('Precio con descuento ($)')).toBe('2496')
   })
 
   it('pasarse del tope no bloquea: avisa que queda por autorizar', () => {

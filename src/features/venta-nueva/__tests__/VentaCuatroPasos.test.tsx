@@ -105,7 +105,7 @@ describe('venta en cuatro pasos: Cliente, Productos, Carrito, Entrega', () => {
   it('el paso 3 es solo el carrito: líneas, descuento general y "Continuar", sin entrega ni factura ni confirmar', async () => {
     await alCarrito()
     expect(screen.getByText('Pala c/Cabo Fija LP')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Descuento a toda la venta' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Descuento a toda la venta' })).toHaveTextContent(/Sin descuento$/)
     expect(screen.getByRole('button', { name: 'Agregar productos' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continuar a entrega' })).toBeEnabled()
     expect(screen.queryByRole('switch', { name: 'Con factura' })).toBeNull()
