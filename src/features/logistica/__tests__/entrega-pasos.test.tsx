@@ -268,6 +268,7 @@ describe('Paso Confirmar: quién recibió y foto del remito', () => {
     expect(camara.getByText('Foto del remito')).toBeTruthy()
     expect(camara.getByText('Encuadrá el remito entero, con la firma y la aclaración a la vista')).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Sacar la foto'))
+    await userEvent.press(await screen.findByText('Se ve bien, usar'))
     await screen.findByText('Remito firmado')
     await sacarFoto('Volver a sacar la foto del remito firmado')
     await waitFor(() => expect(llamadasA('/api/v1/Media/upload-entrega')).toHaveLength(2))

@@ -48,6 +48,7 @@ async function llenar(e: Pick<Escenario, 'lineas' | 'imputar' | 'referencia'>) {
     if (l.foto) {
       const que = l.cheque ? 'del cheque' : 'del comprobante'
       await userEvent.press(await screen.findByRole('button', { name: `Sacar foto ${que}` }, ESPERA))
+      await userEvent.press(await screen.findByText('Se ve bien, usar', {}, ESPERA))
       await screen.findByText(`Foto ${que} cargada`, {}, ESPERA)
     }
   }

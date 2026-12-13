@@ -23,7 +23,7 @@ export function TarjetaDeEvento({ evento: e, onPress }: { evento: EventoCalendar
       accessibilityLabel={`${e.titulo}, ${r.estado}`}
       accessibilityHint="Abre el detalle del evento"
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ minHeight: 44, backgroundColor: c.surface, borderRadius: radii.fila, padding: space[4], gap: space[1], overflow: 'hidden' }}
+      style={{ minHeight: 44, backgroundColor: r.cerrada ? c.surfaceAlt : c.surface, borderRadius: radii.fila, padding: space[4], gap: space[1], overflow: 'hidden' }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] + 2 }}>
         <Icono size={16} color={c.textSecondary} />
@@ -34,7 +34,7 @@ export function TarjetaDeEvento({ evento: e, onPress }: { evento: EventoCalendar
       {e.monto != null ? <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary }}>{formatImporte(e.monto)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[1], marginTop: 2 }}>
         <Text style={{ ...typeScale.etiqueta, color: c.text, backgroundColor: c.surfaceAlt, borderRadius: radii.pastilla, paddingHorizontal: space[2], paddingVertical: 2, overflow: 'hidden' }}>{depositoDe(e)}</Text>
-        <PuntoDeEstado tono={r.tono} texto={r.estado} />
+        <PuntoDeEstado tono={r.tono} texto={r.estado} conCheck={r.conCheck} />
       </View>
     </Pressable>
   )

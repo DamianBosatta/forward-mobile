@@ -164,6 +164,7 @@ describe('fotos', () => {
     renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
     await cargarMontoYMedio('86.400', 'Transferencia')
     await userEvent.press(await screen.findByRole('button', { name: 'Sacar foto del comprobante' }, ESPERA))
+    await userEvent.press(await screen.findByText('Se ve bien, usar', {}, ESPERA))
     expect(await screen.findByText('Foto del comprobante cargada', {}, ESPERA)).toBeTruthy()
     await tocarRegistrar()
 
@@ -180,6 +181,7 @@ describe('fotos', () => {
     fireEvent.changeText(screen.getByLabelText('Banco'), 'Banco Provincia')
     fireEvent.changeText(screen.getByLabelText('Titular'), 'Graciela Ruiz')
     await userEvent.press(screen.getByRole('button', { name: 'Sacar foto del cheque' }))
+    await userEvent.press(await screen.findByText('Se ve bien, usar', {}, ESPERA))
     expect(await screen.findByText('Foto del cheque cargada', {}, ESPERA)).toBeTruthy()
     await tocarRegistrar()
 
@@ -192,6 +194,7 @@ describe('fotos', () => {
     renderConQuery(<RegistrarCobro socioId="c1" onVolver={jest.fn()} />)
     await cargarMontoYMedio('30.000', 'Cheque')
     await userEvent.press(await screen.findByRole('button', { name: 'Sacar foto del cheque' }, ESPERA))
+    await userEvent.press(await screen.findByText('Se ve bien, usar', {}, ESPERA))
     expect(await screen.findByText('Foto del cheque cargada', {}, ESPERA)).toBeTruthy()
 
     expect(subir.mock.calls[0][0]).toBe('/api/v1/Media/upload-cheque')

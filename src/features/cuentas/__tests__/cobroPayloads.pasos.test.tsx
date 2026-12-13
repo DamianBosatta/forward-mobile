@@ -59,6 +59,7 @@ async function llenar(e: Pick<Escenario, 'lineas' | 'imputar' | 'referencia'>) {
     if (l.foto) {
       const que = l.cheque ? 'del cheque' : 'del comprobante'
       await presionar(`Sacar foto ${que}`)
+      await presionar('Se ve bien, usar')
       await screen.findByText(`Foto ${que} cargada`, {}, ESPERA)
     }
     await presionar('Agregar este medio')
@@ -213,6 +214,7 @@ describe('reglas del cobro en pasos', () => {
     renderConQuery(<CobroRoute />)
     await abrirMedio('Transferencia', '1.000')
     await presionar('Sacar foto del comprobante')
+    await presionar('Se ve bien, usar')
     await waitFor(() => expect(subir).toHaveBeenCalledTimes(1), ESPERA)
     await userEvent.press(screen.getByLabelText('Volver'))
     expect(await screen.findByText('Paso 3 de 4', {}, ESPERA)).toBeTruthy()
