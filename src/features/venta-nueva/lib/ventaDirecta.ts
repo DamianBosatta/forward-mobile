@@ -1,16 +1,14 @@
 import { esError } from '@/core/api/errores'
-import { hasCapability, type AppCapability } from '@/features/auth/lib/capabilities'
+import { hasCapability } from '@/features/auth/lib/capabilities'
 import type { ModulePermission } from '@/libs/api-client/types'
 import { faltaStock, type YaReservadas } from './avisos'
 import type { LineaCarrito } from './carrito'
 
 /**
  * Venta directa (se lleva ahora): retiro en el local con entrega inmediata, como el modo mostrador de la web
- * (EntregaSection). La capacidad CAP_OPERAR_CAJA todavía no está en el tipo AppCapability (auth/lib/capabilities.ts,
- * fuera de esta carpeta): se castea acá hasta que se agregue ahí. permisosDesde la resuelve igual, es un texto.
+ * (EntregaSection). Requiere CAP_OPERAR_CAJA.
  */
-const CAP_OPERAR_CAJA = 'CAP_OPERAR_CAJA' as AppCapability
-export const puedeVentaDirecta = (permisos: ModulePermission[] | null | undefined) => hasCapability(permisos, CAP_OPERAR_CAJA)
+export const puedeVentaDirecta = (permisos: ModulePermission[] | null | undefined) => hasCapability(permisos, 'CAP_OPERAR_CAJA')
 
 export const TEXTO_VENTA_DIRECTA = {
   titulo: 'Venta directa (se lleva ahora)',
