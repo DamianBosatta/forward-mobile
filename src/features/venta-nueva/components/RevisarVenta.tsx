@@ -3,7 +3,7 @@ import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ArrowLeft, ChevronRight } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Entrada, Notice, PieFijo, TotalsRow, formatImporte } from '@/core/ui/fw'
+import { BottomSheet, Button, Entrada, Notice, PieFijo, TotalsRow, formatImporte } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -17,6 +17,7 @@ import { disponibleParaLinea, faltaStock, totalesEstimados, type YaReservadas } 
 import { mostrarNumero } from '../lib/linea'
 import type { TotalConIva } from '../lib/totalConIva'
 import { FilasDeIva, totalDelPie } from './TotalConIvaVista'
+import { TEXTO_VENTA_DIRECTA } from '../lib/ventaDirecta'
 
 interface Props {
   /** Qué paso de la venta dibuja: 'carrito' (paso 3: las líneas y "Continuar a entrega") o 'entrega' (paso 4: total y confirmar). */
@@ -58,6 +59,8 @@ interface Props {
   ajustes?: ReactNode
   /** La barra superior ya dice "Revisar venta" y la dirección (mockup ventas-nueva-3): el cuerpo no las repite. */
   sinEncabezado?: boolean
+  /** Venta directa (se lleva ahora): marca las líneas sin stock y pide una confirmación antes de mandar. */
+  ventaDirecta?: boolean
 }
 
 /** "2 bultos × 12 = 24 u" si la cantidad es de cajas cerradas; si no, "4 u × $ 400,56". */
@@ -77,7 +80,7 @@ function detalleDe(l: LineaCarrito): string {
  * factura (`ajustes`), el aviso de autorización, el total y "Confirmar venta", que vuelve a chequear el stock y manda la venta
  * (no hay segunda confirmación). Si falta stock no se bloquea: el flujo de confirmar pide el motivo y la venta va a autorización.
  */
-export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, descuentoGeneral, flete = 0, entrega, enviando, error, onConfirmar, deshabilitado = false, motivoDeshabilitado, onEditarLinea, onElegirFragancias, ajustes, autorizacion = [], onEditarProductos, yaReservadas, sinEncabezado = false, etiquetaConfirmar = 'Confirmar venta', totalConIva, onReintentarTotal }: Props) {
+export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, descuentoGeneral, flete = 0, entrega, enviando, error, onConfirmar, deshabilitado = false, motivoDeshabilitado, onEditarLinea, onElegirFragancias, ajustes, autorizacion = [], onEditarProductos, yaReservadas, sinEncabezado = false, etiquetaConfirmar = 'Confirmar venta', totalConIva, onReintentarTotal, ventaDirecta = false }: Props) {
   const c = useColors()
   const teclado = useRellenoTeclado()
   const verCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
@@ -86,6 +89,7 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
   // consulta: el `disponible` ya descuenta lo que esta venta reservó y daría un falso "no alcanza".
   const alcanza = useAlcanzaStock(lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })), !yaReservadas)
   const [confirmando, setConfirmando] = useState(false)
+  const [pideConfirmarDirecta, setPideConfirmarDirecta] = useState(false)
   // El estado no alcanza como guardia: dos toques antes del re-render leen el mismo `confirmando`.
   const enCurso = useRef(false)
   const t = totalesEstimados(lineas, descuentoGeneral, flete)
@@ -116,6 +120,7 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
   }
 
   function estadoDeStock(l: LineaCarrito, cambio: boolean): { texto: string; alerta: boolean } {
+    if (ventaDirecta && faltaStock(l, verCantidades, yaReservadas)) return { alerta: true, texto: 'Sin stock en este depósito: no se puede vender directo' }
     if (sinConexion) return { texto: 'Sin conexión: el stock se revisa al enviar', alerta: false }
     if (!confirmado) return { texto: revalidando ? 'Revisando el stock…' : 'No se pudo confirmar el stock', alerta: !revalidando }
     if (faltaStock(l, verCantidades, yaReservadas)) {
@@ -268,9 +273,19 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
             <Text style={secundario}>{pie.rotulo}</Text>
             <Text testID="revisar-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{pie.texto}</Text>
           </View>
-          <Button size="lg" label={etiquetaConfirmar} onPress={() => { void confirmar() }} loading={enviando || confirmando} disabled={enviando || confirmando || deshabilitado || lineas.length === 0} />
+          <Button size="lg" label={etiquetaConfirmar} onPress={() => { if (ventaDirecta) setPideConfirmarDirecta(true); else void confirmar() }} loading={enviando || confirmando} disabled={enviando || confirmando || deshabilitado || lineas.length === 0} />
           {motivoDeshabilitado ? <MotivoDeshabilitado>{motivoDeshabilitado}</MotivoDeshabilitado> : null}
           </FormContainer>
+          <BottomSheet visible={pideConfirmarDirecta} onClose={() => setPideConfirmarDirecta(false)} accessibilityLabel={TEXTO_VENTA_DIRECTA.confirmarTitulo}>
+            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{TEXTO_VENTA_DIRECTA.confirmarTitulo}</Text>
+            <Text style={{ ...typeScale.cuerpo, color: c.text }}>{TEXTO_VENTA_DIRECTA.confirmarTexto}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text style={secundario}>Total</Text>
+              <Text style={{ ...typeScale.titulo, ...importe, color: c.text }}>{pie.texto}</Text>
+            </View>
+            <Button label="Confirmar" onPress={() => { setPideConfirmarDirecta(false); void confirmar() }} />
+            <Button label="Cancelar" variant="secundario" onPress={() => setPideConfirmarDirecta(false)} />
+          </BottomSheet>
         </PieFijo>
       )}
     </View>

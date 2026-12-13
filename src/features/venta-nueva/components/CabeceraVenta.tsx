@@ -9,6 +9,8 @@ import { Fila, textoDisponible } from '@/features/clientes/components/CreditoDel
 import { METODO_ENTREGA, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
 import type { CabeceraVentaEstado } from '../hooks/useCabeceraVenta'
 import { TiraDeDias } from './TiraDeDias'
+import { VentaDirecta } from './VentaDirecta'
+import { TEXTO_VENTA_DIRECTA } from '../lib/ventaDirecta'
 
 const ENTREGAS: SegmentedOption<'1' | '2' | '3'>[] = [
   { value: '1', label: 'Logística' },
@@ -61,6 +63,7 @@ export function CabeceraVenta({ cliente, cab }: Props) {
       </View>
       <View style={{ gap: space[4], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
       {titulo('Entrega')}
+      {cab.ventaDirecta.visible ? <VentaDirecta activa={cab.ventaDirecta.activa} onChange={cab.ventaDirecta.set} /> : null}
       {metodoEntrega !== METODO_ENTREGA.RetiroEnLocal ? (
         <View style={{ gap: space[2] }}>
           {titulo('Fecha de entrega')}
@@ -74,12 +77,16 @@ export function CabeceraVenta({ cliente, cab }: Props) {
           <TiraDeDias cab={cab} />
         </View>
       ) : null}
+      {cab.ventaDirecta.activa ? (
+        <Text style={{ ...typeScale.cuerpo, color: c.text }}>{TEXTO_VENTA_DIRECTA.fijo}</Text>
+      ) : (
       <View style={{ gap: space[2] }}>
         {titulo('Logística')}
         <Segmented accessibilityLabel="Entrega" options={ENTREGAS} value={String(metodoEntrega) as '1'}
           onChange={(v) => cab.setMetodoEntrega(Number(v) as MetodoEntregaValue)} />
         {metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? <Text style={secundario}>Retira en el local: sin flete.</Text> : null}
       </View>
+      )}
       {metodoEntrega === METODO_ENTREGA.Logistica ? (
         <Field label="Flete ($)" prefijo="$" keyboardType="decimal-pad" alignRight value={cab.fleteTexto} onChangeText={cab.setFleteTexto}
           placeholder="0" error={cab.fleteInvalido ? 'Ingresá un importe válido.' : undefined} />

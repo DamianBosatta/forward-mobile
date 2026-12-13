@@ -1,0 +1,39 @@
+import { esError } from '@/core/api/errores'
+import { hasCapability, type AppCapability } from '@/features/auth/lib/capabilities'
+import type { ModulePermission } from '@/libs/api-client/types'
+import { faltaStock, type YaReservadas } from './avisos'
+import type { LineaCarrito } from './carrito'
+
+/**
+ * Venta directa (se lleva ahora): retiro en el local con entrega inmediata, como el modo mostrador de la web
+ * (EntregaSection). La capacidad CAP_OPERAR_CAJA todavía no está en el tipo AppCapability (auth/lib/capabilities.ts,
+ * fuera de esta carpeta): se castea acá hasta que se agregue ahí. permisosDesde la resuelve igual, es un texto.
+ */
+const CAP_OPERAR_CAJA = 'CAP_OPERAR_CAJA' as AppCapability
+export const puedeVentaDirecta = (permisos: ModulePermission[] | null | undefined) => hasCapability(permisos, CAP_OPERAR_CAJA)
+
+export const TEXTO_VENTA_DIRECTA = {
+  titulo: 'Venta directa (se lleva ahora)',
+  ayuda: 'Descuenta el stock y la deja entregada',
+  fijo: 'Retira en el local · Fijo',
+  sinConexion: 'Necesita conexión',
+  sinStock: 'Sin stock en este depósito: no se puede vender directo.',
+  confirmarTitulo: '¿Confirmar venta directa?',
+  confirmarTexto: 'Se descuenta el stock y la venta queda entregada.',
+} as const
+
+export const SIN_SENAL_DIRECTA = 'Necesita conexión: la venta directa no se guarda sin señal y no queda en Pendientes. Revisá tu red y tocá Confirmar de nuevo: no se duplica.'
+
+const SIN_STOCK = 'No hay stock suficiente para llevarse esto ahora. Sacá los productos sin stock o bajá la cantidad y confirmá de nuevo.'
+const DEBAJO_DEL_MINIMO = 'Hay un precio por debajo del mínimo rentable: en una venta directa no se puede vender así. Revisá los descuentos y confirmá de nuevo.'
+
+/** Mensaje claro (X4) para los rechazos propios de la venta directa; null si el error es otro. */
+export function mensajeDeErrorVentaDirecta(e: unknown): string | null {
+  if (esError(e, 'VentaMostradorSinStock')) return SIN_STOCK
+  if (esError(e, 'VentaMostradorDebajoDelMinimo')) return DEBAJO_DEL_MINIMO
+  return null
+}
+
+/** Líneas que no se pueden llevar ahora: la misma cuenta de stock que el resto de la venta. */
+export const lineasSinStockDirecta = (lineas: LineaCarrito[], verCantidades: boolean, yaReservadas?: YaReservadas) =>
+  lineas.filter((l) => faltaStock(l, verCantidades, yaReservadas))

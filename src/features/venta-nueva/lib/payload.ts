@@ -15,6 +15,8 @@ export interface Cabecera {
   conFactura?: boolean
   /** Condición de pago de la venta. Alta: la elegida (o la predeterminada del cliente). Edición: solo si se cambió. */
   condicionPago?: CondicionPagoDto
+  /** Venta directa (se lleva ahora): retiro en el local, se descuenta el stock y queda entregada. Solo el alta de un Pedido. */
+  entregaInmediata?: boolean
 }
 
 /** Cuerpo del autoguardado (UpdateVentaCommand; el id y la versión los pone la llamada). */
@@ -84,13 +86,16 @@ export interface DatosAlta {
 
 /** Alta (buildVentaPayload de la web): el vendedor sale del token; el flete solo si es > 0; la cesión solo en Pedido. */
 export function aAlta(lineas: LineaCarrito[], descuentoGeneral: number, cab: Cabecera, d: DatosAlta): AltaVenta {
-  const { cargoFlete, observaciones, ...resto } = aAutoguardado(lineas, descuentoGeneral, cab)
+  // La venta directa es siempre retiro en el local, sin fecha ni flete (como la web: EntregaSection).
+  const directa = cab.entregaInmediata === true
+  const cabAlta: Cabecera = directa ? { ...cab, metodoEntrega: METODO_ENTREGA.RetiroEnLocal, fecha: null, flete: 0 } : cab
+  const { cargoFlete, observaciones, ...resto } = aAutoguardado(lineas, descuentoGeneral, cabAlta)
   const p: AltaVenta = {
     ...resto,
     clienteId: d.clienteId,
     depositoId: d.depositoId,
     tipoOperacion: d.esPedido ? 2 : 1,
-    entregaInmediata: false,
+    entregaInmediata: directa,
     claveIdempotencia: d.claveIdempotencia,
   }
   if (cargoFlete) p.cargoFlete = cargoFlete

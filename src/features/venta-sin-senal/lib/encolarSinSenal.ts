@@ -9,6 +9,7 @@ import { encolarVenta, type DatosParaEncolar, type VentaEnCola } from './cola'
  * La misma clave dos veces queda una sola vez: volver a tocar Confirmar no duplica nada.
  */
 export function encolarSiFaltaSenal(usuarioId: string | undefined, error: unknown, d: Omit<DatosParaEncolar, 'yaSeIntento'>): VentaEnCola | null {
-  if (!usuarioId || !esSinRespuesta(error)) return null
+  // Una venta directa descuenta stock y queda entregada en el acto: sin señal NO se guarda para después.
+  if (!usuarioId || !esSinRespuesta(error) || d.alta.entregaInmediata) return null
   return encolarVenta(usuarioId, { ...d, yaSeIntento: true })
 }
