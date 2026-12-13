@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight, ShoppingCart, Trash2 } from 'lucide-react-native'
 import { Button, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useDepositos } from '@/libs/api-client'
 import { useSocio } from '@/libs/api-client/socios'
@@ -67,6 +68,7 @@ export function CompraNueva(props: Props) {
 
 function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }: Props & { alDescartar: () => void }) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const router = useRouter()
   const edicion = !!editarId
   // Compra nueva sin borrador pedido: si había una a medias, se retoma (el servidor ya la tiene).
@@ -302,13 +304,15 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
         <TopBar title={edicion ? 'Editar compra' : 'Carrito'} subtitle={proveedor.nombre} leading={{ kind: 'atras', onPress: flecha }}
           syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={3} />}
-        <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }} keyboardShouldPersistTaps="handled">
-          {avisoGuardado}
-          <CarritoCompra lineas={b.lineas} onEditarProductos={() => setPaso(2)} onAbrirLinea={setEditando}
-            gastosTexto={gastosTexto} gastosInvalidos={gastosLeidos === null} subtotal={subtotal} gastos={b.gastos}
-            onGastos={(t) => { setGastosTexto(t); const n = t.trim() === '' ? 0 : leerNumero(t); if (n !== null) b.setGastos(n) }}
-            extra={depositoEnEdicion} />
-        </ScrollView>
+        <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: teclado.relleno + space[4] }} {...PROPS_TECLADO_LISTA}>
+            {avisoGuardado}
+            <CarritoCompra lineas={b.lineas} onEditarProductos={() => setPaso(2)} onAbrirLinea={setEditando}
+              gastosTexto={gastosTexto} gastosInvalidos={gastosLeidos === null} subtotal={subtotal} gastos={b.gastos}
+              onGastos={(t) => { setGastosTexto(t); const n = t.trim() === '' ? 0 : leerNumero(t); if (n !== null) b.setGastos(n) }}
+              extra={depositoEnEdicion} />
+          </ScrollView>
+        </View>
         <PieFijo>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Total</Text>

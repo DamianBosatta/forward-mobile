@@ -18,8 +18,10 @@ export interface ProductoComprable extends EmpaqueProducto {
   marca?: string | null
   codigoPropio?: string | null
   imageUrl?: string | null
-  /** Stock real actual (catalogo-stock). */
-  stockActual?: number | null
+  /** Stock real actual del depósito (`real` de catalogo-stock; el servidor lo manda en 0 a quien no ve cantidades). */
+  real?: number | null
+  /** Hay para vender (`puedeVenderse` de catalogo-stock): lo único que ve quien no tiene CAP_VER_CANTIDADES_STOCK. */
+  puedeVenderse?: boolean
   /** Unidades vendidas desde la última compra del producto; sin valor si nunca se compró. */
   vendidoDesdeUltimaCompra?: number | null
 }
@@ -32,6 +34,8 @@ interface Props {
   /** Cambio de nivel o de cantidad desde la tarjeta (siempre una cantidad válida para su nivel). */
   onCambiar: (linea: LineaCompra) => void
   onQuitar: (productoId: string) => void
+  /** Ve cantidades de stock (CAP_VER_CANTIDADES_STOCK); si no, solo "Hay stock / Sin stock". Por defecto sí. */
+  verCantidades?: boolean
   /** Abre "Cantidad y costo" con la línea. */
   onAbrir: (linea: LineaCompra) => void
 }
@@ -40,18 +44,18 @@ const corto = (o: { unidad: UnidadCompra; unidades: number }) =>
   o.unidad === 'Unidad' ? 'Unid.' : `${o.unidad === 'Bulto' ? 'Bulto' : 'B. madre'} · ${mostrarNumero(o.unidades)}`
 
 /** "Stock actual" y "Vendido desde la última compra", como en la web; sin dato (o sin compra previa) se dice con un guion. */
-export function StockYVentas({ producto: p, sobreTeal = false }: { producto: ProductoComprable; sobreTeal?: boolean }) {
+export function StockYVentas({ producto: p, sobreTeal = false, verCantidades = true }: { producto: ProductoComprable; sobreTeal?: boolean; verCantidades?: boolean }) {
   const c = useColors()
-  const celda = (k: string, v: number | null | undefined) => (
-    <View accessible accessibilityLabel={`${k}: ${typeof v === 'number' ? mostrarNumero(v) : 'sin dato'}`}
+  const celda = (k: string, v: number | null | undefined, texto?: string) => (
+    <View accessible accessibilityLabel={`${k}: ${texto ?? (typeof v === 'number' ? mostrarNumero(v) : 'sin dato')}`}
       style={{ flex: 1, minWidth: 0, gap: 2, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radii.cantidad, backgroundColor: sobreTeal ? c.surface : c.surface2 }}>
       <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{k}</Text>
-      <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.text }}>{typeof v === 'number' ? mostrarNumero(v) : '—'}</Text>
+      <Text numberOfLines={2} style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.text }}>{texto ?? (typeof v === 'number' ? mostrarNumero(v) : '—')}</Text>
     </View>
   )
   return (
     <View testID={`stock-${p.id}`} style={{ flexDirection: 'row', alignItems: 'stretch', gap: space[2] }}>
-      {celda('Stock actual', p.stockActual)}
+      {verCantidades ? celda('Stock actual', p.real) : celda('Stock actual', null, p.puedeVenderse === undefined ? '—' : p.puedeVenderse ? 'Hay stock' : 'Sin stock')}
       {celda('Vendido desde la última compra', p.vendidoDesdeUltimaCompra)}
     </View>
   )
@@ -62,7 +66,7 @@ export function StockYVentas({ producto: p, sobreTeal = false }: { producto: Pro
  * foto, marca y código, cómo viene el producto y, si ya está en la compra, cuánto se pide, a qué costo por unidad (o
  * "Falta el costo") y el nivel con −/+. El costo se carga en "Cantidad y costo": tocar la tarjeta la abre.
  */
-export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p, linea, onAgregar, onCambiar, onQuitar, onAbrir }: Props) {
+export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p, linea, onAgregar, onCambiar, onQuitar, onAbrir, verCantidades = true }: Props) {
   const c = useColors()
   const img = urlMiniaturaDeProducto(getFullImageUrl(p.imageUrl ?? undefined))
   const empaque = presentacionEmpaque(p)
@@ -113,7 +117,7 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
           ) : null}
         </View>
       </Pressable>
-      <StockYVentas producto={p} sobreTeal={enCompra} />
+      <StockYVentas producto={p} sobreTeal={enCompra} verCantidades={verCantidades} />
       {linea ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
           <Segmented tono={enCompra ? 'sobreTeal' : 'normal'} accessibilityLabel={`Unidad de compra de ${p.nombre}`} value={linea.unidad} onChange={cambiarUnidad}

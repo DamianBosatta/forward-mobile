@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
+import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
 import { ArrowLeft, ScanBarcode } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { CampoBuscador, Notice } from '@/core/ui/fw'
 import { conexionDeBooleano, type ConexionStockVivo } from '@/core/realtime/stockEnVivo'
+import { IndicadorConexionStock } from '@/core/realtime/IndicadorConexionStock'
 import { EstadoDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { mensajeDeError } from '@/core/api/errores'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
@@ -25,7 +27,6 @@ import { FraganciasSheet } from './FraganciasSheet'
 import { cantidadDeFragancias } from '../lib/fragancias'
 import { columnasDelCatalogo } from '../lib/columnasCatalogo'
 
-const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conectando…', enVivo: 'Stock en vivo', sinConexion: 'Sin conexión' }
 
 interface CatalogoVentaProps {
   onVerVenta: () => void
@@ -54,6 +55,7 @@ interface CatalogoVentaProps {
  */
 export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = false, filtroInicialDelUltimo = false, enVivo, conexion, onAbrirOferta, onBuscando, compacto = false }: CatalogoVentaProps) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const insets = useSafeAreaInsets()
   const estadoConexion = conexion ?? conexionDeBooleano(enVivo)
   const { formFactor, isTabletLandscape } = useResponsive()
@@ -119,7 +121,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   }
 
   const lista = (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1, backgroundColor: c.bg }}>
       <View testID="catalogo-encabezado" style={compacto
         ? { paddingTop: insets.top, backgroundColor: c.topBar }
         : { paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
@@ -153,17 +155,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         {compacto ? null : (
           <View testID="catalogo-conteo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
             <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Mostrando ${productos.length} de ${Math.max(totalVendible, productos.length)}`}</Text>
-            {estadoConexion === undefined ? null : (
-              <View accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-                {/* Es un estado, no un filtro: punto (o rueda de carga) y texto suelto, sin la forma de pastilla de los chips. */}
-                {estadoConexion === 'conectando' ? (
-                  <ActivityIndicator testID="conexion-cargando" size="small" color={c.textSecondary} />
-                ) : (
-                  <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
-                )}
-                <Text style={{ ...typeScale.secundario, flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
-              </View>
-            )}
+            {estadoConexion === undefined ? null : <IndicadorConexionStock estado={estadoConexion} />}
           </View>
         )}
         {avisoEscaneo && !compacto ? <Notice tone="advertencia">{avisoEscaneo}</Notice> : null}
@@ -171,10 +163,10 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
       <FlashList
         onLayout={(e) => setAnchoLista(Math.round(e.nativeEvent.layout.width))}
         data={productos}
-        keyboardShouldPersistTaps="handled"
+        {...PROPS_TECLADO_LISTA}
         numColumns={columnas}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ paddingHorizontal: columnas > 1 ? paddingDeGrilla(space[4], columnas, space[3]) : 0, paddingBottom: columnas > 1 ? space[4] : 0 }}
+        contentContainerStyle={{ paddingHorizontal: columnas > 1 ? paddingDeGrilla(space[4], columnas, space[3]) : 0, paddingBottom: teclado.relleno + (columnas > 1 ? space[4] : 0) }}
         ListEmptyComponent={
           <EstadoDeConsulta
             cargando={isLoading}
