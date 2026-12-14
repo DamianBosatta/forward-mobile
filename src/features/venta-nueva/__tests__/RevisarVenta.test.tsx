@@ -229,6 +229,15 @@ describe('RevisarVenta (S5, S6, S7)', () => {
     expect(screen.getByText(/Podés confirmarla igual: queda en Por autorizar\./)).toBeTruthy()
   })
 
+  it('en una venta directa el aviso no promete autorización: dice que no se puede llevar ahora', () => {
+    revisar({ paso: 'entrega', ventaDirecta: true, autorizacion: ['un descuento supera tu tope'] })
+    expect(screen.getByText('Esta venta no se puede llevar ahora')).toBeTruthy()
+    expect(screen.getByText(/Un descuento supera tu tope\./)).toBeTruthy()
+    expect(screen.getByText(/no pasa por autorización/)).toBeTruthy()
+    expect(screen.queryByText(/queda en Por autorizar/)).toBeNull()
+    expect(screen.queryByText('Esta venta necesita autorización')).toBeNull()
+  })
+
   it('sin motivos de autorización no hay aviso', () => {
     revisar()
     expect(screen.queryByText('Esta venta necesita autorización')).toBeNull()

@@ -97,7 +97,7 @@ export function CabeceraVenta({ cliente, cab }: Props) {
       {cab.puedeCeder ? (
         <Field label="Ceder parte de mi comisión (%)" sufijo="%" keyboardType="decimal-pad" alignRight value={cab.cesionTexto}
           onChangeText={cab.setCesionTexto} error={cab.cesionError ?? undefined}
-          help={`Opcional · el pedido queda por autorizar. Tu comisión es ${cab.comision} %.`} />
+          help={cab.ventaDirecta.activa ? TEXTO_VENTA_DIRECTA.cesionNoPermitida : `Opcional · el pedido queda por autorizar. Tu comisión es ${cab.comision} %.`} />
       ) : null}
     </View>
   )

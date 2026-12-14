@@ -18,6 +18,8 @@ export const TEXTO_VENTA_DIRECTA = {
   sinStock: 'Sin stock en este depósito: no se puede vender directo.',
   confirmarTitulo: '¿Confirmar venta directa?',
   confirmarTexto: 'Se descuenta el stock y la venta queda entregada.',
+  noPasaPorAutorizacion: 'La venta directa se entrega ahora y no pasa por autorización: corregí esto o desactivá la venta directa para armarla como pedido.',
+  cesionNoPermitida: 'En una venta directa no se puede ceder comisión: la cesión necesita autorización antes de entregar.',
 } as const
 
 export const SIN_SENAL_DIRECTA = 'Necesita conexión: la venta directa no se guarda sin señal y no queda en Pendientes. Revisá tu red y tocá Confirmar de nuevo: no se duplica.'
