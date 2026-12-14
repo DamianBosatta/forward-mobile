@@ -20735,6 +20735,10 @@ export interface paths {
                     SocioId?: string;
                     Categoria?: string;
                     Fuente?: string;
+                    Tipo?: string;
+                    Estado?: string;
+                    MedioPago?: string;
+                    UsuarioId?: string;
                     FechaDesde?: string;
                     FechaHasta?: string;
                     SearchTerm?: string;
@@ -29156,6 +29160,7 @@ export interface components {
             /** Format: uuid */
             referenciaId?: string | null;
             productoNombre?: string | null;
+            productoMarca?: string | null;
             depositoNombre?: string | null;
             /** Format: uuid */
             transferenciaId?: string | null;
@@ -32349,6 +32354,10 @@ export interface components {
             /** Format: uuid */
             pagoVinculadoId?: string | null;
             creadoPorNombre?: string | null;
+            medioPago?: string | null;
+            anuladoPorNombre?: string | null;
+            /** Format: date-time */
+            fechaAnulacion?: string | null;
         };
         TesoreriaListDtoPaginatedResponse: {
             /** Format: int32 */
@@ -33602,6 +33611,7 @@ export interface components {
         VentaEmpacadaDto: {
             /** Format: uuid */
             id: string;
+            codigo: string;
             clienteNombre: string;
             direccion: string;
             /** Format: double */
