@@ -151,6 +151,8 @@ describe('lista de compras', () => {
     const totales = await screen.findByTestId('totales-lista')
     expect(within(totales).getByText('Pendientes de recibir')).toBeTruthy()
     expect(within(totales).getByText('$ 2.118.577,00')).toBeTruthy()
+    // Large system font: the amount shrinks to fit on one line, never split mid-number.
+    expect(within(totales).getByText('$ 2.118.577,00').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
     expect(screen.queryByText(/Comprado \(pendientes y recibidas\)/)).toBeNull()
     const resumenes = () => mockGet.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith('/api/v1/Compras/resumen?'))
     expect(new URLSearchParams(resumenes().at(-1)!.split('?')[1]).getAll('Estados')).toEqual(['NotaPedido', 'Confirmado'])

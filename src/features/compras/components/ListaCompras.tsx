@@ -41,6 +41,10 @@ const ESTADOS_PENDIENTES: { value: EstadoCompraRuta | null; label: string }[] = 
   { value: 'Confirmado', label: 'Por recibir' },
 ]
 
+/** Las filas de chips llegan hasta el borde de la pantalla (la lista tiene `space[4]` de margen): el primero queda alineado y el último no se corta contra el margen. */
+const SANGRADO = { marginHorizontal: -space[4], flexGrow: 0 } as const
+const CONTENIDO_SANGRADO = { gap: space[2], paddingHorizontal: space[4] } as const
+
 const productos = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 
 /** Fila memoizada: no se vuelve a pintar mientras la compra y `onAbrir` no cambien. */
@@ -135,12 +139,12 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
       <Field label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} autoCorrect={false} />
       <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Fecha</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
         {PERIODOS.map((p) => <FiltroChip key={p.value} label={p.label} activo={p.value === l.periodo} onPress={() => l.setPeriodo(p.value)} />)}
       </ScrollView>
       {l.pestana === 'pendientes' ? <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Tipo</Text> : null}
       {l.pestana === 'pendientes' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Estado" contentContainerStyle={{ gap: space[2] }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Estado" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
           {ESTADOS_PENDIENTES.map((e) => {
             const sel = e.value === l.soloEstado
             return (
@@ -151,9 +155,9 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
       ) : null}
       {l.tarjeta ? (
         <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}>
-          <View style={{ flexShrink: 1 }}>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={[typeScale.secundario, { color: c.ink }]}>{l.tarjeta.rotulo}</Text>
-            <Text style={[typeScale.numeroProtagonista, cifras, { color: c.ink }]}>{l.tarjeta.importe}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[typeScale.numeroProtagonista, cifras, { color: c.ink }]}>{l.tarjeta.importe}</Text>
           </View>
           <Text style={[typeScale.etiqueta, { color: c.text, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }]}>{l.tarjeta.cuenta}</Text>
         </View>

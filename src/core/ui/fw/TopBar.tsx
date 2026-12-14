@@ -110,7 +110,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
         paddingTop: insets.top,
       }}
     >
-      <View style={{ ...(lineasMultiples ? { minHeight: 64, paddingVertical: space[1] } : { height: 64 }), flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>
+      <View style={{ minHeight: 64, paddingVertical: space[1], flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>
         {leading ? (
           <PressableFx
             onPress={leading.onPress}
@@ -138,17 +138,14 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
                 {subtitle}
               </Text>
             ) : null}
+            {/* Debajo del título y no a su lado: con la fuente grande, al lado partía el título en dos líneas. */}
+            {syncLabel ? <EstadoDeGuardado texto={syncLabel} compacto /> : null}
           </View>
         )}
         {textoDerecha ? (
           <Text numberOfLines={1} style={{ ...typeScale.secundario, color: colors.onTopBar, paddingRight: space[3] }}>
             {textoDerecha}
           </Text>
-        ) : null}
-        {syncLabel ? (
-          <View style={{ paddingRight: space[3] }}>
-            <EstadoDeGuardado texto={syncLabel} />
-          </View>
         ) : null}
         {actions.map(({ id, icon: Icono, accessibilityLabel, onPress, disabled = false, label, badge }) => (
           <PressableFx

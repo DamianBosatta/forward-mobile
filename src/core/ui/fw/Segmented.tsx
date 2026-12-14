@@ -33,10 +33,12 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
       accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
+        // Con la fuente del sistema grande las opciones no entran en una fila: pasan a la siguiente en vez de cortarse.
+        flexWrap: 'wrap',
         gap: space[1],
         padding: space[1],
         backgroundColor: fondo,
-        borderRadius: radii.pastilla,
+        borderRadius: radii.tarjetaGrande,
       }}
     >
       {options.map((op) => {
