@@ -6,13 +6,14 @@ import { useResponsive } from '@/libs/useResponsive'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
-import type { ItemPospuesto, ItemRuta, ParadaNumerada, ResumenRuta } from './hojaDeRuta'
+import type { GrupoDeRuta, ItemPospuesto, ItemRuta, LugarDeGrupo, ParadaNumerada, ResumenRuta } from './hojaDeRuta'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
 import { ChipPospuesta } from './ChipPospuesta'
 import { chipCobro, etiquetaNota, importeParada, leyendaSinCobro } from './cobroParada'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import { PARADA_COBRO_PENDIENTE } from '@/features/cobros/paradaCobro'
 import { ParadaGrande } from './ParadaGrande'
+import { TarjetaGrupo, pospuestaDelGrupo } from './GrupoParadaTarjeta'
 import { ParadasCobro, TarjetaCobro } from './ParadasCobro'
 import { PlanParada } from './PlanParada'
 import { HorarioDelDia } from './HorarioDelDia'
@@ -57,6 +58,8 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const { proxima, proximaCobro, despues, pospuestas, reportadas } = resumen
+  // Los pedidos del mismo cliente (varios remitos); un resumen armado a mano o de una versión anterior puede no traerlos.
+  const grupos = resumen.grupos ?? []
   // Con el orden compartido la próxima puede ser un cobro; "Ir" y el resto de la hoja siguen a la que toque.
   const hayProxima = !!proxima || !!proximaCobro
   const puedeCobrarAhora = !soloLectura && puedeReportar
@@ -89,6 +92,19 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
       <Fila key={i.parada.id} n={i} pospuestaA={i.pospuestaA} onIrAhora={irAhoraDe && (() => irAhoraDe(i.parada.id))} />
     )
 
+  // Un cliente con varios pedidos es una sola tarjeta (un remito por pedido), en la primera lista donde queda algo por cerrar.
+  const grupoDe = (i: ItemRuta) => ('parada' in i ? grupos.find((g) => g.miembros.some((m) => m.parada.id === i.parada.id)) : undefined)
+  const conGrupos = <T extends ItemRuta>(items: T[], lugar: LugarDeGrupo, fila: (i: T) => React.ReactNode, abrirGrupo?: (g: GrupoDeRuta) => (() => void) | undefined) => {
+    const vistos = new Set<string>()
+    return items.map((i) => {
+      const g = grupoDe(i)
+      if (!g) return fila(i)
+      if (g.lugar !== lugar || vistos.has(g.clave)) return null
+      vistos.add(g.clave)
+      return <TarjetaGrupo key={g.clave} grupo={g} pospuestaA={lugar === 'pospuestas' ? pospuestaDelGrupo(g, resumen.pospuestas) : undefined} onIrAhora={abrirGrupo?.(g)} />
+    })
+  }
+
   const bloqueProxima = (abrir?: (id: string) => void) => (
     <>
         {proximaCobro ? (
@@ -102,6 +118,8 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             notaCargando={notaCargando}
             onLlamar={() => onLlamar(proxima.parada)}
             onNota={() => onNota(proxima.parada)}
+            grupo={grupos.find((g) => g.lugar === 'proxima')}
+            onEntregar={puedeLlegar ? () => onLlegue(proxima.parada) : undefined}
           />
         ) : resumen.total > 0 ? (
           cobrosPendientes > 0 ? (
@@ -122,7 +140,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
           <>
             <Text accessibilityRole="header" style={tituloSeccion}>{`Después (${despues.length})`}</Text>
             <View style={lista}>
-              {despues.map((n) => filaDe(n, abrir))}
+              {conGrupos(despues, 'despues', (n) => filaDe(n, abrir))}
             </View>
           </>
         ) : null}
@@ -130,7 +148,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
           <>
             <Text accessibilityRole="header" style={tituloSeccion}>{`Para volver más tarde (${pospuestas.length})`}</Text>
             <View style={lista}>
-              {pospuestas.map((n) => filaPospuesta(n, abrir))}
+              {conGrupos(pospuestas, 'pospuestas', (n) => filaPospuesta(n, abrir), (g) => { const id = g.miembros.find((m) => pospuestas.some((p) => 'parada' in p && p.parada.id === m.parada.id))?.parada.id; return irAhoraDe && id ? () => irAhoraDe(id) : undefined })}
             </View>
           </>
         ) : null}
@@ -154,7 +172,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
       {reportadas.length > 0 ? (
         <>
           <Text accessibilityRole="header" style={tituloSeccion}>{`Hechas (${reportadas.length})`}</Text>
-          <View style={lista}>{reportadas.map((n) => filaDe(n, abrir))}</View>
+          <View style={lista}>{conGrupos(reportadas, 'reportadas', (n) => filaDe(n, abrir))}</View>
         </>
       ) : null}
     </>

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import { PARADA_COBRO_COBRADA, PARADA_COBRO_NO_COBRADA, type ParadaCobro } from '@/features/cobros/paradaCobro'
+import { agruparParadasPorCliente, enEspera, type GrupoParadas } from './agruparParadas'
 
 export interface ParadaNumerada {
   parada: ParadaDto
@@ -30,6 +31,14 @@ export interface OrdenLocal {
 
 export const SIN_ORDEN_LOCAL: OrdenLocal = { pospuestas: {}, irAhora: null }
 
+/** Dónde se dibuja la tarjeta de un grupo de pedidos: una sola vez, en la primera lista donde queda algo por cerrar. */
+export type LugarDeGrupo = 'proxima' | 'despues' | 'pospuestas' | 'reportadas'
+
+/** Un cliente con dos o más pedidos en la hoja: una visita, un remito por pedido. */
+export interface GrupoDeRuta extends GrupoParadas {
+  lugar: LugarDeGrupo
+}
+
 export interface ResumenRuta {
   /** Cuántas entregas tiene la ruta: es el total del "2 de 8 entregadas". Los cobros no suman. */
   total: number
@@ -49,6 +58,8 @@ export interface ResumenRuta {
   mixto: boolean
   /** Cuántas paradas tiene el recorrido que se muestra: con orden compartido entregas + cobros. */
   totalParadas: number
+  /** Clientes con más de un pedido (los de un solo pedido no aparecen: se ven como siempre). */
+  grupos: GrupoDeRuta[]
 }
 
 const reportada = (p: ParadaDto) => p.estado === EstadoParada.Entregado || p.estado === EstadoParada.NoEntregado
@@ -85,6 +96,26 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
   const estaHecha = (i: ItemRuta) => ('cobro' in i ? cobroHecho(i.cobro) : reportada(i.parada))
   const pendientes = todas.filter((i) => !estaHecha(i))
   const hechas = todas.filter(estaHecha)
+  // Dos o más pedidos del mismo cliente y dirección son una visita: el 2.º no se habilita hasta cerrar el 1.º.
+  const gruposBase = agruparParadasPorCliente(entregas.filter((i): i is ParadaNumerada => 'parada' in i)).filter((g) => g.miembros.length > 1)
+  const grupoDeParada = new Map(gruposBase.flatMap((g) => g.miembros.map((m) => [m.parada.id, g] as const)))
+  const enEsperaDeCierre = (i: ItemRuta) => {
+    const g = 'parada' in i ? grupoDeParada.get(i.parada.id) : undefined
+    return !!g && enEspera(g, (i as ParadaNumerada).parada.id)
+  }
+  // Los pedidos del mismo cliente van seguidos aunque la ruta los separe: al cerrar uno, el siguiente es el otro remito.
+  const juntarGrupos = (items: ItemRuta[]): ItemRuta[] => {
+    const salida: ItemRuta[] = []
+    const puestos = new Set<ItemRuta>()
+    for (const i of items) {
+      if (puestos.has(i)) continue
+      salida.push(i)
+      puestos.add(i)
+      const g = 'parada' in i ? grupoDeParada.get(i.parada.id) : undefined
+      if (g) for (const otro of items) if ('parada' in otro && !puestos.has(otro) && grupoDeParada.get(otro.parada.id) === g) { salida.push(otro); puestos.add(otro) }
+    }
+    return salida
+  }
   // Orden local: "Ir ahora" va primero; las pospuestas salen de la secuencia y siguen por la hora en que se pospusieron.
   const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
   const horaPospuesta = (i: ItemRuta) => orden.pospuestas[idDe(i)]
@@ -92,12 +123,26 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     .flatMap((i) => (horaPospuesta(i) === undefined ? [] : [{ ...i, pospuestaA: horaPospuesta(i) } as ItemPospuesto]))
     .sort((a, b) => a.pospuestaA - b.pospuestaA)
   const enSecuencia = pendientes.filter((i) => horaPospuesta(i) === undefined)
-  const elegida = enSecuencia.find((i) => idDe(i) === orden.irAhora)
-  const secuencia = elegida ? [elegida, ...enSecuencia.filter((i) => i !== elegida)] : enSecuencia
+  const elegida = enSecuencia.find((i) => idDe(i) === orden.irAhora && !enEsperaDeCierre(i))
+  // Una visita ya empezada (el remito 1 cerrado) sigue antes que el resto: el 2.º se habilita en el acto.
+  const empezada = (i: ItemRuta) => 'parada' in i && (grupoDeParada.get(i.parada.id)?.cerrados ?? 0) > 0
+  const sinElegida = enSecuencia.filter((i) => i !== elegida)
+  const secuencia = juntarGrupos([...(elegida ? [elegida] : []), ...sinElegida.filter(empezada), ...sinElegida.filter((i) => !empezada(i))])
   // Sin otra parada pendiente, las pospuestas pasan a ser la próxima: la ruta no termina con una pendiente.
-  const proxima = secuencia[0] ?? pospuestas[0]
-  const resto = secuencia.length > 0 ? secuencia.slice(1) : []
-  const aparte = secuencia.length > 0 ? pospuestas : pospuestas.slice(1)
+  // Un pedido en espera de que se cierre el anterior nunca es la próxima.
+  const proxima = secuencia.find((i) => !enEsperaDeCierre(i)) ?? pospuestas.find((i) => !enEsperaDeCierre(i))
+  const resto = secuencia.filter((i) => i !== proxima)
+  const aparte = pospuestas.filter((i) => i !== proxima)
+  const idsDe = (items: ItemRuta[]) => new Set(items.map(idDe))
+  const grupos: GrupoDeRuta[] = gruposBase.map((g) => {
+    const tiene = (ids: Set<string>) => g.miembros.some((m) => ids.has(m.parada.id))
+    const lugar: LugarDeGrupo =
+      proxima && 'parada' in proxima && tiene(new Set([proxima.parada.id])) ? 'proxima'
+      : tiene(idsDe(resto)) ? 'despues'
+      : tiene(idsDe(aparte)) ? 'pospuestas'
+      : 'reportadas'
+    return { ...g, lugar }
+  })
   const reportadasEntrega = ordenadas.filter(reportada)
   return {
     total: ordenadas.length,
@@ -110,6 +155,7 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     reportadas: hechas,
     mixto,
     totalParadas: mixto ? todas.length : ordenadas.length,
+    grupos,
   }
 }
 

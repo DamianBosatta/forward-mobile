@@ -8,6 +8,8 @@ import type { ParadaDto } from '@/libs/api-client/types'
 import { chipCobro, etiquetaNota, importeParada } from './cobroParada'
 import { piezasDeParada } from './piezasParada'
 import { HorarioDelDia } from './HorarioDelDia'
+import type { GrupoDeRuta } from './hojaDeRuta'
+import { RemitosDeGrupo, resumenDeGrupo } from './GrupoParadaTarjeta'
 
 interface Props {
   parada: ParadaDto
@@ -17,6 +19,10 @@ interface Props {
   notaCargando: boolean
   onLlamar: () => void
   onNota: () => void
+  /** Cliente con varios pedidos: un remito por pedido, se habilitan de a uno. */
+  grupo?: GrupoDeRuta
+  /** "Entregar" del remito habilitado (abre lo mismo que ¡Llegué!). */
+  onEntregar?: (paradaId: string) => void
 }
 
 /**
@@ -24,7 +30,7 @@ interface Props {
  * monto) en la tarjeta lime del restyle FWD (la única de la pantalla). El resto de las acciones del pedido quedan como atajos de 44 px; las
  * principales (Ir, ¡Llegué!) viven en la barra fija de abajo.
  */
-export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando, onLlamar, onNota }: Props) {
+export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando, onLlamar, onNota, grupo, onEntregar }: Props) {
   const c = useColors()
   const cobro = importeParada(parada)
   const chip = chipCobro(parada)
@@ -40,6 +46,7 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
         <View style={{ backgroundColor: c.ink, borderRadius: radii.pastilla, paddingHorizontal: space[4], paddingVertical: space[2], minHeight: 28, justifyContent: 'center' }}>
           <Text style={{ ...typeScale.secundario, fontFamily: FONT.extrabold, fontWeight: '800', color: c.lime }}>{`Parada ${numero} de ${total}`}</Text>
         </View>
+        {grupo ? <StatusChip estado="pendiente" label={resumenDeGrupo(grupo)} /> : null}
         {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
       </View>
       <View style={{ gap: space[1] }}>
@@ -48,7 +55,7 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
           <MapPin size={28} color={c.ink} />
           <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.consolaCifra, color: c.ink, flex: 1 }}>{parada.direccion}</Text>
         </View>
-        <Text style={{ ...typeScale.consolaTexto, fontFamily: FONT.semibold, fontWeight: '600', color: c.ink }}>{parada.clienteNombre}</Text>
+        <Text style={{ ...typeScale.consolaTexto, fontFamily: FONT.semibold, fontWeight: '600', color: c.ink }}>{grupo ? `${parada.clienteNombre} · ${grupo.miembros.length} pedidos` : parada.clienteNombre}</Text>
         <HorarioDelDia horario={parada.horarioDelDia} color={c.ink} />
         {nota ? <Text style={{ ...typeScale.secundario, color: c.ink }}>{`Remito ${nota}`}</Text> : null}
       </View>
@@ -56,6 +63,7 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
         <Dato rotulo="Piezas" valor={String(piezas.total)} />
         <Dato rotulo={cobro.aCobrar ? 'A cobrar' : cobro.rotulo} valor={formatImporte(cobro.valor)} crece />
       </View>
+      {grupo ? <RemitosDeGrupo grupo={grupo} sobreLime onEntregar={onEntregar} /> : null}
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Atajo label="Llamar" disabled={!puedeLlamar} onPress={onLlamar} />
         <Atajo label="Nota de entrega" busy={notaCargando} onPress={onNota} />
