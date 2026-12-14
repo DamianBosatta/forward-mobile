@@ -2,7 +2,7 @@ import React from 'react'
 import { AppState } from 'react-native'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { ESPERA_ENTRE_REVISIONES_MS } from '@/core/updates/useActualizacionPendiente'
+import { ESPERA_ENTRE_REVISIONES_MS, useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 import { AvisoDeActualizacion } from '../AvisoDeActualizacion'
 
 const mockUpdates = {
@@ -24,6 +24,7 @@ const pintar = async () => { render(<AvisoDeActualizacion />); await act(async (
 describe.each(TEMAS)('aviso de versión nueva (%s)', (tema) => {
   beforeEach(() => {
     jest.clearAllMocks()
+    useActualizacionLista.setState({ pendiente: false })
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
     jest.setSystemTime(new Date('2026-12-13T10:00:00Z'))
     conTema(tema)

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
+import { create } from 'zustand'
 
 /** Lo mínimo que se usa de expo-updates (módulo nativo opcional). */
 type ModuloUpdates = Pick<typeof import('expo-updates'), 'isEnabled' | 'checkForUpdateAsync' | 'fetchUpdateAsync' | 'reloadAsync'>
@@ -17,13 +18,21 @@ function cargarUpdates(): ModuloUpdates | null {
   }
 }
 
+/** Whether a downloaded update is waiting: shared by the top banner, the Avisos inbox and the bell badge. */
+export const useActualizacionLista = create<{ pendiente: boolean }>(() => ({ pendiente: false }))
+
+/** Reloads the app with the downloaded update; does nothing without expo-updates. */
+export function aplicarActualizacion(): void {
+  cargarUpdates()?.reloadAsync().catch(() => {})
+}
+
 /**
  * Busca en silencio una actualización (OTA) al abrir la app y al volver a primer plano (máximo una vez cada 15 min) y la
  * descarga. Cuando hay una lista para aplicar, `pendiente` pasa a true; `actualizar` recarga la app con ella.
  * Sin expo-updates (dev client, Expo Go) o con las actualizaciones apagadas no hace nada y nunca falla.
  */
 export function useActualizacionPendiente(): { pendiente: boolean; actualizar: () => void } {
-  const [pendiente, setPendiente] = useState(false)
+  const pendiente = useActualizacionLista((s) => s.pendiente)
   const ultima = useRef<number | null>(null)
   const enCurso = useRef(false)
 
@@ -38,7 +47,7 @@ export function useActualizacionPendiente(): { pendiente: boolean; actualizar: (
       const { isAvailable } = await updates.checkForUpdateAsync()
       if (!isAvailable) return
       const bajada = await updates.fetchUpdateAsync()
-      if (bajada.isNew) setPendiente(true)
+      if (bajada.isNew) useActualizacionLista.setState({ pendiente: true })
     } catch {
       // Sin señal o sin servidor: se vuelve a intentar al próximo primer plano.
     } finally {
@@ -54,9 +63,5 @@ export function useActualizacionPendiente(): { pendiente: boolean; actualizar: (
     return () => sub.remove()
   }, [revisar])
 
-  const actualizar = useCallback(() => {
-    cargarUpdates()?.reloadAsync().catch(() => {})
-  }, [])
-
-  return { pendiente, actualizar }
+  return { pendiente, actualizar: aplicarActualizacion }
 }

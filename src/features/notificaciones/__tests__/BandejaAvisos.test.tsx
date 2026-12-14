@@ -8,7 +8,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { themeColors } from '@/libs/theme'
+import { useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 import { BandejaAvisos } from '../BandejaAvisos'
+
+const mockReload = jest.fn()
+jest.mock('expo-updates', () => ({ isEnabled: true, reloadAsync: () => mockReload() }))
 
 const mockGet = jest.fn()
 const mockPost = jest.fn()
@@ -51,10 +55,26 @@ beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-16T18:00:00Z'))
   mockGet.mockResolvedValue({ items: [VENTA, TALONARIO, CHEQUE, LEIDO], noLeidas: 3, hayMas: false })
   mockPost.mockResolvedValue(1)
+  mockReload.mockResolvedValue(undefined)
+  useActualizacionLista.setState({ pendiente: false })
 })
 afterEach(() => jest.restoreAllMocks())
 
 describe('Bandeja de avisos', () => {
+  it('con una versión nueva bajada, la muestra arriba y tocar Actualizar recarga la app', async () => {
+    useActualizacionLista.setState({ pendiente: true })
+    pintar()
+    expect(await screen.findByText('Hay una versión nueva de Forward. Tocá Actualizar para usarla.')).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: 'Actualizar la app' }))
+    expect(mockReload).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin versión nueva no aparece el aviso de actualización', async () => {
+    pintar()
+    expect(await screen.findByText('Venta A00421 autorizada')).toBeTruthy()
+    expect(screen.queryByTestId('aviso-actualizacion-bandeja')).toBeNull()
+  })
+
   it('agrupa por día y marca en texto lo que no se leyó y lo crítico', async () => {
     mockGet.mockResolvedValue({ items: [aviso({ id: 'c1', tipo: 'PagoProveedorVencido', severidad: 'Critica', titulo: 'Norte venció ayer', mensaje: 'Sin pagar.' }), LEIDO], noLeidas: 1, hayMas: false })
     pintar()

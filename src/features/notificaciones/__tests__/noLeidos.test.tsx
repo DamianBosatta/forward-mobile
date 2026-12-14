@@ -7,6 +7,7 @@ import React from 'react'
 import { AppState, Text } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react-native'
+import { useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 import { AvisosAlVolver, useAvisosNoLeidos } from '../noLeidos'
 
 const mockGet = jest.fn()
@@ -30,6 +31,7 @@ let alCambiar: ((estado: string) => void) | undefined
 beforeEach(() => {
   jest.clearAllMocks()
   mockAutenticado = true
+  useActualizacionLista.setState({ pendiente: false })
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_t: string, cb: (e: string) => void) => {
     alCambiar = cb
     return { remove: jest.fn() }
@@ -38,6 +40,13 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 describe('avisos sin leer', () => {
+  it('una versión nueva de la app esperando suma uno al número', async () => {
+    mockGet.mockResolvedValue({ items: [], noLeidas: 2, hayMas: false })
+    useActualizacionLista.setState({ pendiente: true })
+    pintar()
+    expect(await screen.findByText('sin leer: 3')).toBeTruthy()
+  })
+
   it('pide una página de las no leídas y muestra el total del servidor', async () => {
     mockGet.mockResolvedValue({ items: [], noLeidas: 7, hayMas: true })
     pintar()
