@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { Alert, StyleSheet } from 'react-native'
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
@@ -370,6 +370,14 @@ describe('pestaña Líneas', () => {
     conLineas(5, 120)
     await aEntrega()
     expect(await screen.findByText(/Falta stock/)).toBeTruthy()
+  })
+
+  it('con letra grande la fila del descuento general parte el rótulo y deja el valor entero', async () => {
+    await elegirCliente()
+    conLineas(0, 10)
+    const fila = await screen.findByRole('button', { name: 'Descuento a toda la venta' })
+    expect(StyleSheet.flatten(within(fila).getByText('Descuento a toda la venta').props.style).flexShrink).toBe(1)
+    expect(StyleSheet.flatten(within(fila).getByText('Sin descuento').props.style).flexShrink).toBe(0)
   })
 
   it('el descuento general viaja en el autoguardado y baja el total estimado', async () => {

@@ -406,8 +406,8 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const filaAjuste = (rotuloFila: string, valor: string | null, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={rotuloFila} onPress={onPress} android_ripple={{ color: c.border }}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: c.surface }}>
-      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{rotuloFila}</Text>
-      {valor ? <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.brandInk }}>{valor}</Text> : null}
+      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flexShrink: 1 }}>{rotuloFila}</Text>
+      {valor ? <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.brandInk, flexShrink: 0 }}>{valor}</Text> : null}
     </Pressable>
   )
   const avisosRechazo = avisos.rechazos.map((r) => <Notice key={r} tone="peligro">{r}</Notice>)
