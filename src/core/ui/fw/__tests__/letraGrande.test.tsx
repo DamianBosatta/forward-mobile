@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { FileText } from 'lucide-react-native'
-import { BottomBar, Segmented, TopBar } from '../index'
+import { BottomBar, MontoProtagonista, Segmented, TopBar } from '../index'
 import { DIAMETRO_NUEVA_VENTA } from '../NuevaVentaCentral'
 import { TEMAS, conTema } from '../__testing__/tema'
 
@@ -29,5 +29,14 @@ describe.each(TEMAS)('layout con letra grande (%s)', (tema) => {
     expect(label.props.adjustsFontSizeToFit).toBe(true)
     expect(label.props.numberOfLines).toBe(1)
     expect(StyleSheet.flatten(screen.getByTestId('barra-centro').props.style).width).toBe(DIAMETRO_NUEVA_VENTA)
+  })
+})
+
+describe.each(TEMAS)('MontoProtagonista (%s)', (tema) => {
+  beforeEach(() => conTema(tema))
+
+  it('keeps an amount on one line and shrinks it to fit', () => {
+    render(<MontoProtagonista color="#000">$ 2.959.747,20</MontoProtagonista>)
+    expect(screen.getByText('$ 2.959.747,20').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 })
   })
 })

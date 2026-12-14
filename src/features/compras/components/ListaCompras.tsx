@@ -3,7 +3,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, Fab, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
+  Button, DocumentCard, Fab, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -11,7 +11,7 @@ import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
-import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { CompraDtoList } from '@/libs/api-client'
@@ -157,7 +157,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
         <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={[typeScale.secundario, { color: c.ink }]}>{l.tarjeta.rotulo}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[typeScale.numeroProtagonista, cifras, { color: c.ink }]}>{l.tarjeta.importe}</Text>
+            <MontoProtagonista color={c.ink}>{l.tarjeta.importe}</MontoProtagonista>
           </View>
           <Text style={[typeScale.etiqueta, { color: c.text, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }]}>{l.tarjeta.cuenta}</Text>
         </View>
