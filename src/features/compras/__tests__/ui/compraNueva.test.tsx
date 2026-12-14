@@ -12,7 +12,7 @@ const mockGet = jest.fn()
 const mockPost = jest.fn()
 const mockPut = jest.fn()
 const mockPostConSobre = jest.fn()
-jest.mock('@/core/realtime/stockEnVivo', () => require('@/features/compras/__testing__/mockGestorStock').mockStockEnVivo())
+jest.mock('@/core/realtime/stockEnVivo')
 jest.mock('@/core/api/client', () => ({
   api: {
     get: (...a: unknown[]) => mockGet(...a),

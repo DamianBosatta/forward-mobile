@@ -11,7 +11,7 @@ import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 const mockGet = jest.fn()
 const mockPost = jest.fn()
 const mockPut = jest.fn()
-jest.mock('@/core/realtime/stockEnVivo', () => require('@/features/compras/__testing__/mockGestorStock').mockStockEnVivo())
+jest.mock('@/core/realtime/stockEnVivo')
 jest.mock('@/core/api/client', () => ({
   api: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a), put: (...a: unknown[]) => mockPut(...a), postConSobre: jest.fn() },
   API_URL: 'x',

@@ -20554,6 +20554,7 @@ export interface paths {
                     FechaDesde?: string;
                     FechaHasta?: string;
                     UsuarioId?: string;
+                    Busqueda?: string;
                     PageNumber?: number;
                     PageSize?: number;
                 };
@@ -20600,6 +20601,7 @@ export interface paths {
                     FechaDesde?: string;
                     FechaHasta?: string;
                     UsuarioId?: string;
+                    Busqueda?: string;
                     Formato?: components["schemas"]["FormatoExport"];
                 };
                 header?: never;

@@ -18,8 +18,7 @@
     "duplicates": "off"
   },
   "ignore": [
-    "libs/validations/generated/**",
-    "src/features/logistica/components/PedidoDetalleModal.tsx"
+    "libs/validations/generated/**"
   ],
   "ignoreDependencies": [
     "@react-native-community/datetimepicker",
