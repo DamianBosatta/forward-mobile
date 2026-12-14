@@ -27,6 +27,19 @@ describe.each(TEMAS)('cámara del chofer: paso "¿Se lee bien?" (%s)', (tema) =>
     expect(onFoto).not.toHaveBeenCalled()
   })
 
+  it('advierte al chofer que revise que la foto se lea antes de usarla', async () => {
+    pintar()
+    await userEvent.press(await screen.findByLabelText('Sacar la foto'))
+    expect(await screen.findByText(/Revisá que la foto se vea nítida: el número de remito, la firma y los importes tienen que leerse/)).toBeTruthy()
+    expect(screen.getByText(/tocá Repetir/)).toBeTruthy()
+  })
+
+  it('la advertencia se puede cambiar', async () => {
+    render(<CamaraChofer visible titulo="Foto del lugar" advertenciaPreview="Que se vea la puerta." onCerrar={onCerrar} onFoto={onFoto} />)
+    await userEvent.press(await screen.findByLabelText('Sacar la foto'))
+    expect(await screen.findByText('Que se vea la puerta.')).toBeTruthy()
+  })
+
   it('"Se ve bien, usar" entrega esa foto, una sola vez', async () => {
     pintar()
     await userEvent.press(await screen.findByLabelText('Sacar la foto'))

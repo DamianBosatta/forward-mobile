@@ -6,12 +6,15 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { Button } from './Button'
+import { Notice } from './Notice'
 
 interface Props {
   /** La foto recién sacada (archivo local). */
   uri: string
   /** Qué mirar en esta foto: "Fijate que se vean el número, la firma y la fecha." (se le suma "Podés hacer zoom."). */
   ayuda: string
+  /** Advertencia visible sobre los botones (solo el chofer la pide): qué revisar antes de tocar usar. */
+  advertencia?: string
   /** Descarta la foto y vuelve a sacarla. */
   onRepetir: () => void
   /** La foto se lee bien: seguir con ella. */
@@ -29,7 +32,7 @@ const ZOOM_DOBLE_TOQUE = 2.5
  * Sin animación: el zoom sigue al dedo, así que no hay nada que reducir con Reduce Motion. Quien la usa la pone dentro de
  * su `Modal` (el de la cámara ya lo es).
  */
-export function VistaPreviaFoto({ uri, ayuda, onRepetir, onUsar, ocupado = false }: Props) {
+export function VistaPreviaFoto({ uri, ayuda, advertencia, onRepetir, onUsar, ocupado = false }: Props) {
   const c = useColors()
   const { top, bottom } = useSafeAreaInsets()
   const escala = useSharedValue(1)
@@ -97,6 +100,11 @@ export function VistaPreviaFoto({ uri, ayuda, onRepetir, onUsar, ocupado = false
           </Animated.View>
         </View>
       </GestureDetector>
+      {advertencia ? (
+        <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>
+          <Notice tone="advertencia" testID="advertencia-foto">{advertencia}</Notice>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: space[3], padding: space[4] }}>
         <View style={{ flex: 1 }}>
           <Button label="Repetir" variant="secundario" disabled={ocupado} onPress={onRepetir} />

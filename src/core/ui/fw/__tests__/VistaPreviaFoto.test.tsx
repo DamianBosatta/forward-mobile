@@ -19,6 +19,13 @@ describe.each(TEMAS)('VistaPreviaFoto (%s)', (tema) => {
     expect(onUsar).toHaveBeenCalledTimes(1)
   })
 
+  it('muestra la advertencia solo cuando se la pasan', () => {
+    const { rerender } = render(<VistaPreviaFoto uri="file:///f.jpg" ayuda="x" onRepetir={jest.fn()} onUsar={jest.fn()} />)
+    expect(screen.queryByTestId('advertencia-foto')).toBeNull()
+    rerender(<VistaPreviaFoto uri="file:///f.jpg" ayuda="x" advertencia="Revisá que se lea." onRepetir={jest.fn()} onUsar={jest.fn()} />)
+    expect(screen.getByText('Revisá que se lea.')).toBeTruthy()
+  })
+
   it('mientras sube (ocupado) no deja repetir ni usar de nuevo', async () => {
     const onRepetir = jest.fn()
     const onUsar = jest.fn()
