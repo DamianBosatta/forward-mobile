@@ -142,6 +142,7 @@ export function FotoEntrega({ que, url, onUrl, onSubiendo, ayuda, guia, titulo, 
         titulo={titulo ?? `Foto ${que}`}
         subtitulo={[referencia, lugar].filter(Boolean).join(' · ') || undefined}
         guia={guia}
+        advertenciaPreview="Revisá que la foto se vea nítida y se lea bien antes de usarla. Si está movida u oscura, tocá Repetir."
         onCerrar={cerrarCamara}
         onFoto={(uri) => void subir(uri)}
       />

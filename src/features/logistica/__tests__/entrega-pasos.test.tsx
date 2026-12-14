@@ -8,6 +8,7 @@ import { themeColors } from '@/libs/theme'
 import { reiniciarCamara, sacarFoto } from '@/features/logistica/__testing__/camara'
 import { confirmarEntrega, fotoDelRemito, noSumarOtroCobro } from '@/features/logistica/__testing__/confirmar'
 import ConsolaChoferScreen from '../../../../app/(tabs)/logistica/consola'
+import { ApiError } from '@/core/api/client'
 import { armarEntrega } from '../consola/entrega'
 
 /**
@@ -55,7 +56,7 @@ const RENGLONES = [
   { ventaDetalleId: 'd1', productoId: 'pr1', productoNombre: 'Aceite 900 ml', cantidadVendida: 6, cantidadDevuelta: 0, cantidadDisponible: 6 },
 ]
 
-function pintar(h: Record<string, unknown>) {
+function pintar(h: Record<string, unknown>, renglones: unknown[] = RENGLONES) {
   useAuthStore.setState({
     user: { id: 'u1', username: 'c', nombre: 'Carlos', apellido: 'C', roles: [], permissions: [{ module: 'MOD_VIAJES', canRead: true, canUpdate: true }] },
   } as never)
@@ -63,7 +64,7 @@ function pintar(h: Record<string, unknown>) {
     url.endsWith('/hojas-ruta/h1') ? Promise.resolve(h)
       : url.includes('hojas-ruta?') ? Promise.resolve([{ id: 'h1' }])
       : url.endsWith('/medios-cobro') ? Promise.resolve(MEDIOS)
-      : url.endsWith('/hojas-ruta/h1/paradas/p1/lineas') ? Promise.resolve(RENGLONES)
+      : url.endsWith('/hojas-ruta/h1/paradas/p1/lineas') ? Promise.resolve(renglones)
       : Promise.reject(new Error(`sin respuesta: ${url}`)),
   )
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -679,5 +680,59 @@ describe('No se pudo entregar', () => {
     await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
     await waitFor(() => expect(llamadasA('/api/v1/Logistica/hojas-ruta/h1/reportar-parada')).toHaveLength(1))
     expect(llamadasA(ENTREGAR)).toHaveLength(0)
+  })
+})
+
+describe('Devolución por cantidad: líneas con fragancias (dueño 13-12, "Cantidad por línea")', () => {
+  const LINEA = 'linea-suav'
+  const CON_FRAGANCIAS = [
+    ...RENGLONES,
+    { ventaDetalleId: 'f1', productoId: 'pf1', productoNombre: 'Suavizante Lavanda', productoPadreId: LINEA, lineaNombre: 'Suavizante', fraganciaNombre: 'Lavanda', cantidadVendida: 3, cantidadDevuelta: 0, cantidadDisponible: 3 },
+    { ventaDetalleId: 'f2', productoId: 'pf2', productoNombre: 'Suavizante Vainilla', productoPadreId: LINEA, lineaNombre: 'Suavizante', fraganciaNombre: 'Vainilla', cantidadVendida: 4, cantidadDevuelta: 0, cantidadDisponible: 4 },
+  ]
+  const devolverLinea = async (n: number) => {
+    await userEvent.press(screen.getByLabelText('Sí'))
+    const mas = await screen.findByLabelText('Sumar una de Suavizante')
+    for (let k = 0; k < n; k++) await userEvent.press(mas)
+  }
+
+  it('manda una cantidad por línea en porRepartir y ninguna fragancia en items', async () => {
+    pintar(hoja(P1), CON_FRAGANCIAS)
+    await abrir()
+    await devolverLinea(3)
+    await userEvent.press(screen.getByLabelText('Sumar una de Aceite 900 ml'))
+    await userEvent.press(continuar())
+    await seguirAlCobro()
+    await aConfirmar('Abel')
+    await confirmarEntrega()
+    await waitFor(() => expect(llamadasA(ENTREGAR)).toHaveLength(1))
+    const { devolucion } = llamadasA(ENTREGAR)[0][1]
+    expect(devolucion).toEqual({ items: [{ ventaDetalleId: 'd1', cantidad: 1 }], porRepartir: [{ productoPadreId: LINEA, cantidad: 3 }] })
+  })
+
+  it('con solo una línea el resumen la nombra y el cuerpo no lleva items', async () => {
+    pintar(hoja(P1), CON_FRAGANCIAS)
+    await abrir()
+    await devolverLinea(2)
+    await userEvent.press(continuar())
+    await seguirAlCobro()
+    await aConfirmar('Abel')
+    expect(within(screen.getByLabelText('Resumen de la entrega')).getByText('2 × Suavizante')).toBeTruthy()
+    await confirmarEntrega()
+    await waitFor(() => expect(llamadasA(ENTREGAR)).toHaveLength(1))
+    expect(llamadasA(ENTREGAR)[0][1].devolucion).toEqual({ porRepartir: [{ productoPadreId: LINEA, cantidad: 2 }] })
+  })
+
+  it('si el servidor rechaza la cantidad, el chofer ve el mensaje y puede corregir', async () => {
+    pintar(hoja(P1), CON_FRAGANCIAS)
+    await abrir()
+    await devolverLinea(1)
+    await userEvent.press(continuar())
+    await seguirAlCobro()
+    await aConfirmar('Abel')
+    mockPost.mockRejectedValueOnce(new ApiError(400, 'Vuelven más unidades de esa línea que las que quedan por devolver.', [], 'DevolucionPorCantidadSuperaLoVendido' as never))
+    await confirmarEntrega()
+    expect(await screen.findByText('Vuelven más unidades de esa línea que las que quedan por devolver.')).toBeTruthy()
+    expect(screen.getByLabelText('Resumen de la entrega')).toBeTruthy()
   })
 })

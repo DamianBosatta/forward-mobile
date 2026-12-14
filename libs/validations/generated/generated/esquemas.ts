@@ -1186,9 +1186,15 @@ export const CobroEnEntregaInputSchema = z.object({
   lineas: z.array(LineaCobroEntregaInputSchema).nullable().optional(),
 })
 
+export const DevolucionPorCantidadInputSchema = z.object({
+  cantidad: z.number().optional(),
+  productoPadreId: z.string().optional(),
+})
+
 export const DevolucionEnEntregaInputSchema = z.object({
   items: z.array(NotaCreditoItemInputSchema).nullable().optional(),
   motivo: z.string().nullable().optional(),
+  porRepartir: z.array(DevolucionPorCantidadInputSchema).nullable().optional(),
 })
 
 export const FirmaEnEntregaInputSchema = z.object({ fotoUrl: z.string().nullable().optional() })
@@ -1638,6 +1644,11 @@ export const RendirCobrosChoferCommandSchema = z.object({
 
 export const ReordenarRutaRequestSchema = z.object({
   paradaIds: z.array(z.string()).nullable().optional(),
+})
+
+export const RepartirDevolucionRequestSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  reparto: z.array(NotaCreditoItemInputSchema).nullable().optional(),
 })
 
 export const MotivoNoCobroSchema = z.enum(['YaPago', 'NoPago', 'EstabaCerrado'])

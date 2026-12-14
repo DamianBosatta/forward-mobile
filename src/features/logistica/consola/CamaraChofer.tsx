@@ -18,11 +18,14 @@ interface Props {
   onCerrar: () => void
   /** Qué revisar en el paso "¿Se lee bien?" antes de usar la foto. */
   ayudaPreview?: string
+  /** Advertencia al chofer antes de tocar usar; sin ella se usa la del remito. */
+  advertenciaPreview?: string
   /** La foto aceptada ("Se ve bien, usar", archivo local); quien la pidió la sube. */
   onFoto: (uri: string) => void
 }
 
 const AYUDA_PREVIEW = 'Fijate que se vean el número, la firma y la fecha.'
+const ADVERTENCIA_PREVIEW = 'Revisá que la foto se vea nítida: el número de remito, la firma y los importes tienen que leerse. Si está movida u oscura, tocá Repetir.'
 
 /** Calidad baja: el servidor corta en 2 MB por foto (Kestrel, 413). Subirla sin medir una foto típica arriesga el cierre de la entrega. */
 const CALIDAD = 0.4
@@ -31,7 +34,7 @@ const CALIDAD = 0.4
  * Lámina ChoferCamara (C3): la cámara propia de la app, a pantalla completa, con el encuadre y la guía.
  * Solo cámara, nunca la galería: la foto se saca en el momento. El permiso se explica como en el escáner.
  */
-export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = AYUDA_PREVIEW, onCerrar, onFoto }: Props) {
+export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = AYUDA_PREVIEW, advertenciaPreview = ADVERTENCIA_PREVIEW, onCerrar, onFoto }: Props) {
   const c = useColors()
   const { top, bottom } = useSafeAreaInsets()
   const [permiso, pedirPermiso] = useCameraPermissions()
@@ -121,7 +124,7 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = 
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={revisando ? () => setRevisando(null) : cerrar}>
       {revisando ? (
-        <VistaPreviaFoto uri={revisando} ayuda={ayudaPreview} onRepetir={() => setRevisando(null)} onUsar={usar} />
+        <VistaPreviaFoto uri={revisando} ayuda={ayudaPreview} advertencia={advertenciaPreview} onRepetir={() => setRevisando(null)} onUsar={usar} />
       ) : (
       <View accessibilityLabel="Cámara" style={{ flex: 1, backgroundColor: c.panelOscuro, paddingTop: top, paddingBottom: bottom }}>
         <View style={{ height: 64, flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>

@@ -158,8 +158,8 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
           ) : null}
           {paso === 'carrito' && error ? <Notice tone="peligro" testID="carrito-error">{error}</Notice> : null}
           {paso === 'entrega' && autorizacion.length > 0 ? (
-            <Notice tone="advertencia" title="Esta venta necesita autorización" testID="revisar-autorizacion">
-              {`${autorizacion.map((m) => `• ${m.charAt(0).toUpperCase()}${m.slice(1)}.`).join('\n')}\nPodés confirmarla igual: queda en Por autorizar.`}
+            <Notice tone="advertencia" title={ventaDirecta ? 'Esta venta no se puede llevar ahora' : 'Esta venta necesita autorización'} testID="revisar-autorizacion">
+              {`${autorizacion.map((m) => `• ${m.charAt(0).toUpperCase()}${m.slice(1)}.`).join('\n')}\n${ventaDirecta ? TEXTO_VENTA_DIRECTA.noPasaPorAutorizacion : 'Podés confirmarla igual: queda en Por autorizar.'}`}
             </Notice>
           ) : null}
           {paso === 'carrito' ? (
