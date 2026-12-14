@@ -28550,6 +28550,8 @@ export interface components {
             /** Format: double */
             monto: number;
             montoMoneda?: string | null;
+            /** Format: double */
+            montoTotalPago?: number | null;
             /** Format: date-time */
             fechaImputacion: string;
             origen: components["schemas"]["ImputacionOrigen"];
@@ -32422,6 +32424,8 @@ export interface components {
             anuladoPorNombre?: string | null;
             /** Format: date-time */
             fechaAnulacion?: string | null;
+            ventasImputadas?: string | null;
+            facturasImputadas?: string | null;
         };
         TesoreriaListDtoPaginatedResponse: {
             /** Format: int32 */
@@ -33677,6 +33681,8 @@ export interface components {
             id: string;
             codigo: string;
             clienteNombre: string;
+            /** Format: int32 */
+            numeroNotaEntrega?: number | null;
             direccion: string;
             /** Format: double */
             latitude?: number | null;
