@@ -71,6 +71,11 @@ export interface FormEntrega {
   lineas: LineaCobroForm[]
   /** Cantidad devuelta por renglón (`ventaDetalleId` → texto del campo). */
   devolucion: Record<string, string>
+  /**
+   * Cantidad devuelta por línea con fragancias (`productoPadreId` → texto del campo): el chofer dice cuántas unidades de
+   * la línea vuelven y la oficina las reparte por fragancia. Viaja en `porRepartir`, nunca en `items`.
+   */
+  devolucionPorLinea?: Record<string, string>
   /** Solo viaja si hay devolución (observaciones, TODO API). */
   motivoDevolucion?: string | null
 }
@@ -80,6 +85,65 @@ export type EntregaArmada = Omit<CuerpoEntregaParada, 'claveIdempotencia'>
 
 type LineaCobro = components['schemas']['LineaCobroEntregaInput']
 type RenglonDevuelto = components['schemas']['NotaCreditoItemInput']
+type LineaDevuelta = components['schemas']['DevolucionPorCantidadInput']
+type RenglonParada = components['schemas']['LineaParadaDto']
+
+const ERROR_CANTIDAD = 'Revisá las cantidades devueltas.'
+const ERROR_TOPE = 'Se devuelve más de lo que se puede devolver de un producto.'
+
+/**
+ * Las cantidades cargadas (id → texto del campo) como números, sin las vacías ni las de cero. Una sola regla para el
+ * renglón suelto y para la línea con fragancias: negativa o ilegible es un error, y pasarse del tope también.
+ */
+export function cantidadesDevueltas(valores: Record<string, string>, topes: Record<string, number>): { error: string } | { cantidades: { id: string; cantidad: number }[] } {
+  const cantidades: { id: string; cantidad: number }[] = []
+  for (const [id, valor] of Object.entries(valores)) {
+    if (!valor.trim()) continue
+    const cantidad = leerNumero(valor)
+    if (cantidad == null || cantidad < 0) return { error: ERROR_CANTIDAD }
+    if (cantidad > (topes[id] ?? 0)) return { error: ERROR_TOPE }
+    if (cantidad > 0) cantidades.push({ id, cantidad })
+  }
+  return { cantidades }
+}
+
+/** Una fila del paso de devolución: un producto sin fragancias, o toda una línea con fragancias que se cuenta junta. */
+export type FilaDevolucion =
+  | { tipo: 'renglon'; renglon: RenglonParada }
+  | { tipo: 'linea'; productoPadreId: string; lineaNombre: string; marca?: string | null; codigoPropio?: string | null; vendida: number; disponible: number }
+
+/**
+ * Agrupa lo que se puede devolver: los renglones con `productoPadreId` (fragancias de una línea) pasan a una sola fila por
+ * línea, con lo vendido y lo que queda por devolver de todas sus fragancias; el resto queda como siempre. Sin nada
+ * disponible no hay fila. Mantiene el orden en que aparece cada producto o línea.
+ */
+export function filasDeDevolucion(renglones: readonly RenglonParada[] | undefined): FilaDevolucion[] {
+  const filas: FilaDevolucion[] = []
+  const lineas = new Map<string, Extract<FilaDevolucion, { tipo: 'linea' }>>()
+  for (const r of renglones ?? []) {
+    const padre = r.productoPadreId
+    if (!padre) {
+      if ((r.cantidadDisponible ?? 0) > 0) filas.push({ tipo: 'renglon', renglon: r })
+      continue
+    }
+    let fila = lineas.get(padre)
+    if (!fila) {
+      fila = { tipo: 'linea', productoPadreId: padre, lineaNombre: r.lineaNombre ?? r.productoNombre ?? 'Línea', marca: r.marca, codigoPropio: r.codigoPropio, vendida: 0, disponible: 0 }
+      lineas.set(padre, fila)
+      filas.push(fila)
+    }
+    fila.vendida += r.cantidadVendida ?? 0
+    fila.disponible += r.cantidadDisponible ?? 0
+  }
+  return filas.filter((f) => f.tipo === 'renglon' || f.disponible > 0)
+}
+
+/** Lo que todavía puede volver de cada línea con fragancias (`productoPadreId` → unidades). */
+export function topesPorLinea(renglones: readonly RenglonParada[] | undefined): Record<string, number> {
+  const topes: Record<string, number> = {}
+  for (const f of filasDeDevolucion(renglones)) if (f.tipo === 'linea') topes[f.productoPadreId] = f.disponible
+  return topes
+}
 
 export function armarLinea(l: LineaCobroForm, n: number): { linea: LineaCobro } | { error: string } {
   if (!l.medio) return { error: `Elegí el medio del cobro ${n}.` }
@@ -101,7 +165,7 @@ export function armarLinea(l: LineaCobroForm, n: number): { linea: LineaCobro } 
  */
 export function armarEntrega(
   f: FormEntrega,
-  ctx: { exigeFotoRemito: boolean; disponibles: Record<string, number> },
+  ctx: { exigeFotoRemito: boolean; disponibles: Record<string, number>; disponiblesPorLinea?: Record<string, number> },
 ): { entrega: EntregaArmada } | { error: string } {
   const receptor = f.receptor.trim()
   if (ctx.exigeFotoRemito && !f.remitoUrl && !f.remitoLocal) return { error: 'Falta la foto del remito firmado: sin ella no se cierra la entrega.' }
@@ -113,23 +177,23 @@ export function armarEntrega(
     lineas.push(r.linea)
   }
 
-  const items: RenglonDevuelto[] = []
-  for (const [ventaDetalleId, valor] of Object.entries(f.devolucion)) {
-    if (!valor.trim()) continue
-    const cantidad = leerNumero(valor)
-    if (cantidad == null || cantidad < 0) return { error: 'Revisá las cantidades devueltas.' }
-    if (cantidad === 0) continue
-    if (cantidad > (ctx.disponibles[ventaDetalleId] ?? 0)) return { error: 'Se devuelve más de lo que se puede devolver de un producto.' }
-    items.push({ ventaDetalleId, cantidad })
-  }
+  const sueltos = cantidadesDevueltas(f.devolucion, ctx.disponibles)
+  if ('error' in sueltos) return sueltos
+  const delasLineas = cantidadesDevueltas(f.devolucionPorLinea ?? {}, ctx.disponiblesPorLinea ?? {})
+  if ('error' in delasLineas) return delasLineas
+  const items: RenglonDevuelto[] = sueltos.cantidades.map(({ id, cantidad }) => ({ ventaDetalleId: id, cantidad }))
+  const porRepartir: LineaDevuelta[] = delasLineas.cantidades.map(({ id, cantidad }) => ({ productoPadreId: id, cantidad }))
+  // Sin líneas por cantidad el cuerpo es el de siempre ({ items }): su huella de idempotencia no cambia.
+  const devolucion = items.length === 0 && porRepartir.length === 0 ? undefined
+    : { ...(items.length > 0 ? { items } : {}), ...(porRepartir.length > 0 ? { porRepartir } : {}) }
 
   return {
     entrega: {
       nombreReceptor: receptor || undefined,
       evidenciaUrl: f.remitoUrl ?? undefined,
-      observaciones: observacionesDeEntrega(f.observaciones, items.length > 0 ? f.motivoDevolucion : null),
+      observaciones: observacionesDeEntrega(f.observaciones, devolucion ? f.motivoDevolucion : null),
       cobro: lineas.length > 0 ? { imputacion: 'PedidoActual', lineas } : undefined,
-      devolucion: items.length > 0 ? { items } : undefined,
+      devolucion,
     },
   }
 }

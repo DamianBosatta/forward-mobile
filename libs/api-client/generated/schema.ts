@@ -8381,6 +8381,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devoluciones/{id}/repartir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RepartirDevolucionRequest"];
+                    "text/json": components["schemas"]["RepartirDevolucionRequest"];
+                    "application/*+json": components["schemas"]["RepartirDevolucionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devoluciones/{id}/rechazar": {
         parameters: {
             query?: never;
@@ -27032,6 +27121,7 @@ export interface components {
         DevolucionEnEntregaInput: {
             motivo?: string | null;
             items?: components["schemas"]["NotaCreditoItemInput"][] | null;
+            porRepartir?: components["schemas"]["DevolucionPorCantidadInput"][] | null;
         };
         DevolucionPendienteDto: {
             /** Format: uuid */
@@ -27055,6 +27145,7 @@ export interface components {
             solicitadaPor?: string | null;
             items?: components["schemas"]["DevolucionPendienteItemDto"][] | null;
             origen: string;
+            porRepartir: components["schemas"]["DevolucionPorRepartirDto"][];
         };
         DevolucionPendienteDtoIEnumerableResponse: {
             /** Format: int32 */
@@ -27080,6 +27171,24 @@ export interface components {
             precioUnitario?: number;
             /** Format: double */
             subtotal?: number;
+        };
+        DevolucionPorCantidadInput: {
+            /** Format: uuid */
+            productoPadreId?: string;
+            /** Format: double */
+            cantidad?: number;
+        };
+        DevolucionPorRepartirDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productoPadreId: string;
+            lineaNombre: string;
+            marca?: string | null;
+            codigoPropio?: string | null;
+            /** Format: double */
+            cantidad: number;
+            fragancias: components["schemas"]["FraganciaPorRepartirDto"][];
         };
         DevolucionProveedorDto: {
             /** Format: uuid */
@@ -28047,6 +28156,21 @@ export interface components {
             data?: components["schemas"]["FotosDelDiaDto"];
             codigo?: string | null;
         };
+        FraganciaPorRepartirDto: {
+            /** Format: uuid */
+            ventaDetalleId: string;
+            /** Format: uuid */
+            productoId: string;
+            fraganciaNombre: string;
+            /** Format: double */
+            cantidadVendida: number;
+            /** Format: double */
+            cantidadDevuelta: number;
+            /** Format: double */
+            maximo: number;
+            /** Format: double */
+            precioUnitario: number;
+        };
         FraganciaResponse: {
             /** Format: uuid */
             id?: string;
@@ -28585,6 +28709,10 @@ export interface components {
             cantidadDisponible: number;
             marca?: string | null;
             codigoPropio?: string | null;
+            /** Format: uuid */
+            productoPadreId?: string | null;
+            lineaNombre?: string | null;
+            fraganciaNombre?: string | null;
         };
         LineaParadaDtoListResponse: {
             /** Format: int32 */
@@ -31136,6 +31264,10 @@ export interface components {
             productoNombre?: string | null;
             marca?: string | null;
             codigoPropio?: string | null;
+            /** Format: uuid */
+            productoPadreId?: string | null;
+            lineaNombre?: string | null;
+            fraganciaNombre?: string | null;
             /** Format: double */
             cantidadVendida?: number;
             /** Format: double */
@@ -31157,6 +31289,10 @@ export interface components {
         };
         ReordenarRutaRequest: {
             paradaIds?: string[] | null;
+        };
+        RepartirDevolucionRequest: {
+            reparto?: components["schemas"]["NotaCreditoItemInput"][] | null;
+            claveIdempotencia?: string | null;
         };
         ReportarNoCobroCommand: {
             motivo?: components["schemas"]["MotivoNoCobro"];

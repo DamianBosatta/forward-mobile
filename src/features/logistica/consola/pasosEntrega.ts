@@ -1,7 +1,7 @@
 import { formatImporte } from '@/core/ui/fw/formatImporte'
 import { leerNumero } from '@/core/utils/numero'
 import { redondear2 } from '@/libs/reglas/dinero'
-import { armarLinea, montoDeLinea, montoValidoDeLinea, type LineaCobroForm } from './entrega'
+import { armarLinea, cantidadesDevueltas, montoDeLinea, montoValidoDeLinea, type LineaCobroForm } from './entrega'
 
 /**
  * Los pasos de la entrega del chofer (lienzo de entrega, láminas chofer-03 a chofer-05): devolución,
@@ -21,10 +21,13 @@ export function posicionDePaso(paso: Paso): { numero: number; total: number } {
   return { numero: PASOS.indexOf(paso) + 2, total: PASOS.length + 1 }
 }
 
-/** Paso de devolución: hay que haber elegido, y si devuelve, cargar algo válido. */
-export function razonDevolucionPaso(hayDevolucion: boolean | null, valores: Record<string, string>, disponibles: Record<string, number>): string | null {
+/** Paso de devolución: hay que haber elegido, y si devuelve, cargar algo válido (renglones sueltos y/o líneas con fragancias). */
+export function razonDevolucionPaso(
+  hayDevolucion: boolean | null, valores: Record<string, string>, disponibles: Record<string, number>,
+  porLinea?: Record<string, string>, topesLinea?: Record<string, number>,
+): string | null {
   if (hayDevolucion === null) return 'Elegí si hay devolución'
-  return hayDevolucion ? razonDevolucion(valores, disponibles) : null
+  return hayDevolucion ? razonDevolucion(valores, disponibles, porLinea, topesLinea) : null
 }
 
 /**
@@ -39,17 +42,16 @@ export function razonConfirmar(ctx: {
   return null
 }
 
-/** Al menos un producto, y nada que el servidor rechace seguro (mismos textos que `armarEntrega`). */
-export function razonDevolucion(valores: Record<string, string>, disponibles: Record<string, number>): string | null {
-  let alguno = false
-  for (const [id, valor] of Object.entries(valores)) {
-    if (!valor.trim()) continue
-    const cantidad = leerNumero(valor)
-    if (cantidad == null || cantidad < 0) return 'Revisá las cantidades devueltas.'
-    if (cantidad > (disponibles[id] ?? 0)) return 'Se devuelve más de lo que se puede devolver de un producto.'
-    if (cantidad > 0) alguno = true
-  }
-  return alguno ? null : 'Indicá qué devuelve'
+/** Al menos un producto o línea, y nada que el servidor rechace seguro (mismos textos que `armarEntrega`). */
+export function razonDevolucion(
+  valores: Record<string, string>, disponibles: Record<string, number>,
+  porLinea: Record<string, string> = {}, topesLinea: Record<string, number> = {},
+): string | null {
+  const sueltos = cantidadesDevueltas(valores, disponibles)
+  if ('error' in sueltos) return sueltos.error
+  const lineas = cantidadesDevueltas(porLinea, topesLinea)
+  if ('error' in lineas) return lineas.error
+  return sueltos.cantidades.length + lineas.cantidades.length > 0 ? null : 'Indicá qué devuelve'
 }
 
 const centavos = (n: number) => Math.round(redondear2(n) * 100)

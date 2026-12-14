@@ -12,7 +12,7 @@ import { leerNumero } from '@/core/utils/numero'
 import { redondear2 } from '@/libs/reglas/dinero'
 import { DETALLE_MOTIVO_NO_ENTREGA, MOTIVOS_NO_ENTREGA } from './hojaDeRuta'
 import { etiquetaNota, importeParada } from './cobroParada'
-import { armarEntrega, montoDeLinea, razonPendiente, type EntregaArmada, type FormEntrega } from './entrega'
+import { armarEntrega, filasDeDevolucion, montoDeLinea, razonPendiente, topesPorLinea, type EntregaArmada, type FormEntrega } from './entrega'
 import { razonCobro, razonDevolucionPaso, razonConfirmar, avisoDeCobro, cobroMuyDeMas, comparacionDeCobro, faltaACuenta, posicionDePaso, sinCobroDeDinero, totalRepartido, type ContextoCobro, type Paso } from './pasosEntrega'
 import { FotoEntrega } from './FotoEntrega'
 import { FirmarRemito } from './FirmarRemito'
@@ -48,7 +48,7 @@ interface Props {
 export type Resultado = 'entregado' | 'noEntregado'
 
 const formVacio = (): FormEntrega => ({
-  receptor: '', observaciones: '', remitoUrl: null, remitoLocal: null, lineas: [], devolucion: {},
+  receptor: '', observaciones: '', remitoUrl: null, remitoLocal: null, lineas: [], devolucion: {}, devolucionPorLinea: {},
 })
 
 const TITULO_PASO: Record<Paso, string> = { devolucion: 'Devoluciones', cobro: 'Cobro', confirmar: 'Cerrar entrega' }
@@ -109,7 +109,8 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   // Sin dinero cobrado ("No paga") la firma (foto del remito firmado) es obligatoria para cerrar (S8).
   const sinCobro = sinCobroDeDinero(lineas)
   const remitoObligatorio = exigeFotoRemito || sinCobro
-  const form: FormEntrega = { ...f, lineas, devolucion: hayDevolucion ? f.devolucion : {} }
+  const topesLinea = topesPorLinea(renglones.data)
+  const form: FormEntrega = { ...f, lineas, devolucion: hayDevolucion ? f.devolucion : {}, devolucionPorLinea: hayDevolucion ? f.devolucionPorLinea : {} }
 
   const eligiendo = entregado && paso === 'devolucion' && hayDevolucion !== true
   const enviada = entregado && paso === 'devolucion' && hayDevolucion === true && devEnviada
@@ -120,7 +121,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   }
   let razon: string | null
   if (!entregado) razon = razonPendiente({ entregado: false, motivo, subiendo: subiendo > 0 })
-  else if (paso === 'devolucion') razon = razonDevolucionPaso(hayDevolucion, f.devolucion, disponibles)
+  else if (paso === 'devolucion') razon = razonDevolucionPaso(hayDevolucion, f.devolucion, disponibles, f.devolucionPorLinea, topesLinea)
   else if (paso === 'cobro') razon = razonCobro(ctxCobro)
   else razon = razonConfirmar({ exigeFotoRemito, sinCobro, remitoUrl: f.remitoUrl, remitoLocal: f.remitoLocal, subiendo: subiendo > 0 })
   const listo = razon === null
@@ -170,7 +171,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
       onConfirmar({ entregado: false, motivoRechazo: motivo ?? undefined, observaciones: (motivo === 'Otro' ? f.observaciones.trim() : '') || undefined, evidenciaUrl: lugarUrl ?? undefined })
       return
     }
-    const r = armarEntrega(form, { exigeFotoRemito: remitoObligatorio, disponibles })
+    const r = armarEntrega(form, { exigeFotoRemito: remitoObligatorio, disponibles, disponiblesPorLinea: topesLinea })
     if ('error' in r) {
       setConfirmando(false)
       setErrorForm(r.error)
@@ -253,6 +254,8 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
               conError={renglones.isError}
               valores={f.devolucion}
               onCambio={(id, v) => cambiar({ devolucion: { ...f.devolucion, [id]: v } })}
+              valoresPorLinea={f.devolucionPorLinea}
+              onCambioPorLinea={(id, v) => cambiar({ devolucionPorLinea: { ...f.devolucionPorLinea, [id]: v } })}
               motivo={f.motivoDevolucion ?? null}
               onMotivo={(m) => cambiar({ motivoDevolucion: m })}
             />
@@ -315,8 +318,10 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 d={{
                   receptor: f.receptor.trim(),
                   conFotoRemito: !!(f.remitoUrl || f.remitoLocal),
-                  devueltos: (renglones.data ?? [])
-                    .map((r) => ({ nombre: r.productoNombre ?? 'Producto', cantidad: leerNumero(form.devolucion[r.ventaDetalleId ?? ''] ?? '') ?? 0 }))
+                  devueltos: filasDeDevolucion(renglones.data)
+                    .map((fila) => fila.tipo === 'linea'
+                      ? { nombre: fila.lineaNombre, cantidad: leerNumero(form.devolucionPorLinea?.[fila.productoPadreId] ?? '') ?? 0 }
+                      : { nombre: fila.renglon.productoNombre ?? 'Producto', cantidad: leerNumero(form.devolucion[fila.renglon.ventaDetalleId ?? ''] ?? '') ?? 0 })
                     .filter((x) => x.cantidad > 0),
                   cobros: lineas.map((l) => ({ medio: l.medio?.nombre ?? '', monto: montoDeLinea(l) ?? 0, conFoto: !!l.fotoUrl })),
                 }}
