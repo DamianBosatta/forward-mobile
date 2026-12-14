@@ -104,7 +104,7 @@ describe('Buscar', () => {
     // El ancestro más cercano del campo que también tiene el botón de volver es la fila de 64 de la barra.
     let fila: any = campo.parent
     while (fila && !within(fila).queryByRole('button', { name: 'Volver' })) fila = fila.parent
-    expect(StyleSheet.flatten(fila.props.style).height).toBe(64)
+    expect(StyleSheet.flatten(fila.props.style).minHeight).toBe(64)
     let barra: any = fila
     while (barra && StyleSheet.flatten(barra.props.style ?? {}).backgroundColor !== themeColors.light.topBar) barra = barra.parent
     expect(barra).toBeTruthy()
