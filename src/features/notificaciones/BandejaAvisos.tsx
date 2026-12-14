@@ -5,6 +5,7 @@ import { CheckCheck, Settings } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, Segmented, TopBar, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { FilaActualizacion } from '@/core/ui/FilaActualizacion'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -96,6 +97,7 @@ export function BandejaAvisos() {
         ListHeaderComponent={
           <View style={{ gap: space[3] }}>
             <FormContainer style={{ gap: space[3] }}>
+              <FilaActualizacion />
               {/* Propuesta Cuenta, frame 8: "Calendario | Avisos N" baja al cuerpo, arriba del filtro. */}
               <CalendarioAvisosTabs actual="avisos" sinLeer={noLeidas} onElegir={() => router.push('/calendario' as never)} />
               <Segmented<Filtro>

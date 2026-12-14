@@ -5,14 +5,16 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAvisosNoLeidosQuery } from '@/libs/api-client/notificaciones'
 import { fiscalesSinLeer } from './avisos'
 import { invalidarNotificaciones } from '@/libs/api-client/invalidaciones'
+import { useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 
 /** Cada cuánto se vuelve a mirar el badge con la app abierta (un push lo refresca al llegar; esto cubre al que no tiene push). */
 export const INTERVALO_BADGE_MS = 60_000
 
-/** Cantidad de avisos sin leer del usuario; cero sin sesión o mientras no llega. */
+/** Cantidad de avisos sin leer del usuario, más uno si hay una versión nueva de la app esperando; cero sin sesión o mientras no llega. */
 export function useAvisosNoLeidos(): number {
   const autenticado = useAuthStore((s) => s.isAuthenticated)
-  return useAvisosNoLeidosQuery(autenticado, INTERVALO_BADGE_MS, fiscalesSinLeer).data ?? 0
+  const actualizacion = useActualizacionLista((s) => s.pendiente) ? 1 : 0
+  return (useAvisosNoLeidosQuery(autenticado, INTERVALO_BADGE_MS, fiscalesSinLeer).data ?? 0) + actualizacion
 }
 
 /**
