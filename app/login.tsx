@@ -13,14 +13,18 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { useTecladoVisible } from '@/core/utils/useTecladoVisible'
 import {
-  authenticateWithBiometrics,
-  getBiometricChoice,
+  deleteStoredPassword,
+  forgetBiometricLogin,
   getBiometricChoiceFor,
-  hasSavedCredentials,
+  isBiometricLoginEnabled,
   isBiometricsAvailable,
-  saveCredentials,
+  readPermission,
+  takeReactivateNotice,
 } from '@/features/auth/utils/biometrics'
+import { servidorSinHuella } from '@/features/auth/lib/permisoDeHuella'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
+import { logger } from '@/core/utils/logger'
 import { API_URL, setApiUrl, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
 
 /** El mismo tope que aplica `useAuth` antes de bloquear el ingreso. */
@@ -30,6 +34,13 @@ const ENTORNOS: SegmentedOption<string>[] = [
   { value: ENV_PROD, label: 'Producción' },
   { value: ENV_LOCAL, label: 'Local' },
 ]
+
+/** Una sola vez, al actualizar desde una versión que guardaba la contraseña en el teléfono. */
+const AVISO_REACTIVAR = 'Por seguridad, la huella se activa de nuevo: entrá una vez con tu contraseña y te la ofrecemos.'
+const TELEFONO_SIN_HUELLA = 'Este teléfono ya no tiene una huella cargada. Entrá con tu contraseña.'
+const HUELLAS_CAMBIADAS = 'Las huellas de este teléfono cambiaron. Entrá con tu contraseña y activala de nuevo.'
+const HUELLA_DE_OTRO = 'La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.'
+const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.'
 
 /**
  * Ingreso (variante A de la maqueta del login; reglas mobile §15): usuario y contraseña o huella.
@@ -46,16 +57,19 @@ export default function LoginScreen() {
   // Con el teclado abierto la barra del sistema queda tapada: no se suma.
   const insetInferior = teclado ? 0 : insets.bottom
   const queryClient = useQueryClient()
-  const { login, isLoading, error, isLocked, failedAttempts } = useAuth()
+  const { login, entrarConPermiso, isLoading, error, isLocked, failedAttempts } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [verContrasena, setVerContrasena] = useState(false)
   const [faltanDatos, setFaltanDatos] = useState(false)
   const [ofrecerHuella, setOfrecerHuella] = useState(false)
+  // Aparte de `error`: lo que pasa con la huella no es una contraseña mal escrita, no marca los campos.
+  const [avisoHuella, setAvisoHuella] = useState<{ tono: 'info' | 'advertencia'; texto: string } | null>(null)
   const [currentUrl, setCurrentUrl] = useState(API_URL)
   const [foco, setFoco] = useState<'usuario' | 'contrasena' | null>(null)
   const contrasenaRef = useRef<TextInputInstance>(null)
+  const entrando = useRef(false)
   // Alcanzabilidad desconocida no apaga el ingreso: solo "sin red" afirmado.
   const sinConexion = !useNetworkStatus({ desconocidoCuentaComoSinRed: false }).isConnected
 
@@ -64,24 +78,57 @@ export default function LoginScreen() {
     router.replace('/(tabs)')
   }
 
-  const entrarConHuella = async () => {
-    safeHaptics.impact('medium')
-    const creds = await authenticateWithBiometrics()
-    if (!creds) return
-    if (await login(creds.username, creds.password)) entrar()
+  /** El permiso ya no sirve: se borra del teléfono y el próximo ingreso con contraseña ofrece activarla de nuevo. */
+  const olvidarHuella = async (texto: string) => {
+    setOfrecerHuella(false)
+    setAvisoHuella({ tono: 'advertencia', texto })
+    await forgetBiometricLogin()
   }
+
+  /**
+   * Un ingreso por vez, sea con huella o con contraseña: dos a la par dejan la sesión de uno con los datos del otro, o una
+   * sesión abierta en el servidor que nadie usa. Va en un ref porque el estado llega recién en el próximo render.
+   */
+  const deAUno = async (ingreso: () => Promise<void>) => {
+    const { isAuthenticated, accessToken } = useAuthStore.getState()
+    // Con la sesión ya abierta, la pantalla se está yendo.
+    if (entrando.current || (isAuthenticated && accessToken)) return
+    entrando.current = true
+    try {
+      await ingreso()
+    } finally {
+      entrando.current = false
+    }
+  }
+
+  const entrarConHuella = () => deAUno(async () => {
+    safeHaptics.impact('medium')
+    setAvisoHuella(null)
+    const lectura = await readPermission()
+    if (lectura.status === 'cancelled') return
+    if (lectura.status === 'unavailable') {
+      setOfrecerHuella(false)
+      return setAvisoHuella({ tono: 'advertencia', texto: TELEFONO_SIN_HUELLA })
+    }
+    if (lectura.status === 'unreadable') return setAvisoHuella({ tono: 'advertencia', texto: HUELLA_ILEGIBLE })
+    if (lectura.status === 'lost') return olvidarHuella(HUELLAS_CAMBIADAS)
+    if (lectura.status === 'someone-else') return olvidarHuella(HUELLA_DE_OTRO)
+    const r = await entrarConPermiso(lectura.permission)
+    if (r.entro) return entrar()
+    safeHaptics.notification('error')
+    if (r.permisoInvalido) return olvidarHuella(r.mensaje)
+    setAvisoHuella({ tono: 'advertencia', texto: r.mensaje })
+  })
 
   useEffect(() => {
     let vivo = true
     void (async () => {
-      const [disponible, guardadas, eleccion] = await Promise.all([
-        isBiometricsAvailable(),
-        hasSavedCredentials(),
-        getBiometricChoice(),
-      ])
+      await deleteStoredPassword()
+      const [disponible, prendida] = await Promise.all([isBiometricsAvailable(), isBiometricLoginEnabled()])
       if (!vivo) return
       // Only the button: the fingerprint is asked when it is pressed, never on its own (S2).
-      setOfrecerHuella(disponible && guardadas && eleccion === 'enabled')
+      setOfrecerHuella(disponible && prendida)
+      if (disponible && (await takeReactivateNotice()) && vivo) setAvisoHuella({ tono: 'info', texto: AVISO_REACTIVAR })
     })()
     return () => { vivo = false }
   }, [])
@@ -90,28 +137,31 @@ export default function LoginScreen() {
     if (error) safeHaptics.notification('error')
   }, [error])
 
-  const ingresar = async () => {
+  const ingresar = () => deAUno(async () => {
     safeHaptics.impact('heavy')
     if (!username.trim() || !password.trim()) {
       setFaltanDatos(true)
       return
     }
+    setAvisoHuella(null)
     if (!(await login(username, password))) return
-    const creds = { username: username.trim(), password: password.trim() }
-    // Bound to the username: if someone else had decided, their decision and credential are deleted first.
-    const [eleccion, disponible] = await Promise.all([getBiometricChoiceFor(creds.username), isBiometricsAvailable()])
-    if (eleccion === 'enabled') {
-      // Turned on in Mi cuenta: saved now, behind device authentication. Cancelling it only skips the save.
-      try {
-        await saveCredentials(creds)
-      } catch {
-        // The person cancelled the device authentication: the session stays open, nothing is saved.
-      }
-    } else if (eleccion === null && disponible) {
-      // Opt-in: asked once the session is open (`OfertaDeHuella`); nothing is saved until the person accepts.
-      useOfertaDeHuella.getState().ofrecer(creds)
-    }
+    await ofrecerLaHuella({ username: username.trim(), password: password.trim() })
     entrar()
+  })
+
+  /** Opt-in: se pregunta con la sesión ya abierta (`OfertaDeHuella`). Nunca frena el ingreso. */
+  const ofrecerLaHuella = async (oferta: { username: string; password: string }) => {
+    try {
+      const perfil = useAuthStore.getState().user
+      // Bound to the person: if someone else had decided, their decision and permission are deleted first.
+      const [eleccion, disponible] = await Promise.all([
+        getBiometricChoiceFor(oferta.username, perfil?.username, perfil?.email),
+        isBiometricsAvailable(),
+      ])
+      if (eleccion === null && disponible && !servidorSinHuella()) useOfertaDeHuella.getState().ofrecer(oferta)
+    } catch (e) {
+      logger.warn('No se pudo leer la elección de huella', e)
+    }
   }
 
   const cambiarEntorno = async (url: string) => {
@@ -226,6 +276,7 @@ export default function LoginScreen() {
 
       {/* PROPUESTA de la lámina: sin red el ingreso y la huella quedan apagados (ambos necesitan al servidor). */}
       {sinConexion ? <Notice tone="advertencia">Sin conexión. Conectate a internet para ingresar; se reintenta solo.</Notice> : null}
+      {avisoHuella ? <Notice tone={avisoHuella.tono} testID="login-aviso-huella">{avisoHuella.texto}</Notice> : null}
       {faltanDatos ? <Notice tone="advertencia">Completá tu usuario y tu contraseña.</Notice> : null}
       {/* Un solo aviso: el texto del servidor y, adentro, los intentos que quedan. */}
       {error && !faltanDatos ? (

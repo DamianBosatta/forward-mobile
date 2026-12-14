@@ -3,7 +3,7 @@ import { useRouter, useSegments, useRootNavigationState } from 'expo-router'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { configureApiClient } from '@/core/api/client'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { cerrarSesion } from '@/features/auth/lib/cerrarSesion'
+import { alRechazarElRefresh, cerrarSesion } from '@/features/auth/lib/cerrarSesion'
 
 /**
  * Auth Guard Hook
@@ -29,11 +29,9 @@ export function useAuthGuard() {
         onTokensRefreshed: (tokens) => {
           useAuthStore.getState().setTokens(tokens)
         },
-        onUnauthorized: () => {
-          // Forced logout: clears the same as a manual one, the fingerprint login included (M9, SEG-04); only the
-          // per-user offline queues stay.
-          void cerrarSesion({ forzado: true })
-        },
+        // Clears the same as a manual logout; only `invalid_grant` also deletes the fingerprint permission that opened
+        // the session (SEG-04).
+        onUnauthorized: alRechazarElRefresh,
       })
 
       // Background refresh of permissions
@@ -52,8 +50,8 @@ export function useAuthGuard() {
     const hasValidSession = isAuthenticated && !!accessToken
 
     if (!hasValidSession && !inLoginScreen) {
-      // Force cleanup if state is inconsistent
-      if (isAuthenticated) void cerrarSesion({ forzado: true })
+      // Force cleanup if state is inconsistent. The server rejected nothing: the fingerprint stays.
+      if (isAuthenticated) void cerrarSesion()
 
       // Navigate to login
       router.replace('/login')

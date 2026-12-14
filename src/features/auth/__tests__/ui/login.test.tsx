@@ -48,21 +48,26 @@ const mockBio = {
   saved: false,
   choice: null as 'enabled' | 'disabled' | null,
 };
-const mockSaveCredentials = jest.fn();
-const mockAuthenticate = jest.fn();
+const mockReadPermission = jest.fn();
+const mockForget = jest.fn();
+const mockDeletePassword = jest.fn();
+const mockTakeNotice = jest.fn();
 jest.mock('../../utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockBio.available,
-  hasSavedCredentials: async () => mockBio.saved,
-  getBiometricChoice: async () => mockBio.choice,
   getBiometricChoiceFor: async () => mockBio.choice,
-  isBiometricLoginEnabled: async () => mockBio.choice === 'enabled',
-  saveCredentials: (c: unknown) => mockSaveCredentials(c),
-  authenticateWithBiometrics: () => mockAuthenticate(),
+  isBiometricLoginEnabled: async () => mockBio.choice === 'enabled' && mockBio.saved,
+  readPermission: () => mockReadPermission(),
+  forgetBiometricLogin: () => mockForget(),
+  deleteStoredPassword: () => mockDeletePassword(),
+  takeReactivateNotice: () => mockTakeNotice(),
 }));
+
+const PERMISO = { id: 'p-1', permiso: 'permiso-secreto', usuario: 'admin', venceEn: '2027-03-10T00:00:00Z' };
+const mockEntrarConPermiso = jest.fn();
 
 function auth(extra: object = {}) {
   const login = jest.fn().mockResolvedValue(true);
-  (useAuth as jest.Mock).mockReturnValue({ login, isLoading: false, error: null, isLocked: false, failedAttempts: 0, ...extra });
+  (useAuth as jest.Mock).mockReturnValue({ login, entrarConPermiso: mockEntrarConPermiso, isLoading: false, error: null, isLocked: false, failedAttempts: 0, ...extra });
   return login;
 }
 
@@ -77,7 +82,11 @@ beforeEach(() => {
   mockBio.choice = null;
   useOfertaDeHuella.getState().descartar();
   mockResponsive = { isTablet: false };
-  mockAuthenticate.mockResolvedValue(null);
+  mockReadPermission.mockResolvedValue({ status: 'cancelled' });
+  mockForget.mockResolvedValue(undefined);
+  mockDeletePassword.mockResolvedValue(undefined);
+  mockTakeNotice.mockResolvedValue(false);
+  mockEntrarConPermiso.mockResolvedValue({ entro: true });
   (globalThis as { __DEV__?: boolean }).__DEV__ = true;
   useThemeStore.setState({ mode: 'light' });
 });
@@ -184,7 +193,7 @@ describe('Ingreso', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('ingresa con lo escrito y entra a la app; sin decisión no guarda la contraseña y ofrece la huella', async () => {
+  it('ingresa con lo escrito y entra a la app; sin decisión ofrece la huella', async () => {
     const login = auth();
     mockBio.available = true;
     renderLogin();
@@ -193,11 +202,10 @@ describe('Ingreso', () => {
     fireEvent.press(ingresar());
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
     expect(login).toHaveBeenCalledWith('admin', 'secreta123');
-    expect(mockSaveCredentials).not.toHaveBeenCalled();
     expect(useOfertaDeHuella.getState().pendiente).toEqual({ username: 'admin', password: 'secreta123' });
   });
 
-  it('con la huella aceptada guarda las credenciales al ingresar con contraseña', async () => {
+  it('con la huella ya activa, ingresar con contraseña no vuelve a ofrecerla', async () => {
     mockBio.available = true;
     mockBio.choice = 'enabled';
     auth();
@@ -206,11 +214,10 @@ describe('Ingreso', () => {
     fireEvent.changeText(contrasena(), 'secreta123');
     fireEvent.press(ingresar());
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
-    expect(mockSaveCredentials).toHaveBeenCalledWith({ username: 'admin', password: 'secreta123' });
     expect(useOfertaDeHuella.getState().pendiente).toBeNull();
   });
 
-  it('con la huella rechazada no guarda la contraseña ni vuelve a preguntar', async () => {
+  it('con la huella rechazada no vuelve a preguntar', async () => {
     mockBio.available = true;
     mockBio.choice = 'disabled';
     auth();
@@ -219,7 +226,6 @@ describe('Ingreso', () => {
     fireEvent.changeText(contrasena(), 'secreta123');
     fireEvent.press(ingresar());
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
-    expect(mockSaveCredentials).not.toHaveBeenCalled();
     expect(useOfertaDeHuella.getState().pendiente).toBeNull();
   });
 
@@ -233,7 +239,7 @@ describe('Ingreso', () => {
     expect(useOfertaDeHuella.getState().pendiente).toBeNull();
   });
 
-  it('si el ingreso falla no guarda la contraseña ni entra', async () => {
+  it('si el ingreso falla no ofrece la huella ni entra', async () => {
     const login = auth();
     login.mockResolvedValue(false);
     renderLogin();
@@ -241,7 +247,6 @@ describe('Ingreso', () => {
     fireEvent.changeText(contrasena(), 'equivocada');
     fireEvent.press(ingresar());
     await waitFor(() => expect(login).toHaveBeenCalledWith('admin', 'equivocada'));
-    expect(mockSaveCredentials).not.toHaveBeenCalled();
     expect(useOfertaDeHuella.getState().pendiente).toBeNull();
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -281,10 +286,10 @@ describe('Ingreso', () => {
     mockBio.choice = 'enabled';
     renderLogin();
     expect(await screen.findByRole('button', { name: 'Entrar con huella' })).toBeTruthy();
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(mockReadPermission).not.toHaveBeenCalled();
   });
 
-  it('sin decisión, rechazada o sin credencial guardada no muestra el botón', async () => {
+  it('sin decisión, rechazada o sin permiso guardado no muestra el botón', async () => {
     auth();
     mockBio.available = true;
     mockBio.saved = true;
@@ -305,20 +310,119 @@ describe('Ingreso', () => {
     renderLogin();
     await act(async () => {});
     expect(screen.queryByRole('button', { name: 'Entrar con huella' })).toBeNull();
-    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(mockReadPermission).not.toHaveBeenCalled();
   });
 
-  it('tocar "Entrar con huella" pide la huella e ingresa con las credenciales guardadas', async () => {
-    const login = auth();
-    mockBio.available = true;
-    mockBio.saved = true;
-    mockBio.choice = 'enabled';
-    mockAuthenticate.mockResolvedValue({ username: 'admin', password: 'secreta123' });
-    renderLogin();
-    fireEvent.press(await screen.findByRole('button', { name: 'Entrar con huella' }));
-    await waitFor(() => expect(login).toHaveBeenCalledWith('admin', 'secreta123'));
-    expect(mockAuthenticate).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
+  describe('tocar "Entrar con huella"', () => {
+    const tocarHuella = async () => {
+      const login = auth();
+      mockBio.available = true;
+      mockBio.saved = true;
+      mockBio.choice = 'enabled';
+      renderLogin();
+      fireEvent.press(await screen.findByRole('button', { name: 'Entrar con huella' }));
+      return login;
+    };
+    const boton = () => screen.queryByRole('button', { name: 'Entrar con huella' });
+
+    it('pide la huella y entra con el permiso guardado, sin pasar por el ingreso con contraseña', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'read', permission: PERMISO });
+      const login = await tocarHuella();
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
+      expect(mockEntrarConPermiso).toHaveBeenCalledWith(PERMISO);
+      expect(mockReadPermission).toHaveBeenCalledTimes(1);
+      expect(login).not.toHaveBeenCalled();
+      expect(mockForget).not.toHaveBeenCalled();
+    });
+
+    it('si se cancela la huella no pasa nada: el botón sigue y no hay aviso', async () => {
+      await tocarHuella();
+      await act(async () => {});
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(boton()).toBeTruthy();
+      expect(screen.queryByTestId('login-aviso-huella')).toBeNull();
+    });
+
+    it('permiso rechazado: lo borra, saca el botón y explica que hay que activarla de nuevo', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'read', permission: PERMISO });
+      mockEntrarConPermiso.mockResolvedValue({ entro: false, permisoInvalido: true, mensaje: 'Activala de nuevo.' });
+      await tocarHuella();
+      expect(await screen.findByText('Activala de nuevo.')).toBeTruthy();
+      expect(mockForget).toHaveBeenCalledTimes(1);
+      expect(boton()).toBeNull();
+      expect(mockReplace).not.toHaveBeenCalled();
+      // No es una contraseña mal escrita: no se pinta el error del formulario.
+      expect(screen.queryByTestId('login-aviso-error')).toBeNull();
+    });
+
+    it('cualquier otra falla conserva el permiso, deja el botón y lo explica', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'read', permission: PERMISO });
+      mockEntrarConPermiso.mockResolvedValue({ entro: false, permisoInvalido: false, mensaje: 'Probá más tarde.' });
+      await tocarHuella();
+      expect(await screen.findByText('Probá más tarde.')).toBeTruthy();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(boton()).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('si el permiso guardado es de otra persona, no entra con él y lo borra', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'someone-else' });
+      await tocarHuella();
+      expect(await screen.findByText('La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.')).toBeTruthy();
+      expect(mockForget).toHaveBeenCalled();
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+    });
+
+    it('si el teléfono no pudo leer el permiso, lo dice y lo conserva', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'unreadable' });
+      await tocarHuella();
+      expect(await screen.findByText('No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.')).toBeTruthy();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Entrar con huella' })).toBeTruthy();
+    });
+
+    it('si el teléfono se quedó sin huellas con la pantalla abierta, lo dice, saca el botón y conserva el permiso', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'unavailable' });
+      await tocarHuella();
+      expect(await screen.findByText('Este teléfono ya no tiene una huella cargada. Entrá con tu contraseña.')).toBeTruthy();
+      expect(mockForget).not.toHaveBeenCalled();
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+      expect(boton()).toBeNull();
+    });
+
+    it('si las huellas del teléfono cambiaron, lo dice y hay que activarla de nuevo', async () => {
+      mockReadPermission.mockResolvedValue({ status: 'lost' });
+      await tocarHuella();
+      expect(await screen.findByText('Las huellas de este teléfono cambiaron. Entrá con tu contraseña y activala de nuevo.')).toBeTruthy();
+      expect(mockForget).toHaveBeenCalledTimes(1);
+      expect(mockEntrarConPermiso).not.toHaveBeenCalled();
+      expect(boton()).toBeNull();
+    });
+  });
+
+  describe('al actualizar desde una versión que guardaba la contraseña', () => {
+    const AVISO = 'Por seguridad, la huella se activa de nuevo: entrá una vez con tu contraseña y te la ofrecemos.';
+
+    it('borra la contraseña guardada y avisa una vez que hay que activarla de nuevo', async () => {
+      auth();
+      mockBio.available = true;
+      mockTakeNotice.mockResolvedValueOnce(true);
+      const { unmount } = renderLogin();
+      expect(await screen.findByText(AVISO)).toBeTruthy();
+      expect(mockDeletePassword).toHaveBeenCalled();
+      unmount();
+      renderLogin();
+      await act(async () => {});
+      expect(screen.queryByText(AVISO)).toBeNull();
+    });
+
+    it('sin huella en el teléfono no gasta el aviso', async () => {
+      auth();
+      renderLogin();
+      await act(async () => {});
+      expect(mockTakeNotice).not.toHaveBeenCalled();
+    });
   });
 
   it('en la build de desarrollo deja elegir el servidor', () => {

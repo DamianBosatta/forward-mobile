@@ -96,6 +96,23 @@ describe('renovación del token con varios 401 a la vez (COD-02)', () => {
     expect(Object.keys(visto)).toHaveLength(3)
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
+
+  it('tres 401 a la vez con la sesión vencida piden un solo refresh y la cierran una sola vez', async () => {
+    const onUnauthorized = jest.fn()
+    configureApiClient({ getToken: () => 'viejo', getRefreshToken: () => 'r1', onTokensRefreshed: jest.fn(), onUnauthorized })
+    mockFetch.mockImplementation(async (url: string) => {
+      await Promise.resolve()
+      return url.endsWith('/connect/token')
+        ? { ok: false, status: 400, json: () => Promise.resolve({ error: 'invalid_grant' }) }
+        : { ok: false, status: 401, json: () => Promise.resolve({}) }
+    })
+
+    const r = await Promise.allSettled([api.get('/api/v1/A'), api.get('/api/v1/B'), api.get('/api/v1/C')])
+
+    expect(r.map((x) => (x as PromiseRejectedResult).reason.status)).toEqual([401, 401, 401])
+    expect(mockFetch.mock.calls.filter(([u]) => String(u).endsWith('/connect/token'))).toHaveLength(1)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('el refresh con rechazo del servidor (MR-07)', () => {
@@ -110,6 +127,30 @@ describe('el refresh con rechazo del servidor (MR-07)', () => {
     responder(status, {})
     expect(await attemptRefresh()).toBe(false)
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  // Quien cierra la sesión decide con esto si el permiso de la huella ya no sirve: manda `error`, nunca el estado ni el texto.
+  it.each<[string, number, () => Promise<unknown>, boolean]>([
+    ['400 invalid_grant', 400, async () => ({ error: 'invalid_grant' }), true],
+    ['400 invalid_request', 400, async () => ({ error: 'invalid_request' }), false],
+    ['400 con invalid_grant solo en el texto', 400, async () => ({ error: 'invalid_request', error_description: 'invalid_grant' }), false],
+    ['403 de un proxy', 403, async () => { throw new SyntaxError('Unexpected token <') }, false],
+    ['404 de un proxy', 404, async () => ({}), false],
+    ['400 con el cuerpo vacío', 400, async () => null, false],
+  ])('%s cierra la sesión y avisa si fue invalid_grant', async (_caso, status, json, invalidGrant) => {
+    const onUnauthorized = sesion()
+    mockFetch.mockResolvedValueOnce({ ok: false, status, json })
+    expect(await attemptRefresh()).toBe(false)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(onUnauthorized).toHaveBeenCalledWith({ invalidGrant })
+  })
+
+  it('sin refresh token cierra la sesión sin respuesta del servidor: no es invalid_grant', async () => {
+    const onUnauthorized = jest.fn()
+    configureApiClient({ getToken: () => 't', getRefreshToken: () => null, onTokensRefreshed: jest.fn(), onUnauthorized })
+    expect(await attemptRefresh()).toBe(false)
+    expect(mockFetch).not.toHaveBeenCalled()
+    expect(onUnauthorized).toHaveBeenCalledWith({ invalidGrant: false })
   })
 
   it.each([408, 429, 500, 503])('un %i es transitorio: mantiene la sesión', async (status) => {

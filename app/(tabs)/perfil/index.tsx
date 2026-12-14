@@ -7,13 +7,14 @@ import { useThemeStore, useColors, radii, space, typeScale, type ThemeMode } fro
 import { ConfirmModal } from '@/core/ui'
 import { iniciales } from '@/core/utils/texto'
 import { BottomSheet, Button, FilaDeAjuste, FilaInterruptor, Notice, Segmented, TopBar, useMenuLeading, type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
-import { API_URL, setApiUrl, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
+import { API_URL, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
 import { FilaDeUsuarios } from '@/features/perfil/components/FilaDeUsuarios'
 import { lineasDeIdentidad } from '@/features/perfil/lib/identidad'
 import { leerDatosDeVersion, lineasDeVersion } from '@/features/perfil/lib/version'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
-import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
-import { isBiometricLoginEnabled, isBiometricsAvailable, setBiometricLoginEnabled } from '@/features/auth/utils/biometrics'
+import { apagarHuella, type ResultadoDeApagar } from '@/features/auth/lib/permisoDeHuella'
+import { isBiometricLoginEnabled, isBiometricsAvailable } from '@/features/auth/utils/biometrics'
+import { HojaActivarHuella } from '@/features/cuenta/components/HojaActivarHuella'
 
 const THEME_OPTIONS: SegmentedOption<ThemeMode>[] = [
   { value: 'light', label: 'Claro' },
@@ -25,7 +26,18 @@ const ENTORNOS: SegmentedOption<string>[] = [
   { value: ENV_LOCAL, label: 'Local' },
 ]
 const nombreEntorno = (url: string | null) => (url === ENV_LOCAL ? 'local (docker)' : 'producción')
-const AVISO_HUELLA_PRENDIDA = 'La próxima vez que entres con tu contraseña queda lista la huella.'
+const AVISO_HUELLA_PRENDIDA = 'Listo: la próxima vez podés entrar con tu huella.'
+type AvisoHuella = { tono: 'info' | 'advertencia'; texto: string }
+/** Según lo que hizo el servidor: solo se anuncia como anulado lo que anuló. */
+const AVISO_HUELLA_APAGADA: Record<ResultadoDeApagar, AvisoHuella> = {
+  // Al anular el permiso, el servidor corta en la próxima renovación la sesión que se abrió con él.
+  anulada: { tono: 'info', texto: 'Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.' },
+  pendiente: {
+    tono: 'advertencia',
+    texto: 'Huella apagada en este teléfono, pero no pudimos anular el permiso en el servidor. Lo volvemos a intentar la próxima vez que entres.',
+  },
+  'solo-telefono': { tono: 'info', texto: 'Huella apagada en este teléfono.' },
+}
 
 /**
  * Mi cuenta reducida (bloque 12, T2: lienzo R15; reglas mobile §14): contraseña, huella, avisos en
@@ -39,12 +51,15 @@ export default function PerfilScreen() {
   const leading = useMenuLeading()
   const { user, canDo } = useAuthStore()
   const { mode, setMode } = useThemeStore()
-  const { cerrarSesion, revocarEnElServidor } = useCerrarSesion()
+  const { cerrarSesion, cambiarDeServidor } = useCerrarSesion()
   const [saliendo, setSaliendo] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [entornoPendiente, setEntornoPendiente] = useState<string | null>(null)
   const [huella, setHuella] = useState<{ disponible: boolean; prendida: boolean } | null>(null)
-  const [avisoHuella, setAvisoHuella] = useState<string | null>(null)
+  const [avisoHuella, setAvisoHuella] = useState<AvisoHuella | null>(null)
+  // El servidor puede tardar: su respuesta no pisa lo que se hizo después.
+  const pasoHuella = useRef(0)
+  const [activandoHuella, setActivandoHuella] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -70,15 +85,37 @@ export default function PerfilScreen() {
   )
   const cambiarHuella = async () => {
     if (!huella || !user?.username) return
-    const prendida = !huella.prendida
-    await setBiometricLoginEnabled(prendida, user.username)
-    setHuella({ ...huella, prendida })
-    setAvisoHuella(prendida ? AVISO_HUELLA_PRENDIDA : null)
+    const paso = ++pasoHuella.current
+    setAvisoHuella(null)
+    if (!huella.prendida) {
+      setActivandoHuella(true)
+      return
+    }
+    const mostrar = (prendida: boolean) => setHuella((h) => (h ? { ...h, prendida } : h))
+    mostrar(false)
+    try {
+      const resultado = await apagarHuella(user.username)
+      if (paso === pasoHuella.current) setAvisoHuella(AVISO_HUELLA_APAGADA[resultado])
+    } catch {
+      mostrar(true)
+      setAvisoHuella({ tono: 'advertencia', texto: 'No pudimos apagar la huella. Probá de nuevo.' })
+    }
+  }
+
+  const huellaActivada = () => {
+    pasoHuella.current++
+    setActivandoHuella(false)
+    setHuella((h) => (h ? { ...h, prendida: true } : h))
+    setAvisoHuella({ tono: 'info', texto: AVISO_HUELLA_PRENDIDA })
   }
 
   const salir = async () => {
     setSaliendo(true)
-    await cerrarSesion()
+    try {
+      await cerrarSesion()
+    } finally {
+      setSaliendo(false)
+    }
   }
 
   const cambiandoEntorno = useRef(false)
@@ -90,11 +127,7 @@ export default function PerfilScreen() {
     // y el aviso de falla (Alert) no sale encima de un Modal visible.
     setEntornoPendiente(null)
     try {
-      // Antes de cambiar la URL: el logout tiene que ir al servidor donde está la sesión.
-      await revocarEnElServidor()
-      await setApiUrl(destino)
-      await cerrarSesionEnElTelefono()
-      router.replace('/login')
+      await cambiarDeServidor(destino)
     } catch (e) {
       Alert.alert('No se pudo cambiar de servidor', e instanceof Error && e.message ? e.message : 'Probá de nuevo.')
     } finally {
@@ -129,7 +162,7 @@ export default function PerfilScreen() {
             <FilaDeAjuste icono={Lock} titulo="Cambiar contraseña" apoyo="Pide la actual y una nueva" onPress={() => router.push('/perfil/clave')} />
           </View>
         </View>
-        {avisoHuella ? <Notice tone="info">{avisoHuella}</Notice> : null}
+        {avisoHuella ? <Notice tone={avisoHuella.tono}>{avisoHuella.texto}</Notice> : null}
 
         {seccion('En este equipo')}
         <View testID="tarjeta-telefono" style={{ gap: space[2] }}>
@@ -161,7 +194,7 @@ export default function PerfilScreen() {
         <View style={{ gap: space[2] }}>
           {/* Decisión del dueño (L12): "Cerrar sesión" en texto normal; el aviso de peligro lo da el contorno. */}
           <Button label="Cerrar sesión" variant="peligroContornoNeutro" size="lg" icon={LogOut} loading={saliendo} onPress={() => setConfirmarSalida(true)} />
-          <Text style={secundario}>Cierra tu sesión aquí y en los demás dispositivos; en la web puede seguir abierta unos minutos. Para volver a entrar vas a necesitar tu usuario y tu contraseña.</Text>
+          <Text style={secundario}>Cierra tu sesión aquí y en los demás dispositivos; en la web puede seguir abierta unos minutos. {huella?.prendida ? 'Para volver a entrar vas a poder usar tu huella o tu contraseña.' : 'Para volver a entrar vas a necesitar tu usuario y tu contraseña.'}</Text>
         </View>
 
         {__DEV__ ? (
@@ -172,6 +205,12 @@ export default function PerfilScreen() {
         ) : null}
       </ScrollView>
 
+      <HojaActivarHuella
+        visible={activandoHuella}
+        usuario={user?.username ?? ''}
+        onCerrar={() => setActivandoHuella(false)}
+        onActivada={huellaActivada}
+      />
       {/* Propuesta Cuenta, frame 3: la confirmación pasa a hoja desde abajo, con el mismo texto. */}
       <BottomSheet visible={confirmarSalida} onClose={() => setConfirmarSalida(false)} accessibilityLabel="Cerrar sesión">
         <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>Cerrar sesión</Text>

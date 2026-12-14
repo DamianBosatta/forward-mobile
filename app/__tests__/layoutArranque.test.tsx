@@ -1,4 +1,4 @@
-// Start-up wiring of app/_layout.tsx: the legacy fingerprint credential is cleaned on the first start, and screen capture is never blocked.
+// Start-up wiring of app/_layout.tsx: the password an older build stored is deleted on the first start, and screen capture is never blocked.
 const mockStore = new Map<string, string>()
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (k: string) => mockStore.get(k) ?? null),
@@ -43,16 +43,17 @@ describe('app start', () => {
     expect(mockProtegerSelector).not.toHaveBeenCalled()
   })
 
-  it('deletes a legacy fingerprint credential that has no saved marker', async () => {
+  it('deletes a password stored without its marker', async () => {
     mockStore.set(CREDENCIAL, JSON.stringify({ username: 'a', password: 'b' }))
     await arrancar()
     expect(mockStore.has(CREDENCIAL)).toBe(false)
   })
 
-  it('keeps a fingerprint credential saved with its marker', async () => {
+  it('deletes a password stored with its marker, even if the login is never opened', async () => {
     mockStore.set(CREDENCIAL, JSON.stringify({ username: 'a', password: 'b' }))
     mockStore.set(MARCA, 'true')
     await arrancar()
-    expect(mockStore.has(CREDENCIAL)).toBe(true)
+    expect(mockStore.has(CREDENCIAL)).toBe(false)
+    expect(mockStore.has(MARCA)).toBe(false)
   })
 })
