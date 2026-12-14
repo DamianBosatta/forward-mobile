@@ -1,9 +1,14 @@
 import { FlashList } from '@shopify/flash-list'
 import { separadorDeFilas } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useMemo } from 'react'
-import { ActivityIndicator, Modal, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { ChevronRight } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
+import { puedeAbrirPantalla } from '@/core/auth/rutasDeLaApp'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { permisosDesde } from '@/features/auth/lib/permisos'
 import { OtraVentana, StatusChip, TopBar, useInsetInferior } from '@/core/ui/fw'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
@@ -14,10 +19,20 @@ import type { MovimientoStockHistorialDto } from '@/libs/api-client/types'
 import { useMovimientosDeStock } from '../hooks/useConsultasDeStock'
 import { cantidadConSigno, estadoDeMovimiento } from '../lib/stock-presentacion'
 
+/** El documento del que salió el movimiento: solo la venta y la compra se abren (como la web, `CeldaOrigen`). */
+type Documento = 'Venta' | 'Compra'
+const RUTA_DE: Record<Documento, '/(tabs)/ventas/[id]' | '/(tabs)/compras/[id]'> = { Venta: '/(tabs)/ventas/[id]', Compra: '/(tabs)/compras/[id]' }
+const esDocumento = (t?: string | null): t is Documento => t === 'Venta' || t === 'Compra'
+/** Un ajuste o una rotura que no salió de ningún documento (ni venta, compra ni transferencia). */
+const esAjusteSinDocumento = (m: MovimientoStockHistorialDto) =>
+  !m.origenTipo && !m.transferenciaId && !m.otroDepositoNombre && (m.tipoLabel === 'Ajuste' || m.tipoLabel === 'Rotura')
+
 /** Fila memoizada: no se vuelve a pintar mientras el movimiento no cambie. */
-const Movimiento = memo(function Movimiento({ m }: { m: MovimientoStockHistorialDto }) {
+const Movimiento = memo(function Movimiento({ m, puede, onAbrir }: { m: MovimientoStockHistorialDto; puede: Record<Documento, boolean>; onAbrir: (documento: Documento, id: string) => void }) {
   const c = useColors()
   const color = m.cantidad > 0 ? c.chip.entregado.text : m.cantidad < 0 ? c.chip.anulado.text : c.text
+  const documento = esDocumento(m.origenTipo) && m.origenNumero ? m.origenTipo : null
+  const textoOrigen = documento ? `${m.tipoLabel} · ${documento} ${m.origenNumero}` : null
   return (
     <View style={{ gap: space[1], padding: space[3], borderRadius: radii.tarjeta, backgroundColor: c.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -25,6 +40,22 @@ const Movimiento = memo(function Movimiento({ m }: { m: MovimientoStockHistorial
         <Text style={[typeScale.secundario, { flex: 1, color: c.textSecondary }]}>{formatToLocalTime(m.fecha)}</Text>
         <Text style={[typeScale.cuerpoDestacado, { color, fontVariant: ['tabular-nums'] }]}>{cantidadConSigno(m.cantidad)}</Text>
       </View>
+      {textoOrigen && documento && puede[documento] && m.referenciaId ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${textoOrigen}. Abrir ${documento === 'Venta' ? 'la venta' : 'la compra'}`}
+          android_ripple={{ color: c.surfaceAlt }}
+          onPress={() => onAbrir(documento, m.referenciaId as string)}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[1], overflow: 'hidden' }}
+        >
+          <Text style={[typeScale.cuerpoDestacado, { flexShrink: 1, color: c.brandInk }]}>{textoOrigen}</Text>
+          <ChevronRight size={16} color={c.brandInk} />
+        </Pressable>
+      ) : textoOrigen ? (
+        <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{textoOrigen}</Text>
+      ) : esAjusteSinDocumento(m) ? (
+        <Text style={[typeScale.secundario, { color: c.textSecondary }]}>Ajuste manual — sin documento</Text>
+      ) : null}
       {m.observacion ? <Text numberOfLines={2} style={[typeScale.secundario, { color: c.textSecondary }]}>{m.observacion}</Text> : null}
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{m.usuarioNombre}</Text>
     </View>
@@ -52,7 +83,15 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
   const paginas = q.data?.pages
   const movimientos = useMemo(() => paginas?.flatMap((p) => p?.items ?? []) ?? [], [paginas])
   const guardado = conservaLoGuardado(q.error, !!q.data)
-  const renderMovimiento = useCallback(({ item }: { item: MovimientoStockHistorialDto }) => <Movimiento m={item} />, [])
+  const puedeVentas = useAuthStore((st) => puedeAbrirPantalla(permisosDesde(st.user?.permissions), '/ventas/x'))
+  const puedeCompras = useAuthStore((st) => puedeAbrirPantalla(permisosDesde(st.user?.permissions), '/compras/x'))
+  const puede = useMemo(() => ({ Venta: puedeVentas, Compra: puedeCompras }), [puedeVentas, puedeCompras])
+  // Las ventas y compras viven fuera de este modal: se cierra y se navega (con `router`, sin hook: el modal no necesita el contexto).
+  const abrir = useCallback((documento: Documento, id: string) => {
+    onCerrar()
+    router.push({ pathname: RUTA_DE[documento], params: { id } } as never)
+  }, [onCerrar])
+  const renderMovimiento = useCallback(({ item }: { item: MovimientoStockHistorialDto }) => <Movimiento m={item} puede={puede} onAbrir={abrir} />, [puede, abrir])
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCerrar} statusBarTranslucent navigationBarTranslucent>

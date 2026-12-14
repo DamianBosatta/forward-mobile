@@ -44,7 +44,7 @@ export function ListaDeEventos({ dias, hoy, porDia, onAbrir, etiqueta }: Props) 
                 accessibilityLabel={`${e.titulo}, ${r.estado}`}
                 accessibilityHint="Abre el detalle del evento"
                 android_ripple={{ color: c.surfaceAlt }}
-                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[3], backgroundColor: c.surface, borderRadius: radii.fila, overflow: 'hidden' }}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[3], backgroundColor: r.cerrada ? c.surfaceAlt : c.surface, borderRadius: radii.fila, overflow: 'hidden' }}
               >
                 <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary, width: 44 }}>{horaDeEvento(e)}</Text>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -54,7 +54,7 @@ export function ListaDeEventos({ dias, hoy, porDia, onAbrir, etiqueta }: Props) 
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: space[1] }}>
                   {e.monto != null ? <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{formatImporte(e.monto)}</Text> : null}
-                  <PuntoDeEstado tono={r.tono} texto={r.estado} />
+                  <PuntoDeEstado tono={r.tono} texto={r.estado} conCheck={r.conCheck} />
                 </View>
               </Pressable>
             )

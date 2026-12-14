@@ -19,6 +19,7 @@ import { numeroDeCompra } from '../lib/numero'
 import { textoSuma, unidadesAIngresar } from '../lib/recepcion'
 import { formDesdeComprobante, formNuevo, seCorrigeEnLaWeb } from '../lib/comprobante'
 import { RecibirCompra } from './RecibirCompra'
+import { BotonCompartirPedido } from './BotonCompartirPedido'
 import { ComprobanteProveedorPantalla, type ComprobanteCargado } from './ComprobanteProveedorPantalla'
 import { invalidarInicio } from '@/libs/api-client/invalidaciones'
 
@@ -174,6 +175,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
 
         {porRecibir && puedeModificar ? <Button label="Recibir mercadería" onPress={() => { setError(null); setRecibiendo(true) }} /> : null}
         {ver(nota ? 'Ver la nota de pedido' : 'Ver la compra', `/(tabs)/compras/${compra.id}`, porRecibir && puedeModificar ? 'secundario' : 'primario')}
+        <BotonCompartirPedido compra={compra} />
         {nota && puedeModificar && compra.detalles.length > 0 ? (
           <Button label="Confirmar compra" variant="secundario" loading={confirmar.isPending} onPress={() => { void confirmarNota() }} />
         ) : null}

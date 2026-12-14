@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { FlashList } from '@shopify/flash-list'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { Plus } from 'lucide-react-native'
@@ -76,6 +77,7 @@ const FilaCliente = memo(function FilaCliente({ item, sel, ultimoPedido, onElegi
  */
 export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, ultimoPedido }: Props) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const usuarioId = useAuthStore((s) => s.user?.id)
   const [busqueda, setBusqueda] = useState('')
   const [filtros, setFiltros] = useState<FiltrosDeCartera>(SIN_FILTROS)
@@ -134,7 +136,7 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
   )
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1, backgroundColor: c.bg }}>
       <FiltrosCartera valor={filtros} onCambio={setFiltros} totalCartera={totalCount} sobre="pantalla" />
       <View style={{ padding: space[4], gap: space[3] }}>
         <CampoBuscador
@@ -151,7 +153,8 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
         style={{ flex: 1 }}
         data={clientes}
         keyExtractor={(item) => item.id}
-        keyboardShouldPersistTaps="handled"
+        {...PROPS_TECLADO_LISTA}
+        contentContainerStyle={{ paddingBottom: teclado.relleno }}
         onEndReached={cargarMas}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={

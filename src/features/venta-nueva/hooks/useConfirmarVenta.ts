@@ -3,7 +3,8 @@ import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/core/api/client'
-import { esError, totalCambiadoDe } from '@/core/api/errores'
+import { esError, esSinRespuesta, totalCambiadoDe } from '@/core/api/errores'
+import { SIN_SENAL_DIRECTA, mensajeDeErrorVentaDirecta } from '../lib/ventaDirecta'
 import type { VentaActionResponseDto, VentaDetalleDto } from '@/libs/api-client/types'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { ClienteNombrable } from '@/features/clientes/lib/cliente'
@@ -156,6 +157,8 @@ export function useConfirmarVenta(d: Datos) {
             router.replace('/(tabs)/ventas' as never)
             return
           }
+          // Venta directa sin señal: no se encola. Con la misma clave, el reintento no duplica.
+          if (d.cabecera.entregaInmediata && esSinRespuesta(e)) throw new Error(SIN_SENAL_DIRECTA)
           // La clave sigue siendo la misma: el reintento devuelve la venta o el 409 con código.
           if (claveEnCurso(e)) throw new Error(CLAVE_EN_CURSO)
           throw e
@@ -198,7 +201,7 @@ export function useConfirmarVenta(d: Datos) {
     try {
       await enviar()
     } catch (e) {
-      setError(mensajeDelServidor(e, 'No se pudo guardar la venta.'))
+      setError((d.cabecera.entregaInmediata && mensajeDeErrorVentaDirecta(e)) || mensajeDelServidor(e, 'No se pudo guardar la venta.'))
     } finally {
       enVuelo.current = false
       setEnviando(false)

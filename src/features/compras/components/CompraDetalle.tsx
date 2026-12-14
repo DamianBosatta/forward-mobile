@@ -30,6 +30,7 @@ import { esEstadoCompra } from '@/core/constants/estados'
 import { FotoDelCobro } from '@/features/cuentas/components/FotoDelCobro'
 import { subirComprobanteCobro } from '@/features/cuentas/api/fotos'
 import { RecibirCompra, avisoDeRecepcion } from '@/features/compras/components/RecibirCompra'
+import { BotonCompartirPedido } from '@/features/compras/components/BotonCompartirPedido'
 import { CONSECUENCIA, accionesDeDetalle, pasosDeCompra } from '@/features/compras/lib/recepcion'
 import { invalidarInicio, invalidarPorCambioDeCompra } from '@/libs/api-client/invalidaciones'
 
@@ -252,6 +253,7 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
         </View>
         {compra.descuentoPorcentaje ? <Text style={secundario}>{`Descuento general: ${mostrarNumero(compra.descuentoPorcentaje)} %`}</Text> : null}
         {compra.fechaVencimientoPago ? <Text style={secundario}>{`Vence el ${ddmmaaaa(compra.fechaVencimientoPago)}`}</Text> : null}
+        <BotonCompartirPedido compra={compra} />
         {/* S9: el comprobante y la foto de la factura del proveedor se cargan y se ven en la web. */}
         {compra.compraOrigenId ? (
           <Button label={`Salió de la compra ${numeroDeCompra({ id: compra.compraOrigenId, numero: compra.compraOrigenNumero })}`} variant="secundario"

@@ -25,3 +25,19 @@ export function useEspacioTeclado() {
   useEffect(medir, [medir])
   return { ref, onLayout: medir, tecladoAbierto: teclado.visible, espacio }
 }
+
+/** Props de toda lista o formulario que se desplaza con campos de texto: el teclado se cierra al arrastrar y los toques no se pierden. */
+export const PROPS_TECLADO_LISTA = {
+  keyboardDismissMode: 'on-drag',
+  keyboardShouldPersistTaps: 'handled',
+} as const
+
+/**
+ * Relleno inferior de una lista o ScrollView para que el último renglón quede sobre el teclado.
+ * Pasale `ref` y `onLayout` al View que llega hasta abajo de la pantalla (el que contiene la lista) y `relleno` al
+ * `paddingBottom` de su `contentContainerStyle`. Con el teclado cerrado `relleno` es `base`.
+ */
+export function useRellenoTeclado(base = 0) {
+  const { ref, onLayout, tecladoAbierto, espacio } = useEspacioTeclado()
+  return { ref, onLayout, tecladoAbierto, relleno: base + espacio }
+}

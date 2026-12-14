@@ -5,6 +5,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera'
 import { X, Zap, ZapOff } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice } from '@/core/ui/fw'
+import { VistaPreviaFoto } from '@/core/ui/fw/VistaPreviaFoto'
 
 interface Props {
   visible: boolean
@@ -15,18 +16,22 @@ interface Props {
   /** Cómo encuadrar, bajo el visor. */
   guia?: string
   onCerrar: () => void
-  /** La foto recién sacada (archivo local); quien la pidió la sube. */
+  /** Qué revisar en el paso "¿Se lee bien?" antes de usar la foto. */
+  ayudaPreview?: string
+  /** La foto aceptada ("Se ve bien, usar", archivo local); quien la pidió la sube. */
   onFoto: (uri: string) => void
 }
 
-/** Calidad baja: el servidor acepta hasta 2 MB por foto. */
+const AYUDA_PREVIEW = 'Fijate que se vean el número, la firma y la fecha.'
+
+/** Calidad baja: el servidor corta en 2 MB por foto (Kestrel, 413). Subirla sin medir una foto típica arriesga el cierre de la entrega. */
 const CALIDAD = 0.4
 
 /**
  * Lámina ChoferCamara (C3): la cámara propia de la app, a pantalla completa, con el encuadre y la guía.
  * Solo cámara, nunca la galería: la foto se saca en el momento. El permiso se explica como en el escáner.
  */
-export function CamaraChofer({ visible, titulo, subtitulo, guia, onCerrar, onFoto }: Props) {
+export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = AYUDA_PREVIEW, onCerrar, onFoto }: Props) {
   const c = useColors()
   const { top, bottom } = useSafeAreaInsets()
   const [permiso, pedirPermiso] = useCameraPermissions()
@@ -34,6 +39,8 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, onCerrar, onFot
   const [flash, setFlash] = useState(false)
   const [disparando, setDisparando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** La foto recién sacada, a la espera de que el chofer confirme que se lee. */
+  const [revisando, setRevisando] = useState<string | null>(null)
 
   const disparar = async () => {
     if (disparando || !camara.current) return
@@ -41,7 +48,7 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, onCerrar, onFot
     setDisparando(true)
     try {
       const foto = await camara.current.takePictureAsync({ quality: CALIDAD })
-      if (foto?.uri) onFoto(foto.uri)
+      if (foto?.uri) setRevisando(foto.uri)
       else setError('No se pudo sacar la foto. Probá de nuevo.')
     } catch {
       setError('No se pudo sacar la foto. Probá de nuevo.')
@@ -101,11 +108,24 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, onCerrar, onFot
     )
   }
 
+  const cerrar = () => {
+    setRevisando(null)
+    onCerrar()
+  }
+  const usar = () => {
+    const uri = revisando
+    setRevisando(null)
+    if (uri) onFoto(uri)
+  }
+
   return (
-    <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onCerrar}>
+    <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={revisando ? () => setRevisando(null) : cerrar}>
+      {revisando ? (
+        <VistaPreviaFoto uri={revisando} ayuda={ayudaPreview} onRepetir={() => setRevisando(null)} onUsar={usar} />
+      ) : (
       <View accessibilityLabel="Cámara" style={{ flex: 1, backgroundColor: c.panelOscuro, paddingTop: top, paddingBottom: bottom }}>
         <View style={{ height: 64, flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la foto" onPress={onCerrar} style={estilos.boton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la foto" onPress={cerrar} style={estilos.boton}>
             <X size={24} color={claro} />
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -126,6 +146,7 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, onCerrar, onFot
         </View>
         {contenido}
       </View>
+      )}
     </Modal>
   )
 }

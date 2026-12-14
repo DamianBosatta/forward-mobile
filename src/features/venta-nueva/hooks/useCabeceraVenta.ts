@@ -13,6 +13,7 @@ import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { useSocio } from '@/libs/api-client/socios'
 import { resolverCondicionPagoVenta, type CondicionPagoDto } from '@/features/clientes/lib/condicionesPago'
 import type { Cabecera } from '../lib/payload'
+import { puedeVentaDirecta } from '../lib/ventaDirecta'
 import type { VentaCargada } from '../lib/hidratar'
 
 /**
@@ -21,7 +22,7 @@ import type { VentaCargada } from '../lib/hidratar'
  * `fechaEntregaPorDefecto`) hasta que el vendedor elija otra. Sin calendario (cargando o con
  * error) no se propone ninguna: no se adivina un día hábil.
  */
-export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = true, clienteId?: string) {
+export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = true, clienteId?: string, esAlta = true) {
   // Condición de pago (Se elige en cada venta): la del cliente por defecto; al editar, la guardada hasta que se cambie.
   const socio = useSocio(clienteId ?? '')
   const [condicionElegida, setCondicionElegida] = useState<CondicionPagoDto | undefined>(undefined)
@@ -52,6 +53,10 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
   const tira = useMemo(() => tiraDeDias(ahora, calendario), [ahora, calendario])
   const propuesta = useMemo(() => (calendarioListo ? fechaEntregaPorDefecto(ahora, calendario) : null), [ahora, calendario, calendarioListo])
   const user = useAuthStore((s) => s.user)
+  // Venta directa: solo quien opera caja, solo el alta de un Pedido (nunca al editar ni en un Presupuesto).
+  const [directaElegida, setDirectaElegida] = useState(false)
+  const directaVisible = tipo === 'Pedido' && esAlta && puedeVentaDirecta(user?.permissions)
+  const directa = directaVisible && directaElegida
 
   const fleteLeido = fleteTexto.trim() ? leerNumero(fleteTexto) : 0
   const fleteInvalido = fleteLeido === null
@@ -66,12 +71,18 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
 
   const condicion = resolverCondicionPagoVenta({ lista: socio.data?.condicionesPagoCliente, guardada: condicionGuardada, elegida: condicionElegida })
   const cabecera: Cabecera = {
-    metodoEntrega,
-    fecha: fechaElegida ?? (proponer ? propuesta : null),
-    flete: metodoEntrega === METODO_ENTREGA.Logistica && fleteLeido !== null ? fleteLeido : 0,
+    metodoEntrega: directa ? METODO_ENTREGA.RetiroEnLocal : metodoEntrega,
+    fecha: directa ? null : fechaElegida ?? (proponer ? propuesta : null),
+    flete: !directa && metodoEntrega === METODO_ENTREGA.Logistica && fleteLeido !== null ? fleteLeido : 0,
     observaciones,
     conFactura,
     condicionPago: condicion.paraEnviar,
+    ...(directa ? { entregaInmediata: true } : {}),
+  }
+  const ventaDirecta = {
+    visible: directaVisible,
+    activa: directa,
+    set: (si: boolean) => { setDirectaElegida(si); setMetodoEntrega(si ? METODO_ENTREGA.RetiroEnLocal : METODO_ENTREGA.Logistica) },
   }
   /** Carga la cabecera de una venta del servidor; sin fecha, `proponerFecha` decide si se propone la del servidor. */
   const hidratar = (h: VentaCargada['cabecera'], proponerFecha = true, conFacturaDeLaVenta = false) => {
@@ -87,7 +98,7 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
     setCondicionElegida(conFacturaDeLaVenta ? undefined : h.condicionPago)
   }
   return {
-    cabecera, tira, hidratar, setConFactura,
+    cabecera, tira, hidratar, setConFactura, ventaDirecta,
     condicion: { opciones: condicion.opciones, vigente: condicion.vigente, elegir: setCondicionElegida, cargando: socio.isLoading,
       // Pedido y Presupuesto eligen la condición; el Presupuesto la guarda en el autoguardado del borrador.
       visible: true },

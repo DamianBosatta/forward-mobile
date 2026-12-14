@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View 
 import { Package, Trash2 } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import type { CatalogoStockItem } from '@/libs/api-client'
@@ -59,6 +60,7 @@ const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conecta
 
 function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAntes, onClose, onListo }: Props) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const sombra = useSombraTarjeta()
   const user = useAuthStore((s) => s.user)
   const reemplazar = useCarritoVenta((s) => s.reemplazar)
@@ -138,139 +140,141 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
           actions={linea ? [{ icon: Trash2, accessibilityLabel: 'Quitar la línea', onPress: quitarLinea }] : []}
         />
 
-        <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
-          <FormContainer style={{ gap: space[4] }}>
-          <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
-            <View style={{ width: 84, height: 84, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {p.imageUrl ? <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>
-              <Text style={{ ...typeScale.titulo, color: c.text }}>{p.nombre}</Text>
-              <Text style={secundario}>{`${rotuloPresentacion(pr)} · lista ${formatImporte(base)}`}</Text>
-              {vendePorBulto(p) ? <Text style={secundario}>{`${formatImporte(base * unidadesPorBultoDe(p))} por bulto`}</Text> : null}
-              {llevoAntes ? <Text style={secundario}>{`Llevó ${mostrarNumero(llevoAntes)} la última vez`}</Text> : null}
-            </View>
-          </View>
-
-          <View testID="oferta-stock" style={{ ...tarjeta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
-            {verStock ? (
-              <>
-                <View accessible accessibilityLabel={`Disponible: ${disponible}`}>
-                  <Text style={secundario}>Disponible</Text>
-                  <Text style={{ ...typeScale.titulo, ...importe, color: c.text }}>{disponible}</Text>
-                </View>
-                <View accessible accessibilityLabel={`Te quedan: ${restan}`}>
-                  <Text style={secundario}>Te quedan</Text>
-                  <Text style={{ ...typeScale.titulo, ...importe, color: restan < 0 ? c.chip.anulado.text : c.text }}>{restan}</Text>
-                </View>
-              </>
-            ) : (
-              <StatusChip estado={p.puedeVenderse ? 'entregado' : 'anulado'} label={p.puedeVenderse ? 'Hay stock' : 'Sin stock'} />
-            )}
-            {estadoConexion === undefined ? null : (
-              <View testID="conexion-estado" accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-                {estadoConexion === 'conectando' ? (
-                  <ActivityIndicator testID="conexion-cargando" size="small" color={c.textSecondary} />
-                ) : (
-                  <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
-                )}
-                <Text style={{ ...typeScale.secundario, fontWeight: '600', flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
+        <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: teclado.relleno + space[4] }} {...PROPS_TECLADO_LISTA}>
+            <FormContainer style={{ gap: space[4] }}>
+            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
+              <View style={{ width: 84, height: 84, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {p.imageUrl ? <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
               </View>
-            )}
-          </View>
-          {deMas ? <Notice tone="advertencia">Pediste más de lo disponible: la venta va a autorización</Notice> : null}
-          {noAlcanza ? <Notice tone="advertencia">No alcanza el stock, va a pedir autorización</Notice> : null}
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{[p.marca, p.codigoPropio].filter(Boolean).join(' · ')}</Text>
+                <Text style={{ ...typeScale.titulo, color: c.text }}>{p.nombre}</Text>
+                <Text style={secundario}>{`${rotuloPresentacion(pr)} · lista ${formatImporte(base)}`}</Text>
+                {vendePorBulto(p) ? <Text style={secundario}>{`${formatImporte(base * unidadesPorBultoDe(p))} por bulto`}</Text> : null}
+                {llevoAntes ? <Text style={secundario}>{`Llevó ${mostrarNumero(llevoAntes)} la última vez`}</Text> : null}
+              </View>
+            </View>
 
-          <View style={{ gap: space[2] }}>
-            <Text style={secundario}>Cantidad</Text>
-            <View testID="cantidad-fila" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
-              {pr.modos.length > 1 ? (
-                <View accessibilityRole="radiogroup" accessibilityLabel="Presentación" style={{ flexDirection: 'row', padding: 3, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.border, ...sombra }}>
-                  {pr.modos.map((m) => (
-                    <Pressable key={m} accessibilityRole="button" accessibilityLabel={ROTULO_MODO[m]} accessibilityState={{ selected: modo === m }} onPress={() => cambiarModo(m)}
-                      style={{ minHeight: 44, paddingHorizontal: space[3], borderRadius: radii.campo, justifyContent: 'center', backgroundColor: modo === m ? c.action : 'transparent' }}>
-                      <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.onAction : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+            <View testID="oferta-stock" style={{ ...tarjeta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+              {verStock ? (
+                <>
+                  <View accessible accessibilityLabel={`Disponible: ${disponible}`}>
+                    <Text style={secundario}>Disponible</Text>
+                    <Text style={{ ...typeScale.titulo, ...importe, color: c.text }}>{disponible}</Text>
+                  </View>
+                  <View accessible accessibilityLabel={`Te quedan: ${restan}`}>
+                    <Text style={secundario}>Te quedan</Text>
+                    <Text style={{ ...typeScale.titulo, ...importe, color: restan < 0 ? c.chip.anulado.text : c.text }}>{restan}</Text>
+                  </View>
+                </>
               ) : (
-                <Text style={destacado}>{ROTULO_MODO[pr.modos[0]]}</Text>
+                <StatusChip estado={p.puedeVenderse ? 'entregado' : 'anulado'} label={p.puedeVenderse ? 'Hay stock' : 'Sin stock'} />
               )}
-              <View testID="cantidad-contador" style={{ flexGrow: 1, flexBasis: 152, minWidth: 152, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, borderRadius: radii.campo, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Uno menos" onPress={() => mover(-1)} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ ...typeScale.titulo, color: c.text }}>−</Text>
-                </Pressable>
-                <TextInput accessibilityLabel="Cantidad" keyboardType="number-pad" value={texto} onChangeText={(t) => setTexto(limitarDigitos(t))} maxLength={MAX_DIGITOS} selectTextOnFocus
-                  style={{ ...typeScale.titulo, ...importe, color: c.text, flex: 1, minWidth: 56, textAlign: 'center' }} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Uno más" onPress={() => mover(1)} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ ...typeScale.titulo, color: c.brandInk }}>+</Text>
-                </Pressable>
-              </View>
+              {estadoConexion === undefined ? null : (
+                <View testID="conexion-estado" accessible accessibilityLabel={TEXTO_CONEXION[estadoConexion].replace('…', '')} style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+                  {estadoConexion === 'conectando' ? (
+                    <ActivityIndicator testID="conexion-cargando" size="small" color={c.textSecondary} />
+                  ) : (
+                    <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
+                  )}
+                  <Text style={{ ...typeScale.secundario, fontWeight: '600', flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
+                </View>
+              )}
             </View>
-            <Text style={secundario}>{`${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en total`}</Text>
-            {errorCantidad ? <MotivoDeshabilitado>{errorCantidad}</MotivoDeshabilitado> : null}
-          </View>
+            {deMas ? <Notice tone="advertencia">Pediste más de lo disponible: la venta va a autorización</Notice> : null}
+            {noAlcanza ? <Notice tone="advertencia">No alcanza el stock, va a pedir autorización</Notice> : null}
 
-          <View style={{ ...tarjeta, gap: space[3] }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text style={destacado}>Oferta</Text>
-              <Text style={secundario}>{exento ? 'Sin tope' : `Tu tope: ${mostrarNumero(tope)} %`}</Text>
-            </View>
-            <View testID="oferta-descuentos" style={{ flexDirection: 'row', gap: space[2] }}>
-              {chipsDeDescuento(tope, exento).map((o) => {
-                const activo = !pctInvalido && pct === o
-                return (
-                  <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
-                    style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? c.action : c.surface2, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong }}>
-                    <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${o} %`}</Text>
+            <View style={{ gap: space[2] }}>
+              <Text style={secundario}>Cantidad</Text>
+              <View testID="cantidad-fila" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
+                {pr.modos.length > 1 ? (
+                  <View accessibilityRole="radiogroup" accessibilityLabel="Presentación" style={{ flexDirection: 'row', padding: 3, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.border, ...sombra }}>
+                    {pr.modos.map((m) => (
+                      <Pressable key={m} accessibilityRole="button" accessibilityLabel={ROTULO_MODO[m]} accessibilityState={{ selected: modo === m }} onPress={() => cambiarModo(m)}
+                        style={{ minHeight: 44, paddingHorizontal: space[3], borderRadius: radii.campo, justifyContent: 'center', backgroundColor: modo === m ? c.action : 'transparent' }}>
+                        <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.onAction : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={destacado}>{ROTULO_MODO[pr.modos[0]]}</Text>
+                )}
+                <View testID="cantidad-contador" style={{ flexGrow: 1, flexBasis: 152, minWidth: 152, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, borderRadius: radii.campo, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Uno menos" onPress={() => mover(-1)} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ ...typeScale.titulo, color: c.text }}>−</Text>
                   </Pressable>
-                )
-              })}
-            </View>
-            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: space[1] }}>
-                <Text style={secundario}>Descuento</Text>
-                <TextInput accessibilityLabel="Descuento (%)" keyboardType="decimal-pad" value={pctTexto} style={campo}
-                  onChangeText={(t) => {
-                    setPctTexto(t)
-                    const n = leerNumero(t)
-                    if (n !== null && n >= 0 && n <= 100) setPrecioTexto(mostrarNumero(precioFromPct(base, n)))
-                  }} />
-                {pctInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>Ingresá un descuento entre 0 y 100.</Text> : null}
+                  <TextInput accessibilityLabel="Cantidad" keyboardType="number-pad" value={texto} onChangeText={(t) => setTexto(limitarDigitos(t))} maxLength={MAX_DIGITOS} selectTextOnFocus
+                    style={{ ...typeScale.titulo, ...importe, color: c.text, flex: 1, minWidth: 56, textAlign: 'center' }} />
+                  <Pressable accessibilityRole="button" accessibilityLabel="Uno más" onPress={() => mover(1)} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ ...typeScale.titulo, color: c.brandInk }}>+</Text>
+                  </Pressable>
+                </View>
               </View>
-              <View style={{ flex: 1.4, gap: space[1] }}>
-                <Text style={secundario}>Precio con descuento</Text>
-                <TextInput accessibilityLabel="Precio con descuento ($)" keyboardType="decimal-pad" value={precioTexto} style={campo}
-                  onChangeText={(t) => {
-                    setPrecioTexto(t)
-                    const n = leerNumero(t)
-                    if (n !== null && n >= 0 && n <= base) setPctTexto(mostrarNumero(pctFromPrecio(base, n)))
-                  }} />
-                {precioInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>{`Ingresá un precio entre 0 y ${formatImporte(base)}.`}</Text> : null}
-              </View>
+              <Text style={secundario}>{`${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en total`}</Text>
+              {errorCantidad ? <MotivoDeshabilitado>{errorCantidad}</MotivoDeshabilitado> : null}
             </View>
-            <Text style={secundario}>Cambiás uno y el otro se recalcula solo.</Text>
-            {avisoDeTope === 'porAutorizar' ? <Notice tone="advertencia">{`Tu tope de descuento es ${mostrarNumero(tope)} %. Con ${mostrarNumero(pct)} % la venta va a necesitar autorización.`}</Notice> : null}
-            {avisoDeTope === 'sinConfigurar' ? <Notice tone="peligro">{MENSAJE_TOPE_SIN_CONFIGURAR}</Notice> : null}
-            {piso === 'rojo' ? <Notice tone="peligro" title="Debajo del costo.">El sistema no deja guardar la venta con este precio.</Notice> : null}
-            {piso === 'amarillo' ? <Notice tone="advertencia" title={`Debajo del precio mínimo (${formatImporte(p.precioMinimoRentable)}).`}>Va a quedar por autorizar.</Notice> : null}
-          </View>
 
-          {verCosto ? (
-            <View testID="oferta-costos" style={{ ...tarjeta, gap: space[1] }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ ...typeScale.secundario, color: c.text }}>Precio de compra</Text>
-                <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{formatImporte(p.precioCompraBase)}</Text>
+            <View style={{ ...tarjeta, gap: space[3] }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={destacado}>Oferta</Text>
+                <Text style={secundario}>{exento ? 'Sin tope' : `Tu tope: ${mostrarNumero(tope)} %`}</Text>
               </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ ...typeScale.secundario, color: c.text }}>Margen de la línea</Text>
-                <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{margen ? `${mostrarNumero(margen.margenPct)} %` : '—'}</Text>
+              <View testID="oferta-descuentos" style={{ flexDirection: 'row', gap: space[2] }}>
+                {chipsDeDescuento(tope, exento).map((o) => {
+                  const activo = !pctInvalido && pct === o
+                  return (
+                    <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
+                      style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? c.action : c.surface2, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong }}>
+                      <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${o} %`}</Text>
+                    </Pressable>
+                  )
+                })}
               </View>
+              <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
+                <View style={{ flex: 1, gap: space[1] }}>
+                  <Text style={secundario}>Descuento</Text>
+                  <TextInput accessibilityLabel="Descuento (%)" keyboardType="decimal-pad" value={pctTexto} style={campo}
+                    onChangeText={(t) => {
+                      setPctTexto(t)
+                      const n = leerNumero(t)
+                      if (n !== null && n >= 0 && n <= 100) setPrecioTexto(mostrarNumero(precioFromPct(base, n)))
+                    }} />
+                  {pctInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>Ingresá un descuento entre 0 y 100.</Text> : null}
+                </View>
+                <View style={{ flex: 1.4, gap: space[1] }}>
+                  <Text style={secundario}>Precio con descuento</Text>
+                  <TextInput accessibilityLabel="Precio con descuento ($)" keyboardType="decimal-pad" value={precioTexto} style={campo}
+                    onChangeText={(t) => {
+                      setPrecioTexto(t)
+                      const n = leerNumero(t)
+                      if (n !== null && n >= 0 && n <= base) setPctTexto(mostrarNumero(pctFromPrecio(base, n)))
+                    }} />
+                  {precioInvalido ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>{`Ingresá un precio entre 0 y ${formatImporte(base)}.`}</Text> : null}
+                </View>
+              </View>
+              <Text style={secundario}>Cambiás uno y el otro se recalcula solo.</Text>
+              {avisoDeTope === 'porAutorizar' ? <Notice tone="advertencia">{`Tu tope de descuento es ${mostrarNumero(tope)} %. Con ${mostrarNumero(pct)} % la venta va a necesitar autorización.`}</Notice> : null}
+              {avisoDeTope === 'sinConfigurar' ? <Notice tone="peligro">{MENSAJE_TOPE_SIN_CONFIGURAR}</Notice> : null}
+              {piso === 'rojo' ? <Notice tone="peligro" title="Debajo del costo.">El sistema no deja guardar la venta con este precio.</Notice> : null}
+              {piso === 'amarillo' ? <Notice tone="advertencia" title={`Debajo del precio mínimo (${formatImporte(p.precioMinimoRentable)}).`}>Va a quedar por autorizar.</Notice> : null}
             </View>
-          ) : null}
-          </FormContainer>
-        </ScrollView>
+
+            {verCosto ? (
+              <View testID="oferta-costos" style={{ ...tarjeta, gap: space[1] }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ ...typeScale.secundario, color: c.text }}>Precio de compra</Text>
+                  <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{formatImporte(p.precioCompraBase)}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ ...typeScale.secundario, color: c.text }}>Margen de la línea</Text>
+                  <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{margen ? `${mostrarNumero(margen.margenPct)} %` : '—'}</Text>
+                </View>
+              </View>
+            ) : null}
+            </FormContainer>
+          </ScrollView>
+        </View>
 
         <PieFijo>
           <FormContainer style={{ gap: space[2] }}>

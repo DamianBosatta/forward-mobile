@@ -14,10 +14,11 @@ export function conSubidaDeFotos(mockPost: jest.Mock) {
   mockPost.mockImplementation(async (url: string, body?: unknown) => (url === '/api/v1/Media/upload-entrega' ? { url: REMITO_URL } : base ? base(url, body) : undefined))
 }
 
-/** "Firmar" en el paso 4: abre la cámara directo y saca la foto del remito firmado (S8). */
+/** "Firmar" en el paso 4: abre la cámara directo, saca la foto del remito firmado (S8) y la acepta en "¿Se lee bien?". */
 export async function fotoDelRemito() {
   await userEvent.press(screen.getByLabelText('Firmar'))
   await userEvent.press(await screen.findByLabelText('Sacar la foto'))
+  await userEvent.press(await screen.findByText('Se ve bien, usar'))
   await screen.findByText('Remito firmado')
 }
 

@@ -12,7 +12,7 @@ describe.each(['light', 'dark'] as const)('catálogo de la compra: stock actual 
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
 
   it('muestra el stock real y lo vendido desde la última compra', () => {
-    render(<ProductoCompraCard producto={{ ...base, stockActual: 108, vendidoDesdeUltimaCompra: 42 }} {...props} />)
+    render(<ProductoCompraCard producto={{ ...base, real: 108, vendidoDesdeUltimaCompra: 42 }} {...props} />)
     expect(screen.getByLabelText('Stock actual: 108')).toBeTruthy()
     expect(screen.getByLabelText('Vendido desde la última compra: 42')).toBeTruthy()
     expect(screen.getByText('Stock actual')).toBeTruthy()
@@ -20,13 +20,13 @@ describe.each(['light', 'dark'] as const)('catálogo de la compra: stock actual 
   })
 
   it('un cero es un dato: se muestra 0, no un guion', () => {
-    render(<ProductoCompraCard producto={{ ...base, stockActual: 0, vendidoDesdeUltimaCompra: 0 }} {...props} />)
+    render(<ProductoCompraCard producto={{ ...base, real: 0, vendidoDesdeUltimaCompra: 0 }} {...props} />)
     expect(screen.getByLabelText('Stock actual: 0')).toBeTruthy()
     expect(screen.getByLabelText('Vendido desde la última compra: 0')).toBeTruthy()
   })
 
   it('sin dato (producto nunca comprado o sin stock informado) muestra un guion', () => {
-    render(<ProductoCompraCard producto={{ ...base, stockActual: null, vendidoDesdeUltimaCompra: null }} {...props} />)
+    render(<ProductoCompraCard producto={{ ...base, real: null, vendidoDesdeUltimaCompra: null }} {...props} />)
     expect(screen.getByLabelText('Stock actual: sin dato')).toBeTruthy()
     expect(screen.getByLabelText('Vendido desde la última compra: sin dato')).toBeTruthy()
     expect(screen.getAllByText('—')).toHaveLength(2)
@@ -34,7 +34,7 @@ describe.each(['light', 'dark'] as const)('catálogo de la compra: stock actual 
 
   it('también se muestra con el producto ya en la compra', () => {
     const linea = { productoId: 'p1', nombre: base.nombre, cantidad: 2, unidad: 'Unidad' as const, unidadesPorUnidad: 1, costoUnitario: 100 }
-    render(<ProductoCompraCard producto={{ ...base, stockActual: 5, vendidoDesdeUltimaCompra: 3 }} linea={linea} {...props} />)
+    render(<ProductoCompraCard producto={{ ...base, real: 5, vendidoDesdeUltimaCompra: 3 }} linea={linea} {...props} />)
     expect(screen.getByLabelText('Stock actual: 5')).toBeTruthy()
   })
   it('en la compra (tarjeta teal) la marca, el nombre, el código y el empaque van en ink, sin fondo surface', () => {

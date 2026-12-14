@@ -3,6 +3,7 @@ import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 
 import { Button, Field, enmascararFecha, MarcaDeCasilla, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAsignarFotoFacturaCompra, useRecibirCompra, type CompraFaltante } from '@/libs/api-client/compras'
@@ -55,6 +56,7 @@ const empaqueTexto = (d: Detalle) => {
  */
 export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const sombra = useSombraTarjeta()
   const { isTablet } = useResponsive()
   const recibir = useRecibirCompra()
@@ -154,33 +156,35 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Recibir mercadería" subtitle={`Compra ${numeroDeCompra(compra)} · ${compra.razonSocialProveedor}`} leading={{ kind: 'atras', onPress: () => { if (!ocupado) onVolver() } }} />
-      <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[6] }} keyboardShouldPersistTaps="handled">
-        <Notice tone="info">{CONSECUENCIA.recibir}</Notice>
-        <View style={{ ...tarjeta, gap: 0, paddingVertical: space[2], overflow: 'hidden' }}>
-          <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text, paddingVertical: space[2] }]}>Cuánto llegó de cada línea</Text>
-          {isTablet ? (
-            <View style={{ flexDirection: 'row', gap: space[3], padding: space[3] }}>
-              <Text style={[typeScale.secundario, { flex: 1, color: c.textSecondary }]}>Producto</Text>
-              <Text style={[typeScale.secundario, { width: 90, textAlign: 'right', color: c.textSecondary }]}>Pedidas</Text>
-              <Text style={[typeScale.secundario, { width: 110, textAlign: 'right', color: c.textSecondary }]}>Llegó</Text>
-              <Text style={[typeScale.secundario, { width: 120, textAlign: 'right', color: c.textSecondary }]}>Costo</Text>
-              <Text style={[typeScale.secundario, { width: 130, textAlign: 'right', color: c.textSecondary }]}>Subtotal</Text>
-            </View>
+      <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: teclado.relleno + space[6] }} {...PROPS_TECLADO_LISTA}>
+          <Notice tone="info">{CONSECUENCIA.recibir}</Notice>
+          <View style={{ ...tarjeta, gap: 0, paddingVertical: space[2], overflow: 'hidden' }}>
+            <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text, paddingVertical: space[2] }]}>Cuánto llegó de cada línea</Text>
+            {isTablet ? (
+              <View style={{ flexDirection: 'row', gap: space[3], padding: space[3] }}>
+                <Text style={[typeScale.secundario, { flex: 1, color: c.textSecondary }]}>Producto</Text>
+                <Text style={[typeScale.secundario, { width: 90, textAlign: 'right', color: c.textSecondary }]}>Pedidas</Text>
+                <Text style={[typeScale.secundario, { width: 110, textAlign: 'right', color: c.textSecondary }]}>Llegó</Text>
+                <Text style={[typeScale.secundario, { width: 120, textAlign: 'right', color: c.textSecondary }]}>Costo</Text>
+                <Text style={[typeScale.secundario, { width: 130, textAlign: 'right', color: c.textSecondary }]}>Subtotal</Text>
+              </View>
+            ) : null}
+            {compra.detalles.map(linea)}
+          </View>
+          {plan.problema === null && plan.faltan.length ? <Notice tone="info">{textoFaltante(plan.faltan)}</Notice> : null}
+          {plan.problema === 'nada' ? <Notice tone="peligro">{MENSAJE_RECEPCION.nada}</Notice> : null}
+          {pideFactura ? (
+            <Field
+              label="Fecha de la factura" placeholder="dd/mm/aaaa" value={fechaFactura} onChangeText={(t) => setFechaFactura(enmascararFecha(t))} keyboardType="number-pad" maxLength={10}
+              help="La condición de pago se cuenta desde la factura." error={problema ? mensajeProblemaFecha(problema) : undefined}
+            />
           ) : null}
-          {compra.detalles.map(linea)}
-        </View>
-        {plan.problema === null && plan.faltan.length ? <Notice tone="info">{textoFaltante(plan.faltan)}</Notice> : null}
-        {plan.problema === 'nada' ? <Notice tone="peligro">{MENSAJE_RECEPCION.nada}</Notice> : null}
-        {pideFactura ? (
-          <Field
-            label="Fecha de la factura" placeholder="dd/mm/aaaa" value={fechaFactura} onChangeText={(t) => setFechaFactura(enmascararFecha(t))} keyboardType="number-pad" maxLength={10}
-            help="La condición de pago se cuenta desde la factura." error={problema ? mensajeProblemaFecha(problema) : undefined}
-          />
-        ) : null}
-        {vencimiento ? <Text style={secundario}>{`Vence el ${ddmmaaaa(vencimiento)}`}</Text> : null}
-        {/* S9: el comprobante y la foto de la factura del proveedor se cargan en la web. */}
-        {error ? <Notice tone="peligro">{error}</Notice> : null}
-      </ScrollView>
+          {vencimiento ? <Text style={secundario}>{`Vence el ${ddmmaaaa(vencimiento)}`}</Text> : null}
+          {/* S9: el comprobante y la foto de la factura del proveedor se cargan en la web. */}
+          {error ? <Notice tone="peligro">{error}</Notice> : null}
+        </ScrollView>
+      </View>
       <PieFijo>
         <Text style={[secundario, { textAlign: 'center' }]}>{textoSuma(unidades)}</Text>
         <Button size="lg" label="Confirmar recepción" loading={ocupado} disabled={!!problema || plan.problema !== null} onPress={() => { void confirmar() }} />

@@ -45,6 +45,7 @@ import { ponerSenalDebil, useSenalDebil } from '@/core/network/senalDebil'
 import { BottomSheet } from '@/core/ui/fw'
 import { AvisoSenalDebilContext } from '@/core/ui/fw/TopBar'
 import { ListaVentasNueva } from '@/features/ventas/components/ListaVentasNueva'
+import { diaArgentina } from '@/core/utils/fecha'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({
@@ -211,7 +212,7 @@ const CASOS: Caso[] = [
   { nombre: 'Ficha del proveedor', permisos: COMPRAS, ui: <FichaProveedor id="p1" />, dato: 'Molinos SA', error: 'ApiError rechazo', rutas: RUTAS_PROVEEDOR },
   {
     nombre: 'Calendario', permisos: ['MOD_VENTAS', 'MOD_CALENDARIO'], ui: <CalendarioScreen />, dato: 'Llamar al contador', error: 'No se pudo cargar el calendario.',
-    rutas: [['dias-entrega', DIAS], ['feriados', []], ['/Calendario?', [{ origenId: 'o', origen: 'Manual', tipo: 'Manual', estado: 'Pendiente', esFinanciero: false, fecha: AHORA.slice(0, 10), titulo: 'Llamar al contador' }]]],
+    rutas: [['dias-entrega', DIAS], ['feriados', []], ['/Calendario?', [{ origenId: 'o', origen: 'Manual', tipo: 'Manual', estado: 'Pendiente', esFinanciero: false, fecha: diaArgentina(Date.now()), titulo: 'Llamar al contador' }]]],
   },
   { nombre: 'Reportes', permisos: ['MOD_VENTAS'], ui: <ReportesScreen />, dato: /3\.420\.000/, error: 'No pudimos cargar los reportes', rutas: [['/resumen-vendedor', RESUMEN_VENDEDOR]] },
   { nombre: 'Avisos', permisos: [], ui: <BandejaAvisos />, dato: AVISO.titulo, error: 'ApiError rechazo', rutas: [['otificaciones', { items: [AVISO], noLeidas: 1, hayMas: false }]] },

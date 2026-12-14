@@ -99,6 +99,7 @@ describe('C3 Cámara propia', () => {
     expect(camara.getByText('Remito NTE16918 · Tarantino 1898')).toBeTruthy()
     expect(camara.getByText('Encuadrá el remito entero, con la firma y la aclaración a la vista')).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Sacar la foto'))
+    await userEvent.press(await screen.findByText('Se ve bien, usar'))
     expect(await screen.findByText('Remito firmado')).toBeTruthy()
     expect(tomarFoto).toHaveBeenCalledTimes(1)
     expect(mockGaleria).not.toHaveBeenCalled()

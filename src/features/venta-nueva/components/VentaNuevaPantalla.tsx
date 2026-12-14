@@ -36,6 +36,7 @@ import { CreditoDeudaVenta } from './CreditoDeudaVenta'
 import { PasosVenta } from './PasosVenta'
 import { ClienteDeLaVenta, ClienteEnLaBarra } from './ClienteDeLaVenta'
 import { RevisarVenta } from './RevisarVenta'
+import { lineasSinStockDirecta } from '../lib/ventaDirecta'
 import { ConFactura, MOTIVO_PRESUPUESTO_SOBRE_TOPE } from './ConFactura'
 import { DescuentoGeneralSheet } from './DescuentoGeneralSheet'
 import { NuevaVentaInicio } from './NuevaVentaInicio'
@@ -125,7 +126,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   // Cuántos productos se sacaron al restaurar (null: no se restauró nada); se avisa en el carrito.
   const [restaurada, setRestaurada] = useState<{ faltan: number } | null>(null)
   const [crearRestaurada, setCrearRestaurada] = useState(false)
-  const cab = useCabeceraVenta(tipo, abrir?.modo !== 'editar', cliente?.id)
+  const cab = useCabeceraVenta(tipo, abrir?.modo !== 'editar', cliente?.id, abrir?.modo !== 'editar')
   const tope = user?.maxDescuentoPorcentaje ?? 0
   const exento = hasCapability(user?.permissions, 'CAP_EXENTO_TOPE_DESCUENTO')
   const paraGuardar = aAutoguardado(lineas, descuentoValido, cab.cabecera)
@@ -364,6 +365,8 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   ])
   const aviso = b.errorAlCrear ? `${b.errorAlCrear} La venta se puede seguir armando, pero no se guarda sola.`
     : b.estado === 'error' || b.estado === 'conflicto' ? b.motivo : null
+  // Venta directa: lo que no hay no se puede llevar ahora (no queda por autorizar como una venta común).
+  const directaSinStock = cab.ventaDirecta.activa && lineasSinStockDirecta(lineas, verCantidades, yaReservadas).length > 0
   const avisos = avisosVenta(lineas, { tipo, tope, exento, descuentoGeneral: descuentoValido, verCantidades, yaReservadas })
   // La cesión no viaja en el autoguardado (el borrador es Presupuesto); va al confirmar, y siempre a autorización.
   if (cab.porcentajeCedido) avisos.porAutorizar.push('cediste parte de tu comisión')
@@ -461,8 +464,9 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         enviando={conf.enviando}
         error={conf.error}
         onConfirmar={() => conf.confirmar()}
-        deshabilitado={cab.fleteInvalido || !!cab.cesionError || presupuestoSobreTope || esperaElIva}
-        motivoDeshabilitado={presupuestoSobreTope ? MOTIVO_PRESUPUESTO_SOBRE_TOPE : esperaElIva && totalConIva.estado === 'calculando' ? MOTIVO_CALCULANDO_IVA : undefined}
+        ventaDirecta={cab.ventaDirecta.activa}
+        deshabilitado={cab.fleteInvalido || !!cab.cesionError || presupuestoSobreTope || esperaElIva || directaSinStock}
+        motivoDeshabilitado={directaSinStock ? 'Sacá los productos sin stock para vender directo.' : presupuestoSobreTope ? MOTIVO_PRESUPUESTO_SOBRE_TOPE : esperaElIva && totalConIva.estado === 'calculando' ? MOTIVO_CALCULANDO_IVA : undefined}
         totalConIva={totalConIva}
         onReintentarTotal={reintentarTotal}
         onEditarLinea={editarLinea}

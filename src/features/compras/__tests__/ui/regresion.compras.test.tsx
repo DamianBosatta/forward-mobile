@@ -24,6 +24,7 @@ const mockSinClave = (b: unknown) => {
   return b
 }
 
+jest.mock('@/core/realtime/stockEnVivo')
 jest.mock('@/core/api/client', () => ({
   api: {
     get: (...a: unknown[]) => mockGet(...a),

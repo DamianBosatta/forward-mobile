@@ -4,6 +4,7 @@ import { Package, Trash2 } from 'lucide-react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { FONT, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { Button, Field, Notice, PieFijo, Segmented, TopBar, formatImporte } from '@/core/ui/fw'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { Redondo } from '@/features/venta-nueva/components/ProductoCatalogoCard'
 import { getFullImageUrl } from '@/libs/api-client'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
@@ -39,6 +40,7 @@ export function CantidadCostoPantalla(props: Props) {
 
 function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: LineaCompra }) {
   const c = useColors()
+  const teclado = useRellenoTeclado()
   const sombra = useSombraTarjeta()
   const { data: ficha } = useProducto(linea.productoId)
   const [unidad, setUnidad] = useState(linea.unidad)
@@ -74,48 +76,50 @@ function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: Linea
       <View accessibilityLabel="Cantidad y costo" style={{ flex: 1, backgroundColor: c.bg }}>
         <TopBar title="Cantidad y costo" leading={{ kind: 'atras', onPress: onClose }}
           actions={[{ icon: Trash2, accessibilityLabel: 'Quitar la línea', onPress: () => onQuitar(linea.productoId) }]} />
-        <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }} keyboardShouldPersistTaps="handled">
-          <View style={{ flexDirection: 'row', gap: space[3] }}>
-            <View style={{ width: 84, height: 84, borderRadius: radii.campo, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {img ? <ExpoImage source={img} style={{ width: 84, height: 84 }} contentFit="cover" /> : <Package size={32} color={c.textSecondary} />}
+        <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4], paddingBottom: teclado.relleno + space[4] }} {...PROPS_TECLADO_LISTA}>
+            <View style={{ flexDirection: 'row', gap: space[3] }}>
+              <View style={{ width: 84, height: 84, borderRadius: radii.campo, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {img ? <ExpoImage source={img} style={{ width: 84, height: 84 }} contentFit="cover" /> : <Package size={32} color={c.textSecondary} />}
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+                {marca ? <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{marca}</Text> : null}
+                <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{linea.nombre}</Text>
+                {detalle ? <Text style={secundario}>{detalle}</Text> : null}
+              </View>
             </View>
-            <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-              {marca ? <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{marca}</Text> : null}
-              <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{linea.nombre}</Text>
-              {detalle ? <Text style={secundario}>{detalle}</Text> : null}
+
+            <Text style={{ ...typeScale.seccion, color: c.text }}>Cantidad</Text>
+            <View style={{ gap: space[1] }}>
+              <Text style={{ ...typeScale.secundario, fontFamily: FONT.semibold, color: c.text }}>Se compra por</Text>
+              <Segmented accessibilityLabel="Unidad de compra" value={unidad} onChange={setUnidad}
+                options={opciones.map((o) => ({ value: o.unidad, label: rotulo(o) }))} />
             </View>
-          </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <Redondo c={c} label="−" a11y="Restar" onPress={() => sumar(-1)} />
+              <TextInput accessibilityLabel={plural} keyboardType="decimal-pad" value={cantidadTexto} onChangeText={setCantidadTexto}
+                accessibilityHint={errorCantidad ?? undefined}
+                style={{ ...typeScale.cuerpoDestacado, ...importe, flex: 1, height: 48, textAlign: 'center', borderRadius: radii.campo, borderWidth: cantidadInvalida ? 2 : 1, borderColor: cantidadInvalida ? c.danger : c.border, backgroundColor: c.surface2, color: c.text }} />
+              <Redondo c={c} label="+" a11y="Sumar" onPress={() => sumar(1)} />
+            </View>
+            {errorCantidad ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text, textAlign: 'center' }}>{errorCantidad}</Text>
+              : unidad !== 'Unidad' && unidades !== null ? <Text style={{ ...secundario, textAlign: 'center' }}>{`= ${mostrarNumero(unidades)} unidades`}</Text> : null}
 
-          <Text style={{ ...typeScale.seccion, color: c.text }}>Cantidad</Text>
-          <View style={{ gap: space[1] }}>
-            <Text style={{ ...typeScale.secundario, fontFamily: FONT.semibold, color: c.text }}>Se compra por</Text>
-            <Segmented accessibilityLabel="Unidad de compra" value={unidad} onChange={setUnidad}
-              options={opciones.map((o) => ({ value: o.unidad, label: rotulo(o) }))} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-            <Redondo c={c} label="−" a11y="Restar" onPress={() => sumar(-1)} />
-            <TextInput accessibilityLabel={plural} keyboardType="decimal-pad" value={cantidadTexto} onChangeText={setCantidadTexto}
-              accessibilityHint={errorCantidad ?? undefined}
-              style={{ ...typeScale.cuerpoDestacado, ...importe, flex: 1, height: 48, textAlign: 'center', borderRadius: radii.campo, borderWidth: cantidadInvalida ? 2 : 1, borderColor: cantidadInvalida ? c.danger : c.border, backgroundColor: c.surface2, color: c.text }} />
-            <Redondo c={c} label="+" a11y="Sumar" onPress={() => sumar(1)} />
-          </View>
-          {errorCantidad ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text, textAlign: 'center' }}>{errorCantidad}</Text>
-            : unidad !== 'Unidad' && unidades !== null ? <Text style={{ ...secundario, textAlign: 'center' }}>{`= ${mostrarNumero(unidades)} unidades`}</Text> : null}
-
-          <View style={{ gap: space[3], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, ...sombra, backgroundColor: c.surface }}>
-            <Text style={{ ...typeScale.seccion, color: c.text }}>Costo</Text>
-            <Field label="Costo por unidad ($)" keyboardType="decimal-pad" alignRight value={costoTexto} onChangeText={setCostoTexto}
-              placeholder="Falta el costo" invalid={costo === null}
-              error={costoTexto.trim() !== '' && costoInvalido ? 'Escribí un costo mayor a 0, por ejemplo 1.150,50.' : undefined}
-              help={`${ultimo ? `Último costo: ${formatImporte(ultimo)}. ` : ''}El costo es siempre por unidad, aunque compres por bulto.`} />
-            {costo === null ? <Notice tone="peligro" title="Falta el costo.">Sin costo no se puede confirmar la compra. El sistema nunca lo inventa.</Notice> : null}
-            {cambio ? (
-              cambio.fuerte
-                ? <Notice tone="advertencia">{textoDeCambioDeCosto(cambio, formatImporte(ultimo))}</Notice>
-                : <Notice tone="advertencia">{`${cambio.pct > 0 ? 'Sube' : 'Baja'} ${mostrarNumero(Math.round(Math.abs(cambio.pct) * 10) / 10)} % respecto del último costo.`}</Notice>
-            ) : null}
-          </View>
-        </ScrollView>
+            <View style={{ gap: space[3], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, ...sombra, backgroundColor: c.surface }}>
+              <Text style={{ ...typeScale.seccion, color: c.text }}>Costo</Text>
+              <Field label="Costo por unidad ($)" keyboardType="decimal-pad" alignRight value={costoTexto} onChangeText={setCostoTexto}
+                placeholder="Falta el costo" invalid={costo === null}
+                error={costoTexto.trim() !== '' && costoInvalido ? 'Escribí un costo mayor a 0, por ejemplo 1.150,50.' : undefined}
+                help={`${ultimo ? `Último costo: ${formatImporte(ultimo)}. ` : ''}El costo es siempre por unidad, aunque compres por bulto.`} />
+              {costo === null ? <Notice tone="peligro" title="Falta el costo.">Sin costo no se puede confirmar la compra. El sistema nunca lo inventa.</Notice> : null}
+              {cambio ? (
+                cambio.fuerte
+                  ? <Notice tone="advertencia">{textoDeCambioDeCosto(cambio, formatImporte(ultimo))}</Notice>
+                  : <Notice tone="advertencia">{`${cambio.pct > 0 ? 'Sube' : 'Baja'} ${mostrarNumero(Math.round(Math.abs(cambio.pct) * 10) / 10)} % respecto del último costo.`}</Notice>
+              ) : null}
+            </View>
+          </ScrollView>
+        </View>
         <PieFijo>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] }}>
             <Text style={{ ...secundario, ...importe }}>{subtotal !== null ? `${mostrarNumero(cantidad!)} × ${formatImporte(porUnidad * costo!)}` : 'Subtotal'}</Text>

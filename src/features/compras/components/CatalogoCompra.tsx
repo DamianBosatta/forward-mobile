@@ -5,9 +5,14 @@ import { FlashList } from '@shopify/flash-list'
 import { separadorDeFilas } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Field, FiltroChip, FormContainer, Notice, StatusChip } from '@/core/ui/fw'
+import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { useInfiniteCatalogoStock } from '@/libs/api-client'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
+import { IndicadorConexionStock } from '@/core/realtime/IndicadorConexionStock'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCapability } from '@/features/auth/lib/capabilities'
+import { useStockVivoCompra } from '../hooks/useStockVivoCompra'
 import { useComprasDelProveedor } from '@/features/proveedores/hooks/useProveedores'
 import { numeroDeCompra } from '../lib/numero'
 import { sinCosto, type LineaCompra } from '../lib/lineaCompra'
@@ -38,6 +43,9 @@ const SEPARADOR = separadorDeFilas(space[3])
 
 export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuitar, onAbrir }: Props) {
   const c = useColors()
+  const teclado = useRellenoTeclado(space[4])
+  const { conexion } = useStockVivoCompra()
+  const verCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
   const [busqueda, setBusqueda] = useState('')
   const enviada = useDebouncedValue(busqueda.trim(), 300)
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -62,19 +70,20 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
 
   const renderProducto = useCallback(({ item }: { item: ProductoComprable }) => (
     <FormContainer>
-      <ProductoCompraCard producto={item} linea={porId.get(item.id)} onAgregar={onAgregar} onCambiar={onCambiar} onQuitar={onQuitar} onAbrir={onAbrir} />
+      <ProductoCompraCard producto={item} linea={porId.get(item.id)} onAgregar={onAgregar} onCambiar={onCambiar} onQuitar={onQuitar} onAbrir={onAbrir} verCantidades={verCantidades} />
     </FormContainer>
-  ), [porId, onAgregar, onCambiar, onQuitar, onAbrir])
+  ), [porId, onAgregar, onCambiar, onQuitar, onAbrir, verCantidades])
 
   return (
+    <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
     <FlashList
       style={{ flex: 1 }}
       data={visibles}
       keyExtractor={(p) => p.id}
       extraData={lineas}
-      contentContainerStyle={{ padding: space[4] }}
+      contentContainerStyle={{ padding: space[4], paddingBottom: teclado.relleno }}
       ItemSeparatorComponent={SEPARADOR}
-      keyboardShouldPersistTaps="handled"
+      {...PROPS_TECLADO_LISTA}
       onEndReached={() => { if (productos.hasNextPage && !productos.isFetchingNextPage) void productos.fetchNextPage() }}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
@@ -92,6 +101,9 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
               )
             })}
           </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+            <IndicadorConexionStock estado={conexion} />
+          </View>
           {isConnected === false ? <View style={{ flexDirection: 'row' }}><StatusChip estado="pendiente" label="Sin conexión" /></View> : null}
         </FormContainer>
       }
@@ -107,5 +119,6 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
           : undefined
       }
     />
+    </View>
   )
 }
