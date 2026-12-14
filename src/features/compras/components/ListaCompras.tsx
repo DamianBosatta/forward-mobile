@@ -3,7 +3,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, Fab, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
+  Button, DocumentCard, Fab, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -11,7 +11,7 @@ import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
-import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { CompraDtoList } from '@/libs/api-client'
@@ -40,6 +40,10 @@ const ESTADOS_PENDIENTES: { value: EstadoCompraRuta | null; label: string }[] = 
   { value: 'NotaPedido', label: 'Notas de pedido' },
   { value: 'Confirmado', label: 'Por recibir' },
 ]
+
+/** Las filas de chips llegan hasta el borde de la pantalla (la lista tiene `space[4]` de margen): el primero queda alineado y el último no se corta contra el margen. */
+const SANGRADO = { marginHorizontal: -space[4], flexGrow: 0 } as const
+const CONTENIDO_SANGRADO = { gap: space[2], paddingHorizontal: space[4] } as const
 
 const productos = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 
@@ -135,12 +139,12 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
       <Field label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} autoCorrect={false} />
       <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Fecha</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
         {PERIODOS.map((p) => <FiltroChip key={p.value} label={p.label} activo={p.value === l.periodo} onPress={() => l.setPeriodo(p.value)} />)}
       </ScrollView>
       {l.pestana === 'pendientes' ? <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Tipo</Text> : null}
       {l.pestana === 'pendientes' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Estado" contentContainerStyle={{ gap: space[2] }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Estado" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
           {ESTADOS_PENDIENTES.map((e) => {
             const sel = e.value === l.soloEstado
             return (
@@ -151,9 +155,9 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
       ) : null}
       {l.tarjeta ? (
         <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}>
-          <View style={{ flexShrink: 1 }}>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={[typeScale.secundario, { color: c.ink }]}>{l.tarjeta.rotulo}</Text>
-            <Text style={[typeScale.numeroProtagonista, cifras, { color: c.ink }]}>{l.tarjeta.importe}</Text>
+            <MontoProtagonista color={c.ink}>{l.tarjeta.importe}</MontoProtagonista>
           </View>
           <Text style={[typeScale.etiqueta, { color: c.text, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }]}>{l.tarjeta.cuenta}</Text>
         </View>

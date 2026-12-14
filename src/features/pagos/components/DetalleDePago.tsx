@@ -1,7 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, FormContainer, Notice, TopBar, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { Button, FormContainer, MontoProtagonista, Notice, TopBar, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { AvisoSoloWeb } from '@/core/ui/AvisoSoloWeb'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { esFallaDeRed } from '@/core/api/errores'
@@ -59,7 +59,7 @@ export function DetalleDePago({ id, onVolver }: { id: string; onVolver: () => vo
             <Text accessibilityRole="header" style={{ ...typeScale.tituloTarjeta, color: c.ink }}>{p.razonSocialSocio?.trim() || '—'}</Text>
             {!p.activo ? <InsigniaDePago texto="ANULADO" /> : null}
             <View accessible accessibilityLabel={`Monto: ${formatImporte(p.montoAmount, { moneda: p.montoMoneda })}`}>
-              <Text style={[typeScale.numeroProtagonista, importe, { color: c.ink }]}>{formatImporte(p.montoAmount, { moneda: p.montoMoneda })}</Text>
+              <MontoProtagonista color={c.ink}>{formatImporte(p.montoAmount, { moneda: p.montoMoneda })}</MontoProtagonista>
             </View>
             {fila('Medio', p.medioPago)}
             {p.tipoSocio ? fila('Socio', p.tipoSocio) : null}

@@ -15,7 +15,9 @@ export function TiraDeDias({ cab }: { cab: Pick<CabeceraVentaEstado, 'tira' | 's
   const { fecha } = cab.cabecera
   return (
     // La barra de desplazamiento queda a la vista (MV-30): sin ella no hay pista de que la fila sigue hacia la derecha.
-    <ScrollView horizontal showsHorizontalScrollIndicator persistentScrollbar contentContainerStyle={{ gap: space[2], paddingBottom: space[2] }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator persistentScrollbar
+      // Llega hasta el borde de la tarjeta (`space[5]` de margen): el primer día queda alineado y el último no se corta contra el margen.
+      style={{ marginHorizontal: -space[5], flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: space[5], paddingBottom: space[2] }}>
       {cab.tira.map((d) => {
         const sel = d.dia === fecha
         return (

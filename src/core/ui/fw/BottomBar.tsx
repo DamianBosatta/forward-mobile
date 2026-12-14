@@ -48,6 +48,8 @@ export function BottomBar({ items, activeKey, center }: BottomBarProps) {
         accessibilityState={{ selected: activo }}
         style={{
           flex: 1,
+          minWidth: 0,
+          paddingHorizontal: 2,
           height: ALTO_PASTILLA,
           borderRadius: radii.pastilla,
           minHeight: 44,
@@ -58,7 +60,7 @@ export function BottomBar({ items, activeKey, center }: BottomBarProps) {
       >
         {activo ? <View testID="barra-raya-activa" pointerEvents="none" style={{ position: 'absolute', top: 0, alignSelf: 'center', width: RAYA_ANCHO, height: 3, borderRadius: 2, backgroundColor: colors.accentText }} /> : null}
         <Icono size={22} color={color} strokeWidth={2} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: activo ? colors.text : colors.textMuted }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, maxWidth: '100%', color: activo ? colors.text : colors.textMuted }}>
           {label}
         </Text>
       </PressableFx>
@@ -84,7 +86,7 @@ export function BottomBar({ items, activeKey, center }: BottomBarProps) {
         {center ? (
           <>
             {items.slice(0, mitad).map(renderItem)}
-            <View testID="barra-centro" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{center}</View>
+            <View testID="barra-centro" style={{ width: DIAMETRO_NUEVA_VENTA, alignItems: 'center', justifyContent: 'center' }}>{center}</View>
             {items.slice(mitad).map(renderItem)}
           </>
         ) : (

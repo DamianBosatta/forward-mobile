@@ -1131,6 +1131,21 @@ export const EditarVentaDepositoCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const EditarVentaEntregadaItemDtoSchema = z.object({
+  cantidad: z.number().optional(),
+  descuentoPorcentaje: z.number().optional(),
+  productoId: z.string().optional(),
+})
+
+export const EditarVentaEntregadaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  descuentoGeneral: z.number().min(0).max(100).optional(),
+  id: z.string().optional(),
+  items: z.array(EditarVentaEntregadaItemDtoSchema).min(1).nullable().optional(),
+  motivo: z.string().nullable().optional(),
+  version: z.number().int().optional(),
+})
+
 export const EliminarCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),

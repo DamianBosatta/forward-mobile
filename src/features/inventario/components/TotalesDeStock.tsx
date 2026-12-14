@@ -1,8 +1,8 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
+import { MontoProtagonista, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
@@ -15,7 +15,7 @@ function Total({ label, valor, protagonista = false }: { label: string; valor: s
   return (
     <View accessible accessibilityLabel={`${label}: ${valor}`} style={{ flex: 1, minWidth: 0, minHeight: 112, justifyContent: 'space-between', backgroundColor: protagonista ? c.lime : c.surface, borderRadius: radii.tile, padding: space[4], gap: space[1] }}>
       <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: protagonista ? c.ink : c.textSecondary }]}>{label}</Text>
-      <Text style={[typeScale.numeroProtagonista, importe, { color: protagonista ? c.ink : c.text }]}>{valor}</Text>
+      <MontoProtagonista color={protagonista ? c.ink : c.text}>{valor}</MontoProtagonista>
     </View>
   )
 }

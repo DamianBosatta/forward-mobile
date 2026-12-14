@@ -23414,6 +23414,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Ventas/{id}/entregada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EditarVentaEntregadaCommand"];
+                    "text/json": components["schemas"]["EditarVentaEntregadaCommand"];
+                    "application/*+json": components["schemas"]["EditarVentaEntregadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VentaActionResponseDto"];
+                        "application/json": components["schemas"]["VentaActionResponseDto"];
+                        "text/json": components["schemas"]["VentaActionResponseDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Ventas/pendientes-autorizacion": {
         parameters: {
             query?: never;
@@ -27367,6 +27412,25 @@ export interface components {
             version?: number;
             cambios?: components["schemas"]["CambioCantidadDto"][] | null;
             motivo?: string | null;
+        };
+        EditarVentaEntregadaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            version?: number;
+            items?: components["schemas"]["EditarVentaEntregadaItemDto"][] | null;
+            /** Format: double */
+            descuentoGeneral?: number;
+            motivo?: string | null;
+        };
+        EditarVentaEntregadaItemDto: {
+            /** Format: uuid */
+            productoId?: string;
+            /** Format: double */
+            cantidad?: number;
+            /** Format: double */
+            descuentoPorcentaje?: number;
         };
         EfectivoDeDepositoDto: {
             /** Format: uuid */
