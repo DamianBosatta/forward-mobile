@@ -24,7 +24,7 @@ export function VentaDirecta({ activa, onChange }: Props) {
       disabled={deshabilitado}
       onPress={() => onChange(!activa)}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: c.surfaceAlt, opacity: deshabilitado ? 0.6 : 1 }}
+      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radii.fila, backgroundColor: c.surfaceAlt, opacity: deshabilitado ? 0.6 : 1 }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{TEXTO_VENTA_DIRECTA.titulo}</Text>
