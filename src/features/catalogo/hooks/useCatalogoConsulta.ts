@@ -42,7 +42,7 @@ export function useCatalogoConsulta() {
   const [desde] = useState(() => novedadesDesde(DIAS_DE_NOVEDADES))
 
   const query = useInfiniteCatalogo(
-    { search: termino || undefined, pageSize: TAMANO_PAGINA, conOferta: soloConOferta || undefined, categoriaId, novedadesDesde: desde },
+    { search: termino || undefined, pageSize: TAMANO_PAGINA, conOferta: soloConOferta || undefined, categoriaId, novedadesDesde: desde, ordenarPor: 'Marca' },
     { mantenerAnterior: true },
   )
 

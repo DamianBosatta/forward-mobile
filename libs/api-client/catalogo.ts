@@ -17,6 +17,8 @@ export interface CatalogoParams {
   conOferta?: boolean
   /** YYYY-MM-DD (día argentino): con esto cada ficha trae su marca de novedad, precio anterior y variación. */
   novedadesDesde?: string
+  /** Orden en el servidor (GET /catalogo OrdenarPor): con `Marca` la agrupación por marca cubre todo el catálogo y no solo lo cargado. */
+  ordenarPor?: components['schemas']['CatalogoOrdenarPor']
 }
 
 export const catalogoKeys = {
@@ -41,6 +43,7 @@ export function useInfiniteCatalogo(params: CatalogoParams = {}, { mantenerAnter
       if (params.categoriaId) searchParams.set('CategoriaId', params.categoriaId)
       if (params.conOferta) searchParams.set('ConOferta', 'true')
       if (params.novedadesDesde) searchParams.set('NovedadesDesde', params.novedadesDesde)
+      if (params.ordenarPor) searchParams.set('OrdenarPor', params.ordenarPor)
       return api.get<CatalogoPage>(`/api/v1/catalogo?${searchParams}`)
     },
     initialPageParam: 1,
