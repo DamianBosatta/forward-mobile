@@ -139,7 +139,7 @@ describe('Catálogo: filtros de oferta y Línea / Familia', () => {
     await userEvent.press(screen.getByLabelText('Con oferta'))
     await userEvent.press(screen.getByLabelText('Línea / Familia'))
     await userEvent.press(await screen.findByLabelText('Hogar'))
-    await userEvent.press(screen.getByText('Exportar PDF'))
+    await userEvent.press(screen.getByText('Catálogo PDF'))
     await userEvent.press(await screen.findByText('Generar catálogo'))
 
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))

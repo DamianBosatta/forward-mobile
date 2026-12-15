@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { onlineManager } from '@tanstack/react-query'
 import { Text, View } from 'react-native'
-import { Lock } from 'lucide-react-native'
+import { FileText, Lock } from 'lucide-react-native'
 import { FONT, space, typeScale, useColors } from '@/libs/theme'
-import { BottomSheet, Button, FiltroChip, Notice, Segmented } from '@/core/ui/fw'
+import { BottomSheet, Button, Fab, Notice, Segmented } from '@/core/ui/fw'
+import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { RequirePermission } from '@/core/ui'
 import { getCatalogoPdfUrl, type FormatoCatalogoPdf } from '@/libs/api-client/productos'
@@ -151,15 +152,24 @@ function ExportarCatalogoPdf({ busqueda, soloConStock, conOferta, categoriaId, t
 
   return (
     <>
-      <FiltroChip label="Exportar PDF" activo={false} onPress={() => setAbierta(true)} />
+      {/* Botón flotante extendido (maqueta aprobada, opción B): al alcance del pulgar, siempre visible sobre la lista. */}
+      <Fab label="Catálogo PDF" icon={FileText} accessibilityLabel="Catálogo PDF" onPress={() => setAbierta(true)} />
       <GenerandoCatalogoModal
         visible={generando}
         totalProductos={informativo ? undefined : totalCount}
         progreso={progreso}
         onCancel={cancelar}
       />
-      <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Exportar el catálogo a PDF">
-        <Text style={[typeScale.titulo, { color: c.text }]}>Exportar catálogo</Text>
+      <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Descargar el catálogo en PDF">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <FileText size={28} color={c.brandInk} accessibilityElementsHidden importantForAccessibility="no" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[typeScale.titulo, { color: c.text }]}>Descargar catálogo en PDF</Text>
+            <Text style={ayuda}>
+              {informativo || totalCount == null ? 'Se comparte o se guarda.' : `${totalCount} ${totalCount === 1 ? 'producto' : 'productos'} · se comparte o se guarda`}
+            </Text>
+          </View>
+        </View>
 
         <View style={{ gap: space[2] }}>
           <Text style={titulo}>Formato</Text>

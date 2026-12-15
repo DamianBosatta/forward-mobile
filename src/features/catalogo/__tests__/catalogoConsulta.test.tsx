@@ -308,11 +308,13 @@ describe('Catálogo: identidad del producto', () => {
     )
     renderPantalla()
 
+    // Catálogo B: encabezado de grupo con la marca y su contador, y el renglón con "marca · código".
     expect(await screen.findByText('Saphirus')).toBeTruthy()
     expect(screen.getByText('Saphirus Aerosol 250 ml')).toBeTruthy()
-    expect(screen.getByText('SAP-AER-250')).toBeTruthy()
-    // Sin marca en la ficha no se inventa el renglón.
-    expect(screen.getAllByText('Saphirus')).toHaveLength(1)
+    expect(screen.getByText('Saphirus · SAP-AER-250')).toBeTruthy()
+    // Sin marca en la ficha no se inventa la marca: va al grupo "Sin marca" y el renglón solo dice el código.
+    expect(screen.getByText('Sin marca')).toBeTruthy()
+    expect(screen.getByText('SAP-TEX-250')).toBeTruthy()
   })
 })
 
