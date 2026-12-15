@@ -45,11 +45,11 @@ export function horaDelAviso(fecha: string): string {
   return `${dos(p.hora)}:${dos(p.minuto)}`
 }
 
-/** "Hace 6 minutos": `formatRelativeTime` (la hora relativa única de la app) con la fecha del servidor leída como UTC; vacío si no se lee. */
+/** "Hace 6 min", "Ayer": `formatRelativeTime` corto (la hora relativa única de la app) con la fecha del servidor leída como UTC; vacío si no se lee. */
 export function haceCuanto(fecha: string): string {
   const ms = msDelAviso(fecha)
   if (Number.isNaN(ms)) return ''
-  const texto = formatRelativeTime(new Date(ms).toISOString())
+  const texto = formatRelativeTime(new Date(ms).toISOString(), { corto: true })
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
