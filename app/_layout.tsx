@@ -26,7 +26,7 @@ import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import * as SplashScreen from 'expo-splash-screen'
 import { OfflineBanner } from '@/core/ui/OfflineBanner'
-import { AvisoDeActualizacion } from '@/core/ui/AvisoDeActualizacion'
+import { ActualizacionObligatoria } from '@/core/ui/ActualizacionObligatoria'
 import { AlmacenBloqueado } from '@/core/ui/AlmacenBloqueado'
 import { GuardiaDeVersion } from '@/features/version/GuardiaDeVersion'
 import { estadoDelAlmacen } from '@/core/utils/storage'
@@ -122,7 +122,7 @@ function RootLayoutNav() {
           <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
         </Stack>
       </OfflineBanner>
-      <AvisoDeActualizacion />
+      <ActualizacionObligatoria />
       <OfertaDeHuella />
     </View>
   )

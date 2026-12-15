@@ -110,13 +110,15 @@ export function isLineaSinStock(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Returns true iff the effective delivery method requires a delivery date.
+ * Returns true iff the sale carries a delivery/pickup date.
  *
- * The backend validator enforces: `FechaEntrega NotEmpty When MetodoEntrega != RetiroEnLocal`.
- * We mirror that rule on the client to show/validate the date field before submit.
+ * Logistica and Expreso always need a date (backend: `FechaEntrega NotEmpty When MetodoEntrega != RetiroEnLocal`).
+ * RetiroEnLocal WITHOUT entregaInmediata also takes a date ("Fecha de retiro"): the order can be
+ * ready for another day, and the backend validates it against the delivery calendar (without one it
+ * defaults to today). The date makes the order enter picking to be prepared and packed.
  *
- * When entregaInmediata is ON, resolveMetodoEntrega forces RetiroEnLocal, so the
- * result is always false (backend sets fecha = now for immediate sales itself).
+ * When entregaInmediata is ON ("se lleva ahora"), resolveMetodoEntrega forces RetiroEnLocal and the
+ * result is false (backend sets fecha = now for immediate sales itself).
  *
  * @param entregaInmediata - toggle state from local component state
  * @param selectedMethod   - method chosen in the selector
@@ -125,8 +127,10 @@ export function requiereFechaEntrega(
   entregaInmediata: boolean,
   selectedMethod: MetodoEntregaValue = METODO_ENTREGA.Logistica,
 ): boolean {
-  const effective = resolveMetodoEntrega(entregaInmediata, selectedMethod)
-  return effective !== METODO_ENTREGA.RetiroEnLocal
+  // Every effective method takes a date except the immediate sale; selectedMethod stays in the
+  // signature so callers keep passing the one they resolve with.
+  void selectedMethod
+  return !entregaInmediata
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

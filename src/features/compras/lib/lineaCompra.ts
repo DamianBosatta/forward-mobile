@@ -61,7 +61,20 @@ export function nombreDeEmpaque(unidad: UnidadCompra, plural = false): string {
 export function textoDeLinea(l: Pick<LineaCompra, 'cantidad' | 'unidad' | 'unidadesPorUnidad'>): string {
   const unidades = mostrarNumero(l.cantidad * l.unidadesPorUnidad)
   if (l.unidad === 'Unidad' || l.unidadesPorUnidad === 1) return `${unidades} u`
-  return `${mostrarNumero(l.cantidad)} ${EMPAQUE[l.unidad].plural.toLowerCase()} × ${mostrarNumero(l.unidadesPorUnidad)} = ${unidades} u`
+  return `${mostrarNumero(l.cantidad)} ${(l.cantidad === 1 ? EMPAQUE[l.unidad].singular : EMPAQUE[l.unidad].plural).toLowerCase()} × ${mostrarNumero(l.unidadesPorUnidad)} = ${unidades} u`
+}
+
+/**
+ * Lo pedido en la compra, corto, para el pie del paso Productos ("3 bultos", "2 bultos + 24 u"): los bultos de las líneas
+ * en bulto y, aparte, las unidades de las líneas en otra unidad. Sin líneas, "0 bultos".
+ */
+export function resumenDeBultos(lineas: readonly LineaCompra[]): string {
+  const esBulto = (l: LineaCompra) => l.unidad === 'Bulto' || l.unidad === 'BultoMadre'
+  const bultos = lineas.filter(esBulto).reduce((acc, l) => acc + l.cantidad, 0)
+  const sueltas = lineas.filter((l) => !esBulto(l)).reduce((acc, l) => acc + unidadesDe(l), 0)
+  const textoBultos = `${mostrarNumero(bultos)} ${bultos === 1 ? 'bulto' : 'bultos'}`
+  if (sueltas === 0) return textoBultos
+  return bultos === 0 ? `${mostrarNumero(sueltas)} u` : `${textoBultos} + ${mostrarNumero(sueltas)} u`
 }
 
 /**

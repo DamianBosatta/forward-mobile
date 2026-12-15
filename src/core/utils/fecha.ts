@@ -25,14 +25,39 @@ export function formatToLocalTime(dateString: string | null | undefined, formatS
   return format(new Date(p.anio, p.mes, p.dia, p.hora, p.minuto), formatStr, { locale: es });
 }
 
+export type OpcionesTiempoRelativo = {
+  /** Variante corta: "Recién", "Hace 6 min", "Hace 1 h", "Ayer", "Hace 3 días". Calendario argentino (X9). */
+  corto?: boolean;
+  /** Instante de referencia en ms; por defecto, ahora (para tests). */
+  ahoraMs?: number;
+};
+
 /**
- * Devuelve un formato amigable y relativo como "hace 5 minutos"
+ * Devuelve un formato amigable y relativo como "hace 5 minutos".
+ * Con `{ corto: true }`: "Recién", "Hace 6 min", "Hace 1 h", "Ayer", "Hace 3 días".
  */
-export function formatRelativeTime(dateString: string | null | undefined): string {
+export function formatRelativeTime(dateString: string | null | undefined, opciones?: OpcionesTiempoRelativo): string {
   const date = parseDateSafe(dateString);
   if (!date) return 'Sin registro';
 
+  if (opciones?.corto) return tiempoRelativoCorto(date.getTime(), opciones.ahoraMs ?? Date.now());
   return formatDistanceToNow(date, { addSuffix: true, locale: es });
+}
+
+function diasCalendarioArgentina(ms: number): number {
+  const p = partesArgentina(ms);
+  return Math.floor(Date.UTC(p.anio, p.mes, p.dia) / MS_POR_DIA);
+}
+
+function tiempoRelativoCorto(ms: number, ahoraMs: number): string {
+  const diff = ahoraMs - ms;
+  if (diff < MS_POR_MINUTO) return 'Recién';
+  const dias = diasCalendarioArgentina(ahoraMs) - diasCalendarioArgentina(ms);
+  if (dias === 0 && diff < MS_POR_DIA) {
+    return diff < MS_POR_HORA ? `Hace ${Math.floor(diff / MS_POR_MINUTO)} min` : `Hace ${Math.floor(diff / MS_POR_HORA)} h`;
+  }
+  if (dias <= 1) return diff < MS_POR_HORA ? `Hace ${Math.floor(diff / MS_POR_MINUTO)} min` : 'Ayer';
+  return `Hace ${dias} días`;
 }
 
 /**
@@ -41,6 +66,10 @@ export function formatRelativeTime(dateString: string | null | undefined): strin
 export function formatToLocalDate(dateString: string | null | undefined): string {
   return formatToLocalTime(dateString, 'dd/MM/yyyy');
 }
+
+const MS_POR_MINUTO = 60 * 1000;
+const MS_POR_HORA = 60 * MS_POR_MINUTO;
+const MS_POR_DIA = 24 * MS_POR_HORA;
 
 /** Argentina no tiene horario de verano: UTC-3 fijo. No se usa Intl (Hermes no garantiza timeZone). */
 const OFFSET_ARGENTINA_MS = -3 * 60 * 60 * 1000;
@@ -85,7 +114,6 @@ export function diaCalendarioSinOffset(texto: string | null | undefined): Pick<P
   return diaValido && hora < 24 && minuto < 60 ? { anio, mes, dia, hora, minuto } : null;
 }
 
-const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 /** Milisegundos hasta la próxima 00:00 de Argentina (a las 00:00:00 exactas falta un día entero). */
 export function msHastaProximaMedianocheArgentina(nowMs: number): number {

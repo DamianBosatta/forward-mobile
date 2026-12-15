@@ -1,8 +1,7 @@
 import React from 'react'
-import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
-import { Image } from 'expo-image'
+import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { Pressable, Text, View } from 'react-native'
-import { ChevronRight, Package, Plus } from 'lucide-react-native'
+import { ChevronRight, Plus } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, importe, useColors } from '@/libs/theme'
 import { formatImporte } from '@/core/ui/fw'
 import type { ForwardColors } from '@/libs/theme'
@@ -52,29 +51,19 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   const etiqueta = padre ? 'Elegir fragancias' : enPedido ? `Editar ${p.nombre}` : `Añadir ${p.nombre}`
 
   return (
-    <Pressable
+    <FilaProductoCatalogo
       testID={`producto-${p.id}`}
-      accessibilityRole="button"
+      productoId={p.id}
+      nombre={p.nombre}
+      marca={p.marca}
+      codigo={p.codigoPropio}
+      imagen={p.imageUrl ? (urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl) : null}
       accessibilityLabel={etiqueta}
-      accessibilityValue={{ text: conPrecio ? `${precio}. ${estado}` : estado }}
+      accessibilityValueText={conPrecio ? `${precio}. ${estado}` : estado}
       onPress={abrir}
-      android_ripple={{ color: c.surfaceAlt }}
-      style={{
-        flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
-        paddingHorizontal: space[3], paddingVertical: space[1],
-        backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
-      }}
-    >
-      <View style={{ width: 56, height: 56, borderRadius: radii.campo, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {p.imageUrl ? (
-          <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 56, height: 56 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={p.id} accessibilityIgnoresInvertColors />
-        ) : (
-          <Package size={24} color={c.textSecondary} />
-        )}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <ProductoIdentidad compacto nombre={p.nombre} marca={p.marca} codigo={p.codigoPropio} lineasNombre={2} />
-        {/* La línea con fragancias no tiene stock propio: el stock se ve por fragancia, en el selector. */}
+      derechaTestID={`fila-derecha-${p.id}`}
+      estado={
+        /* La línea con fragancias no tiene stock propio: el stock se ve por fragancia, en el selector. */
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           {padre ? null : <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorPunto }} />}
           {/* Un solo texto: sueltos en la fila, Android los mide justos y a veces "Sin stock" se cortaba en "Sin". */}
@@ -89,10 +78,10 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
             )}
           </Text>
         </View>
-      </View>
-      {/* Una sola columna a la derecha (precio, unidad y acción apilados): al lado del precio, el "+" le sacaba lugar al nombre.
-          El toque es el renglón entero. */}
-      <View testID={`fila-derecha-${p.id}`} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
+      }
+      /* Una sola columna a la derecha (precio, unidad y acción apilados): al lado del precio, el "+" le sacaba lugar al nombre.
+          El toque es el renglón entero. */
+      derecha={<>
         {conPrecio ? (
           <>
             <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{precio}</Text>
@@ -117,8 +106,8 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
             </View>
           )}
         </View>
-      </View>
-    </Pressable>
+      </>}
+    />
   )
 })
 

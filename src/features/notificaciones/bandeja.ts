@@ -1,4 +1,4 @@
-import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
+import { diaArgentina, formatRelativeTime, partesArgentina } from '@/core/utils/fecha'
 import { diaDe } from '@/features/calendario/semana'
 import { RUTA_POR_DESTINO, rutaDeAccion, type AccionSugerida } from './avisos'
 
@@ -43,6 +43,14 @@ export function horaDelAviso(fecha: string): string {
   if (Number.isNaN(ms)) return ''
   const p = partesArgentina(ms)
   return `${dos(p.hora)}:${dos(p.minuto)}`
+}
+
+/** "Hace 6 min", "Ayer": `formatRelativeTime` corto (la hora relativa única de la app) con la fecha del servidor leída como UTC; vacío si no se lee. */
+export function haceCuanto(fecha: string): string {
+  const ms = msDelAviso(fecha)
+  if (Number.isNaN(ms)) return ''
+  const texto = formatRelativeTime(new Date(ms).toISOString(), { corto: true })
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 /** "Hoy 09:05", "Ayer 23:30" o "2/10 18:10", en hora argentina. El servidor manda UTC, a veces sin zona. */

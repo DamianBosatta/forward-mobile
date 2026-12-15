@@ -60,6 +60,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acreditaciones-tarjeta/{id}/mover-cuenta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MoverAcreditacionTarjetaCommand"];
+                    "text/json": components["schemas"]["MoverAcreditacionTarjetaCommand"];
+                    "application/*+json": components["schemas"]["MoverAcreditacionTarjetaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/acreditaciones-tarjeta": {
         parameters: {
             query?: never;
@@ -2276,6 +2365,95 @@ export interface paths {
                     "application/json": components["schemas"]["DebitarChequeCommand"];
                     "text/json": components["schemas"]["DebitarChequeCommand"];
                     "application/*+json": components["schemas"]["DebitarChequeCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cheques/{id}/deshacer-debito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DeshacerDebitoChequeCommand"];
+                    "text/json": components["schemas"]["DeshacerDebitoChequeCommand"];
+                    "application/*+json": components["schemas"]["DeshacerDebitoChequeCommand"];
                 };
             };
             responses: {
@@ -7762,6 +7940,174 @@ export interface paths {
             responses: {
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuentas-corrientes/socios/{socioId}/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    socioId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AjustarCuentaSocioCommand"];
+                    "text/json": components["schemas"]["AjustarCuentaSocioCommand"];
+                    "application/*+json": components["schemas"]["AjustarCuentaSocioCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuentas-corrientes/socios/{socioId}/ajustes/{movimientoId}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    socioId: string;
+                    movimientoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AnularAjusteCuentaSocioCommand"];
+                    "text/json": components["schemas"]["AnularAjusteCuentaSocioCommand"];
+                    "application/*+json": components["schemas"]["AnularAjusteCuentaSocioCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -15659,6 +16005,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Notificaciones/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DescartarNotificacionesCommand"];
+                    "text/json": components["schemas"]["DescartarNotificacionesCommand"];
+                    "application/*+json": components["schemas"]["DescartarNotificacionesCommand"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Notificaciones/preferencias": {
         parameters: {
             query?: never;
@@ -22871,7 +23267,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    paraAsignar?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -24419,6 +24817,16 @@ export interface components {
         AgrupacionComisionPorLinea: "Producto" | "Categoria" | "Vendedor";
         /** @enum {string} */
         AgrupacionReporte: "Dia" | "Semana" | "Mes" | "Anio";
+        AjustarCuentaSocioCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            socioId?: string;
+            /** Format: double */
+            monto?: number;
+            sentido?: components["schemas"]["SentidoAjusteCuenta"];
+            tipoCuenta?: components["schemas"]["TipoCuentaSocio"];
+            motivo?: string | null;
+        };
         AjustarStockFiscalCommand: {
             claveIdempotencia: string | null;
             /** Format: double */
@@ -24506,6 +24914,14 @@ export interface components {
             mapeo?: {
                 [key: string]: string;
             } | null;
+        };
+        AnularAjusteCuentaSocioCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            socioId?: string;
+            /** Format: uuid */
+            movimientoId?: string;
+            motivo?: string | null;
         };
         AnularDevolucionProveedorCommand: {
             claveIdempotencia?: string | null;
@@ -26676,6 +27092,8 @@ export interface components {
             altaProvisoria?: boolean;
             /** Format: double */
             saldoInicial?: number;
+            saldoInicialSentido?: components["schemas"]["SentidoAjusteCuenta"];
+            saldoInicialTipoCuenta?: components["schemas"]["TipoCuentaSocio"];
             /**
              * Format: uuid
              * @deprecated
@@ -27036,6 +27454,9 @@ export interface components {
             /** Format: uuid */
             ventaId?: string;
         };
+        DescartarNotificacionesCommand: {
+            ids?: string[] | null;
+        };
         DescuentosDto: {
             periodo?: components["schemas"]["PeriodoDto"];
             periodoAnterior?: components["schemas"]["PeriodoDto"];
@@ -27056,6 +27477,12 @@ export interface components {
             errors?: string[] | null;
             data?: components["schemas"]["DescuentosDto"];
             codigo?: string | null;
+        };
+        DeshacerDebitoChequeCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            chequeId?: string;
+            motivo?: string | null;
         };
         DespacharExpresoCommand: {
             claveIdempotencia: string | null;
@@ -29029,6 +29456,14 @@ export interface components {
         MotivoNoCobro: "YaPago" | "NoPago" | "EstabaCerrado";
         /** @enum {string} */
         MotivoRiesgo: "SinCompras" | "Caida";
+        MoverAcreditacionTarjetaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            acreditacionTarjetaId?: string;
+            /** Format: uuid */
+            cuentaDestinoId?: string;
+            motivo?: string | null;
+        };
         MovimientoCajaDto: {
             /** Format: uuid */
             id: string;
@@ -31799,6 +32234,8 @@ export interface components {
             data?: components["schemas"]["SeguimientoViajeDto"];
             codigo?: string | null;
         };
+        /** @enum {string} */
+        SentidoAjusteCuenta: "AFavor" | "EnContra";
         SerieVentasDto: {
             periodo?: components["schemas"]["PeriodoDto"];
             periodoAnterior?: components["schemas"]["PeriodoDto"];
@@ -33696,6 +34133,7 @@ export interface components {
             depositoId: string;
             depositoNombre: string;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
+            rendicionPendienteDelCliente?: boolean;
         };
         VentaEnAlertaDto: {
             /** Format: uuid */
@@ -33906,6 +34344,7 @@ export interface components {
             version: number;
             /** Format: uuid */
             hojaRutaId?: string | null;
+            autorizadaSinStock?: boolean | null;
             readonly hojaRutaCodigo?: string | null;
         };
         VentaPreparacionDtoPaginatedResponse: {

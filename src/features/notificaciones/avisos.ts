@@ -1,9 +1,10 @@
 import {
-  AlarmClock, ArrowLeftRight, BadgeCheck, Ban, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
-  FileWarning, Hourglass, Landmark, PackageX, Receipt, ShieldAlert, Truck, UserCheck, UserPen, UserX,
+  AlarmClock, ArrowLeftRight, BadgeCheck, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
+  FileWarning, Landmark, PackageX, Receipt, ShieldAlert, ShieldX, Truck, User, UserCheck, UserPen, UserX,
   Vault, type LucideIcon,
 } from 'lucide-react-native'
 import type { components } from '@/libs/api-client/generated/schema'
+import type { ForwardColors } from '@/libs/theme'
 
 export type TipoNotificacion = components['schemas']['TipoNotificacion']
 export type AccionDestino = components['schemas']['AccionDestino']
@@ -16,15 +17,15 @@ export type AccionSugerida = components['schemas']['AccionSugeridaDto']
 export const AVISO_POR_TIPO: Record<TipoNotificacion, { etiqueta: string; Icono: LucideIcon }> = {
   CajaSinCerrar: { etiqueta: 'Caja sin cerrar', Icono: Vault },
   PedidoEditadoPorDeposito: { etiqueta: 'Pedido ajustado por depósito', Icono: PackageX },
-  SocioProvisorioPorVencer: { etiqueta: 'Cliente provisorio por vencer', Icono: Hourglass },
+  SocioProvisorioPorVencer: { etiqueta: 'Cliente provisorio por vencer', Icono: User },
   SocioDesactivadoAutomaticamente: { etiqueta: 'Cliente desactivado por datos incompletos', Icono: UserX },
   SolicitudCambioSocio: { etiqueta: 'Solicitud de cambio de un socio', Icono: UserPen },
   SolicitudCambioResuelta: { etiqueta: 'Solicitud de cambio resuelta', Icono: UserCheck },
   ImportacionCompletada: { etiqueta: 'Carga masiva terminada', Icono: FileSpreadsheet },
   VentaNoEntregada: { etiqueta: 'Entrega no realizada', Icono: Truck },
-  PresupuestoPorVencer: { etiqueta: 'Presupuesto por vencer', Icono: Hourglass },
+  PresupuestoPorVencer: { etiqueta: 'Presupuesto por vencer', Icono: CalendarClock },
   ChequePorVencer: { etiqueta: 'Cheque por vencer', Icono: Banknote },
-  VentaRechazadaAutorizacion: { etiqueta: 'Venta rechazada', Icono: Ban },
+  VentaRechazadaAutorizacion: { etiqueta: 'Venta rechazada', Icono: ShieldX },
   VentaPendienteAutorizacion: { etiqueta: 'Venta pendiente de autorización', Icono: ShieldAlert },
   VentaAutorizada: { etiqueta: 'Venta autorizada', Icono: BadgeCheck },
   PagoProveedorPorVencer: { etiqueta: 'Pago a proveedor por vencer', Icono: Landmark },
@@ -80,6 +81,25 @@ export const GRUPO_POR_TIPO: Record<TipoNotificacion, GrupoDeAvisos> = {
   SolicitudCambioSocio: 'Clientes y cargas',
   SolicitudCambioResuelta: 'Clientes y cargas',
   ImportacionCompletada: 'Clientes y cargas',
+}
+
+/**
+ * Color de cada área (maqueta "Origen, ícono y color"; el mismo mapa que `ESTILO_AREA` de la web). Sale de los tokens del tema,
+ * así que cambia solo en oscuro. El color nunca va solo: el nombre del área se escribe al lado.
+ */
+export const COLOR_POR_GRUPO: Record<GrupoDeAvisos, (c: ForwardColors) => string> = {
+  Ventas: (c) => c.action,
+  'Cobros y pagos': (c) => c.chip.confirmado.text,
+  Calendario: (c) => c.chip.enCurso.text,
+  'Facturación y stock': (c) => c.chip.porAutorizar.text,
+  'Clientes y cargas': (c) => c.textSecondary,
+}
+
+/** Color del área y fondo (mismo tono al 16 %) del cuadro del ícono. */
+export function estiloDeGrupo(c: ForwardColors, grupo: GrupoDeAvisos | 'Otros' | null): { color: string; fondo: string } {
+  if (!grupo || grupo === 'Otros') return { color: c.text, fondo: c.surfaceAlt }
+  const color = COLOR_POR_GRUPO[grupo](c)
+  return { color, fondo: `${color}29` }
 }
 
 /** Tema de un tipo; un tipo que esta versión no conoce va a "Otros". */

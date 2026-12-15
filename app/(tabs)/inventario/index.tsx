@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
-import React, { memo, useCallback, useRef, useState } from 'react'
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { ActivityIndicator, Modal, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -19,6 +19,9 @@ import { ApiError } from '@/core/api/client'
 import { buscarPorCodigoBarra } from '@/libs/api-client/productos'
 import { useCatalogoConsulta } from '@/features/catalogo/hooks/useCatalogoConsulta'
 import { ProductoCard } from '@/features/catalogo/components/ProductoCard'
+import { RenglonDeCatalogo } from '@/features/catalogo/components/RenglonDeCatalogo'
+import { EncabezadoDeMarca } from '@/features/catalogo/components/EncabezadoDeMarca'
+import { agruparPorMarca, type FilaAgrupada } from '@/features/catalogo/lib/agrupacion'
 import { FichaProducto } from '@/features/catalogo/components/FichaProducto'
 import { EscanerCodigo } from '@/features/catalogo/components/EscanerCodigo'
 import { SelectorLineaFamilia } from '@/features/catalogo/components/SelectorLineaFamilia'
@@ -29,6 +32,8 @@ import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
 /** Ancho desde el que la grilla y la ficha van lado a lado (plan §8, lámina TabCatalogoConsulta). */
 const ANCHO_DOS_PANELES = 900
+/** Lugar al pie de la lista para que el botón flotante "Catálogo PDF" no tape el último renglón. */
+const ESPACIO_DEL_BOTON = space[12] * 2
 /** El aviso de un escaneo que falló: sin red (no llegó respuesta), código rechazado (400) u otro error. */
 function falloDelEscaneo(error: Error, codigo?: string): string {
   if (!(error instanceof ApiError)) return `${TEXTO_SIN_CONEXION}: no se pudo buscar el código ${codigo}. Volvé a escanear cuando haya señal.`
@@ -51,7 +56,8 @@ function CatalogoConsulta() {
   const { width } = useResponsive()
   const dosPaneles = width >= ANCHO_DOS_PANELES
   const [grillaElegida, setGrilla] = useState(false)
-  const grilla = dosPaneles || grillaElegida
+  // La maqueta aprobada no define una grilla de tarjetas: en tablet va la misma lista con encabezados de marca, junto a la ficha.
+  const grilla = !dosPaneles && grillaElegida
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const cat = useCatalogoConsulta()
   // Sin señal: con lo guardado se sigue mostrando la lista y un aviso; sin nada, el estado "sin conexión" (R16).
@@ -93,7 +99,10 @@ function CatalogoConsulta() {
   const novedadDe = (id: string) => cat.productos.find((p) => p.id === id)
 
   const abrirProducto = useCallback((id: string) => { cancelarEscaneo(); setSeleccion(id) }, [cancelarEscaneo])
-  const renderProducto = useCallback(({ item }: { item: (typeof productos)[number] }) => (
+  type Producto = (typeof productos)[number]
+  // Lista: agrupada por marca con su contador (maqueta aprobada, catálogo B). Grilla: plana, como hoy.
+  const agrupadas = useMemo(() => (columnas === 1 ? agruparPorMarca(productos) : null), [columnas, productos])
+  const renderProducto = useCallback(({ item }: { item: Producto }) => (
     <CeldaDeGrilla columnas={columnas} espacio={space[3]}>
       <FilaProducto
         producto={item}
@@ -104,6 +113,11 @@ function CatalogoConsulta() {
       />
     </CeldaDeGrilla>
   ), [columnas, cat.disponible, grilla, dosPaneles, seleccion, abrirProducto])
+  const renderAgrupada = useCallback(({ item }: { item: FilaAgrupada<Producto> }) => (
+    item.tipo === 'marca'
+      ? <EncabezadoDeMarca marca={item.marca} cuenta={item.cuenta} />
+      : <RenglonDeCatalogo producto={item.item} disponible={cat.disponible.get(item.item.id)} seleccionado={dosPaneles && seleccion === item.item.id} onPress={() => abrirProducto(item.item.id)} />
+  ), [cat.disponible, abrirProducto, dosPaneles, seleccion])
 
   const lista = (
     <View style={{ flex: 1 }}>
@@ -124,21 +138,50 @@ function CatalogoConsulta() {
         tituloVacio="No hay productos que coincidan con la búsqueda."
         onReintentar={() => { void cat.refetch() }}
       >
-        <FlashList
-          ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
-          key={`columnas-${columnas}`}
-          data={productos}
-          numColumns={columnas}
-          keyExtractor={(p) => p.id}
-          contentContainerStyle={{ paddingTop: space[4], paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: space[12] + insetInferior }}
-          onEndReached={cat.cargarMas}
-          onEndReachedThreshold={0.5}
-          ListEmptyComponent={<EstadoDeConsulta cargando={false} vacio tituloError="No pudimos cargar el catálogo" tituloVacio="No hay productos que coincidan con la búsqueda." />}
-          ListFooterComponent={cat.isFetchingNextPage ? <ActivityIndicator color={c.brandInk} /> : undefined}
-          renderItem={renderProducto}
-        />
+        {agrupadas ? (
+          <FlashList
+            ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
+            key="agrupada"
+            extraData={seleccion}
+            data={agrupadas}
+            keyExtractor={(f) => f.key}
+            getItemType={(f) => f.tipo}
+            contentContainerStyle={{ paddingBottom: ESPACIO_DEL_BOTON + insetInferior }}
+            onEndReached={cat.cargarMas}
+            onEndReachedThreshold={0.5}
+            ListEmptyComponent={<EstadoDeConsulta cargando={false} vacio tituloError="No pudimos cargar el catálogo" tituloVacio="No hay productos que coincidan con la búsqueda." />}
+            ListFooterComponent={cat.isFetchingNextPage ? <ActivityIndicator color={c.brandInk} /> : undefined}
+            renderItem={renderAgrupada}
+          />
+        ) : (
+          <FlashList
+            ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
+            key={`columnas-${columnas}`}
+            data={productos}
+            numColumns={columnas}
+            keyExtractor={(p) => p.id}
+            contentContainerStyle={{ paddingTop: space[4], paddingHorizontal: paddingDeGrilla(space[4], columnas, space[3]), paddingBottom: ESPACIO_DEL_BOTON + insetInferior }}
+            onEndReached={cat.cargarMas}
+            onEndReachedThreshold={0.5}
+            ListEmptyComponent={<EstadoDeConsulta cargando={false} vacio tituloError="No pudimos cargar el catálogo" tituloVacio="No hay productos que coincidan con la búsqueda." />}
+            ListFooterComponent={cat.isFetchingNextPage ? <ActivityIndicator color={c.brandInk} /> : undefined}
+            renderItem={renderProducto}
+          />
+        )}
       </EstadoDeConsulta>
     </View>
+  )
+
+  const botonPdf = (
+    <BotonCatalogoPdf
+      busqueda={cat.busqueda}
+      soloConStock={soloConStock}
+      conOferta={cat.soloConOferta}
+      categoriaId={cat.categoriaId}
+      totalCount={cat.totalCount}
+      puedeElegirLista={cat.puedeElegirLista}
+      listaFija={cat.listaFija}
+    />
   )
 
   return (
@@ -165,15 +208,6 @@ function CatalogoConsulta() {
         <FiltroChip label="Con stock" unaLinea activo={soloConStock} onPress={() => setSoloConStock((v) => !v)} />
         <FiltroChip label="Con oferta" activo={cat.soloConOferta} onPress={() => cat.setSoloConOferta((v) => !v)} />
         <SelectorLineaFamilia categoriaId={cat.categoriaId} onChange={cat.setCategoriaId} />
-        <BotonCatalogoPdf
-          busqueda={cat.busqueda}
-          soloConStock={soloConStock}
-          conOferta={cat.soloConOferta}
-          categoriaId={cat.categoriaId}
-          totalCount={cat.totalCount}
-          puedeElegirLista={cat.puedeElegirLista}
-          listaFija={cat.listaFija}
-        />
       </View>
       {avisoEscaneo ? (
         <View style={{ padding: space[4], paddingBottom: 0 }}>
@@ -183,7 +217,8 @@ function CatalogoConsulta() {
 
       {dosPaneles ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View style={{ flex: 1 }}>{lista}</View>
+          {/* El botón flotante es absoluto: dentro del panel de la lista queda a su derecha y no tapa la ficha. */}
+          <View style={{ flex: 1 }}>{lista}{botonPdf}</View>
           <View testID="panel-ficha" style={{ flex: 1 }}>
             {seleccion ? (
               <FichaProducto productoId={seleccion} onVerStock={verStock} novedad={novedadDe(seleccion)} />
@@ -198,6 +233,7 @@ function CatalogoConsulta() {
         lista
       )}
 
+      {dosPaneles ? null : botonPdf}
       <EscanerCodigo
         visible={escaneando}
         onClose={() => setEscaneando(false)}

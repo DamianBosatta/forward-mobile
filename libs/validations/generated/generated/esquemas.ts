@@ -146,6 +146,19 @@ export const AgregarProveedorAProductoCommandSchema = z.object({
   socioId: z.string().optional(),
 })
 
+export const SentidoAjusteCuentaSchema = z.enum(['AFavor', 'EnContra'])
+
+export const TipoCuentaSocioSchema = z.enum(['Tst', 'Normal'])
+
+export const AjustarCuentaSocioCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  monto: z.number().gt(0).optional(),
+  motivo: z.string().max(400).nullable().optional(),
+  sentido: SentidoAjusteCuentaSchema.optional(),
+  socioId: z.string().optional(),
+  tipoCuenta: TipoCuentaSocioSchema.optional(),
+})
+
 export const AjustarStockFiscalCommandSchema = z.object({
   cantidad: z.number().optional(),
   claveIdempotencia: z.string().nullable().optional(),
@@ -156,6 +169,13 @@ export const AjustarStockFiscalCommandSchema = z.object({
 export const AnalizarImportacionCommandSchema = z.object({
   importacionJobId: z.string().optional(),
   mapeo: z.record(z.string(), z.string()).nullable().optional(),
+})
+
+export const AnularAjusteCuentaSocioCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  motivo: z.string().max(400).nullable().optional(),
+  movimientoId: z.string().optional(),
+  socioId: z.string().optional(),
 })
 
 export const AnularDevolucionProveedorCommandSchema = z.object({
@@ -949,6 +969,8 @@ export const CreateSocioCommandSchema = z.object({
   provincia: ProvinciaSchema.optional(),
   razonSocial: z.string().min(1).nullable().optional(),
   saldoInicial: z.number().min(0).optional(),
+  saldoInicialSentido: SentidoAjusteCuentaSchema.optional(),
+  saldoInicialTipoCuenta: TipoCuentaSocioSchema.optional(),
   telefono: z.string().nullable().optional(),
   tipoRaw: z.number().int().optional(),
   topeCredito: TopeCreditoDtoSchema.optional(),
@@ -1071,6 +1093,16 @@ export const DescartarBorradorCompraCommandSchema = z.object({
 export const DescartarBorradorVentaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   ventaId: z.string().optional(),
+})
+
+export const DescartarNotificacionesCommandSchema = z.object({
+  ids: z.array(z.string()).nullable().optional(),
+})
+
+export const DeshacerDebitoChequeCommandSchema = z.object({
+  chequeId: z.string().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
+  motivo: z.string().max(500).nullable().optional(),
 })
 
 export const DespacharExpresoCommandSchema = z.object({
@@ -1343,7 +1375,12 @@ export const MarcarTransferenciaStockPreparadaCommandSchema = z.object({
   version: z.number().int().nullable().optional(),
 })
 
-export const TipoCuentaSocioSchema = z.enum(['Tst', 'Normal'])
+export const MoverAcreditacionTarjetaCommandSchema = z.object({
+  acreditacionTarjetaId: z.string().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
+  cuentaDestinoId: z.string().optional(),
+  motivo: z.string().max(500).nullable().optional(),
+})
 
 export const PagarComisionVendedorCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),

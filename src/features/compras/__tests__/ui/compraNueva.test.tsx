@@ -120,7 +120,8 @@ describe('pasos de la compra nueva (maqueta "Compras como venta")', () => {
     await elegirProveedor()
     expect(screen.getByLabelText('Paso 2 de 4: Productos')).toHaveProp('accessibilityState', { selected: true })
     await agregarBalde()
-    expect(screen.getByText('1 producto · 1 u')).toBeTruthy()
+    expect(screen.getByText(/^1 u · \$/)).toBeTruthy()
+    expect(screen.getByText('Total estimado de la compra')).toBeTruthy()
     await verCompra()
     expect(screen.getByLabelText('Paso 3 de 4: Carrito')).toHaveProp('accessibilityState', { selected: true })
     await continuar()
@@ -174,24 +175,21 @@ describe('pasos de la compra nueva (maqueta "Compras como venta")', () => {
 })
 
 describe('catálogo y carrito', () => {
-  it('"Agregar" suma el producto con el último costo; −/+ cambian la cantidad y el − en el último lo quita', async () => {
+  it('tocar el renglón suma el producto con el último costo y lo muestra en la pastilla; tocarlo de nuevo abre "Cantidad y costo"', async () => {
     pantalla()
     await elegirProveedor()
     await agregarBalde()
     const tarjeta = screen.getByTestId('producto-pr1')
-    expect(within(tarjeta).getByText(/1 u/)).toBeTruthy()
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Sumar Balde Nuvia 10L' }))
-    expect(within(tarjeta).getByLabelText('Cantidad de Balde Nuvia 10L: 2')).toBeTruthy()
-    await waitFor(() => expect(puts().at(-1)?.detalles[0]).toMatchObject({ cantidad: 2, costoUnitario: 1020 }), ESPERA)
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Restar Balde Nuvia 10L' }))
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Restar Balde Nuvia 10L' }))
-    expect(await screen.findByRole('button', { name: 'Agregar Balde Nuvia 10L' })).toBeTruthy()
+    expect(within(screen.getByTestId('fila-cantidad-pr1')).getByText('1 u')).toBeTruthy()
+    await waitFor(() => expect(puts().at(-1)?.detalles[0]).toMatchObject({ cantidad: 1, costoUnitario: 1020 }), ESPERA)
+    await userEvent.press(tarjeta)
+    expect(await screen.findByText('Cantidad y costo')).toBeTruthy()
   })
 
   it('una línea sin costo dice "Falta el costo" en la tarjeta y en el carrito; se carga en "Cantidad y costo"', async () => {
     pantalla({ borradorId: 'b9' })
     expect(await screen.findByText('Falta el costo', {}, ESPERA)).toBeTruthy()
-    expect(screen.getByText('Subtotal (falta un costo)')).toBeTruthy()
+    expect(screen.getByText('Total estimado de la compra (falta un costo)')).toBeTruthy()
     // El filtro "Sin costo cargado" la deja a la vista.
     await userEvent.press(screen.getByRole('radio', { name: 'Sin costo cargado' }))
     expect(screen.getByTestId('producto-pr1')).toBeTruthy()
@@ -422,7 +420,7 @@ describe('editar una compra guardada', () => {
 
   it('carga la compra sin pasos ni paso 4, no autoguarda y guarda los cambios con un solo PUT con la versión', async () => {
     pantalla({ editarId: 'c7' })
-    expect(await screen.findByText('4 bultos × 12 = 48 u', {}, ESPERA)).toBeTruthy()
+    expect((await screen.findAllByText('4 bultos', {}, ESPERA)).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Paso \d de 4/)).toBeNull()
     await cambiarCosto()
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
@@ -453,7 +451,7 @@ describe('editar una compra guardada', () => {
 
   it('sin cambios, salir no pregunta', async () => {
     pantalla({ editarId: 'c7' })
-    expect(await screen.findByText('4 bultos × 12 = 48 u', {}, ESPERA)).toBeTruthy()
+    expect((await screen.findAllByText('4 bultos', {}, ESPERA)).length).toBeGreaterThan(0)
     expect(mockPrevenir).toBe(false)
   })
 

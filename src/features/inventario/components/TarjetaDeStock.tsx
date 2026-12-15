@@ -135,37 +135,6 @@ interface FilaListaProps extends TarjetaProps {
   linea?: { abierta: boolean; onAlternar: () => void }
 }
 
-/**
- * Renglón de la Lista del teléfono (web InventarioTableView): lo que la tabla tiene en columnas, en renglones:
- * disponible grande con su chip, stock real y mínimo, reservado y por entrar. Sin casillas de selección.
- */
-export function FilaDeLista({ item, onPress, conDeposito, linea }: FilaListaProps) {
-  const c = useColors()
-  const chip = chipDeFilaStock(item)
-  return (
-    <View style={{ borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, padding: space[3], gap: space[1] }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.producto}, ${item.codigoPropio}`}
-        onPress={() => onPress(item)}
-        android_ripple={{ color: c.surfaceAlt }}
-        style={{ flexDirection: 'row', gap: space[3] }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} />
-          {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.secundario, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
-          <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{textoStockReal(item.cantidadActual, item.stockMinimo)}</Text>
-          <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{textoReservadas(item.cantidadReservada, item.cantidadVirtual)}</Text>
-        </View>
-        <View accessible accessibilityLabel={`Disponible ${mostrarNumero(item.cantidadDisponible)}`} style={{ justifyContent: 'center' }}>
-          <BloqueDisponible numero={item.cantidadDisponible} cantidad={mostrarNumero(item.cantidadDisponible)} estado={chip?.estado === 'porAutorizar' || chip?.estado === 'anulado' ? chip.estado : 'entregado'} />
-        </View>
-      </Pressable>
-      {linea ? <BotonFragancias abierta={linea.abierta} onPress={linea.onAlternar} /> : null}
-    </View>
-  )
-}
-
 const COLUMNAS = ['Disponible', 'Stock real', 'Reservado', 'Por entrar', 'Mínimo'] as const
 
 function CeldaNumero({ children, fuerte }: { children: string; fuerte?: boolean }) {
@@ -212,18 +181,6 @@ export function CabeceraDeTabla() {
       {COLUMNAS.map((label) => (
         <Text key={label} style={[typeScale.secundario, { width: 92, textAlign: 'right', color: c.textSecondary }]}>{label}</Text>
       ))}
-    </View>
-  )
-}
-
-/** Sin cantidades: la tarjeta de la web sin número, con "Hay stock" o "Sin stock" como hoy (lámina 7). */
-export function TarjetaSinCantidades({ nombre, marca, codigo, imageUrl, chip }: { nombre: string; marca?: string | null; codigo: string; imageUrl?: string | null; chip: React.ReactNode }) {
-  const c = useColors()
-  return (
-    <View accessibilityLabel={`${nombre}, ${codigo}`} style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[3], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
-      <FotoDeProducto imageUrl={imageUrl} alto={72} />
-      <ProductoIdentidad nombre={nombre} marca={marca} codigo={codigo} />
-      {chip}
     </View>
   )
 }

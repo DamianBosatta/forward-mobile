@@ -81,10 +81,10 @@ describe('Bandeja de avisos', () => {
     expect(await screen.findByText('HOY · VIERNES 16/10')).toBeTruthy()
     expect(screen.getByText('VIERNES 2/10')).toBeTruthy()
     const critico = screen.getByLabelText('Norte venció ayer, sin leer')
-    expect(within(critico).getByText('Sin leer')).toBeTruthy()
-    expect(within(critico).getByText('Crítico')).toBeTruthy()
+    expect(within(critico).getByText(/Sin leer/)).toBeTruthy()
+    expect(within(critico).getByText('Crítica')).toBeTruthy()
     const leido = screen.getByLabelText('Tu semana')
-    expect(within(leido).queryByText('Sin leer')).toBeNull()
+    expect(within(leido).queryByText(/Sin leer/)).toBeNull()
     expect(screen.getByLabelText('Sin leer · 1')).toBeTruthy()
   })
 
@@ -95,7 +95,7 @@ describe('Bandeja de avisos', () => {
     expect(urls()).toContain('/api/v1/Notificaciones?SoloNoLeidas=false&Limite=30')
     expect(screen.getByText('2 sin leer')).toBeTruthy()
     const fila = screen.getByLabelText('Venta A00421 autorizada, sin leer')
-    expect(within(fila).getByText('Venta autorizada · 09:05')).toBeTruthy()
+    expect(within(fila).getByText(/^Ventas · Hace /)).toBeTruthy()
     expect(within(fila).getByText('Ya podés prepararla.')).toBeTruthy()
     expect(screen.getByLabelText('Tu semana')).toBeTruthy()
   })
@@ -211,17 +211,17 @@ describe('Avisos como venta (propuesta Cuenta, frames 8 a 11)', () => {
     const sinLeer = await screen.findByLabelText('Venta A00421 autorizada, sin leer')
     expect(estilo(sinLeer)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface }))
     expect(estilo(sinLeer).borderWidth ?? 0).toBe(0)
-    expect(within(sinLeer).getByText('Sin leer')).toBeTruthy()
+    expect(within(sinLeer).getByText(/Sin leer/)).toBeTruthy()
     const leido = screen.getByLabelText('Tu semana')
     expect(estilo(leido)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface }))
     expect(estilo(leido).borderWidth ?? 0).toBe(0)
   })
 
-  it('"Crítico" va en rojo con su texto', async () => {
+  it('"Crítica" va en rojo con su texto', async () => {
     mockGet.mockResolvedValue({ items: [aviso({ id: 'c1', tipo: 'PagoProveedorVencido', severidad: 'Critica', leida: true, titulo: 'Norte venció', mensaje: 'Sin pagar.' })], noLeidas: 0, hayMas: false })
     pintar()
     const fila = await screen.findByLabelText('Norte venció')
-    expect(within(fila).getByLabelText('Estado: Crítico')).toBeTruthy()
+    expect(within(fila).getByLabelText('Estado: Crítica')).toBeTruthy()
   })
 
   it('mientras carga muestra esqueletos con la forma de las tarjetas', async () => {

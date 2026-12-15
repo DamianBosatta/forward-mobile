@@ -200,8 +200,8 @@ describe('requiereFechaEntrega', () => {
     expect(requiereFechaEntrega(false, METODO_ENTREGA.Expreso)).toBe(true)
   })
 
-  it('returns false for RetiroEnLocal (2) when entregaInmediata is OFF', () => {
-    expect(requiereFechaEntrega(false, METODO_ENTREGA.RetiroEnLocal)).toBe(false)
+  it('returns true for RetiroEnLocal (2) when entregaInmediata is OFF (pickup can be scheduled for another day)', () => {
+    expect(requiereFechaEntrega(false, METODO_ENTREGA.RetiroEnLocal)).toBe(true)
   })
 
   it('returns false for any method when entregaInmediata is ON (forces RetiroEnLocal)', () => {
@@ -324,14 +324,14 @@ describe('buildVentaPayload — fechaEntrega (parity: ISO datetime string)', () 
     expect(result.fechaEntrega).toBe(fecha.toISOString())
   })
 
-  it('omits fechaEntrega when metodo is RetiroEnLocal (no date required)', () => {
+  it('includes fechaEntrega when metodo is RetiroEnLocal without entregaInmediata (fecha de retiro)', () => {
     const fecha = new Date(2025, 5, 10)
     const result = buildVentaPayload(
       { ...base, fechaEntrega: fecha },
       false,
       METODO_ENTREGA.RetiroEnLocal,
     )
-    expect(result.fechaEntrega).toBeUndefined()
+    expect(result.fechaEntrega).toBe(fecha.toISOString())
   })
 
   it('omits fechaEntrega when entregaInmediata is ON even if date is provided', () => {
@@ -435,7 +435,7 @@ describe('buildVentaPayload — parity with nueva.tsx inline payload', () => {
     expect(onResult.entregaInmediata).toBe(true)
   })
 
-  it('parity: full shape for Retiro (no flete, no fechaEntrega)', () => {
+  it('parity: full shape for Retiro (no flete, fecha de retiro included)', () => {
     const fecha = new Date(2025, 5, 15) // Sunday would normally be caught by esFechaEntregaValida
     const retiroData = {
       clienteId: 'client-r',
@@ -448,7 +448,7 @@ describe('buildVentaPayload — parity with nueva.tsx inline payload', () => {
     }
     const result = buildVentaPayload(retiroData, false, METODO_ENTREGA.RetiroEnLocal)
     expect(result.metodoEntrega).toBe(METODO_ENTREGA.RetiroEnLocal)
-    expect(result.fechaEntrega).toBeUndefined() // RetiroEnLocal: no date in payload
+    expect(result.fechaEntrega).toBe(fecha.toISOString()) // RetiroEnLocal sin entrega inmediata: fecha de retiro
     expect(result.cargoFlete).toBeUndefined()   // 0 flete → omitted
   })
 })

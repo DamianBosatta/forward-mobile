@@ -51,28 +51,30 @@ beforeEach(() => {
   api.get.mockImplementation((url: string) => (url === '/api/v1/listas-precios' ? Promise.resolve(LISTAS) : Promise.reject(new Error(url))))
 })
 
-describe.each(['light', 'dark'] as const)('Exportar PDF looks like the filter chips next to it (%s)', (tema) => {
+describe.each(['light', 'dark'] as const)('Catálogo PDF is the extended floating button (%s)', (tema) => {
   beforeEach(() => conTema(tema))
 
-  it('MD-7: a 44 pt resting-grey pill, not the taller secondary button', () => {
+  it('catalogo B: a 56 pt lime pill pinned bottom-right, with the FileText icon and the label', () => {
     renderBoton()
-    const e = estilo(screen.getByRole('button', { name: 'Exportar PDF' }))
-    expect(e.minHeight).toBe(44)
+    const e = estilo(screen.getByRole('button', { name: 'Catálogo PDF' }))
+    expect(e.position).toBe('absolute')
+    expect(e.height).toBe(56)
     expect(e.borderRadius).toBe(radii.pastilla)
-    expect(e.backgroundColor).toBe(themeColors[tema].surface2)
+    expect(e.backgroundColor).toBe(themeColors[tema].fabBg)
+    expect(screen.getByText('Catálogo PDF')).toBeTruthy()
   })
 })
 
 describe('Permiso', () => {
   it('con MOD_CATALOGO se ofrece exportar', () => {
     renderBoton()
-    expect(screen.getByText('Exportar PDF')).toBeTruthy()
+    expect(screen.getByText('Catálogo PDF')).toBeTruthy()
   })
 
   it('sin MOD_CATALOGO no aparece la acción', () => {
     conPermisos(['MOD_STOCK'])
     renderBoton()
-    expect(screen.queryByText('Exportar PDF')).toBeNull()
+    expect(screen.queryByText('Catálogo PDF')).toBeNull()
   })
 })
 
@@ -80,7 +82,7 @@ describe('Opciones como la web', () => {
   it('ofrece Lista, Tarjeta e Informativo, con Lista por defecto y sus opciones de precio', async () => {
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     expect(await screen.findByText('Lista')).toBeTruthy()
     expect(screen.getByText('Tarjeta')).toBeTruthy()
     expect(screen.getByText('Informativo')).toBeTruthy()
@@ -92,7 +94,7 @@ describe('Opciones como la web', () => {
   it('el Informativo no muestra lista, descuentos ni novedades', async () => {
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Informativo'))
     expect(screen.getByText('Catálogo informativo')).toBeTruthy()
     expect(screen.queryByText('Lista de precios')).toBeNull()
@@ -103,7 +105,7 @@ describe('Opciones como la web', () => {
   it('la Tarjeta no imprime escala de descuentos', async () => {
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Tarjeta'))
     expect(screen.getByText('La tarjeta muestra solo el precio, sin escala de descuentos.')).toBeTruthy()
     expect(screen.queryByText('−20 %')).toBeNull()
@@ -112,7 +114,7 @@ describe('Opciones como la web', () => {
   it('quien tiene lista asignada la ve fija y no elige', async () => {
     const user = userEvent.setup()
     renderBoton({ listaFija: 'Minorista' })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     expect(await screen.findByText('Minorista')).toBeTruthy()
     expect(screen.getByText('Es la lista que tenés asignada. El catálogo sale siempre con esta.')).toBeTruthy()
     expect(api.get).not.toHaveBeenCalled()
@@ -123,7 +125,7 @@ describe('Generar', () => {
   it('Lista por defecto: los filtros de la pantalla, novedades de 30 días y sin descuentos de más (el servidor imprime 5, 10 y 15)', async () => {
     const user = userEvent.setup()
     renderBoton({ busqueda: ' sap ', soloConStock: true, conOferta: true, categoriaId: 'cat-1' })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Generar catálogo'))
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))
     const url = pedido()
@@ -142,7 +144,7 @@ describe('Generar', () => {
   it('Lista con descuentos elegidos y la lista de precios elegida', async () => {
     const user = userEvent.setup()
     renderBoton({ puedeElegirLista: true })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Mayorista'))
     expect(screen.queryByText('Vieja')).toBeNull()
     await user.press(screen.getByText('−5 %'))
@@ -162,7 +164,7 @@ describe('Generar', () => {
   it('Lista sin ningún descuento manda SinDescuentos', async () => {
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     for (const d of ['−5 %', '−10 %', '−15 %']) await user.press(await screen.findByText(d))
     expect(screen.getByText('Sin descuentos: sale solo el precio de lista.')).toBeTruthy()
     await user.press(screen.getByText('Generar catálogo'))
@@ -174,7 +176,7 @@ describe('Generar', () => {
   it('Tarjeta: filtros y novedades, sin descuentos', async () => {
     const user = userEvent.setup()
     renderBoton({ soloConStock: true })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Tarjeta'))
     await user.press(screen.getByText('7 días'))
     await user.press(screen.getByText('Generar catálogo'))
@@ -189,7 +191,7 @@ describe('Generar', () => {
   it('Informativo manda solo el formato, aunque haya filtros', async () => {
     const user = userEvent.setup()
     renderBoton({ busqueda: 'sap', soloConStock: true, conOferta: true, categoriaId: 'cat-1', puedeElegirLista: true })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Informativo'))
     await user.press(screen.getByText('Generar catálogo'))
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))
@@ -200,7 +202,7 @@ describe('Generar', () => {
     mockSharePdf.mockResolvedValue({ ok: false, reason: 'network', message: 'Error al descargar el archivo (500).' })
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Generar catálogo'))
     expect(await screen.findByText('Error al descargar el archivo (500).')).toBeTruthy()
     expect(screen.getByText('Generar catálogo')).toBeTruthy()
@@ -210,7 +212,7 @@ describe('Generar', () => {
     onlineManager.setOnline(false)
     const user = userEvent.setup()
     renderBoton()
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     expect(await screen.findByText('Sin conexión: el catálogo se arma en el servidor. Probá cuando vuelva la señal.')).toBeTruthy()
     await user.press(screen.getByText('Generar catálogo'))
     expect(mockSharePdf).not.toHaveBeenCalled()
@@ -219,7 +221,7 @@ describe('Generar', () => {
   it('sin productos con estos filtros no genera, salvo el Informativo', async () => {
     const user = userEvent.setup()
     renderBoton({ totalCount: 0 })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     expect(await screen.findByText('No hay productos para generar con estos filtros.')).toBeTruthy()
     await user.press(screen.getByText('Generar catálogo'))
     expect(mockSharePdf).not.toHaveBeenCalled()
@@ -246,7 +248,7 @@ describe('Modal bloqueante "Generando catálogo"', () => {
   async function generar(props: Partial<React.ComponentProps<typeof BotonCatalogoPdf>> = {}) {
     const user = userEvent.setup()
     renderBoton(props)
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Generar catálogo'))
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))
     return user
@@ -312,7 +314,7 @@ describe('Modal bloqueante "Generando catálogo"', () => {
     compartirColgado()
     const user = userEvent.setup()
     const vista = renderBoton({ totalCount: 5 })
-    await user.press(screen.getByText('Exportar PDF'))
+    await user.press(screen.getByText('Catálogo PDF'))
     await user.press(await screen.findByText('Generar catálogo'))
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))
     const { signal } = mockSharePdf.mock.calls[0][2] as { signal: AbortSignal }

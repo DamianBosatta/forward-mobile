@@ -97,16 +97,11 @@ describe('Stock por depósito, con CAP_VER_CANTIDADES_STOCK', () => {
     await abrirStock()
 
     expect(await screen.findByText('Make Lavajean')).toBeTruthy()
-    // S16: abre en Tarjetas; los renglones con todas las cantidades son de la Lista.
-    await userEvent.press(screen.getByRole('radio', { name: 'Lista' }))
-    // S2: el código va como insignia junto al nombre; el mínimo, en su renglón.
+    // El teléfono abre en Lista: renglón con estado, unidades grandes y reservadas.
     expect(screen.getByText('PRO06787')).toBeTruthy()
-    expect(screen.getByText('Stock real 14 · Mín. 24')).toBeTruthy()
-    expect(screen.getByText('Reservado 6 · Por entrar 48')).toBeTruthy()
-    expect(screen.getByLabelText('Disponible 8')).toBeTruthy()
-    expect(within(screen.getByLabelText('Make Lavajean, PRO06787')).getByText('un. · En alerta')).toBeTruthy()
-    // Sin disponible: "Sin stock", y reservado / por entrar en 0.
-    expect(screen.getByText('Reservado 0 · Por entrar 0')).toBeTruthy()
+    expect(screen.getByText('Poco stock · mínimo 24')).toBeTruthy()
+    expect(screen.getByLabelText('Make Lavajean, PRO06787, Poco stock · mínimo 24, 8 unidades, 6 reservadas')).toBeTruthy()
+    expect(screen.getAllByText('sin reservas').length).toBeGreaterThan(0)
     await waitFor(() => expect(screen.getByText('1703')).toBeTruthy())
     expect(screen.getByText('112')).toBeTruthy()
     expect(screen.getByText('34')).toBeTruthy()

@@ -83,6 +83,10 @@ export interface CatalogoStockParams {
   sinVariantes?: boolean
   /** `false`: una búsqueda no trae a las hermanas que no coinciden (el servidor lo toma como `true` por defecto). */
   familiasCompletas?: boolean
+  /** Solo lo que está bajo el mínimo (el servidor no devuelve nada sin CAP_VER_CANTIDADES_STOCK). */
+  bajoMinimo?: boolean
+  /** Solo lo que ese proveedor vende (el servidor no devuelve nada sin permiso de crear compras). */
+  compradoAlProveedorId?: string
 }
 
 /**
@@ -102,6 +106,8 @@ export function useInfiniteCatalogoStock(params: CatalogoStockParams = {}, { man
       if (params.soloComprables) searchParams.set('soloComprables', 'true')
       if (params.sinVariantes) searchParams.set('sinVariantes', 'true')
       if (params.familiasCompletas !== undefined) searchParams.set('familiasCompletas', String(params.familiasCompletas))
+      if (params.bajoMinimo) searchParams.set('bajoMinimo', 'true')
+      if (params.compradoAlProveedorId) searchParams.set('compradoAlProveedorId', params.compradoAlProveedorId)
       return api.get<CatalogoStockPage>(`/api/v1/Productos/catalogo-stock?${searchParams}`)
     },
     initialPageParam: 1,

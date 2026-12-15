@@ -1,7 +1,7 @@
 import '@/libs/validations/mensajes-zod3'
 import { CreateVentaCommandSchema } from '@/libs/validations/generated/generated/esquemas'
 import { PorcentajeComisionCedidoSchema } from '@/libs/validations/generated/reglas'
-import { METODO_ENTREGA, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
+import { METODO_ENTREGA, requiereFechaEntrega, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
 import type { CondicionPagoDto } from '@/features/clientes/lib/condicionesPago'
 import type { LineaCarrito } from './carrito'
 
@@ -36,14 +36,14 @@ export const itemsDe = (lineas: LineaCarrito[]): ItemVenta[] =>
 const SIN_CABECERA: Cabecera = { metodoEntrega: METODO_ENTREGA.Logistica, fecha: null, flete: 0, observaciones: '' }
 
 /**
- * Snapshot del autoguardado, con las reglas de la web (buildUpdateVentaPayload): la fecha no va en
- * un retiro; el flete solo en logística propia (incluso 0: limpiarlo tiene que viajar); el retiro
+ * Snapshot del autoguardado, con las reglas de la web (buildUpdateVentaPayload): la fecha va salvo en la
+ * venta directa (el retiro la lleva: es la fecha de retiro); el flete solo en logística propia (incluso 0: limpiarlo tiene que viajar); el retiro
  * deja el flete en 0 del lado del servidor. Las observaciones siempre viajan recortadas: sin la clave el
  * servidor conserva las notas guardadas y "" las borra (asi se puede vaciar una nota); `aAlta` las omite vacias.
  */
 export function aAutoguardado(lineas: LineaCarrito[], descuentoGeneral = 0, cab: Cabecera = SIN_CABECERA): AutoguardadoVenta {
   const p: AutoguardadoVenta = { descuentoGeneral, metodoEntrega: cab.metodoEntrega, items: itemsDe(lineas) }
-  if (cab.metodoEntrega !== METODO_ENTREGA.RetiroEnLocal && cab.fecha) p.fechaEntrega = cab.fecha
+  if (requiereFechaEntrega(cab.entregaInmediata === true, cab.metodoEntrega) && cab.fecha) p.fechaEntrega = cab.fecha
   if (cab.metodoEntrega === METODO_ENTREGA.Logistica) p.cargoFlete = cab.flete
   p.observaciones = cab.observaciones.trim()
   if (cab.condicionPago) p.condicionPago = cab.condicionPago
