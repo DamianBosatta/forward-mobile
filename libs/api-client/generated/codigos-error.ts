@@ -438,6 +438,7 @@ export const CATALOGO_DE_ERRORES = {
   SaldoInicialDejaEnNegativo: { status: 400, mensaje: "Con ese saldo inicial la cuenta queda en negativo." },
   SesionesSinCerrar: { status: 500, mensaje: "El cambio se guardó, pero no se pudieron cerrar las sesiones abiertas del usuario. No repitas la operación: avisá a Sistemas." },
   SinPermiso: { status: 403, mensaje: "No tenés permisos para acceder a este recurso." },
+  SinStockFisicoParaDespachar: { status: 409, mensaje: "No hay stock físico suficiente en el depósito. Cargá el ingreso o ajustá el stock, o reducí la cantidad del pedido." },
   SocioCondicionPagoInvalida: { status: 400, mensaje: "La condición de pago del cliente no es válida." },
   SocioCondicionPagoRepetida: { status: 400, mensaje: "Hay una condición de pago repetida." },
   SocioCondicionesPagoPredeterminadaUnica: { status: 400, mensaje: "Elegí una sola condición de pago predeterminada." },

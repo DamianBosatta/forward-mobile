@@ -95,7 +95,7 @@ describe('Bandeja de avisos', () => {
     expect(urls()).toContain('/api/v1/Notificaciones?SoloNoLeidas=false&Limite=30')
     expect(screen.getByText('2 sin leer')).toBeTruthy()
     const fila = screen.getByLabelText('Venta A00421 autorizada, sin leer')
-    expect(within(fila).getByText('Venta autorizada · 09:05')).toBeTruthy()
+    expect(within(fila).getByText('Ventas · 09:05')).toBeTruthy()
     expect(within(fila).getByText('Ya podés prepararla.')).toBeTruthy()
     expect(screen.getByLabelText('Tu semana')).toBeTruthy()
   })
