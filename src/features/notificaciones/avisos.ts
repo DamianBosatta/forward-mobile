@@ -1,6 +1,6 @@
 import {
-  AlarmClock, ArrowLeftRight, BadgeCheck, Ban, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
-  FileWarning, Hourglass, Landmark, PackageX, Receipt, ShieldAlert, Truck, UserCheck, UserPen, UserX,
+  AlarmClock, ArrowLeftRight, BadgeCheck, Banknote, CalendarClock, CalendarDays, CalendarRange, FileSpreadsheet,
+  FileWarning, Landmark, PackageX, Receipt, ShieldAlert, ShieldX, Truck, User, UserCheck, UserPen, UserX,
   Vault, type LucideIcon,
 } from 'lucide-react-native'
 import type { components } from '@/libs/api-client/generated/schema'
@@ -16,15 +16,15 @@ export type AccionSugerida = components['schemas']['AccionSugeridaDto']
 export const AVISO_POR_TIPO: Record<TipoNotificacion, { etiqueta: string; Icono: LucideIcon }> = {
   CajaSinCerrar: { etiqueta: 'Caja sin cerrar', Icono: Vault },
   PedidoEditadoPorDeposito: { etiqueta: 'Pedido ajustado por depósito', Icono: PackageX },
-  SocioProvisorioPorVencer: { etiqueta: 'Cliente provisorio por vencer', Icono: Hourglass },
+  SocioProvisorioPorVencer: { etiqueta: 'Cliente provisorio por vencer', Icono: User },
   SocioDesactivadoAutomaticamente: { etiqueta: 'Cliente desactivado por datos incompletos', Icono: UserX },
   SolicitudCambioSocio: { etiqueta: 'Solicitud de cambio de un socio', Icono: UserPen },
   SolicitudCambioResuelta: { etiqueta: 'Solicitud de cambio resuelta', Icono: UserCheck },
   ImportacionCompletada: { etiqueta: 'Carga masiva terminada', Icono: FileSpreadsheet },
   VentaNoEntregada: { etiqueta: 'Entrega no realizada', Icono: Truck },
-  PresupuestoPorVencer: { etiqueta: 'Presupuesto por vencer', Icono: Hourglass },
+  PresupuestoPorVencer: { etiqueta: 'Presupuesto por vencer', Icono: CalendarClock },
   ChequePorVencer: { etiqueta: 'Cheque por vencer', Icono: Banknote },
-  VentaRechazadaAutorizacion: { etiqueta: 'Venta rechazada', Icono: Ban },
+  VentaRechazadaAutorizacion: { etiqueta: 'Venta rechazada', Icono: ShieldX },
   VentaPendienteAutorizacion: { etiqueta: 'Venta pendiente de autorización', Icono: ShieldAlert },
   VentaAutorizada: { etiqueta: 'Venta autorizada', Icono: BadgeCheck },
   PagoProveedorPorVencer: { etiqueta: 'Pago a proveedor por vencer', Icono: Landmark },

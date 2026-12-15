@@ -9,7 +9,7 @@ import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProdu
 import { mostrarNumero } from '@/core/utils/numero'
 import type { EmpaqueProducto } from '@/core/utils/empaque'
 import { stockDeTarjeta } from '@/features/venta-nueva/lib/carrito'
-import { nombreDeEmpaque, sinCosto, textoDeLinea, type LineaCompra } from '../lib/lineaCompra'
+import { nombreDeEmpaque, sinCosto, type LineaCompra } from '../lib/lineaCompra'
 import { stockEnBultos } from '../lib/stockEnBultos'
 
 export interface ProductoComprable extends EmpaqueProducto {
@@ -25,6 +25,8 @@ export interface ProductoComprable extends EmpaqueProducto {
   /** Stock disponible (actual menos reservado): es lo que parchea el aviso en vivo, igual que en la venta. */
   disponible?: number | null
   stockMinimo?: number | null
+  /** Costo por unidad de la ficha (`precioCompraBase` de catalogo-stock; solo llega con CAP_VER_COSTOS). */
+  precioCompraBase?: number | null
 }
 
 interface Props {
@@ -63,7 +65,9 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
   const textoStock = sinStock ? 'Sin stock' : !verCantidades ? 'Hay stock' : typeof unidadesStock === 'number' ? stockEnBultos(unidadesStock, porBulto) : 'Hay stock'
   const conBultos = verCantidades && !sinStock && porBulto > 1
   const falta = linea ? sinCosto(linea) : false
-  const costoBulto = linea && !falta && linea.costoUnitario != null ? linea.costoUnitario * porBulto : null
+  // El costo de la línea manda; sin línea, el de la ficha (nunca se inventa: sin dato, no se muestra).
+  const costoUnitario = linea ? (falta ? null : linea.costoUnitario) : (p.precioCompraBase != null && p.precioCompraBase > 0 ? p.precioCompraBase : null)
+  const costoBulto = costoUnitario != null ? costoUnitario * porBulto : null
   const estado = `${textoStock}${enVivo ? ' · ahora' : ''}`
   const abrir = () => { if (linea) onAbrir(linea); else onAgregar(p) }
   const etiqueta = linea ? `Cantidad y costo de ${p.nombre}` : `Agregar ${p.nombre}`
@@ -86,7 +90,6 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
           {conBultos ? <Layers testID={`stock-bultos-${p.id}`} size={14} color={c.textSecondary} /> : null}
           <Text testID={`fila-stock-${p.id}`} style={{ ...typeScale.detalleCompacto, color: c.textSecondary, flex: 1 }}>
             <Text style={{ color: sinStock ? c.danger : c.textSecondary }}>{estado}</Text>
-            {linea ? <>{'   '}<Text testID={`linea-resumen-${p.id}`} style={{ ...importe, color: c.text }}>{textoDeLinea(linea)}</Text></> : null}
           </Text>
         </View>
       }

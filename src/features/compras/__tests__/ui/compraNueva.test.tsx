@@ -420,7 +420,7 @@ describe('editar una compra guardada', () => {
 
   it('carga la compra sin pasos ni paso 4, no autoguarda y guarda los cambios con un solo PUT con la versión', async () => {
     pantalla({ editarId: 'c7' })
-    expect(await screen.findByText('4 bultos × 12 = 48 u', {}, ESPERA)).toBeTruthy()
+    expect((await screen.findAllByText('4 bultos', {}, ESPERA)).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Paso \d de 4/)).toBeNull()
     await cambiarCosto()
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
@@ -451,7 +451,7 @@ describe('editar una compra guardada', () => {
 
   it('sin cambios, salir no pregunta', async () => {
     pantalla({ editarId: 'c7' })
-    expect(await screen.findByText('4 bultos × 12 = 48 u', {}, ESPERA)).toBeTruthy()
+    expect((await screen.findAllByText('4 bultos', {}, ESPERA)).length).toBeGreaterThan(0)
     expect(mockPrevenir).toBe(false)
   })
 

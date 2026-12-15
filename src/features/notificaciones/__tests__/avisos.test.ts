@@ -95,3 +95,13 @@ describe('S9: facturación es solo de la web', () => {
     for (const t of ['VentaAutorizada', 'ChequePorVencer', 'CajaSinCerrar', 'TipoDesconocido']) expect(esAvisoFiscal(t)).toBe(false)
   })
 })
+
+describe('íconos de la maqueta de Avisos', () => {
+  it('Presupuesto por vencer usa calendario con reloj y las ventas, escudo', () => {
+    const { CalendarClock, ShieldAlert, ShieldX, User } = require('lucide-react-native')
+    expect(AVISO_POR_TIPO.PresupuestoPorVencer.Icono).toBe(CalendarClock)
+    expect(AVISO_POR_TIPO.VentaPendienteAutorizacion.Icono).toBe(ShieldAlert)
+    expect(AVISO_POR_TIPO.VentaRechazadaAutorizacion.Icono).toBe(ShieldX)
+    expect(AVISO_POR_TIPO.SocioProvisorioPorVencer.Icono).toBe(User)
+  })
+})

@@ -42,6 +42,8 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         minHeight: 48,
         borderRadius: variante === 'tarjeta' ? radii.tarjetaGrande : radii.tarjeta,
         ...(variante === 'tarjeta' ? null : { borderWidth: 1, borderColor: aviso.leida ? c.border : c.brand }),
+        // Crítico: borde izquierdo rojo de 4 (maqueta `.av.crit`); la gravedad también va escrita en la etiqueta.
+        ...(critico ? { borderLeftWidth: 4, borderLeftColor: c.danger } : null),
         backgroundColor: variante === 'tarjeta' || aviso.leida ? c.surface : c.brandSoft,
         overflow: 'hidden',
       }}

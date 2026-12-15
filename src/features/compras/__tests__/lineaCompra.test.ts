@@ -9,6 +9,9 @@ describe('textoDeLinea', () => {
   it('por bulto dice los bultos, lo que trae cada uno y las unidades', () => {
     expect(textoDeLinea(linea({ cantidad: 20, unidad: 'Bulto', unidadesPorUnidad: 12 }))).toBe('20 bultos × 12 = 240 u')
   })
+  it('un solo bulto va en singular', () => {
+    expect(textoDeLinea(linea({ cantidad: 1, unidad: 'Bulto', unidadesPorUnidad: 12 }))).toBe('1 bulto × 12 = 12 u')
+  })
   it('por bulto madre dice bultos madre', () => {
     expect(textoDeLinea(linea({ cantidad: 5, unidad: 'BultoMadre', unidadesPorUnidad: 48 }))).toBe('5 bultos madre × 48 = 240 u')
   })
