@@ -1,24 +1,12 @@
 import React from 'react'
-import { Image as ExpoImage } from 'expo-image'
-import { Pressable, Text, View } from 'react-native'
-import { Package } from 'lucide-react-native'
+import { Text, View } from 'react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
+import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { mostrarNumero } from '@/core/utils/numero'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import type { StockItem } from '@/libs/api-client/types'
 import { nivelDeStock, textoNivelDeStock, textoReservadasDeRenglon, type NivelDeStock } from '../lib/stock-presentacion'
-
-function Foto({ imageUrl }: { imageUrl?: string | null }) {
-  const c = useColors()
-  const foto = urlMiniaturaDeProducto(getFullImageUrl(imageUrl))
-  return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: 56, height: 56, borderRadius: radii.campo, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {foto ? <ExpoImage source={{ uri: foto }} style={{ width: 56, height: 56 }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={foto} accessibilityIgnoresInvertColors /> : <Package size={24} color={c.textSecondary} />}
-    </View>
-  )
-}
 
 /** Punto de color + texto escrito del estado de stock: el color nunca va solo. */
 function EstadoDeStock({ id, nivel, texto }: { id: string; nivel: NivelDeStock; texto: string }) {
@@ -30,11 +18,6 @@ function EstadoDeStock({ id, nivel, texto }: { id: string; nivel: NivelDeStock; 
       <Text testID={`stock-texto-${id}`} style={[typeScale.detalleCompacto, { color: nivel === 'sin' ? c.danger : c.textSecondary, flexShrink: 1 }]}>{texto}</Text>
     </View>
   )
-}
-
-const FILA = {
-  minHeight: 84, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3],
-  paddingHorizontal: space[3], paddingVertical: space[1], borderBottomWidth: 1,
 }
 
 interface Props {
@@ -56,27 +39,32 @@ export const RenglonDeStock = React.memo(function RenglonDeStock({ item, onPress
   const texto = textoNivelDeStock(nivel, item.stockMinimo ?? 0)
   const reservadas = textoReservadasDeRenglon(item.cantidadReservada ?? 0)
   const numero = mostrarNumero(disponible)
+  const foto = urlMiniaturaDeProducto(getFullImageUrl(item.imageUrl))
   return (
-    <Pressable
+    <FilaProductoCatalogo
       testID={`renglon-stock-${item.id}`}
-      accessibilityRole="button"
+      productoId={item.id}
+      nombre={item.producto}
+      marca={item.marca}
+      codigo={item.codigoPropio}
+      imagen={foto}
       accessibilityLabel={`${item.producto}, ${item.codigoPropio}, ${texto}, ${numero} unidades, ${reservadas}`}
       onPress={() => onPress(item)}
-      android_ripple={{ color: c.surface2 }}
-      style={{ ...FILA, backgroundColor: c.surface, borderBottomColor: c.border }}
-    >
-      <Foto imageUrl={item.imageUrl} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <ProductoIdentidad compacto nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} lineasNombre={2} />
-        {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
-        <EstadoDeStock id={item.id} nivel={nivel} texto={texto} />
-      </View>
-      <View accessible={false} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.seccionGrande, importe, { color: nivel === 'sin' ? c.danger : c.text }]}>{numero}</Text>
-        <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>unidades</Text>
-        <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{reservadas}</Text>
-      </View>
-    </Pressable>
+      derechaTestID={`renglon-stock-derecha-${item.id}`}
+      estado={(
+        <>
+          {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
+          <EstadoDeStock id={item.id} nivel={nivel} texto={texto} />
+        </>
+      )}
+      derecha={(
+        <>
+          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.seccionGrande, importe, { color: nivel === 'sin' ? c.danger : c.text }]}>{numero}</Text>
+          <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>unidades</Text>
+          <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{reservadas}</Text>
+        </>
+      )}
+    />
   )
 })
 
@@ -94,15 +82,19 @@ interface PropsSinCantidades {
  * servidor). No se toca: sin cantidades no hay detalle que abrir.
  */
 export const RenglonSinCantidades = React.memo(function RenglonSinCantidades({ nombre, marca, codigo, imageUrl, hayStock }: PropsSinCantidades) {
-  const c = useColors()
   const nivel: NivelDeStock = hayStock ? 'hay' : 'sin'
   return (
-    <View accessible accessibilityLabel={[nombre, codigo, hayStock == null ? null : hayStock ? 'Hay stock' : 'Sin stock'].filter(Boolean).join(', ')} style={{ ...FILA, backgroundColor: c.surface, borderBottomColor: c.border }}>
-      <Foto imageUrl={imageUrl} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <ProductoIdentidad compacto nombre={nombre} marca={marca} codigo={codigo} lineasNombre={2} />
-        {hayStock == null ? null : <EstadoDeStock id={codigo} nivel={nivel} texto={hayStock ? 'Hay stock' : 'Sin stock'} />}
-      </View>
-    </View>
+    <FilaProductoCatalogo
+      testID={`renglon-sin-cantidades-${codigo}`}
+      productoId={codigo}
+      nombre={nombre}
+      marca={marca}
+      codigo={codigo}
+      imagen={urlMiniaturaDeProducto(getFullImageUrl(imageUrl))}
+      accessibilityLabel={[nombre, codigo, hayStock == null ? null : hayStock ? 'Hay stock' : 'Sin stock'].filter(Boolean).join(', ')}
+      derechaTestID={`renglon-sin-cantidades-derecha-${codigo}`}
+      estado={hayStock == null ? null : <EstadoDeStock id={codigo} nivel={nivel} texto={hayStock ? 'Hay stock' : 'Sin stock'} />}
+      derecha={null}
+    />
   )
 })

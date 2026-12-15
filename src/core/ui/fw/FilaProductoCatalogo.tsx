@@ -1,5 +1,5 @@
 import React from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import { Package } from 'lucide-react-native'
 import { radii, space, useColors } from '@/libs/theme'
@@ -14,8 +14,11 @@ export interface FilaProductoCatalogoProps {
   /** URL de la miniatura ya resuelta; sin ella va el ícono de paquete. */
   imagen?: string | null
   accessibilityLabel: string
-  accessibilityValueText: string
-  onPress: () => void
+  accessibilityValueText?: string
+  /** Sin `onPress` el renglón es solo lectura (sin rol de botón ni ripple). */
+  onPress?: () => void
+  /** Fila elegida (panel de ficha en tablet): fondo de marca suave y estado de accesibilidad. */
+  seleccionado?: boolean
   /** Línea de estado bajo el nombre (stock, punto, presentación). */
   estado: React.ReactNode
   /** Columna derecha (precio o costo, nota y acción), alineada al final. */
@@ -29,22 +32,25 @@ export interface FilaProductoCatalogoProps {
  * una pone su estado y su columna derecha (ventas: precio por unidad; compras: costo por bulto).
  */
 export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
-  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, estado, derecha, derechaTestID,
+  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, estado, derecha, derechaTestID,
 }: FilaProductoCatalogoProps) {
   const c = useColors()
+  const estilo: ViewStyle = {
+    flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
+    paddingHorizontal: space[3], paddingVertical: space[1],
+    backgroundColor: seleccionado ? c.brandSoft : c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
+  }
+  const Contenedor = onPress ? Pressable : View
+  const propsDeToque = onPress
+    ? { accessibilityRole: 'button' as const, accessibilityState: { selected: !!seleccionado }, onPress, android_ripple: { color: c.surfaceAlt } }
+    : { accessible: true }
   return (
-    <Pressable
+    <Contenedor
       testID={testID}
-      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ text: accessibilityValueText }}
-      onPress={onPress}
-      android_ripple={{ color: c.surfaceAlt }}
-      style={{
-        flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
-        paddingHorizontal: space[3], paddingVertical: space[1],
-        backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
-      }}
+      accessibilityValue={accessibilityValueText ? { text: accessibilityValueText } : undefined}
+      {...propsDeToque}
+      style={estilo}
     >
       <View style={{ width: 56, height: 56, borderRadius: radii.campo, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {imagen ? (
@@ -60,6 +66,6 @@ export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
       <View testID={derechaTestID} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
         {derecha}
       </View>
-    </Pressable>
+    </Contenedor>
   )
 })
