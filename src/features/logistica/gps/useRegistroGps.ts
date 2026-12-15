@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Linking, Platform } from 'react-native'
+import { storage } from '@/core/utils/storage'
 import { useFocusEffect } from 'expo-router/react-navigation'
 import { aceptarPermisoGps, comenzarRegistroGps, pedirEncenderUbicacion, rechazarPermisoGps } from './registroGps'
 
@@ -8,9 +9,20 @@ import { aceptarPermisoGps, comenzarRegistroGps, pedirEncenderUbicacion, rechaza
  * retoma en silencio; se reintenta al abrir, al volver a la pantalla, al volver la app a primer plano y a pedido
  * (`reintentar`). Si el teléfono no deja registrar (`sinPermiso`) o tiene la ubicación apagada (`sinServicio`) queda `sinUbicacion` hasta que un intento registre.
  */
+/** Marca por teléfono: el aviso de batería sale una sola vez, la acepte o no. */
+export const CLAVE_AVISO_BATERIA = 'forward:gps:aviso-bateria-visto'
+
+const yaSeAvisoDeLaBateria = (): boolean => {
+  try { return storage.getString(CLAVE_AVISO_BATERIA) === '1' } catch { return false }
+}
+const marcarAvisoDeLaBateria = () => {
+  try { storage.set(CLAVE_AVISO_BATERIA, '1') } catch { /* sin marca vuelve a salir: no rompe el viaje */ }
+}
+
 export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: string | undefined, enCurso: boolean) {
   const [preguntar, setPreguntar] = useState(false)
   const [sinUbicacion, setSinUbicacion] = useState(false)
+  const [avisoBateria, setAvisoBateria] = useState(false)
   // Ya contestó: el refresco de la hoja tras iniciar no vuelve a abrir la pregunta con el pedido del sistema abierto.
   const contestada = useRef(false)
   // Todo intento rearma la tarea (stop + start) hasta que uno registre de verdad: un registro viejo tras reabrir la app
@@ -25,6 +37,8 @@ export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: stri
     const r = await comenzarRegistroGps(hojaDeRutaId, usuarioId, { reiniciar })
     if (!vigente.current) return
     if (r === 'registrando') pendienteDeReinicio.current = false
+    // Android puede cortar la ubicación en segundo plano por ahorro de batería: se avisa una vez, cuando el viaje ya registra.
+    if (r === 'registrando' && Platform.OS === 'android' && !yaSeAvisoDeLaBateria()) setAvisoBateria(true)
     if (r === 'registrando' || r === 'sinPermiso' || r === 'sinServicio') setSinUbicacion(r !== 'registrando')
     if (r === 'preguntar' && !contestada.current) setPreguntar(true)
   }, [hojaDeRutaId, usuarioId, enCurso])
@@ -78,5 +92,15 @@ export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: stri
     rechazarPermisoGps(hojaDeRutaId, usuarioId)
   }, [hojaDeRutaId, usuarioId])
 
-  return { preguntar, sinUbicacion, alIniciar: intentar, reintentar: intentar, reintentarConDialogo, aceptar, rechazar }
+  const descartarAvisoBateria = useCallback(() => {
+    marcarAvisoDeLaBateria()
+    setAvisoBateria(false)
+  }, [])
+
+  const abrirAjustesDeBateria = useCallback(() => {
+    descartarAvisoBateria()
+    void Linking.openSettings().catch(() => undefined)
+  }, [descartarAvisoBateria])
+
+  return { avisoBateria, abrirAjustesDeBateria, descartarAvisoBateria, preguntar, sinUbicacion, alIniciar: intentar, reintentar: intentar, reintentarConDialogo, aceptar, rechazar }
 }

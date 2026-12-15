@@ -33,6 +33,7 @@ import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
 import { ColaConsola, encolarPosponer, resuelveParada, useColaConsola } from '@/features/logistica/cola'
 import { conAccionesCobroEnCola, conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
+import { AvisoBateria } from '@/features/logistica/gps/AvisoBateria'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
 import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
@@ -499,6 +500,7 @@ export default function ConsolaChoferScreen() {
           <Button label={avisoCobros ? 'Cerrar igual' : 'Cerrar viaje'} loading={finalizar.isPending} onPress={() => accionViaje('finalizar')} />
           <Button label="Cancelar" variant="secundario" onPress={() => setFinalizando(false)} />
         </BottomSheet>
+        <AvisoBateria visible={gps.avisoBateria && !ofertaDeHuella && !gps.preguntar} onAbrirAjustes={gps.abrirAjustesDeBateria} onAhoraNo={gps.descartarAvisoBateria} />
         <PermisoGps visible={gps.preguntar && !ofertaDeHuella} onAceptar={gps.aceptar} onRechazar={gps.rechazar} />
       </View>
     </RequirePermission>
