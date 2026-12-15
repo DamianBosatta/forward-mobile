@@ -1,12 +1,13 @@
 import React from 'react'
-import { Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { Pressable, Text, View } from 'react-native'
+import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { MontoProtagonista, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
 import { useValorDelStockACosto } from '../hooks/useConsultasDeStock'
+import type { EstadoStock, FiltrosDeStock } from '../lib/stock-presentacion'
 
 export type VistaDeStock = 'tarjetas' | 'lista'
 
@@ -19,6 +20,32 @@ function Total({ label, valor, protagonista = false }: { label: string; valor: s
     </View>
   )
 }
+
+/** Un contador que filtra al tocarlo (maqueta aprobada de Stock): número chico arriba, etiqueta abajo, 44 pt como mínimo. */
+function Contador({ label, valor, color, activo, onPress }: { label: string; valor: number; color?: string; activo: boolean; onPress: () => void }) {
+  const c = useColors()
+  const numero = mostrarNumero(valor)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${numero}`}
+      accessibilityState={{ selected: activo }}
+      onPress={onPress}
+      android_ripple={{ color: c.surfaceAlt }}
+      style={{ flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.fila, backgroundColor: activo ? c.brandSoft : c.surface }}
+    >
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: color ?? c.text }]}>{numero}</Text>
+      <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** Cada contador del teléfono y el estado que filtra (`null` = todos). */
+const CONTADORES: { label: string; estado: EstadoStock | null; clave: 'articulos' | 'enAlerta' | 'sinStock' }[] = [
+  { label: 'productos', estado: null, clave: 'articulos' },
+  { label: 'bajo mínimo', estado: 'EnAlerta', clave: 'enAlerta' },
+  { label: 'sin stock', estado: 'SinStock', clave: 'sinStock' },
+]
 
 /** "Valor del stock a costo" del depósito que se mira (web KpiValorCosto): cargando "…", con error "—". Sin respuesta, lo último guardado. */
 function ValorACosto({ depositoId, avisado }: { depositoId: string; avisado: boolean }) {
@@ -41,6 +68,8 @@ interface Props {
   /** La lista de abajo ya dice que muestra lo guardado: no se repite acá. */
   avisado?: boolean
   vista: VistaDeStock
+  /** Teléfono: tres contadores (productos, bajo mínimo, sin stock) que filtran al tocarlos, en vez de las tarjetas grandes. */
+  contadores?: { filtros: FiltrosDeStock; onCambiar: (f: FiltrosDeStock) => void }
   /** Con CAP_VER_COSTOS (lo decide el contenedor por capacidad): el valor a costo del depósito elegido. */
   valorCosto: { depositoId: string } | null
 }
@@ -51,7 +80,7 @@ interface Props {
  * costo" solo con el permiso de ver costos. Un conteo que el servidor manda null no se dibuja (un 0 diría "no hay
  * ninguno"); si el resumen falla se avisa, porque mostrar ceros sería un dato falso.
  */
-export function TotalesDeStock({ resumen, conError, guardadoA, avisado = false, vista, valorCosto }: Props) {
+export function TotalesDeStock({ resumen, conError, guardadoA, avisado = false, vista, valorCosto, contadores }: Props) {
   const c = useColors()
   // P17 A / MD-20: en tablet los totales van en la columna de FORM_MAX_WIDTH, pegada al borde izquierdo como el buscador y la grilla
   // (MV-12: centrada quedaba desalineada de ellos); en teléfono no cambia.
@@ -67,6 +96,34 @@ export function TotalesDeStock({ resumen, conError, guardadoA, avisado = false, 
   if (!resumen) return <View testID="totales-cargando" style={{ height: 72, marginHorizontal: space[4], marginTop: space[3], borderRadius: radii.tile, backgroundColor: c.surfaceAlt }} />
 
   const { articulos, conStock, sinStock, enAlerta } = resumen.totales
+  if (contadores) {
+    const valores = { articulos, enAlerta, sinStock }
+    const elegido = contadores.filtros.estados.length === 1 ? contadores.filtros.estados[0] : contadores.filtros.estados.length === 0 ? null : undefined
+    return (
+      <View testID="totales-de-stock" style={{ gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }}>
+        {guardadoA && !avisado ? <AvisoGuardado guardadoA={guardadoA} /> : null}
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          {CONTADORES.map(({ label, estado, clave }) => {
+            const valor = valores[clave]
+            // Un conteo que el servidor manda null no se dibuja: un 0 diría "no hay ninguno".
+            if (valor == null) return null
+            const color = clave === 'enAlerta' ? c.chip.porAutorizar.text : clave === 'sinStock' ? c.danger : undefined
+            return (
+              <Contador
+                key={label}
+                label={label}
+                valor={valor}
+                color={color}
+                activo={elegido === estado}
+                onPress={() => contadores.onCambiar({ ...contadores.filtros, estados: estado && elegido !== estado ? [estado] : [] })}
+              />
+            )
+          })}
+        </View>
+        {vista === 'lista' && valorCosto ? <ValorACosto depositoId={valorCosto.depositoId} avisado={avisado || !!guardadoA} /> : null}
+      </View>
+    )
+  }
   const lista = vista === 'lista'
   const totales: { label: string; valor: number }[] = [{ label: 'Artículos', valor: articulos }]
   if (lista && conStock != null) totales.push({ label: 'Con stock', valor: conStock })

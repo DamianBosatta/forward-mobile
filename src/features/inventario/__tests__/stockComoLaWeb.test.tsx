@@ -91,6 +91,7 @@ const ultimoStock = () => urls().filter((u) => u.startsWith('/api/v1/Stocks?')).
 const ultimoResumen = () => urls().filter((u) => u.startsWith('/api/v1/Stocks/resumen')).pop() ?? ''
 const abrir = async () => { await screen.findByText('Make Lavajean') }
 const aLista = async () => { await userEvent.press(screen.getByRole('radio', { name: 'Lista' })) }
+const aTarjetas = async () => { await userEvent.press(screen.getByRole('radio', { name: 'Tarjetas' })) }
 
 beforeEach(() => {
   api.get.mockReset().mockImplementation(servidor)
@@ -102,33 +103,32 @@ beforeEach(() => {
 })
 
 describe('Tarjetas y Lista (láminas 1 y 4)', () => {
-  it('abre en Tarjetas: cada tarjeta con el disponible grande y "disponible" o "En alerta"; totales Artículos y En alerta', async () => {
+  it('en el teléfono abre en Lista; Tarjetas muestra cada tarjeta con el disponible grande y "disponible" o "En alerta", con los contadores arriba', async () => {
     pintar()
     await abrir()
+    expect(screen.getByRole('radio', { name: 'Lista', selected: true })).toBeTruthy()
+    await aTarjetas()
     expect(screen.getByRole('radio', { name: 'Tarjetas', selected: true })).toBeTruthy()
     const make = screen.getByLabelText('Make Lavajean, disponible: 8, en alerta de stock')
     expect(within(make).getByText('8')).toBeTruthy()
     expect(within(make).getByText('un. · En alerta')).toBeTruthy()
     const linea = screen.getByLabelText('Aromas 250 ml, total en stock: 214')
     expect(within(linea).getByText('en stock (línea)')).toBeTruthy()
-    await waitFor(() => expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy())
-    expect(screen.getByLabelText('En alerta: 112')).toBeTruthy()
-    expect(screen.queryByLabelText('Con stock: 1557')).toBeNull()
-    expect(screen.queryByLabelText('Sin stock: 34')).toBeNull()
-  })
+    await waitFor(() => expect(screen.getByLabelText('productos: 1703')).toBeTruthy())
+    expect(screen.getByLabelText('bajo mínimo: 112')).toBeTruthy()
+      })
 
   it('Lista: cada renglón con disponible, stock real, mínimo, reservado y por entrar, y los cuatro totales', async () => {
     pintar()
     await abrir()
     await aLista()
     expect(screen.getByRole('radio', { name: 'Lista', selected: true })).toBeTruthy()
-    expect(await screen.findByText('Stock real 14 · Mín. 24')).toBeTruthy()
-    expect(screen.getByText('Reservado 6 · Por entrar 48')).toBeTruthy()
-    expect(within(screen.getByLabelText('Ocean Toalla Rollo, TR905')).getByText('un. · Sin stock')).toBeTruthy()
-    expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy()
-    expect(screen.getByLabelText('Con stock: 1557')).toBeTruthy()
-    expect(screen.getByLabelText('Sin stock: 34')).toBeTruthy()
-    expect(screen.getByLabelText('En alerta: 112')).toBeTruthy()
+    expect(await screen.findByText('Poco stock · mínimo 24')).toBeTruthy()
+    expect(screen.getByLabelText('Make Lavajean, PRO06787, Poco stock · mínimo 24, 8 unidades, 6 reservadas')).toBeTruthy()
+    expect(within(screen.getByLabelText(/^Ocean Toalla Rollo, TR905/)).getByText(/^Sin stock/)).toBeTruthy()
+    expect(screen.getByLabelText('productos: 1703')).toBeTruthy()
+    expect(screen.getByLabelText('sin stock: 34')).toBeTruthy()
+    expect(screen.getByLabelText('bajo mínimo: 112')).toBeTruthy()
     expect(screen.queryByText(/Virtual/)).toBeNull()
   })
 
@@ -136,6 +136,7 @@ describe('Tarjetas y Lista (láminas 1 y 4)', () => {
     conUsuario([COSTOS])
     pintar()
     await abrir()
+    await aTarjetas()
     expect(screen.queryByText('Valor del stock a costo')).toBeNull()
     await aLista()
     expect(await screen.findByLabelText('Valor del stock a costo: $ 18.420.500')).toBeTruthy()
@@ -147,7 +148,7 @@ describe('Tarjetas y Lista (láminas 1 y 4)', () => {
     pintar()
     await abrir()
     await aLista()
-    await screen.findByText('Stock real 14 · Mín. 24')
+    await screen.findByText('Poco stock · mínimo 24')
     expect(screen.queryByText('Valor del stock a costo')).toBeNull()
     expect(urls().some((u) => u.includes('/Reportes/stock/valorizado'))).toBe(false)
   })
@@ -159,7 +160,7 @@ describe('Filtros (lámina 3)', () => {
   it('la hoja muestra Estado de stock, Línea, Marca, "Solo sin peso" y "Solo ocultos" con lo que cuenta el servidor', async () => {
     pintar()
     await abrir()
-    await waitFor(() => expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy())
+    await waitFor(() => expect(screen.getByLabelText('productos: 1703')).toBeTruthy())
     await abrirFiltros()
     for (const t of ['Estado de stock', 'Línea', 'Marca']) expect(screen.getByText(t)).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'Sin stock, 34' })).toBeTruthy()
@@ -174,7 +175,7 @@ describe('Filtros (lámina 3)', () => {
   it('cada filtro viaja al listado y al resumen; el botón cuenta los activos y "Limpiar" los saca', async () => {
     pintar()
     await abrir()
-    await waitFor(() => expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy())
+    await waitFor(() => expect(screen.getByLabelText('productos: 1703')).toBeTruthy())
     await abrirFiltros()
     await userEvent.press(screen.getByRole('checkbox', { name: 'En alerta, 112' }))
     await userEvent.press(screen.getByRole('checkbox', { name: 'Sin stock, 34' }))
@@ -209,7 +210,7 @@ describe('Filtros (lámina 3)', () => {
     stocks = (url) => Promise.resolve(pagina(url.includes('CategoriaId=') ? [FILA_TOALLA] : [FILA_MAKE]))
     pintar()
     await abrir()
-    await waitFor(() => expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy())
+    await waitFor(() => expect(screen.getByLabelText('productos: 1703')).toBeTruthy())
     await abrirFiltros()
     await userEvent.press(screen.getByRole('checkbox', { name: 'Línea Ejemplo, 96' }))
     await waitFor(() => expect(ultimoStock()).toContain('CategoriaId=lin-1'))
@@ -253,7 +254,7 @@ describe('Línea con sus fragancias (lámina 2)', () => {
 })
 
 describe('Detalle del producto (lámina 5) y movimientos (lámina 6)', () => {
-  const abrirDetalle = async () => { await userEvent.press(screen.getByLabelText('Make Lavajean, disponible: 8, en alerta de stock')) }
+  const abrirDetalle = async () => { await userEvent.press(screen.getByLabelText('Make Lavajean, PRO06787, Poco stock · mínimo 24, 8 unidades, 6 reservadas')) }
 
   it('muestra Stock Físico y Disponibilidad, sin Datos fiscales (solo web); sin costos, el aviso de gestión; nunca "Editar producto"', async () => {
     pintar()
@@ -341,7 +342,7 @@ describe('Estados (lámina 8)', () => {
     stocks = (url) => Promise.resolve(pagina(url.includes('EstadoStock=EnAlerta') ? [] : [FILA_MAKE]))
     pintar()
     await abrir()
-    await waitFor(() => expect(screen.getByLabelText('Artículos: 1703')).toBeTruthy())
+    await waitFor(() => expect(screen.getByLabelText('productos: 1703')).toBeTruthy())
     await userEvent.press(screen.getByRole('button', { name: 'Filtros' }))
     await userEvent.press(screen.getByRole('checkbox', { name: 'En alerta, 112' }))
     await userEvent.press(screen.getByRole('button', { name: 'Ver 1703 artículos' }))
@@ -363,10 +364,10 @@ describe('Solo ver: ninguna acción cambia datos', () => {
     expect(screen.queryByText(PROHIBIDO)).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     await aLista()
-    await screen.findByText('Stock real 14 · Mín. 24')
+    await screen.findByText('Poco stock · mínimo 24')
     expect(screen.queryByText(PROHIBIDO)).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
-    await userEvent.press(screen.getByLabelText('Make Lavajean, PRO06787'))
+    await userEvent.press(screen.getByLabelText('Make Lavajean, PRO06787, Poco stock · mínimo 24, 8 unidades, 6 reservadas'))
     expect(screen.getByLabelText('Detalle de Make Lavajean')).toBeTruthy()
     expect(screen.queryByText(PROHIBIDO)).toBeNull()
     expect(api.post).not.toHaveBeenCalled()

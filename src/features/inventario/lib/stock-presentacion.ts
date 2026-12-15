@@ -36,6 +36,26 @@ export function chipDeFilaStock(f: Pick<FilaDeStock, 'cantidadDisponible' | 'enA
   return { estado: 'entregado', label: ESTADO_STOCK_LABEL.ConStock }
 }
 
+export type NivelDeStock = 'hay' | 'poco' | 'sin'
+
+/** El mismo criterio que `chipDeFilaStock` (sin disponible gana a alerta), con los nombres del renglón de Stock. */
+export function nivelDeStock(f: Pick<FilaDeStock, 'cantidadDisponible' | 'enAlerta'>): NivelDeStock {
+  if (f.cantidadDisponible <= 0) return 'sin'
+  return f.enAlerta ? 'poco' : 'hay'
+}
+
+/** "Hay stock", "Poco stock · mínimo 40" o "Sin stock · mínimo 60": el mínimo solo si el producto tiene uno. */
+export function textoNivelDeStock(nivel: NivelDeStock, stockMinimo: number): string {
+  const base = nivel === 'hay' ? 'Hay stock' : nivel === 'poco' ? 'Poco stock' : 'Sin stock'
+  return nivel !== 'hay' && stockMinimo > 0 ? `${base} · mínimo ${mostrarNumero(stockMinimo)}` : base
+}
+
+/** Debajo del número grande del renglón: "12 reservadas", "1 reservada" o "sin reservas". */
+export function textoReservadasDeRenglon(reservadas: number): string {
+  if (reservadas <= 0) return 'sin reservas'
+  return `${mostrarNumero(reservadas)} ${reservadas === 1 ? 'reservada' : 'reservadas'}`
+}
+
 /** Caption under the big available number: always names the unit ("un."), then the alert state if any. */
 export function leyendaDeDisponible(estado: 'entregado' | 'porAutorizar' | 'anulado', cantidad: number): string {
   if (estado === 'porAutorizar') return `un. · ${ESTADO_STOCK_LABEL.EnAlerta}`

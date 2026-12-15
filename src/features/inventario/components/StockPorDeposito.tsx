@@ -3,7 +3,7 @@ import { separadorDeFilas } from '@/core/ui/listaFlash'
 import React, { memo, useCallback, useMemo } from 'react'
 import { ActivityIndicator, ScrollView, View } from 'react-native'
 import { radii, space, useColors } from '@/libs/theme'
-import { Notice, StatusChip, useInsetInferior } from '@/core/ui/fw'
+import { Notice, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -12,11 +12,11 @@ import { conservaLoGuardado } from '@/core/api/errores'
 import type { StockItem } from '@/libs/api-client/types'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
-import { chipDeStock } from '@/features/catalogo/lib/presentacion'
 import { useProductosDeStockConsulta } from '../hooks/useProductosDeStockConsulta'
 import { TODOS_LOS_DEPOSITOS, useStockPorDeposito } from '../hooks/useStockPorDeposito'
 import { textoVacio } from '../lib/stock-presentacion'
-import { CabeceraDeTabla, FilaDeLista, FilaDeTabla, TarjetaDeLinea, TarjetaDeProducto, TarjetaSinCantidades } from './TarjetaDeStock'
+import { BotonFragancias, CabeceraDeTabla, FilaDeTabla, TarjetaDeLinea, TarjetaDeProducto } from './TarjetaDeStock'
+import { RenglonDeStock, RenglonSinCantidades } from './RenglonDeStock'
 import { FraganciasDeLinea } from './FraganciasDeLinea'
 import { BotonFiltros, HojaDeFiltros, SelectorDeVista } from './FiltrosDeStock'
 import { TotalesDeStock, type VistaDeStock } from './TotalesDeStock'
@@ -63,19 +63,11 @@ const BloqueSinCantidades = memo(function BloqueSinCantidades({ b, disponible, c
   if (b.tipo !== 'fila') return null
   return (
     <View style={{ flexDirection: 'row', gap: space[2] }}>
-      {b.items.map((p) => {
-        const chip = chipDeStock(disponible.get(p.id))
-        return (
-          <TarjetaSinCantidades
-            key={p.id}
-            nombre={p.nombre}
-            marca={p.marca}
-            codigo={p.codigoPropio ?? ''}
-            imageUrl={p.imageUrl}
-            chip={chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
-          />
-        )
-      })}
+      {b.items.map((p) => (
+        <View key={p.id} style={{ flex: 1, minWidth: 0 }}>
+          <RenglonSinCantidades nombre={p.nombre} marca={p.marca} codigo={p.codigoPropio ?? ''} imageUrl={p.imageUrl} hayStock={disponible.get(p.id)} />
+        </View>
+      ))}
       {Array.from({ length: columnas - b.items.length }).map((_, i) => <Hueco key={i} />)}
     </View>
   )
@@ -130,9 +122,15 @@ function PiezaDeStock({ f, lista, tablet, conDeposito, desplegadas, onAlternar, 
   onDetalle: (item: StockItem) => void
 }) {
   const linea = f.esPadreDeVariantes ? { abierta: desplegadas.has(f.id), onAlternar: () => onAlternar(f.id) } : undefined
+  if (lista && tablet) return <FilaDeTabla item={f} onPress={onDetalle} conDeposito={conDeposito} linea={linea} />
   if (lista) {
-    const Fila = tablet ? FilaDeTabla : FilaDeLista
-    return <Fila item={f} onPress={onDetalle} conDeposito={conDeposito} linea={linea} />
+    // Teléfono (maqueta aprobada): el renglón de Ventas sin precio; una línea con fragancias suma su botón debajo.
+    return (
+      <View>
+        <RenglonDeStock item={f} onPress={onDetalle} conDeposito={conDeposito} />
+        {linea ? <BotonFragancias abierta={linea.abierta} onPress={linea.onAlternar} /> : null}
+      </View>
+    )
   }
   return linea ? (
     <TarjetaDeLinea item={f} onPress={onDetalle} abierta={linea.abierta} onAlternar={linea.onAlternar} />
@@ -170,7 +168,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
   const c = useColors()
   const veCostos = hasCapability(useAuthStore((st) => st.user?.permissions), 'CAP_VER_COSTOS')
   const s = useStockPorDeposito({ conCantidades: true, busqueda })
-  const [vista, setVista] = React.useState<VistaDeStock>('tarjetas')
+  const [vista, setVista] = React.useState<VistaDeStock>(tablet ? 'tarjetas' : 'lista')
   const [hojaFiltros, setHojaFiltros] = React.useState(false)
   const [detalle, setDetalle] = React.useState<StockItem | null>(null)
   const [desplegadas, setDesplegadas] = React.useState<ReadonlySet<string>>(new Set())
@@ -207,7 +205,7 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
           ))}
         </ScrollView>
       ) : null}
-      <TotalesDeStock resumen={s.resumen} conError={s.resumenConError} guardadoA={s.resumenGuardadoA} avisado={guardado} vista={vista} valorCosto={veCostos ? { depositoId: s.depositoId } : null} />
+      <TotalesDeStock resumen={s.resumen} conError={s.resumenConError} guardadoA={s.resumenGuardadoA} avisado={guardado} vista={vista} valorCosto={veCostos ? { depositoId: s.depositoId } : null} contadores={tablet ? undefined : { filtros: s.filtros, onCambiar: s.setFiltros }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] }}>
         <BotonFiltros filtros={s.filtros} onPress={() => setHojaFiltros(true)} />
         <SelectorDeVista vista={vista} onCambiar={setVista} />
@@ -250,5 +248,5 @@ function StockConCantidades({ busqueda, tablet }: { busqueda: string; tablet: bo
  */
 export function StockPorDeposito({ busqueda, tablet }: { busqueda: string; tablet: boolean }) {
   const veCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
-  return veCantidades ? <StockConCantidades busqueda={busqueda} tablet={tablet} /> : <StockSinCantidades busqueda={busqueda} columnas={tablet ? 4 : 2} />
+  return veCantidades ? <StockConCantidades busqueda={busqueda} tablet={tablet} /> : <StockSinCantidades busqueda={busqueda} columnas={tablet ? 2 : 1} />
 }
