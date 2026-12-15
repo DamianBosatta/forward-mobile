@@ -18,21 +18,40 @@ function cargarUpdates(): ModuloUpdates | null {
   }
 }
 
-/** Whether a downloaded update is waiting: shared by the top banner, the Avisos inbox and the bell badge. */
-export const useActualizacionLista = create<{ pendiente: boolean }>(() => ({ pendiente: false }))
+/**
+ * Shared by the blocking panel, the Avisos inbox and the bell badge. `descargando`: a new version exists and is being
+ * downloaded. `pendiente`: it is downloaded and waits for the reload.
+ */
+export const useActualizacionLista = create<{ pendiente: boolean; descargando: boolean }>(() => ({ pendiente: false, descargando: false }))
 
-/** Reloads the app with the downloaded update; does nothing without expo-updates. */
-export function aplicarActualizacion(): void {
-  cargarUpdates()?.reloadAsync().catch(() => {})
+/**
+ * Grace before the forced reload so the local drafts are on disk. They already save on every change: `useBorradorLocal`
+ * after 400 ms without typing (src/core/borradores) and the purchase draft after 800 ms; the storage write is
+ * synchronous. A reload kills the JS thread without unmounting, so a change typed in the last instant would be lost:
+ * this waits for the longest of those timers to fire.
+ */
+export const ESPERA_ANTES_DE_REINICIAR_MS = 900
+
+/** Reloads the app with the downloaded update; does nothing without expo-updates. `alFallar`: nothing to reload or it was refused. */
+export function aplicarActualizacion(alFallar?: () => void): void {
+  const updates = cargarUpdates()
+  if (!updates) return alFallar?.()
+  updates.reloadAsync().catch(() => alFallar?.())
+}
+
+/** The forced update: lets the pending draft writes finish, then reloads. */
+function actualizarSinPerderBorradores(alFallar?: () => void): void {
+  setTimeout(() => aplicarActualizacion(alFallar), ESPERA_ANTES_DE_REINICIAR_MS)
 }
 
 /**
- * Busca en silencio una actualización (OTA) al abrir la app y al volver a primer plano (máximo una vez cada 15 min) y la
+ * Busca una actualización (OTA) al abrir la app y al volver a primer plano (máximo una vez cada 15 min) y la
  * descarga. Cuando hay una lista para aplicar, `pendiente` pasa a true; `actualizar` recarga la app con ella.
  * Sin expo-updates (dev client, Expo Go) o con las actualizaciones apagadas no hace nada y nunca falla.
  */
-export function useActualizacionPendiente(): { pendiente: boolean; actualizar: () => void } {
+export function useActualizacionPendiente(): { pendiente: boolean; descargando: boolean; actualizar: (alFallar?: () => void) => void } {
   const pendiente = useActualizacionLista((s) => s.pendiente)
+  const descargando = useActualizacionLista((s) => s.descargando)
   const ultima = useRef<number | null>(null)
   const enCurso = useRef(false)
 
@@ -46,11 +65,14 @@ export function useActualizacionPendiente(): { pendiente: boolean; actualizar: (
     try {
       const { isAvailable } = await updates.checkForUpdateAsync()
       if (!isAvailable) return
+      useActualizacionLista.setState({ descargando: true })
       const bajada = await updates.fetchUpdateAsync()
       if (bajada.isNew) useActualizacionLista.setState({ pendiente: true })
     } catch {
-      // Sin señal o sin servidor: se vuelve a intentar al próximo primer plano.
+      // Sin señal o sin servidor: se vuelve a intentar al próximo primer plano, sin esperar los 15 min.
+      ultima.current = null
     } finally {
+      useActualizacionLista.setState({ descargando: false })
       enCurso.current = false
     }
   }, [])
@@ -63,5 +85,5 @@ export function useActualizacionPendiente(): { pendiente: boolean; actualizar: (
     return () => sub.remove()
   }, [revisar])
 
-  return { pendiente, actualizar: aplicarActualizacion }
+  return { pendiente, descargando, actualizar: actualizarSinPerderBorradores }
 }
