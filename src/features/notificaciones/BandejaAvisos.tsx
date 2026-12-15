@@ -13,7 +13,7 @@ import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
 import { AvisoFila } from './AvisoFila'
 import { CalendarioAvisosTabs } from '@/core/ui/fw/CalendarioAvisosTabs'
 import { esAvisoFiscal, fiscalesSinLeer } from './avisos'
-import { conEncabezadosDeDia, destinoDelAviso, horaDelAviso, type FilaDeBandeja } from './bandeja'
+import { conEncabezadosDeDia, destinoDelAviso, haceCuanto, type FilaDeBandeja } from './bandeja'
 import type { Aviso } from '@/libs/api-client/notificaciones'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { useAbrirAviso } from './useAbrirAviso'
@@ -56,7 +56,7 @@ const FilaDeBandeja = memo(function FilaDeBandeja({ item, onAbrir, onDescartar }
       {item.tipo === 'dia' ? (
         <Text accessibilityRole="header" style={{ ...typeScale.etiqueta, color: c.textSecondary, marginTop: space[2] }}>{item.titulo}</Text>
       ) : (
-        <AvisoFila variante="tarjeta" aviso={item.aviso} destino={destinoDelAviso(item.aviso.accion)} cuando={horaDelAviso(item.aviso.fechaCreacion)} onPress={() => onAbrir(item.aviso)} onDescartar={() => onDescartar(item.aviso.id)} />
+        <AvisoFila variante="tarjeta" aviso={item.aviso} destino={destinoDelAviso(item.aviso.accion)} cuando={haceCuanto(item.aviso.fechaCreacion)} onPress={() => onAbrir(item.aviso)} onDescartar={() => onDescartar(item.aviso.id)} />
       )}
     </FormContainer>
   )

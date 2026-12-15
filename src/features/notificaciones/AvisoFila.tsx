@@ -54,13 +54,14 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         <Text style={{ ...(aviso.leida ? typeScale.cuerpo : typeScale.cuerpoDestacado), color: c.text }}>{aviso.titulo}</Text>
         <Text style={{ ...typeScale.secundario, color: c.text }}>{aviso.mensaje}</Text>
         {/* Maqueta: "Área · hora" y la gravedad en una línea al pie. Lo no leído: el título en negrita y "Sin leer" escrito, sin pastilla. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space[2], rowGap: space[1] }}>
-          <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>
+        {/* "Aviso": todo en una línea (el texto se acorta con "…", la pastilla no baja). "Crítica": puede ir debajo, como en la maqueta. "Sin leer" va dentro del texto, después de la hora. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: critico ? 'wrap' : 'nowrap', columnGap: space[2], rowGap: space[1] }}>
+          <Text numberOfLines={critico ? undefined : 1} style={{ ...typeScale.etiqueta, color: c.textSecondary, flexShrink: 1 }}>
             {area ? <Text style={{ color: estilo.color }}>{area}</Text> : null}
             {area ? ' · ' : ''}
             {cuando}
+            {!aviso.leida ? <Text style={{ color: c.brandInk }}>{' · Sin leer'}</Text> : null}
           </Text>
-          {!aviso.leida ? <Text style={{ ...typeScale.etiqueta, color: c.brandInk }}>Sin leer</Text> : null}
           {critico ? <StatusChip estado="anulado" label="Crítica" /> : aviso.severidad === 'Aviso' ? <StatusChip estado="porAutorizar" label="Aviso" /> : null}
         </View>
         {destino.tipo === 'ruta' ? (

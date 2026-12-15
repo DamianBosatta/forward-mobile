@@ -110,13 +110,13 @@ describe('Ícono y área por tipo', () => {
 
   it('un tipo conocido muestra su área', () => {
     render(<AvisoFila aviso={aviso('x', { tipo: 'PagoProveedorVencido' }) as PropsAviso} {...props} />)
-    expect(screen.getByText('Cobros y pagos · 09:05')).toBeTruthy()
+    expect(screen.getByText(/^Cobros y pagos · 09:05/)).toBeTruthy()
   })
 
   it('un tipo desconocido muestra el ícono neutro (campana) y no inventa un área', () => {
     render(<AvisoFila aviso={aviso('x', { tipo: 'TipoDelFuturo' }) as unknown as PropsAviso} {...props} />)
     const fila = screen.getByLabelText('Aviso x, sin leer')
-    expect(within(fila).getByText('09:05')).toBeTruthy()
+    expect(within(fila).getByText(/^09:05/)).toBeTruthy()
     expect(within(fila).queryByText(/Ventas|Cobros|Calendario|Clientes/)).toBeNull()
     expect(within(fila).UNSAFE_queryByType(require('lucide-react-native').Bell)).toBeTruthy()
   })
