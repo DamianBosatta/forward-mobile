@@ -1,5 +1,5 @@
 import React from 'react'
-import { renderHook as renderizar } from '@testing-library/react-native'
+import { act, renderHook as renderizar } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useCabeceraVenta } from '../hooks/useCabeceraVenta'
 
@@ -46,5 +46,40 @@ describe('cabecera de la venta: calendario', () => {
     const { result } = renderHook(() => useCabeceraVenta('Pedido'))
     expect(result.current.cabecera.fecha).toBeNull()
     expect(result.current.calendarioError).toBe(true)
+  })
+})
+
+describe('cabecera de la venta: retiro en el local con fecha', () => {
+  afterEach(() => jest.restoreAllMocks())
+  const hoyMartes = () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-15T15:00:00Z')) // martes 15 en Argentina
+    mockDias.mockReturnValue(consulta({ ...TODOS, domingo: false }, false))
+    mockFeriados.mockReturnValue(consulta([], false))
+  }
+
+  it('el retiro propone hoy y la tira arranca hoy; logística sigue desde mañana', () => {
+    hoyMartes()
+    const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    expect(result.current.cabecera.fecha).toBe('2026-12-16')
+    act(() => result.current.setMetodoEntrega(2))
+    expect(result.current.cabecera.fecha).toBe('2026-12-15')
+    expect(result.current.tira[0].dia).toBe('2026-12-15')
+  })
+
+  it('la fecha elegida se conserva en el retiro', () => {
+    hoyMartes()
+    const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    act(() => result.current.setMetodoEntrega(2))
+    act(() => result.current.setFecha('2026-12-18'))
+    expect(result.current.cabecera.fecha).toBe('2026-12-18')
+  })
+
+  it('al volver a logística, un "hoy" elegido para el retiro no queda: se propone mañana', () => {
+    hoyMartes()
+    const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    act(() => result.current.setMetodoEntrega(2))
+    act(() => result.current.setFecha('2026-12-15'))
+    act(() => result.current.setMetodoEntrega(1))
+    expect(result.current.cabecera.fecha).toBe('2026-12-16')
   })
 })

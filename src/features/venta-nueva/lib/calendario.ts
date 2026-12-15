@@ -30,11 +30,14 @@ const habilitado = (dia: string, cal: CalendarioEntregas, feriados: Map<string, 
 
 export interface DiaDeLaTira { dia: string; numero: number; nombre: string; habil: boolean; feriado: string | null }
 
-/** Próximos `n` días desde mañana (Argentina). Sin calendario todavía, ninguno se tacha: decide el servidor. */
-export function tiraDeDias(ahoraMs: number, cal: CalendarioEntregas, n = 14): DiaDeLaTira[] {
+/**
+ * Próximos `n` días desde mañana (Argentina); con `desde` 0 (retiro en el local) arranca hoy.
+ * Sin calendario todavía, ninguno se tacha: decide el servidor.
+ */
+export function tiraDeDias(ahoraMs: number, cal: CalendarioEntregas, n = 14, desde = 1): DiaDeLaTira[] {
   const feriados = feriadosPorDia(cal)
   return Array.from({ length: n }, (_, i) => {
-    const dia = diaArgentina(ahoraMs + (i + 1) * MS_DIA)
+    const dia = diaArgentina(ahoraMs + (i + desde) * MS_DIA)
     return { dia, numero: Number(dia.slice(8)), nombre: NOMBRES[diaSemana(dia)], habil: habilitado(dia, cal, feriados), feriado: feriados.get(dia) ?? null }
   })
 }
@@ -47,11 +50,12 @@ export function tiraDeDias(ahoraMs: number, cal: CalendarioEntregas, n = 14): Di
  * desde hoy: Venta.cs:1142). "Hoy" es el día de Argentina, no el del teléfono. Busca hasta 400
  * días, como el servidor, aunque la tira muestre solo dos semanas. Sin calendario cargado, o sin
  * ningún día habilitado en ese plazo (el servidor falla), ninguna: que elija el vendedor.
+ * Con `desde` 0 (retiro en el local: se puede retirar hoy) el primer día es hoy si tiene entregas.
  */
-export function fechaEntregaPorDefecto(ahoraMs: number, cal: CalendarioEntregas): string | null {
+export function fechaEntregaPorDefecto(ahoraMs: number, cal: CalendarioEntregas, desde = 1): string | null {
   if (!cal.dias) return null
   const feriados = feriadosPorDia(cal)
-  for (let i = 1; i <= MAX_DIAS_A_BUSCAR; i++) {
+  for (let i = desde; i < desde + MAX_DIAS_A_BUSCAR; i++) {
     const dia = diaArgentina(ahoraMs + i * MS_DIA)
     if (habilitado(dia, cal, feriados)) return dia
   }

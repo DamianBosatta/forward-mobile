@@ -89,8 +89,8 @@ describe('requiereFechaEntrega', () => {
     expect(requiereFechaEntrega(true, METODO_ENTREGA.Expreso)).toBe(false)
   })
 
-  it('returns false for RetiroEnLocal (no date needed for pickup)', () => {
-    expect(requiereFechaEntrega(false, METODO_ENTREGA.RetiroEnLocal)).toBe(false)
+  it('returns true for RetiroEnLocal without entregaInmediata (scheduled pickup needs its date)', () => {
+    expect(requiereFechaEntrega(false, METODO_ENTREGA.RetiroEnLocal)).toBe(true)
   })
 
   it('returns true for Logistica (date required)', () => {
@@ -215,15 +215,15 @@ describe('buildVentaPayload', () => {
     })
   })
 
-  describe('entregaInmediata = false, RetiroEnLocal (date NOT required)', () => {
-    it('omits fechaEntrega even when a date is provided', () => {
+  describe('entregaInmediata = false, RetiroEnLocal (fecha de retiro)', () => {
+    it('includes fechaEntrega when a date is provided', () => {
       const formData: VentaFormData = {
         ...BASE_FORM_DATA,
         fechaEntrega: new Date(2025, 5, 30),
       }
       const payload = buildVentaPayload(formData, false, METODO_ENTREGA.RetiroEnLocal)
       expect(payload.metodoEntrega).toBe(METODO_ENTREGA.RetiroEnLocal)
-      expect(payload.fechaEntrega).toBeUndefined()
+      expect(payload.fechaEntrega).toBe(formData.fechaEntrega!.toISOString())
     })
   })
 
