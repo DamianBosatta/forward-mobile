@@ -1,0 +1,65 @@
+import React from 'react'
+import { Pressable, View } from 'react-native'
+import { Image } from 'expo-image'
+import { Package } from 'lucide-react-native'
+import { radii, space, useColors } from '@/libs/theme'
+import { ProductoIdentidad } from './ProductoIdentidad'
+
+export interface FilaProductoCatalogoProps {
+  testID: string
+  productoId: string
+  nombre: string
+  marca?: string | null
+  codigo?: string | null
+  /** URL de la miniatura ya resuelta; sin ella va el ícono de paquete. */
+  imagen?: string | null
+  accessibilityLabel: string
+  accessibilityValueText: string
+  onPress: () => void
+  /** Línea de estado bajo el nombre (stock, punto, presentación). */
+  estado: React.ReactNode
+  /** Columna derecha (precio o costo, nota y acción), alineada al final. */
+  derecha: React.ReactNode
+  derechaTestID: string
+}
+
+/**
+ * Renglón compacto del catálogo (maqueta aprobada, búsqueda compacta): foto de 56, marca y código, nombre, una línea
+ * de estado y una columna a la derecha; todo el renglón es el toque. Es la forma única de ventas y de compras: cada
+ * una pone su estado y su columna derecha (ventas: precio por unidad; compras: costo por bulto).
+ */
+export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
+  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, estado, derecha, derechaTestID,
+}: FilaProductoCatalogoProps) {
+  const c = useColors()
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: accessibilityValueText }}
+      onPress={onPress}
+      android_ripple={{ color: c.surfaceAlt }}
+      style={{
+        flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
+        paddingHorizontal: space[3], paddingVertical: space[1],
+        backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
+      }}
+    >
+      <View style={{ width: 56, height: 56, borderRadius: radii.campo, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {imagen ? (
+          <Image source={{ uri: imagen }} style={{ width: 56, height: 56 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={productoId} accessibilityIgnoresInvertColors />
+        ) : (
+          <Package size={24} color={c.textSecondary} />
+        )}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <ProductoIdentidad compacto nombre={nombre} marca={marca} codigo={codigo} lineasNombre={2} />
+        {estado}
+      </View>
+      <View testID={derechaTestID} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
+        {derecha}
+      </View>
+    </Pressable>
+  )
+})

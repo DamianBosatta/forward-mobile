@@ -284,7 +284,7 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
           leading={{ kind: 'atras', onPress: flecha }} syncLabel={sync} actions={descartarAccion} />
         {edicion ? null : <PasosCompra paso={2} />}
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
-        <CatalogoCompra proveedor={proveedor} lineas={b.lineas} onAgregar={agregar} onCambiar={reemplazarLinea} onQuitar={quitarLinea} onAbrir={setEditando} />
+        <CatalogoCompra proveedor={proveedor} lineas={b.lineas} onAgregar={agregar} onAbrir={setEditando} />
         <PieFijo>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] }}>
             <View style={{ flexShrink: 1 }}>

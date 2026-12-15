@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
-import { separadorDeFilas } from '@/core/ui/listaFlash'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Field, FiltroChip, FormContainer, Notice, StatusChip } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
@@ -28,8 +27,6 @@ interface Props {
   proveedor: { id: string; condicion: string | null }
   lineas: LineaCompra[]
   onAgregar: (producto: ProductoComprable) => void
-  onCambiar: (linea: LineaCompra) => void
-  onQuitar: (productoId: string) => void
   onAbrir: (linea: LineaCompra) => void
 }
 
@@ -39,9 +36,8 @@ interface Props {
  * depósito (comunes y fragancias, sin la línea, que el servidor no deja comprar): `GET /Productos` no filtra por depósito
  * y a un usuario limitado le mostraría productos ajenos. Sin conexión se sigue cargando: el borrador se guarda al volver.
  */
-const SEPARADOR = separadorDeFilas(space[3])
 
-export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuitar, onAbrir }: Props) {
+export function CatalogoCompra({ proveedor, lineas, onAgregar, onAbrir }: Props) {
   const c = useColors()
   const teclado = useRellenoTeclado(space[4])
   const { conexion } = useStockVivoCompra()
@@ -70,9 +66,9 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
 
   const renderProducto = useCallback(({ item }: { item: ProductoComprable }) => (
     <FormContainer>
-      <ProductoCompraCard producto={item} linea={porId.get(item.id)} onAgregar={onAgregar} onCambiar={onCambiar} onQuitar={onQuitar} onAbrir={onAbrir} verCantidades={verCantidades} />
+      <ProductoCompraCard producto={item} linea={porId.get(item.id)} onAgregar={onAgregar} onAbrir={onAbrir} verCantidades={verCantidades} enVivo={conexion === 'enVivo'} />
     </FormContainer>
-  ), [porId, onAgregar, onCambiar, onQuitar, onAbrir, verCantidades])
+  ), [porId, onAgregar, onAbrir, verCantidades, conexion])
 
   return (
     <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1 }}>
@@ -80,14 +76,13 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
       style={{ flex: 1 }}
       data={visibles}
       keyExtractor={(p) => p.id}
-      extraData={lineas}
-      contentContainerStyle={{ padding: space[4], paddingBottom: teclado.relleno }}
-      ItemSeparatorComponent={SEPARADOR}
+      extraData={[lineas, conexion]}
+      contentContainerStyle={{ paddingBottom: teclado.relleno }}
       {...PROPS_TECLADO_LISTA}
       onEndReached={() => { if (productos.hasNextPage && !productos.isFetchingNextPage) void productos.fetchNextPage() }}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
-        <FormContainer style={{ gap: space[3], paddingBottom: space[3] }}>
+        <FormContainer style={{ gap: space[3], padding: space[4] }}>
           <View style={{ flexDirection: 'row', gap: space[3] }}>
             {condicion('Plazo de pago', proveedor.condicion ?? '—')}
             {puedeVerCompras ? condicion('Última compra', textoUltima) : null}
@@ -109,13 +104,13 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onCambiar, onQuit
       }
       renderItem={renderProducto}
       ListEmptyComponent={
-        productos.isLoading ? <ActivityIndicator color={c.brand} />
-          : productos.isError ? <Notice tone="peligro">No se pudieron cargar los productos.</Notice>
-          : <Text style={{ ...secundario, textAlign: 'center' }}>{filtro === 'sinCosto' ? 'No hay productos sin costo cargado.' : 'No hay productos con esa búsqueda.'}</Text>
+        productos.isLoading ? <View style={{ padding: space[4] }}><ActivityIndicator color={c.brand} /></View>
+          : productos.isError ? <View style={{ padding: space[4] }}><Notice tone="peligro">No se pudieron cargar los productos.</Notice></View>
+          : <Text style={{ ...secundario, textAlign: 'center', padding: space[4] }}>{filtro === 'sinCosto' ? 'No hay productos sin costo cargado.' : 'No hay productos con esa búsqueda.'}</Text>
       }
       ListFooterComponent={
-        productos.isFetchingNextPage ? <View style={{ paddingTop: space[3] }}><ActivityIndicator color={c.brand} /></View>
-          : visibles.length > 0 && filtro === 'todos' ? <Text style={{ ...secundario, textAlign: 'center', paddingTop: space[3] }}>{`Mostrando ${visibles.length} de ${total}`}</Text>
+        productos.isFetchingNextPage ? <View style={{ padding: space[3] }}><ActivityIndicator color={c.brand} /></View>
+          : visibles.length > 0 && filtro === 'todos' ? <Text style={{ ...secundario, textAlign: 'center', padding: space[3] }}>{`Mostrando ${visibles.length} de ${total}`}</Text>
           : undefined
       }
     />
