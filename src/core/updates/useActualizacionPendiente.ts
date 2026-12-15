@@ -5,6 +5,9 @@ import { create } from 'zustand'
 /** Lo mínimo que se usa de expo-updates (módulo nativo opcional). */
 type ModuloUpdates = Pick<typeof import('expo-updates'), 'isEnabled' | 'checkForUpdateAsync' | 'fetchUpdateAsync' | 'reloadAsync'>
 
+/** Longest the panel blocks the app while a download makes no progress; then it is released and the next foreground retries. */
+export const TOPE_DE_DESCARGA_MS = 90_000
+
 /** Cada cuánto se vuelve a mirar al volver a primer plano: una vez por cuarto de hora como máximo. */
 export const ESPERA_ENTRE_REVISIONES_MS = 15 * 60_000
 
@@ -66,8 +69,21 @@ export function useActualizacionPendiente(): { pendiente: boolean; descargando: 
       const { isAvailable } = await updates.checkForUpdateAsync()
       if (!isAvailable) return
       useActualizacionLista.setState({ descargando: true })
-      const bajada = await updates.fetchUpdateAsync()
-      if (bajada.isNew) useActualizacionLista.setState({ pendiente: true })
+      const bajada = updates.fetchUpdateAsync().then((r) => {
+        // Also when it finishes after the timeout: the panel then comes back as ready.
+        if (r.isNew) useActualizacionLista.setState({ pendiente: true })
+      })
+      // Weak signal: a hung download must not keep the app blocked. It keeps running; only the panel is released.
+      let reloj: ReturnType<typeof setTimeout> | undefined
+      const vencio = new Promise<'vencio'>((resolve) => { reloj = setTimeout(() => resolve('vencio'), TOPE_DE_DESCARGA_MS) })
+      try {
+        if ((await Promise.race([bajada, vencio])) === 'vencio') {
+          bajada.catch(() => {})
+          ultima.current = null
+        }
+      } finally {
+        clearTimeout(reloj)
+      }
     } catch {
       // Sin señal o sin servidor: se vuelve a intentar al próximo primer plano, sin esperar los 15 min.
       ultima.current = null

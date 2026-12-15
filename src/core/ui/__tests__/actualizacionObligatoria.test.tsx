@@ -2,7 +2,7 @@ import React from 'react'
 import { AppState, StyleSheet } from 'react-native'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { ESPERA_ANTES_DE_REINICIAR_MS, ESPERA_ENTRE_REVISIONES_MS, useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
+import { ESPERA_ANTES_DE_REINICIAR_MS, ESPERA_ENTRE_REVISIONES_MS, TOPE_DE_DESCARGA_MS, useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 import { ActualizacionObligatoria, ActualizacionObligatoriaVista, TITULO_DESCARGANDO, TITULO_LISTA } from '../ActualizacionObligatoria'
 
 const mockUpdates = {
@@ -120,6 +120,29 @@ describe.each(TEMAS)('actualización obligatoria (%s)', (tema) => {
     expect(screen.queryByTestId('actualizacion-obligatoria')).toBeNull()
     await act(async () => { cambio?.('active') })
     expect(mockUpdates.checkForUpdateAsync).toHaveBeenCalledTimes(2)
+  })
+
+  it('si la descarga se rechaza libera el panel y reintenta al próximo primer plano', async () => {
+    mockUpdates.checkForUpdateAsync.mockResolvedValue({ isAvailable: true })
+    mockUpdates.fetchUpdateAsync.mockRejectedValue(new Error('sin señal'))
+    await pintar()
+    expect(screen.queryByTestId('actualizacion-obligatoria')).toBeNull()
+    expect(useActualizacionLista.getState().descargando).toBe(false)
+    await act(async () => { cambio?.('active') })
+    expect(mockUpdates.checkForUpdateAsync).toHaveBeenCalledTimes(2)
+  })
+
+  it('si la descarga no termina en 90 s libera el panel, y si termina después aparece listo', async () => {
+    let terminar: (v: { isNew: boolean }) => void = () => {}
+    mockUpdates.checkForUpdateAsync.mockResolvedValue({ isAvailable: true })
+    mockUpdates.fetchUpdateAsync.mockReturnValue(new Promise((r) => { terminar = r }))
+    await pintar()
+    expect(screen.getByText(TITULO_DESCARGANDO)).toBeTruthy()
+    await act(async () => { jest.advanceTimersByTime(TOPE_DE_DESCARGA_MS) })
+    expect(screen.queryByTestId('actualizacion-obligatoria')).toBeNull()
+    expect(useActualizacionLista.getState().descargando).toBe(false)
+    await act(async () => { terminar({ isNew: true }) })
+    expect(screen.getByText(TITULO_LISTA)).toBeTruthy()
   })
 
   it('con las actualizaciones apagadas no pide nada ni pinta', async () => {
