@@ -1,10 +1,10 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Bell, ChevronRight, Monitor } from 'lucide-react-native'
+import { Bell, ChevronRight, Monitor, X } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { IconoEnCuadro, StatusChip } from '@/core/ui/fw'
 import type { Aviso } from '@/libs/api-client/notificaciones'
-import { avisoDeTipo } from './avisos'
+import { avisoDeTipo, grupoDeTipo } from './avisos'
 import type { DestinoAviso } from './bandeja'
 
 interface AvisoFilaProps {
@@ -12,6 +12,8 @@ interface AvisoFilaProps {
   destino: DestinoAviso
   cuando: string
   onPress: () => void
+  /** Si viene, el aviso lleva una cruz (44 pt) que lo descarta. */
+  onDescartar?: () => void
   /**
    * 'fila' (por defecto): con borde (panel del calendario). 'tarjeta': tarjeta sin borde de la bandeja
    * (FWD lote 6): tarjeta `surface` sin borde; el "Sin leer" lo marca la etiqueta lime, no el fondo.
@@ -20,10 +22,12 @@ interface AvisoFilaProps {
 }
 
 /** Una fila de la bandeja (lámina M17): etiquetas "Sin leer" y "Crítico" en texto, tipo y hora, título, mensaje y adónde lleva (o que es de la web). */
-export function AvisoFila({ aviso, destino, cuando, onPress, variante = 'fila' }: AvisoFilaProps) {
+export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, variante = 'fila' }: AvisoFilaProps) {
   const c = useColors()
   const tipo = avisoDeTipo(aviso.tipo)
   const Icono = tipo?.Icono ?? Bell
+  // El área sale del tipo; un tipo que esta versión no conoce va sin área y con el ícono neutro.
+  const area = tipo ? grupoDeTipo(aviso.tipo) : null
   const critico = aviso.severidad === 'Critica'
   return (
     <Pressable
@@ -55,7 +59,7 @@ export function AvisoFila({ aviso, destino, cuando, onPress, variante = 'fila' }
           </View>
         ) : null}
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-          {[tipo?.etiqueta, cuando].filter(Boolean).join(' · ')}
+          {[area, cuando].filter(Boolean).join(' · ')}
         </Text>
         <Text style={{ ...(aviso.leida ? typeScale.cuerpo : typeScale.cuerpoDestacado), color: c.text }}>{aviso.titulo}</Text>
         <Text style={{ ...typeScale.secundario, color: c.text }}>{aviso.mensaje}</Text>
@@ -72,6 +76,18 @@ export function AvisoFila({ aviso, destino, cuando, onPress, variante = 'fila' }
           </View>
         ) : null}
       </View>
+      {onDescartar ? (
+        <Pressable
+          onPress={onDescartar}
+          accessibilityRole="button"
+          accessibilityLabel={`Descartar aviso: ${aviso.titulo}`}
+          hitSlop={4}
+          android_ripple={{ color: c.surface2, radius: 22 }}
+          style={{ width: 44, height: 44, marginTop: -space[2], marginRight: -space[2], alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla }}
+        >
+          <X size={20} color={c.textSecondary} />
+        </Pressable>
+      ) : null}
     </Pressable>
   )
 }

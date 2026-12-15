@@ -10,12 +10,14 @@ import { AvisoFila } from './AvisoFila'
 import { esAvisoFiscal, fiscalesSinLeer } from './avisos'
 import { cuandoFue, destinoDelAviso } from './bandeja'
 import { useAbrirAviso } from './useAbrirAviso'
+import { useDescartarAvisos } from './useDescartarAvisos'
 
 /** Los avisos junto al calendario en tablet (lámina TM10): los últimos, con "Marcar leídos". */
 export function PanelAvisos() {
   const c = useColors()
   const q = useBandejaAvisos(false)
   const { abrir, marcar } = useAbrirAviso()
+  const { uno: descartarUno, descartar } = useDescartarAvisos()
   const guardado = conservaLoGuardado(q.error, !!q.data)
   const avisos = (q.data?.pages[0]?.items ?? []).filter((a) => !esAvisoFiscal(a.tipo))
   const pagina0 = q.data?.pages[0]
@@ -40,6 +42,7 @@ export function PanelAvisos() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[12], gap: space[3] }}>
         <FilaActualizacion />
         {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
+        {descartar.isError ? <Notice tone="peligro">No se pudo descartar. Probá de nuevo.</Notice> : null}
         {q.isLoading ? (
           <ActivityIndicator color={c.brand} accessibilityLabel="Cargando los avisos" />
         ) : q.isError && !guardado ? (
@@ -48,7 +51,7 @@ export function PanelAvisos() {
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>No tenés avisos.</Text>
         ) : (
           avisos.map((a) => (
-            <AvisoFila key={a.id} aviso={a} destino={destinoDelAviso(a.accion)} cuando={cuandoFue(a.fechaCreacion, ahora)} onPress={() => abrir(a)} />
+            <AvisoFila key={a.id} aviso={a} destino={destinoDelAviso(a.accion)} cuando={cuandoFue(a.fechaCreacion, ahora)} onPress={() => abrir(a)} onDescartar={() => descartarUno(a.id)} />
           ))
         )}
       </ScrollView>

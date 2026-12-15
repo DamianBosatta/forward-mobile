@@ -81,6 +81,23 @@ export function useMarcarAvisosLeidos() {
   })
 }
 
+/**
+ * POST /Notificaciones/descartar: con ids descarta esos avisos; sin ids, todos los que la bandeja muestra.
+ * Descartar también marca como leído y es idempotente. Al terminar se refresca la lista y el contador.
+ */
+export function descartarNotificaciones(ids?: string[]): Promise<void> {
+  return api.post<void>('/api/v1/Notificaciones/descartar', ids?.length ? { ids } : {})
+}
+
+export function useDescartarAvisos() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids?: string[]) => descartarNotificaciones(ids),
+    onSuccess: () => invalidarNotificaciones(qc),
+    meta: { noRefrescaInicio: true },
+  })
+}
+
 export function usePreferenciasAvisos() {
   return useQuery({
     queryKey: notificacionesKeys.preferencias(),
