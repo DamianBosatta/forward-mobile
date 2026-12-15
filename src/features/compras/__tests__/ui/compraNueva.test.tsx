@@ -174,18 +174,15 @@ describe('pasos de la compra nueva (maqueta "Compras como venta")', () => {
 })
 
 describe('catálogo y carrito', () => {
-  it('"Agregar" suma el producto con el último costo; −/+ cambian la cantidad y el − en el último lo quita', async () => {
+  it('tocar el renglón suma el producto con el último costo y lo muestra en la pastilla; tocarlo de nuevo abre "Cantidad y costo"', async () => {
     pantalla()
     await elegirProveedor()
     await agregarBalde()
     const tarjeta = screen.getByTestId('producto-pr1')
-    expect(within(tarjeta).getByText(/1 u/)).toBeTruthy()
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Sumar Balde Nuvia 10L' }))
-    expect(within(tarjeta).getByLabelText('Cantidad de Balde Nuvia 10L: 2')).toBeTruthy()
-    await waitFor(() => expect(puts().at(-1)?.detalles[0]).toMatchObject({ cantidad: 2, costoUnitario: 1020 }), ESPERA)
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Restar Balde Nuvia 10L' }))
-    await userEvent.press(within(tarjeta).getByRole('button', { name: 'Restar Balde Nuvia 10L' }))
-    expect(await screen.findByRole('button', { name: 'Agregar Balde Nuvia 10L' })).toBeTruthy()
+    expect(within(screen.getByTestId('fila-cantidad-pr1')).getByText('1 u')).toBeTruthy()
+    await waitFor(() => expect(puts().at(-1)?.detalles[0]).toMatchObject({ cantidad: 1, costoUnitario: 1020 }), ESPERA)
+    await userEvent.press(tarjeta)
+    expect(await screen.findByText('Cantidad y costo')).toBeTruthy()
   })
 
   it('una línea sin costo dice "Falta el costo" en la tarjeta y en el carrito; se carga en "Cantidad y costo"', async () => {
