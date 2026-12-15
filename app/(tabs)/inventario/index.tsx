@@ -170,6 +170,18 @@ function CatalogoConsulta() {
     </View>
   )
 
+  const botonPdf = (
+    <BotonCatalogoPdf
+      busqueda={cat.busqueda}
+      soloConStock={soloConStock}
+      conOferta={cat.soloConOferta}
+      categoriaId={cat.categoriaId}
+      totalCount={cat.totalCount}
+      puedeElegirLista={cat.puedeElegirLista}
+      listaFija={cat.listaFija}
+    />
+  )
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar
@@ -203,7 +215,8 @@ function CatalogoConsulta() {
 
       {dosPaneles ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View style={{ flex: 1 }}>{lista}</View>
+          {/* El botón flotante es absoluto: dentro del panel de la lista queda a su derecha y no tapa la ficha. */}
+          <View style={{ flex: 1 }}>{lista}{botonPdf}</View>
           <View testID="panel-ficha" style={{ flex: 1 }}>
             {seleccion ? (
               <FichaProducto productoId={seleccion} onVerStock={verStock} novedad={novedadDe(seleccion)} />
@@ -218,15 +231,7 @@ function CatalogoConsulta() {
         lista
       )}
 
-      <BotonCatalogoPdf
-        busqueda={cat.busqueda}
-        soloConStock={soloConStock}
-        conOferta={cat.soloConOferta}
-        categoriaId={cat.categoriaId}
-        totalCount={cat.totalCount}
-        puedeElegirLista={cat.puedeElegirLista}
-        listaFija={cat.listaFija}
-      />
+      {dosPaneles ? null : botonPdf}
       <EscanerCodigo
         visible={escaneando}
         onClose={() => setEscaneando(false)}
