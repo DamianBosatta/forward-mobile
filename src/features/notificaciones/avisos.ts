@@ -4,6 +4,7 @@ import {
   Vault, type LucideIcon,
 } from 'lucide-react-native'
 import type { components } from '@/libs/api-client/generated/schema'
+import type { ForwardColors } from '@/libs/theme'
 
 export type TipoNotificacion = components['schemas']['TipoNotificacion']
 export type AccionDestino = components['schemas']['AccionDestino']
@@ -80,6 +81,25 @@ export const GRUPO_POR_TIPO: Record<TipoNotificacion, GrupoDeAvisos> = {
   SolicitudCambioSocio: 'Clientes y cargas',
   SolicitudCambioResuelta: 'Clientes y cargas',
   ImportacionCompletada: 'Clientes y cargas',
+}
+
+/**
+ * Color de cada área (maqueta "Origen, ícono y color"; el mismo mapa que `ESTILO_AREA` de la web). Sale de los tokens del tema,
+ * así que cambia solo en oscuro. El color nunca va solo: el nombre del área se escribe al lado.
+ */
+export const COLOR_POR_GRUPO: Record<GrupoDeAvisos, (c: ForwardColors) => string> = {
+  Ventas: (c) => c.action,
+  'Cobros y pagos': (c) => c.chip.confirmado.text,
+  Calendario: (c) => c.chip.enCurso.text,
+  'Facturación y stock': (c) => c.chip.porAutorizar.text,
+  'Clientes y cargas': (c) => c.textSecondary,
+}
+
+/** Color del área y fondo (mismo tono al 16 %) del cuadro del ícono. */
+export function estiloDeGrupo(c: ForwardColors, grupo: GrupoDeAvisos | 'Otros' | null): { color: string; fondo: string } {
+  if (!grupo || grupo === 'Otros') return { color: c.text, fondo: c.surfaceAlt }
+  const color = COLOR_POR_GRUPO[grupo](c)
+  return { color, fondo: `${color}29` }
 }
 
 /** Tema de un tipo; un tipo que esta versión no conoce va a "Otros". */

@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { CheckCheck, ChevronDown, ChevronUp, Settings, Trash2 } from 'lucide-react-native'
+import { CheckCheck, ChevronDown, ChevronUp, Settings } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, Segmented, TopBar, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -111,7 +111,6 @@ export function BandejaAvisos() {
         subtitle={q.data ? (noLeidas > 0 ? `${noLeidas} sin leer` : 'Todo leído') : undefined}
         leading={menu}
         actions={[
-          { icon: Trash2, accessibilityLabel: 'Descartar todas', onPress: () => descartarTodas(avisos.length, !!q.hasNextPage), disabled: avisos.length === 0 || descartar.isPending },
           { icon: CheckCheck, accessibilityLabel: 'Marcar todas como leídas', onPress: () => marcar.mutate(undefined), disabled: noLeidas === 0 || marcar.isPending },
           { icon: Settings, accessibilityLabel: 'Preferencias de avisos', onPress: () => router.push('/avisos/preferencias' as never) },
         ]}
@@ -137,6 +136,23 @@ export function BandejaAvisos() {
                 ]}
               />
             </FormContainer>
+            {verAvisos && avisos.length > 0 ? (
+              <FormContainer style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{`${filas.filter((f) => f.tipo !== 'dia').length} de ${avisos.length}${q.hasNextPage ? '+' : ''} avisos`}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Descartar todas"
+                  accessibilityState={{ disabled: descartar.isPending }}
+                  disabled={descartar.isPending}
+                  onPress={() => descartarTodas(avisos.length, !!q.hasNextPage)}
+                  android_ripple={{ color: c.surfaceAlt }}
+                  style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], marginRight: -space[2], borderRadius: radii.fila }}
+                >
+                  <CheckCheck size={18} color={c.brandInk} />
+                  <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Descartar todas</Text>
+                </Pressable>
+              </FormContainer>
+            ) : null}
             {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
             {descartar.isError ? <Notice tone="peligro">{mensajeDe(descartar.error, 'No se pudo descartar. Probá de nuevo.')}</Notice> : null}
             {marcar.isError ? <Notice tone="peligro">{mensajeDe(marcar.error, 'No se pudo marcar como leído.')}</Notice> : null}

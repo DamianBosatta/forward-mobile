@@ -4,7 +4,7 @@ import { Bell, ChevronRight, Monitor, X } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { IconoEnCuadro, StatusChip } from '@/core/ui/fw'
 import type { Aviso } from '@/libs/api-client/notificaciones'
-import { avisoDeTipo, grupoDeTipo } from './avisos'
+import { avisoDeTipo, estiloDeGrupo, grupoDeTipo } from './avisos'
 import type { DestinoAviso } from './bandeja'
 
 interface AvisoFilaProps {
@@ -21,7 +21,7 @@ interface AvisoFilaProps {
   variante?: 'fila' | 'tarjeta'
 }
 
-/** Una fila de la bandeja (lámina M17): etiquetas "Sin leer" y "Crítico" en texto, tipo y hora, título, mensaje y adónde lleva (o que es de la web). */
+/** Una fila de la bandeja (maqueta de avisos 14-12): título, mensaje, línea "Área · hora · Sin leer" con la gravedad (Aviso / Crítica) y adónde lleva (o que es de la web). */
 export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, variante = 'fila' }: AvisoFilaProps) {
   const c = useColors()
   const tipo = avisoDeTipo(aviso.tipo)
@@ -29,6 +29,7 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
   // El área sale del tipo; un tipo que esta versión no conoce va sin área y con el ícono neutro.
   const area = tipo ? grupoDeTipo(aviso.tipo) : null
   const critico = aviso.severidad === 'Critica'
+  const estilo = estiloDeGrupo(c, area)
   return (
     <Pressable
       onPress={onPress}
@@ -48,23 +49,20 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         overflow: 'hidden',
       }}
     >
-      <IconoEnCuadro icono={Icono} fondo={variante === 'tarjeta' ? c.surfaceAlt : c.surface} color={variante === 'tarjeta' ? c.text : critico ? c.danger : c.brandInk} />
+      <IconoEnCuadro icono={Icono} fondo={estilo.fondo} color={estilo.color} />
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-        {!aviso.leida || critico ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2] }}>
-            {!aviso.leida ? (
-              <View style={{ alignSelf: 'flex-start', backgroundColor: c.lime, borderRadius: radii.pastilla, paddingVertical: space[1], paddingHorizontal: 10 }}>
-                <Text style={{ ...typeScale.etiqueta, color: c.ink }}>Sin leer</Text>
-              </View>
-            ) : null}
-            {critico ? <StatusChip estado="anulado" label="Crítico" /> : null}
-          </View>
-        ) : null}
-        <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-          {[area, cuando].filter(Boolean).join(' · ')}
-        </Text>
         <Text style={{ ...(aviso.leida ? typeScale.cuerpo : typeScale.cuerpoDestacado), color: c.text }}>{aviso.titulo}</Text>
         <Text style={{ ...typeScale.secundario, color: c.text }}>{aviso.mensaje}</Text>
+        {/* Maqueta: "Área · hora" y la gravedad en una línea al pie. Lo no leído: el título en negrita y "Sin leer" escrito, sin pastilla. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space[2], rowGap: space[1] }}>
+          <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>
+            {area ? <Text style={{ color: estilo.color }}>{area}</Text> : null}
+            {area ? ' · ' : ''}
+            {cuando}
+          </Text>
+          {!aviso.leida ? <Text style={{ ...typeScale.etiqueta, color: c.brandInk }}>Sin leer</Text> : null}
+          {critico ? <StatusChip estado="anulado" label="Crítica" /> : aviso.severidad === 'Aviso' ? <StatusChip estado="porAutorizar" label="Aviso" /> : null}
+        </View>
         {destino.tipo === 'ruta' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: variante === 'tarjeta' ? space[8] : undefined }}>
             <Text style={{ ...typeScale.cuerpoDestacado, color: variante === 'tarjeta' ? c.text : c.brandInk }}>{destino.etiqueta}</Text>

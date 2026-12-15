@@ -82,7 +82,7 @@ describe('Bandeja de avisos', () => {
     expect(screen.getByText('VIERNES 2/10')).toBeTruthy()
     const critico = screen.getByLabelText('Norte venció ayer, sin leer')
     expect(within(critico).getByText('Sin leer')).toBeTruthy()
-    expect(within(critico).getByText('Crítico')).toBeTruthy()
+    expect(within(critico).getByText('Crítica')).toBeTruthy()
     const leido = screen.getByLabelText('Tu semana')
     expect(within(leido).queryByText('Sin leer')).toBeNull()
     expect(screen.getByLabelText('Sin leer · 1')).toBeTruthy()
@@ -217,11 +217,11 @@ describe('Avisos como venta (propuesta Cuenta, frames 8 a 11)', () => {
     expect(estilo(leido).borderWidth ?? 0).toBe(0)
   })
 
-  it('"Crítico" va en rojo con su texto', async () => {
+  it('"Crítica" va en rojo con su texto', async () => {
     mockGet.mockResolvedValue({ items: [aviso({ id: 'c1', tipo: 'PagoProveedorVencido', severidad: 'Critica', leida: true, titulo: 'Norte venció', mensaje: 'Sin pagar.' })], noLeidas: 0, hayMas: false })
     pintar()
     const fila = await screen.findByLabelText('Norte venció')
-    expect(within(fila).getByLabelText('Estado: Crítico')).toBeTruthy()
+    expect(within(fila).getByLabelText('Estado: Crítica')).toBeTruthy()
   })
 
   it('mientras carga muestra esqueletos con la forma de las tarjetas', async () => {

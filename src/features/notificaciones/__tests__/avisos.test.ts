@@ -5,7 +5,8 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join, resolve } from 'path'
-import { AVISO_POR_TIPO, GRUPOS_DE_AVISOS, esAvisoFiscal, RUTA_POR_DESTINO, avisoDeTipo, grupoDeTipo, rutaDeAccion, type AccionDestino } from '../avisos'
+import { themeColors } from '@/libs/theme'
+import { AVISO_POR_TIPO, GRUPOS_DE_AVISOS, estiloDeGrupo, esAvisoFiscal, RUTA_POR_DESTINO, avisoDeTipo, grupoDeTipo, rutaDeAccion, type AccionDestino } from '../avisos'
 
 const RAIZ = resolve(__dirname, '../../../..')
 const SCHEMA = readFileSync(join(RAIZ, 'libs/api-client/generated/schema.ts'), 'utf8')
@@ -103,5 +104,16 @@ describe('íconos de la maqueta de Avisos', () => {
     expect(AVISO_POR_TIPO.VentaPendienteAutorizacion.Icono).toBe(ShieldAlert)
     expect(AVISO_POR_TIPO.VentaRechazadaAutorizacion.Icono).toBe(ShieldX)
     expect(AVISO_POR_TIPO.SocioProvisorioPorVencer.Icono).toBe(User)
+  })
+})
+
+describe.each(['light', 'dark'] as const)('color por área (%s)', (tema) => {
+  it('cada área tiene su color de tema y un fondo del mismo tono; un área desconocida va neutra', () => {
+    const c = themeColors[tema]
+    const colores = GRUPOS_DE_AVISOS.map((g) => estiloDeGrupo(c, g))
+    expect(estiloDeGrupo(c, 'Calendario').color).toBe(c.chip.enCurso.text)
+    expect(new Set(colores.map((e) => e.color)).size).toBe(GRUPOS_DE_AVISOS.length)
+    colores.forEach((e) => expect(e.fondo).toBe(`${e.color}29`))
+    expect(estiloDeGrupo(c, 'Otros')).toEqual({ color: c.text, fondo: c.surfaceAlt })
   })
 })
