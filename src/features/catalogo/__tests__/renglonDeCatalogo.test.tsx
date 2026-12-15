@@ -13,16 +13,16 @@ const prod = (extra: Partial<ProductoDeTarjeta> = {}): ProductoDeTarjeta =>
   ({ id: 'p1', nombre: 'Shampoo Sedal Ceramidas 340 ml', codigoPropio: 'SED-0340', marca: 'Sedal', precioVenta: 4850, ...extra }) as ProductoDeTarjeta
 
 describe('agruparPorMarca', () => {
-  it('groups by brand alphabetically with a counter, "Sin marca" last, keeping the server order inside a brand', () => {
+  it('groups by brand alphabetically with a counter, "Sin marca" last, and orders by name inside a brand', () => {
     const filas = agruparPorMarca([
-      { id: '1', marca: 'Sedal' },
-      { id: '2', marca: null },
-      { id: '3', marca: 'Ayudín' },
-      { id: '4', marca: 'Sedal' },
-      { id: '5', marca: '  ' },
+      { id: '1', nombre: 'Shampoo', marca: 'Sedal' },
+      { id: '2', nombre: 'Jabón', marca: null },
+      { id: '3', nombre: 'Lavandina', marca: 'Ayudín' },
+      { id: '4', nombre: 'Acondicionador', marca: 'Sedal' },
+      { id: '5', nombre: 'Detergente', marca: '  ' },
     ])
     expect(filas.map((f) => (f.tipo === 'marca' ? `${f.marca}:${f.cuenta}` : f.item.id))).toEqual([
-      'Ayudín:1', '3', 'Sedal:2', '1', '4', `${SIN_MARCA}:2`, '2', '5',
+      'Ayudín:1', '3', 'Sedal:2', '4', '1', `${SIN_MARCA}:2`, '5', '2',
     ])
   })
 

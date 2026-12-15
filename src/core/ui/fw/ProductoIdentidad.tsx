@@ -15,6 +15,8 @@ export interface ProductoIdentidadProps {
   sobreTeal?: boolean
   /** Renglón compacto del catálogo: "Marca · código" en una línea chica y el nombre en `filaCompacta`, sin insignia de código. */
   compacto?: boolean
+  /** Solo en `compacto`: marca de color junto a "Marca · código" (p. ej. "Nuevo"). */
+  insignia?: React.ReactNode
 }
 
 /**
@@ -22,7 +24,7 @@ export interface ProductoIdentidadProps {
  * insignia al lado del nombre. Sin marca no hay renglón de marca; sin código no hay insignia. Es la única
  * convención de la app: no se arma a mano en cada pantalla (web: `ProductoIdentidad` de `@forward/ui`).
  */
-export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, estiloNombre, sobreTeal = false, compacto = false }: ProductoIdentidadProps) {
+export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, estiloNombre, sobreTeal = false, compacto = false, insignia }: ProductoIdentidadProps) {
   const c = useColors()
   const marcaLimpia = marca?.trim()
   const codigoLimpio = codigo?.trim()
@@ -30,7 +32,12 @@ export function ProductoIdentidad({ nombre, marca, codigo, lineasNombre = 2, est
     const linea = [marcaLimpia, codigoLimpio].filter(Boolean).join(' · ')
     return (
       <View style={{ flexShrink: 1, minWidth: 0 }}>
-        {linea ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{linea}</Text> : null}
+        {linea || insignia ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space[2] }}>
+            {linea ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary, flexShrink: 1 }]}>{linea}</Text> : null}
+            {insignia}
+          </View>
+        ) : null}
         <Text numberOfLines={lineasNombre} style={[typeScale.filaCompacta, { color: c.text }, estiloNombre]}>{nombre}</Text>
       </View>
     )

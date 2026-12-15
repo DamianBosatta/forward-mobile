@@ -19,6 +19,8 @@ export interface FilaProductoCatalogoProps {
   onPress?: () => void
   /** Fila elegida (panel de ficha en tablet): fondo de marca suave y estado de accesibilidad. */
   seleccionado?: boolean
+  /** Marca de color junto a "Marca · código" (p. ej. "Nuevo", como en la maqueta). */
+  insignia?: React.ReactNode
   /** Línea de estado bajo el nombre (stock, punto, presentación). */
   estado: React.ReactNode
   /** Columna derecha (precio o costo, nota y acción), alineada al final. */
@@ -32,7 +34,7 @@ export interface FilaProductoCatalogoProps {
  * una pone su estado y su columna derecha (ventas: precio por unidad; compras: costo por bulto).
  */
 export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
-  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, estado, derecha, derechaTestID,
+  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, insignia, estado, derecha, derechaTestID,
 }: FilaProductoCatalogoProps) {
   const c = useColors()
   const estilo: ViewStyle = {
@@ -60,7 +62,7 @@ export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
         )}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <ProductoIdentidad compacto nombre={nombre} marca={marca} codigo={codigo} lineasNombre={2} />
+        <ProductoIdentidad compacto nombre={nombre} marca={marca} codigo={codigo} lineasNombre={2} insignia={insignia} />
         {estado}
       </View>
       <View testID={derechaTestID} style={{ flexShrink: 0, alignItems: 'flex-end' }}>

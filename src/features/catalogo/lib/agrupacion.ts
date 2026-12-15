@@ -7,9 +7,9 @@ export const SIN_MARCA = 'Sin marca'
 
 /**
  * Agrupa lo cargado por marca (maqueta aprobada, catálogo B): orden alfabético, "Sin marca" al final, y dentro de cada
- * marca el orden que ya traía el servidor. El contador es de los productos cargados: con más páginas por traer crece.
+ * marca por nombre (el servidor ordena por marca; el orden fino lo da la maqueta). El contador es de los productos cargados: con más páginas por traer crece.
  */
-export function agruparPorMarca<T extends { id: string; marca?: string | null }>(items: readonly T[]): FilaAgrupada<T>[] {
+export function agruparPorMarca<T extends { id: string; nombre: string; marca?: string | null }>(items: readonly T[]): FilaAgrupada<T>[] {
   const grupos = new Map<string, T[]>()
   for (const item of items) {
     const marca = item.marca?.trim() || SIN_MARCA
@@ -24,7 +24,7 @@ export function agruparPorMarca<T extends { id: string; marca?: string | null }>
   })
   const filas: FilaAgrupada<T>[] = []
   for (const marca of marcas) {
-    const g = grupos.get(marca) ?? []
+    const g = [...(grupos.get(marca) ?? [])].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base', numeric: true }))
     filas.push({ tipo: 'marca', key: `marca-${marca}`, marca, cuenta: g.length })
     for (const item of g) filas.push({ tipo: 'producto', key: item.id, item })
   }

@@ -1,8 +1,8 @@
 import React, { memo, useCallback, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { CheckCheck, Settings, Trash2 } from 'lucide-react-native'
-import { space, typeScale, useColors } from '@/libs/theme'
+import { CheckCheck, ChevronDown, ChevronUp, Settings, Trash2 } from 'lucide-react-native'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer, Notice, Segmented, TopBar, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { FilaActualizacion } from '@/core/ui/FilaActualizacion'
@@ -20,6 +20,26 @@ import { useAbrirAviso } from './useAbrirAviso'
 import { useDescartarAvisos } from './useDescartarAvisos'
 
 type Filtro = 'todos' | 'sinLeer'
+/** "Ver N más" / "Ver menos" (maqueta aprobada): borde punteado y texto de acento, sin relleno; 48 pt de alto. */
+function VerMas({ expandida, ocultos, onPress }: { expandida: boolean; ocultos: number; onPress: () => void }) {
+  const c = useColors()
+  const Icono = expandida ? ChevronUp : ChevronDown
+  const label = expandida ? 'Ver menos' : `Ver ${ocultos} más`
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: expandida }}
+      onPress={onPress}
+      android_ripple={{ color: c.surfaceAlt }}
+      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.fila, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
+    >
+      <Icono size={20} color={c.brandInk} />
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.cuerpoDestacado, { color: c.brandInk }]}>{label}</Text>
+    </Pressable>
+  )
+}
+
 /** Avisos que se ven sin expandir (propuesta aprobada: tres, y "Ver N más"). */
 const AVISOS_VISIBLES = 3
 /** Dos tarjetas de aviso mientras carga (propuesta Cuenta, frame 10). */
@@ -128,12 +148,7 @@ export function BandejaAvisos() {
           <>
             {avisos.length > AVISOS_VISIBLES ? (
               <FormContainer>
-                <Button
-                  label={expandida ? 'Ver menos' : `Ver ${ocultos} más`}
-                  variant="secundario"
-                  size="lg"
-                  onPress={() => setExpandida((v) => !v)}
-                />
+                <VerMas expandida={expandida} ocultos={ocultos} onPress={() => setExpandida((v) => !v)} />
               </FormContainer>
             ) : null}
             {q.hasNextPage && (expandida || avisos.length <= AVISOS_VISIBLES) ? (

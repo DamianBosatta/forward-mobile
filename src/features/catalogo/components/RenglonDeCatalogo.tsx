@@ -48,14 +48,14 @@ export const RenglonDeCatalogo = memo(function RenglonDeCatalogo({ producto, dis
       accessibilityValueText={[estado, conPrecio ? precio : null].filter(Boolean).join('. ')}
       seleccionado={seleccionado}
       onPress={onPress}
+      insignia={nuevo ? (
+        <View style={{ paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.chipFill.entregado.bg }}>
+          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiqueta, { color: c.chipFill.entregado.text }]}>Nuevo</Text>
+        </View>
+      ) : undefined}
       derechaTestID={`renglon-derecha-${producto.id}`}
       estado={(
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space[2] }}>
-          {nuevo ? (
-            <View style={{ paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.chipFill.entregado.bg }}>
-              <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiqueta, { color: c.chipFill.entregado.text }]}>Nuevo</Text>
-            </View>
-          ) : null}
           {estado ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
               <View testID={`stock-punto-${producto.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorPunto }} />

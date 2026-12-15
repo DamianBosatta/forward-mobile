@@ -56,7 +56,8 @@ function CatalogoConsulta() {
   const { width } = useResponsive()
   const dosPaneles = width >= ANCHO_DOS_PANELES
   const [grillaElegida, setGrilla] = useState(false)
-  const grilla = dosPaneles || grillaElegida
+  // La maqueta aprobada no define una grilla de tarjetas: en tablet va la misma lista con encabezados de marca, junto a la ficha.
+  const grilla = !dosPaneles && grillaElegida
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const cat = useCatalogoConsulta()
   // Sin señal: con lo guardado se sigue mostrando la lista y un aviso; sin nada, el estado "sin conexión" (R16).
@@ -115,8 +116,8 @@ function CatalogoConsulta() {
   const renderAgrupada = useCallback(({ item }: { item: FilaAgrupada<Producto> }) => (
     item.tipo === 'marca'
       ? <EncabezadoDeMarca marca={item.marca} cuenta={item.cuenta} />
-      : <RenglonDeCatalogo producto={item.item} disponible={cat.disponible.get(item.item.id)} onPress={() => abrirProducto(item.item.id)} />
-  ), [cat.disponible, abrirProducto])
+      : <RenglonDeCatalogo producto={item.item} disponible={cat.disponible.get(item.item.id)} seleccionado={dosPaneles && seleccion === item.item.id} onPress={() => abrirProducto(item.item.id)} />
+  ), [cat.disponible, abrirProducto, dosPaneles, seleccion])
 
   const lista = (
     <View style={{ flex: 1 }}>
@@ -141,6 +142,7 @@ function CatalogoConsulta() {
           <FlashList
             ListHeaderComponent={catGuardado ? <View style={{ paddingBottom: space[3] }}><AvisoGuardado guardadoA={cat.dataUpdatedAt} /></View> : undefined}
             key="agrupada"
+            extraData={seleccion}
             data={agrupadas}
             keyExtractor={(f) => f.key}
             getItemType={(f) => f.tipo}

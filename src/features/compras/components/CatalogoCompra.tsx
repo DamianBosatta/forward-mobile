@@ -17,11 +17,20 @@ import { numeroDeCompra } from '../lib/numero'
 import { sinCosto, type LineaCompra } from '../lib/lineaCompra'
 import { ProductoCompraCard, type ProductoComprable } from './ProductoCompraCard'
 
-type Filtro = 'todos' | 'sinCosto'
+type Filtro = 'todos' | 'bajoMinimo' | 'delProveedor' | 'sinCosto'
+/** Maqueta aprobada: Todos / Bajo mínimo / Del proveedor. "Sin costo cargado" solo aparece si hay una línea sin costo. */
 const FILTROS: { value: Filtro; label: string }[] = [
   { value: 'todos', label: 'Todos' },
-  { value: 'sinCosto', label: 'Sin costo cargado' },
+  { value: 'bajoMinimo', label: 'Bajo mínimo' },
+  { value: 'delProveedor', label: 'Del proveedor' },
 ]
+
+const TEXTO_VACIO: Record<Filtro, string> = {
+  todos: 'No hay productos con esa búsqueda.',
+  bajoMinimo: 'No hay productos bajo el mínimo.',
+  delProveedor: 'Este proveedor todavía no tiene productos asociados.',
+  sinCosto: 'No hay productos sin costo cargado.',
+}
 
 interface Props {
   proveedor: { id: string; condicion: string | null }
@@ -48,10 +57,20 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onAbrir }: Props)
   const { isConnected } = useNetworkStatus({ desconocidoCuentaComoSinRed: false })
   const puedeVerCompras = usePermissions().canDo('MOD_COMPRAS', 'read')
   const ultimas = useComprasDelProveedor(proveedor.id, puedeVerCompras, 1)
-  const productos = useInfiniteCatalogoStock({ pageSize: 30, search: enviada, soloComprables: true, familiasCompletas: false })
+  // Bajo mínimo y "del proveedor" los filtra el servidor (BajoMinimo, CompradoAlProveedorId): el filtro no se hace sobre lo cargado.
+  const productos = useInfiniteCatalogoStock({
+    pageSize: 30, search: enviada, soloComprables: true, familiasCompletas: false,
+    bajoMinimo: filtro === 'bajoMinimo' || undefined,
+    compradoAlProveedorId: filtro === 'delProveedor' ? proveedor.id : undefined,
+  })
   const todos = (productos.data?.pages.flatMap((p) => p.items ?? []) ?? []) as ProductoComprable[]
   const total = productos.data?.pages[0]?.totalCount ?? todos.length
   const porId = useMemo(() => new Map(lineas.map((l) => [l.productoId, l])), [lineas])
+  const hayLineaSinCosto = lineas.some(sinCosto)
+  const filtros = [
+    ...FILTROS.filter((f) => f.value !== 'bajoMinimo' || verCantidades),
+    ...(hayLineaSinCosto || filtro === 'sinCosto' ? [{ value: 'sinCosto' as const, label: 'Sin costo cargado' }] : []),
+  ]
   const visibles = filtro === 'sinCosto' ? todos.filter((p) => { const l = porId.get(p.id); return !!l && sinCosto(l) }) : todos
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   const ultima = ultimas.data?.items?.[0]
@@ -89,7 +108,7 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onAbrir }: Props)
           </View>
           <Field limpiable label="Buscar producto" placeholder="Producto, marca o código" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} />
           <View accessibilityRole="radiogroup" accessibilityLabel="Filtrar productos" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-            {FILTROS.map((f) => {
+            {filtros.map((f) => {
               const sel = f.value === filtro
               return (
                 <FiltroChip key={f.value} rol="radio" label={f.label} activo={sel} onPress={() => setFiltro(f.value)} />
@@ -106,11 +125,11 @@ export function CatalogoCompra({ proveedor, lineas, onAgregar, onAbrir }: Props)
       ListEmptyComponent={
         productos.isLoading ? <View style={{ padding: space[4] }}><ActivityIndicator color={c.brand} /></View>
           : productos.isError ? <View style={{ padding: space[4] }}><Notice tone="peligro">No se pudieron cargar los productos.</Notice></View>
-          : <Text style={{ ...secundario, textAlign: 'center', padding: space[4] }}>{filtro === 'sinCosto' ? 'No hay productos sin costo cargado.' : 'No hay productos con esa búsqueda.'}</Text>
+          : <Text style={{ ...secundario, textAlign: 'center', padding: space[4] }}>{TEXTO_VACIO[filtro]}</Text>
       }
       ListFooterComponent={
         productos.isFetchingNextPage ? <View style={{ padding: space[3] }}><ActivityIndicator color={c.brand} /></View>
-          : visibles.length > 0 && filtro === 'todos' ? <Text style={{ ...secundario, textAlign: 'center', padding: space[3] }}>{`Mostrando ${visibles.length} de ${total}`}</Text>
+          : visibles.length > 0 && filtro !== 'sinCosto' ? <Text style={{ ...secundario, textAlign: 'center', padding: space[3] }}>{`Mostrando ${visibles.length} de ${total}`}</Text>
           : undefined
       }
     />

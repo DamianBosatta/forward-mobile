@@ -14,7 +14,7 @@ import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { ddmmaaaa, diaArgentina, hoyTexto } from '@/core/utils/fecha'
 import { mensajeDelServidor } from '../lib/mensaje-error'
-import { sinCosto, totalCompra, unidadesDe, type LineaCompra } from '../lib/lineaCompra'
+import { resumenDeBultos, sinCosto, totalCompra, type LineaCompra } from '../lib/lineaCompra'
 import { dejarAviso, type Aviso } from '../lib/confirmar-y-recibir'
 import { fechaIso, franjaTexto } from '../lib/fecha'
 import { calcularVencimiento } from '../lib/recepcion'
@@ -162,8 +162,8 @@ function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }:
   // Exacto (libs/reglas/dinero, X10): restar en coma flotante deja restos como 10,200000000000001.
   const subtotal = sumarMontos([total, -b.gastos])
   const gastosLeidos = gastosTexto.trim() === '' ? 0 : leerNumero(gastosTexto)
-  const unidadesTotal = b.lineas.reduce((acc, l) => acc + unidadesDe(l), 0)
-  const resumenProductos = `${b.lineas.length} ${b.lineas.length === 1 ? 'producto' : 'productos'} · ${mostrarNumero(unidadesTotal)} u`
+  const resumenBultos = resumenDeBultos(b.lineas)
+  const rotuloTotal = faltanCostos > 0 ? 'Total estimado de la compra (falta un costo)' : 'Total estimado de la compra'
   const pideFactura = proveedor.pideFactura
   const fechaLeida = fechaIso(fechaFactura)
   const hoy = diaArgentina(Date.now())
@@ -286,14 +286,15 @@ Recargala para ver la versión actual antes de seguir.` : 'Recargala para ver la
         {avisoGuardado ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>{avisoGuardado}</View> : null}
         <CatalogoCompra proveedor={proveedor} lineas={b.lineas} onAgregar={agregar} onAbrir={setEditando} />
         <PieFijo>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] }}>
-            <View style={{ flexShrink: 1 }}>
-              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{resumenProductos}</Text>
-              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{faltanCostos > 0 ? 'Subtotal (falta un costo)' : 'Subtotal'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+            <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`${resumenBultos}, ${faltanCostos > 0 ? 'total sin calcular' : formatImporte(subtotal)}. ${rotuloTotal}`}>
+              <Text style={{ ...typeScale.cuerpoDestacado, ...cifras, color: c.text }}>{`${resumenBultos} · ${faltanCostos > 0 ? '—' : formatImporte(subtotal)}`}</Text>
+              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{rotuloTotal}</Text>
             </View>
-            <Text style={{ ...typeScale.titulo, ...cifras, color: c.text }}>{faltanCostos > 0 ? '—' : formatImporte(subtotal)}</Text>
+            <View style={{ flexShrink: 0 }}>
+              <Button size={edicion ? 'md' : 'lg'} label="Ver compra" icon={ShoppingCart} variant={edicion ? 'secundario' : 'primario'} disabled={b.lineas.length === 0} onPress={() => setPaso(3)} />
+            </View>
           </View>
-          <Button size={edicion ? 'md' : 'lg'} label="Ver compra" icon={ShoppingCart} variant={edicion ? 'secundario' : 'primario'} disabled={b.lineas.length === 0} onPress={() => setPaso(3)} />
           {edicion ? botonGuardarCambios : null}
         </PieFijo>
       </>

@@ -1,4 +1,4 @@
-import { cantidadValida, lineaDesdeDetalle, nombreDeEmpaque, pasoDeCantidad, textoDeLinea, totalCompra, type LineaCompra } from '../lib/lineaCompra'
+import { cantidadValida, lineaDesdeDetalle, nombreDeEmpaque, pasoDeCantidad, resumenDeBultos, textoDeLinea, totalCompra, type LineaCompra } from '../lib/lineaCompra'
 
 const linea = (p: Partial<LineaCompra>): LineaCompra => ({ productoId: 'p', nombre: 'P', cantidad: 1, unidad: 'Unidad', unidadesPorUnidad: 1, costoUnitario: 10, ...p })
 
@@ -57,5 +57,14 @@ describe('totalCompra: la misma cuenta que el servidor (TotalesCompra, como se p
     expect(totalCompra([linea({ costoUnitario: 10.004 })], 0, 0.001)).toBe(10.01)
     expect(totalCompra([linea({ costoUnitario: Number.NaN })], 0, 0)).toBeNaN()
     expect(totalCompra([linea({})], 0, Number.POSITIVE_INFINITY)).toBeNaN()
+  })
+})
+
+describe('resumenDeBultos', () => {
+  it('cuenta los bultos y deja aparte las unidades sueltas', () => {
+    expect(resumenDeBultos([])).toBe('0 bultos')
+    expect(resumenDeBultos([linea({ cantidad: 1, unidad: 'Bulto', unidadesPorUnidad: 12 })])).toBe('1 bulto')
+    expect(resumenDeBultos([linea({ cantidad: 2, unidad: 'Bulto', unidadesPorUnidad: 12 }), linea({ cantidad: 1, unidad: 'Bulto', unidadesPorUnidad: 6 })])).toBe('3 bultos')
+    expect(resumenDeBultos([linea({ cantidad: 2, unidad: 'Bulto', unidadesPorUnidad: 12 }), linea({ cantidad: 24 })])).toBe('2 bultos + 24 u')
   })
 })

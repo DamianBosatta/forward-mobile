@@ -47,7 +47,7 @@ const cantidadCorta = (l: LineaCompra) =>
 /**
  * Renglón del catálogo de la compra: el mismo de la venta (`FilaProductoCatalogo`: foto, marca y código, nombre, punto y
  * texto de stock con "· ahora" en vivo, acción redonda), con una diferencia: el bulto manda sobre la unidad. El stock se
- * lee en bultos ("12 bultos + 4 u.") con el ícono de capas y a la derecha va el costo del bulto ("por bulto x 12"). Tocar
+ * lee en bultos ("12 bultos + 4 u.") con el punto de estado y el ícono de capas y a la derecha va el costo del bulto ("por bulto x 12"). Tocar
  * el renglón agrega el producto o, si ya está en la compra, abre "Cantidad y costo", donde se elige el nivel y se carga el
  * costo. Sin costo cargado se dice "Falta el costo": nunca se inventa uno.
  */
@@ -82,7 +82,8 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
       derechaTestID={`fila-derecha-${p.id}`}
       estado={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-          {conBultos ? <Layers testID={`stock-bultos-${p.id}`} size={14} color={c.textSecondary} /> : <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorPunto }} />}
+          <View testID={`stock-punto-${p.id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: colorPunto }} />
+          {conBultos ? <Layers testID={`stock-bultos-${p.id}`} size={14} color={c.textSecondary} /> : null}
           <Text testID={`fila-stock-${p.id}`} style={{ ...typeScale.detalleCompacto, color: c.textSecondary, flex: 1 }}>
             <Text style={{ color: sinStock ? c.danger : c.textSecondary }}>{estado}</Text>
             {linea ? <>{'   '}<Text testID={`linea-resumen-${p.id}`} style={{ ...importe, color: c.text }}>{textoDeLinea(linea)}</Text></> : null}
@@ -92,7 +93,10 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
       derecha={<>
         {costoBulto != null ? (
           <>
-            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{formatImporte(costoBulto)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+              {porBulto > 1 ? <Layers testID={`costo-bultos-${p.id}`} size={15} color={c.text} /> : null}
+              <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{formatImporte(costoBulto)}</Text>
+            </View>
             <Text style={{ ...typeScale.detalleCompacto, color: c.textSecondary }}>{porBulto > 1 ? `por bulto x ${mostrarNumero(porBulto)}` : 'por unidad'}</Text>
           </>
         ) : falta ? (

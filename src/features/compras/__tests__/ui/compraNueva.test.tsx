@@ -120,7 +120,8 @@ describe('pasos de la compra nueva (maqueta "Compras como venta")', () => {
     await elegirProveedor()
     expect(screen.getByLabelText('Paso 2 de 4: Productos')).toHaveProp('accessibilityState', { selected: true })
     await agregarBalde()
-    expect(screen.getByText('1 producto · 1 u')).toBeTruthy()
+    expect(screen.getByText(/^1 u · \$/)).toBeTruthy()
+    expect(screen.getByText('Total estimado de la compra')).toBeTruthy()
     await verCompra()
     expect(screen.getByLabelText('Paso 3 de 4: Carrito')).toHaveProp('accessibilityState', { selected: true })
     await continuar()
@@ -188,7 +189,7 @@ describe('catálogo y carrito', () => {
   it('una línea sin costo dice "Falta el costo" en la tarjeta y en el carrito; se carga en "Cantidad y costo"', async () => {
     pantalla({ borradorId: 'b9' })
     expect(await screen.findByText('Falta el costo', {}, ESPERA)).toBeTruthy()
-    expect(screen.getByText('Subtotal (falta un costo)')).toBeTruthy()
+    expect(screen.getByText('Total estimado de la compra (falta un costo)')).toBeTruthy()
     // El filtro "Sin costo cargado" la deja a la vista.
     await userEvent.press(screen.getByRole('radio', { name: 'Sin costo cargado' }))
     expect(screen.getByTestId('producto-pr1')).toBeTruthy()
