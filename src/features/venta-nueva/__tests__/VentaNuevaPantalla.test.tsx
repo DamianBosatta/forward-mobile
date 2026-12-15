@@ -446,14 +446,18 @@ describe('pestaña Cabecera', () => {
     expect(await screen.findByRole('radio', { name: /^Contado/ })).toBeChecked()
   })
 
-  it('retiro: sin fecha ni flete en el autoguardado y sin tira de días', async () => {
+  it('retiro: fecha de retiro con la tira de días, la fecha en el autoguardado y sin flete', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-07T15:00:00Z')) // miércoles 7 en Argentina
     await enCabecera()
     await userEvent.press(screen.getByRole('radio', { name: 'Retiro en el local' }))
-    await waitFor(() => expect(ultimoPut()).toMatchObject({ metodoEntrega: 2 }), ESPERA)
-    expect(ultimoPut()).not.toHaveProperty('fechaEntrega')
+    await waitFor(() => expect(ultimoPut()).toMatchObject({ metodoEntrega: 2, fechaEntrega: '2026-10-07' }), ESPERA)
     expect(ultimoPut()).not.toHaveProperty('cargoFlete')
+    expect(screen.getByText('Fecha de retiro')).toBeTruthy()
     expect(screen.queryByText('Fecha de entrega')).toBeNull()
+    await userEvent.press(screen.getByLabelText('vie 9'))
+    await waitFor(() => expect(ultimoPut()).toMatchObject({ fechaEntrega: '2026-10-09' }), ESPERA)
     expect(screen.getByText('Retira en el local: sin flete.')).toBeTruthy()
+    jest.restoreAllMocks()
   })
 
   it('la tira tacha los días sin entrega y los feriados del servidor; propone el próximo hábil', async () => {

@@ -6,7 +6,7 @@ import { useSocio } from '@/libs/api-client/socios'
 import { direccionDeEntrega, nombreDelCliente, textoCondicionPago, type ClienteNombrable } from '@/features/clientes/lib/cliente'
 import { AVISO_NO_COBRAR, claveCondicionPago, mismaCondicionPago } from '@/features/clientes/lib/condicionesPago'
 import { Fila, textoDisponible } from '@/features/clientes/components/CreditoDelCliente'
-import { METODO_ENTREGA, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
+import { METODO_ENTREGA, requiereFechaEntrega, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
 import type { CabeceraVentaEstado } from '../hooks/useCabeceraVenta'
 import { TiraDeDias } from './TiraDeDias'
 import { VentaDirecta } from './VentaDirecta'
@@ -64,16 +64,16 @@ export function CabeceraVenta({ cliente, cab }: Props) {
       <View style={{ gap: space[4], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
       {titulo('Entrega')}
       {cab.ventaDirecta.visible ? <VentaDirecta activa={cab.ventaDirecta.activa} onChange={cab.ventaDirecta.set} /> : null}
-      {metodoEntrega !== METODO_ENTREGA.RetiroEnLocal ? (
+      {requiereFechaEntrega(cab.ventaDirecta.activa, metodoEntrega) ? (
         <View style={{ gap: space[2] }}>
-          {titulo('Fecha de entrega')}
+          {titulo(metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? 'Fecha de retiro' : 'Fecha de entrega')}
           {cab.calendarioError ? (
             <View style={{ gap: space[2] }}>
               <Notice tone="peligro">No se pudo traer el calendario de entregas.</Notice>
               <Button label="Reintentar" variant="secundario" onPress={cab.reintentarCalendario} />
             </View>
           ) : null}
-          {fecha ? null : <Text style={secundario}>Sin fecha: elegí el día de entrega.</Text>}
+          {fecha ? null : <Text style={secundario}>{metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? 'Sin fecha: elegí el día de retiro.' : 'Sin fecha: elegí el día de entrega.'}</Text>}
           <TiraDeDias cab={cab} />
         </View>
       ) : null}

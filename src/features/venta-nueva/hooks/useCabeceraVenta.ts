@@ -5,7 +5,7 @@ import { ventasKeys } from '@/libs/api-client/ventas'
 import type { components } from '@/libs/api-client/generated/schema'
 import { useDiasEntrega, useFeriados } from '@/libs/api-client/configuracion'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { METODO_ENTREGA, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
+import { METODO_ENTREGA, requiereFechaEntrega, type MetodoEntregaValue } from '@/features/ventas/lib/venta-form-retiro'
 import { diaArgentina } from '@/core/utils/fecha'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
 import { fechaEntregaPorDefecto, tiraDeDias } from '../lib/calendario'
@@ -19,7 +19,8 @@ import type { VentaCargada } from '../lib/hidratar'
 /**
  * Estado de la pestaña Cabecera (plan 9 §2.1). La fecha arranca en la que propone el servidor al
  * crear una venta sin fecha (primer día hábil desde mañana, días de entrega + feriados; ver
- * `fechaEntregaPorDefecto`) hasta que el vendedor elija otra. Sin calendario (cargando o con
+ * `fechaEntregaPorDefecto`) hasta que el vendedor elija otra; el retiro en el local (sin venta directa)
+ * también lleva fecha, propone hoy y su tira arranca hoy. Sin calendario (cargando o con
  * error) no se propone ninguna: no se adivina un día hábil.
  */
 export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = true, clienteId?: string, esAlta = true) {
@@ -27,7 +28,7 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
   const socio = useSocio(clienteId ?? '')
   const [condicionElegida, setCondicionElegida] = useState<CondicionPagoDto | undefined>(undefined)
   const [condicionGuardada, setCondicionGuardada] = useState<CondicionPagoDto | null>(null)
-  const [metodoEntrega, setMetodoEntrega] = useState<MetodoEntregaValue>(METODO_ENTREGA.Logistica)
+  const [metodoEntrega, setMetodo] = useState<MetodoEntregaValue>(METODO_ENTREGA.Logistica)
   const [fechaElegida, setFecha] = useState<string | null>(null)
   // Al editar una venta sin fecha guardada no se propone ninguna: queda vacía hasta que el vendedor elija.
   const [proponer, setProponer] = useState(true)
@@ -50,8 +51,15 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
   // Con datos en caché el calendario sirve aunque falle un refetch de fondo.
   const calendarioListo = dias.data !== undefined && feriados.data !== undefined
   const calendario = useMemo(() => ({ dias: dias.data ?? null, feriados: feriados.data ?? [] }), [dias.data, feriados.data])
-  const tira = useMemo(() => tiraDeDias(ahora, calendario), [ahora, calendario])
-  const propuesta = useMemo(() => (calendarioListo ? fechaEntregaPorDefecto(ahora, calendario) : null), [ahora, calendario, calendarioListo])
+  // El retiro se puede hacer hoy: su tira y su propuesta arrancan hoy; logística y expreso, desde mañana.
+  const desde = metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? 0 : 1
+  const tira = useMemo(() => tiraDeDias(ahora, calendario, 14, desde), [ahora, calendario, desde])
+  const propuesta = useMemo(() => (calendarioListo ? fechaEntregaPorDefecto(ahora, calendario, desde) : null), [ahora, calendario, calendarioListo, desde])
+  // Al salir del retiro, "hoy" (que solo el retiro ofrece) no queda elegido: se propone la fecha de siempre.
+  const setMetodoEntrega = (m: MetodoEntregaValue) => {
+    setMetodo(m)
+    if (m !== METODO_ENTREGA.RetiroEnLocal && fechaElegida === diaArgentina(ahora)) setFecha(null)
+  }
   const user = useAuthStore((s) => s.user)
   // Venta directa: solo quien opera caja, solo el alta de un Pedido (nunca al editar ni en un Presupuesto).
   const [directaElegida, setDirectaElegida] = useState(false)
@@ -82,12 +90,12 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
   const ventaDirecta = {
     visible: directaVisible,
     activa: directa,
-    set: (si: boolean) => { setDirectaElegida(si); setMetodoEntrega(si ? METODO_ENTREGA.RetiroEnLocal : METODO_ENTREGA.Logistica) },
+    set: (si: boolean) => { setDirectaElegida(si); setMetodo(si ? METODO_ENTREGA.RetiroEnLocal : METODO_ENTREGA.Logistica) },
   }
   /** Carga la cabecera de una venta del servidor; sin fecha, `proponerFecha` decide si se propone la del servidor. */
   const hidratar = (h: VentaCargada['cabecera'], proponerFecha = true, conFacturaDeLaVenta = false) => {
     setProponer(proponerFecha)
-    setMetodoEntrega(h.metodoEntrega)
+    setMetodo(h.metodoEntrega)
     setFecha(h.fecha)
     setFleteTexto(h.flete > 0 ? mostrarNumero(h.flete) : '')
     setObservaciones(h.observaciones)
