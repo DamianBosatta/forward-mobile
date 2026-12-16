@@ -7,6 +7,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { useMarcarAvisosLeidos } from '@/libs/api-client/notificaciones'
 import { rutaAlTocarAviso } from './bandeja'
+import { explicacionDePushVista, marcarExplicacionDePushVista } from './explicacionVista'
 import { bajaDePushAlCerrarSesion, leerDatosPush, permisoDePush, registrarPush } from './push'
 import { invalidarNotificaciones } from '@/libs/api-client/invalidaciones'
 
@@ -16,7 +17,7 @@ export const RUTA_BANDEJA = '/avisos'
 /**
  * Montado una vez en la raíz. Registra el celular para push al iniciar sesión (y al abrir la app
  * con sesión); si todavía no hay permiso, antes de pedirlo muestra una tarjeta que dice para qué son los avisos
- * (SEG-15: "Ahora no" la esconde hasta que se vuelva a abrir la app), intenta la baja al cerrarla, muestra los push que llegan con la app abierta
+ * (SEG-15; sale una sola vez por teléfono: al cerrarla, con cualquier botón, no vuelve), intenta la baja al cerrarla, muestra los push que llegan con la app abierta
  * (refrescando el badge) y, al tocar uno, hace lo mismo que tocar el aviso en la bandeja: lo marca
  * leído y lleva a la pantalla de su acción, o a la bandeja si mobile no la tiene.
  */
@@ -28,7 +29,6 @@ export function PushDeAvisos() {
   const atendidos = useRef(new Set<string>())
 
   const [explicar, setExplicar] = useState(false)
-  const pospuesto = useRef(false)
   // La oferta de huella sale al mismo tiempo, después del primer login: la tarjeta espera a que se conteste.
   const ofertaDeHuella = useOfertaDeHuella((s) => s.pendiente !== null)
 
@@ -41,17 +41,18 @@ export function PushDeAvisos() {
     void permisoDePush().then((permiso) => {
       if (!vigente) return
       if (permiso === 'concedido') void registrarPush()
-      else if (permiso === 'preguntable' && !pospuesto.current) setExplicar(true)
+      else if (permiso === 'preguntable' && !explicacionDePushVista()) setExplicar(true)
     })
     return () => { vigente = false }
   }, [autenticado])
 
   const activar = () => {
+    marcarExplicacionDePushVista()
     setExplicar(false)
     void registrarPush()
   }
   const posponer = () => {
-    pospuesto.current = true
+    marcarExplicacionDePushVista()
     setExplicar(false)
   }
 

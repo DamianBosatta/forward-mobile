@@ -10,6 +10,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ESTADOS_ESPERADOS_PUSH } from '@/libs/api-client/notificaciones'
 import { PushDeAvisos } from '../PushDeAvisos'
+import { CLAVE_EXPLICACION_DE_PUSH_VISTA } from '../explicacionVista'
+import { storage } from '@/core/utils/storage'
 import {
   TOPE_BAJA_ANTES_DE_SALIR_MS, bajaDePushAlCerrarSesion, darDeBajaPushAntesDeSalir, leerDatosPush, registrarPush, reiniciarEstadoPush,
 } from '../push'
@@ -80,6 +82,7 @@ const registros = () => mockPost.mock.calls.filter(([u]) => u === '/api/v1/Notif
 beforeEach(() => {
   jest.clearAllMocks()
   reiniciarEstadoPush()
+  storage.remove(CLAVE_EXPLICACION_DE_PUSH_VISTA)
   mockAlTocar = null
   mockConstants.executionEnvironment = 'standalone'
   mockConstants.expoConfig = { extra: { eas: { projectId: 'proyecto-eas' } } }
@@ -128,6 +131,28 @@ describe('Registro del celular', () => {
     await waitFor(() => expect(screen.queryByText('Te avisamos cuando autoricen tus ventas')).toBeNull())
     expect(mockPedirPermiso).not.toHaveBeenCalled()
     expect(registros()).toHaveLength(0)
+  })
+
+  // Una sola vez por teléfono: al cerrarla (cualquier botón) no vuelve, ni al reabrir la app.
+  it.each([['Ahora no'], ['Activar avisos']])('tras cerrarla con "%s" no vuelve a aparecer al reabrir la app', async (boton) => {
+    mockPermiso.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
+    const primera = pintar()
+    iniciarSesion()
+    fireEvent.press(await screen.findByText(boton))
+    await waitFor(() => expect(screen.queryByText('Te avisamos cuando autoricen tus ventas')).toBeNull())
+    primera.unmount()
+
+    // "Reabrir": otro montaje, mismo teléfono (mismo almacén), el permiso sigue sin decidirse.
+    pintar()
+    await waitFor(() => expect(mockPermiso.mock.calls.length).toBeGreaterThan(1))
+    expect(screen.queryByText('Te avisamos cuando autoricen tus ventas')).toBeNull()
+  })
+
+  it('la primera vez en el teléfono la tarjeta aparece', async () => {
+    mockPermiso.mockResolvedValue({ status: 'undetermined', canAskAgain: true })
+    pintar()
+    iniciarSesion()
+    expect(await screen.findByText('Te avisamos cuando autoricen tus ventas')).toBeTruthy()
   })
 
   it('si el sistema ya no deja preguntar, no muestra la tarjeta ni pide nada', async () => {
