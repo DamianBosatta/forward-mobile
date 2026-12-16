@@ -56,6 +56,31 @@ describe.each(['light', 'dark'] as const)('RenglonDeCatalogo (%s)', (tema) => {
     expect(screen.queryByTestId('stock-punto-p1')).toBeNull()
   })
 
+  // Decisión del dueño (15-12): el catálogo solo dice si hay; borde verde con stock, rojo sin stock (el texto sigue).
+  it('with stock the card has a thin green border; the "Hay stock" text stays', () => {
+    render(<RenglonDeCatalogo producto={prod()} disponible onPress={jest.fn()} />)
+    const e = estilo(screen.getByTestId('renglon-p1'))
+    expect(e.borderColor).toBe(themeColors[tema].success)
+    expect(e.borderWidth).toBeGreaterThanOrEqual(1)
+    expect(e.borderWidth).toBeLessThanOrEqual(1.5)
+    expect(screen.getByText('Hay stock')).toBeTruthy()
+  })
+
+  it('without stock the card has a thin red border; the "Sin stock" text stays', () => {
+    render(<RenglonDeCatalogo producto={prod()} disponible={false} onPress={jest.fn()} />)
+    const e = estilo(screen.getByTestId('renglon-p1'))
+    expect(e.borderColor).toBe(themeColors[tema].danger)
+    expect(e.borderWidth).toBeGreaterThanOrEqual(1)
+    expect(e.borderWidth).toBeLessThanOrEqual(1.5)
+    expect(screen.getByText('Sin stock')).toBeTruthy()
+  })
+
+  it('no server answer: no stock border (nothing is invented)', () => {
+    render(<RenglonDeCatalogo producto={prod()} onPress={jest.fn()} />)
+    expect(estilo(screen.getByTestId('renglon-p1')).borderColor).not.toBe(themeColors[tema].success)
+    expect(estilo(screen.getByTestId('renglon-p1')).borderColor).not.toBe(themeColors[tema].danger)
+  })
+
   it('a new product carries the "Nuevo" tag', () => {
     render(<RenglonDeCatalogo producto={prod({ novedad: 'Nuevo' })} disponible onPress={jest.fn()} />)
     expect(screen.getByText('Nuevo')).toBeTruthy()

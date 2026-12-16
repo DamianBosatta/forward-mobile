@@ -26,6 +26,11 @@ export interface FilaProductoCatalogoProps {
   /** Columna derecha (precio o costo, nota y acción), alineada al final. */
   derecha: React.ReactNode
   derechaTestID: string
+  /**
+   * Borde fino de color alrededor del renglón: verde si hay stock, rojo si no. Solo lo pide el catálogo (que el
+   * vendedor le muestra al cliente); Stock y las pantallas de venta o compra no lo llevan. Sin valor, sin borde.
+   */
+  bordeDeStock?: 'hay' | 'sin' | null
 }
 
 /**
@@ -34,13 +39,15 @@ export interface FilaProductoCatalogoProps {
  * una pone su estado y su columna derecha (ventas: precio por unidad; compras: costo por bulto).
  */
 export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
-  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, insignia, estado, derecha, derechaTestID,
+  testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, insignia, estado, derecha, derechaTestID, bordeDeStock,
 }: FilaProductoCatalogoProps) {
   const c = useColors()
   const estilo: ViewStyle = {
     flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
     paddingHorizontal: space[3], paddingVertical: space[1],
     backgroundColor: seleccionado ? c.brandSoft : c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
+    // El borde de stock rodea el renglón entero; el color nunca va solo: el texto de stock sigue en la línea de estado.
+    ...(bordeDeStock ? { borderWidth: 1.5, borderColor: bordeDeStock === 'hay' ? c.success : c.danger, borderRadius: radii.campo } : null),
   }
   const Contenedor = onPress ? Pressable : View
   const propsDeToque = onPress

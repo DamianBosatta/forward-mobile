@@ -47,6 +47,7 @@ export const RenglonDeCatalogo = memo(function RenglonDeCatalogo({ producto, dis
       accessibilityLabel={[`${producto.nombre}, código ${producto.codigoPropio}`, conNovedad ? chip?.label : null, variacion].filter(Boolean).join(', ')}
       accessibilityValueText={[estado, conPrecio ? precio : null].filter(Boolean).join('. ')}
       seleccionado={seleccionado}
+      bordeDeStock={disponible == null ? null : hayStock ? 'hay' : 'sin'}
       onPress={onPress}
       insignia={nuevo ? (
         <View style={{ paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.chipFill.entregado.bg }}>
