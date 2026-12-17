@@ -1,7 +1,10 @@
 import React from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
-import ProveedorFormScreen from '../../../../app/(tabs)/proveedores/nuevo'
+import { useLocalSearchParams } from 'expo-router'
+import { ProveedorForm } from '@/features/proveedores/components/ProveedorForm'
+// The legacy single-page form (edit, and the engine rules of the alta): the route now opens the step-by-step alta.
+const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR } from '../lib/proveedor'
 import { api } from '@/core/api/client'
 import { radii, themeColors } from '@/libs/theme';
@@ -87,6 +90,7 @@ it('el alta manda el mismo cuerpo de hoy, campo por campo', async () => {
     telefono: '1145550000',
     condicionPago: { tipo: 'DiasDesdeFactura', dias: 30 },
     direccion: '',
+    localidad: '',
     nombreFantasia: '',
     nombreContacto: '',
     email: '',

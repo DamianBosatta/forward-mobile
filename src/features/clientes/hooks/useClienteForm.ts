@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useCreateSocio, useSocio, useUpdateSocio } from '@/libs/api-client/socios'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { esError } from '@/core/api/errores'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { agruparFranjas, expandirFilas, horaValida, validarFilas, type FilaHorario } from '@/core/utils/horario'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
@@ -36,7 +37,7 @@ export interface DatosCliente {
 const CONDICION_INICIAL: FilaCondicion[] = [{ tipo: 'Contado', plazo: '', predeterminada: true }]
 const VACIO: DatosCliente = {
   direccion: '', nombreFantasia: '', nombreContacto: '', telefono: '', razonSocial: '', cuit: '',
-  condicionIva: 'Responsable Inscripto', email: '', localidad: '', condiciones: CONDICION_INICIAL, tope: '', saldoInicial: '', altaProvisoria: false, horario: [],
+  condicionIva: '', email: '', localidad: '', condiciones: CONDICION_INICIAL, tope: '', saldoInicial: '', altaProvisoria: false, horario: [],
 }
 export const CONDICIONES_INVALIDAS = 'Revisá las condiciones de pago: hay filas con errores.'
 export const DATOS_INVALIDOS = 'Revisá los datos marcados en rojo.'
@@ -71,10 +72,10 @@ export type DestinoAlGuardar = 'ficha' | 'vender'
 export type PuntoConError = CampoConError | 'horario' | 'condiciones' | 'tope'
 
 /** Los campos en el orden en que se ven en el formulario: el primero con error es adonde va la vista. */
-const ORDEN_DE_CAMPOS: readonly CampoConError[] = ['direccion', 'nombreFantasia', 'cuit', 'razonSocial', 'nombreContacto', 'telefono', 'email', 'saldoInicial']
+const ORDEN_DE_CAMPOS: readonly CampoConError[] = ['direccion', 'localidad', 'nombreFantasia', 'cuit', 'razonSocial', 'nombreContacto', 'telefono', 'email', 'saldoInicial']
 const primerCampoConError = (e: ErroresDelCliente) => ORDEN_DE_CAMPOS.find(campo => e[campo])
 
-export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void) {
+export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void, { exigirLocalidad = false }: { exigirLocalidad?: boolean } = {}) {
   const editando = !!id
   const puedeCambiarPago = useAuthStore(s => s.hasCapability('CAP_AUTORIZAR_VENTA'))
   const puedeSaldoInicial = useAuthStore(s => s.hasCapability('CAP_ADMINISTRAR_CUENTAS_CORRIENTES'))
@@ -123,7 +124,7 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
   const puedeEditarCondiciones = editando ? actual?.puedeEditarCondicionesPago === true : true
   const erroresDelCliente = (saldoInvalido: boolean): ErroresDelCliente =>
-    validarCliente({ ...datos, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial })
+    validarCliente({ ...datos, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial, exigirLocalidad })
 
   /** `destino` solo cambia a dónde se va después de guardar: el pedido es el mismo. */
   /** Devuelve el primer punto con error si no se pudo ni intentar guardar (la pantalla lleva la vista hasta ahí). */
@@ -168,12 +169,16 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
       }
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo guardar el cliente.'))
+      // Someone loaded the same CUIT between the lookup and the save: the wizard takes the user back to the CUIT.
+      if (esError(e, 'SocioCuitEnUso')) return 'cuit'
     }
   }
 
   return {
     datos, cambiar, guardar, error, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo,
     /** Lo que falta o está mal; se muestra en cada campo recién después del primer intento de guardar. */
+    /** Lo mismo que `errores`, pero siempre: el alta por pasos decide con esto si deja avanzar. */
+    erroresAhora: () => erroresDelCliente(datos.saldoInicial.trim() !== '' && leerNumero(datos.saldoInicial) === null),
     errores: intentoGuardar ? erroresDelCliente(datos.saldoInicial.trim() !== '' && leerNumero(datos.saldoInicial) === null) : ({} as ErroresDelCliente),
     erroresCondiciones: intentoGuardar && puedeEditarCondiciones ? validarCondiciones(datos.condiciones) : [],
     cargando: editando && !cargado && !errorDeCarga,

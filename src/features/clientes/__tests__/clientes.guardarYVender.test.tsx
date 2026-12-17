@@ -1,7 +1,10 @@
 import React from 'react'
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
-import ClienteFormScreen from '../../../../app/(tabs)/socios/nuevo'
+import { useLocalSearchParams } from 'expo-router'
+import { ClienteForm } from '@/features/clientes/components/ClienteForm'
+// The legacy single-page form (edit, and the engine rules of the alta): the route now opens the step-by-step alta.
+const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { AVISO_ALTA } from '../components/ClienteForm'
 import { api } from '@/core/api/client'
 import { conPermisos, renderConQuery } from '../__testing__/ayuda'
