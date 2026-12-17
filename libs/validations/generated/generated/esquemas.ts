@@ -994,6 +994,7 @@ export const CreateSocioCommandSchema = z.object({
   saldoInicialSentido: SentidoAjusteCuentaSchema.optional(),
   saldoInicialTipoCuenta: TipoCuentaSocioSchema.optional(),
   telefono: z.string().nullable().optional(),
+  telefonoDireccionEntrega: z.string().max(50).nullable().optional(),
   tipoRaw: z.number().int().optional(),
   topeCredito: TopeCreditoDtoSchema.optional(),
   usuarioId: z.string().optional(),
