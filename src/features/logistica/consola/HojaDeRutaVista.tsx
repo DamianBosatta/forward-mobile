@@ -6,7 +6,7 @@ import { useResponsive } from '@/libs/useResponsive'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
-import type { GrupoDeRuta, ItemPospuesto, ItemRuta, LugarDeGrupo, ParadaNumerada, ResumenRuta } from './hojaDeRuta'
+import type { GrupoDeRuta, ItemPospuesto, ItemRuta, LugarDeGrupo, ParadaNumerada, ProveedorNumerado, ResumenRuta } from './hojaDeRuta'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
 import { ChipPospuesta } from './ChipPospuesta'
 import { chipCobro, etiquetaNota, importeParada, leyendaSinCobro } from './cobroParada'
@@ -15,6 +15,8 @@ import { PARADA_COBRO_PENDIENTE } from '@/features/cobros/paradaCobro'
 import { ParadaGrande } from './ParadaGrande'
 import { TarjetaGrupo, pospuestaDelGrupo } from './GrupoParadaTarjeta'
 import { ParadasCobro, TarjetaCobro } from './ParadasCobro'
+import { TarjetaProveedor } from './TarjetaProveedor'
+import type { ParadaProveedor } from './paradaProveedor'
 import { PlanParada } from './PlanParada'
 import { HorarioDelDia } from './HorarioDelDia'
 import { piezasDeParada, textoPiezas } from './piezasParada'
@@ -29,6 +31,7 @@ interface Props {
   onComoLlegar: (p: ParadaDto) => void
   /** "Ir" cuando la próxima parada es un cobro (solo con el orden compartido). */
   onComoLlegarCobro?: (p: ParadaCobro) => void
+  onComoLlegarProveedor?: (p: ParadaProveedor) => void
   onLlamar: (p: ParadaDto) => void
   puedeLlamar: (p: ParadaDto) => boolean
   /** Comparte el PDF de la nota de entrega de la parada. */
@@ -54,14 +57,14 @@ interface Props {
 }
 
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
-export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
+export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
-  const { proxima, proximaCobro, despues, pospuestas, reportadas } = resumen
+  const { proxima, proximaCobro, proximaProveedor, despues, pospuestas, reportadas } = resumen
   // Los pedidos del mismo cliente (varios remitos); un resumen armado a mano o de una versión anterior puede no traerlos.
   const grupos = resumen.grupos ?? []
   // Con el orden compartido la próxima puede ser un cobro; "Ir" y el resto de la hoja siguen a la que toque.
-  const hayProxima = !!proxima || !!proximaCobro
+  const hayProxima = !!proxima || !!proximaCobro || !!proximaProveedor
   const puedeCobrarAhora = !soloLectura && puedeReportar
   // Tablet: la hoja queda en una columna legible, no estirada.
   const columnaForm = useColumnaDeFormulario()
@@ -76,8 +79,11 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   // Con el orden compartido los cobros pendientes son parte de la lista: la ruta termina cuando no queda ninguna parada.
   const cobrosPendientes = resumen.mixto ? 0 : (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
 
+  const tarjetaProveedor = (i: ProveedorNumerado) =>
+    hojaDeRutaId ? <TarjetaProveedor key={i.proveedor.id} hojaDeRutaId={hojaDeRutaId} parada={i.proveedor} numero={i.numero} puedeMarcar={puedeCobrarAhora} /> : null
+
   const filaDe = (i: ItemRuta, abrir?: (id: string) => void) =>
-    'cobro' in i ? (
+    'proveedor' in i ? tarjetaProveedor(i) : 'cobro' in i ? (
       <TarjetaCobro key={i.cobro.id} parada={i.cobro} numero={i.numero} puedeCobrar={puedeCobrarAhora && i.cobro.estado === PARADA_COBRO_PENDIENTE} onCobrar={() => abrir?.(i.cobro.id)} />
     ) : (
       <Fila key={i.parada.id} n={i} />
@@ -86,7 +92,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   // Una pospuesta se queda en la ruta con su número de siempre, la hora en que se pasó y "Ir ahora".
   const irAhoraDe = puedeCobrarAhora && onIrAhora ? onIrAhora : undefined
   const filaPospuesta = (i: ItemPospuesto, abrir?: (id: string) => void) =>
-    'cobro' in i ? (
+    'proveedor' in i ? tarjetaProveedor(i) : 'cobro' in i ? (
       <TarjetaCobro key={i.cobro.id} parada={i.cobro} numero={i.numero} puedeCobrar={puedeCobrarAhora && i.cobro.estado === PARADA_COBRO_PENDIENTE} onCobrar={() => abrir?.(i.cobro.id)} pospuestaA={i.pospuestaA} onIrAhora={irAhoraDe && (() => irAhoraDe(i.cobro.id))} />
     ) : (
       <Fila key={i.parada.id} n={i} pospuestaA={i.pospuestaA} onIrAhora={irAhoraDe && (() => irAhoraDe(i.parada.id))} />
@@ -107,7 +113,9 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
 
   const bloqueProxima = (abrir?: (id: string) => void) => (
     <>
-        {proximaCobro ? (
+        {proximaProveedor ? (
+          tarjetaProveedor(proximaProveedor)
+        ) : proximaCobro ? (
           <TarjetaCobro parada={proximaCobro.cobro} numero={proximaCobro.numero} puedeCobrar={puedeCobrarAhora} onCobrar={() => abrir?.(proximaCobro.cobro.id)} />
         ) : proxima ? (
           <ParadaGrande
@@ -121,7 +129,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             grupo={grupos.find((g) => g.lugar === 'proxima')}
             onEntregar={puedeLlegar ? () => onLlegue(proxima.parada) : undefined}
           />
-        ) : resumen.total > 0 ? (
+        ) : resumen.total > 0 || resumen.totalParadas > 0 ? (
           cobrosPendientes > 0 ? (
             // Una parada de solo cobro pendiente no frena el finalizar: se puede cobrar ahora o cerrar el viaje igual.
             <Notice tone="info" title="Entregas completas.">{`Te quedan ${cobrosPendientes} ${cobrosPendientes === 1 ? 'parada' : 'paradas'} de solo cobro.`}</Notice>
@@ -215,7 +223,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             {hayProxima ? (
               <View style={{ flexDirection: 'row', gap: space[3] }}>
                 <View style={{ width: puedeLlegar ? 112 : undefined, flex: puedeLlegar ? undefined : 1 }}>
-                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaCobro && onComoLlegarCobro?.(proximaCobro.cobro))} />
+                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaProveedor ? onComoLlegarProveedor?.(proximaProveedor.proveedor) : proximaCobro && onComoLlegarCobro?.(proximaCobro.cobro))} />
                 </View>
                 {puedeLlegar ? (
                   <View style={{ flex: 1 }}>

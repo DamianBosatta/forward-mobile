@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import { PARADA_COBRO_COBRADA, PARADA_COBRO_NO_COBRADA, type ParadaCobro } from '@/features/cobros/paradaCobro'
+import { PARADA_PROVEEDOR_HECHA, PARADA_PROVEEDOR_NO_HECHA, type ParadaProveedor } from './paradaProveedor'
 import { agruparParadasPorCliente, enEspera, type GrupoParadas } from './agruparParadas'
 
 export interface ParadaNumerada {
@@ -15,7 +16,22 @@ export interface CobroNumerado {
   numero: number
 }
 
-export type ItemRuta = ParadaNumerada | CobroNumerado
+/** A supplier stop (retirar, pagar, otro) with its number in the route. */
+export interface ProveedorNumerado {
+  proveedor: ParadaProveedor
+  numero: number
+}
+
+export type ItemRuta = ParadaNumerada | CobroNumerado | ProveedorNumerado
+
+/** Id of the stop behind a route item, whatever its kind. */
+export const idDeItem = (i: ItemRuta): string => ('cobro' in i ? i.cobro.id : 'proveedor' in i ? i.proveedor.id : i.parada.id)
+
+/** Where to go for a route item: the address (delivery, cobro) or the supplier's address. */
+const dondeDeItem = (i: ItemRuta): string =>
+  'cobro' in i ? (i.cobro.direccion ?? i.cobro.clienteNombre)
+  : 'proveedor' in i ? (i.proveedor.direccion ?? i.proveedor.proveedorNombre)
+  : i.parada.direccion
 
 /** Una parada pendiente que el chofer dejó "para más tarde", con la hora (ms) en que la pospuso. */
 export type ItemPospuesto = ItemRuta & { pospuestaA: number }
@@ -50,6 +66,8 @@ export interface ResumenRuta {
   proxima: ParadaNumerada | null
   /** La próxima parada pendiente si es un cobro (solo con la numeración compartida). */
   proximaCobro: CobroNumerado | null
+  /** The next pending stop if it is a supplier stop (shared numbering). */
+  proximaProveedor: ProveedorNumerado | null
   despues: ItemRuta[]
   /** Pendientes que el chofer pospuso, en el orden en que las pospuso. Con nada más pendiente, la primera pasa a ser la próxima. */
   pospuestas: ItemPospuesto[]
@@ -63,6 +81,7 @@ export interface ResumenRuta {
 }
 
 const reportada = (p: ParadaDto) => p.estado === EstadoParada.Entregado || p.estado === EstadoParada.NoEntregado
+const proveedorHecho = (p: ParadaProveedor) => p.estado === PARADA_PROVEEDOR_HECHA || p.estado === PARADA_PROVEEDOR_NO_HECHA
 const cobroHecho = (p: ParadaCobro) => p.estado === PARADA_COBRO_COBRADA || p.estado === PARADA_COBRO_NO_COBRADA
 
 /**
@@ -86,14 +105,15 @@ export function numeracionMezclada(entregas: readonly number[], cobros: readonly
  * orden compartido del servidor, es una sola lista con el número que ven la oficina y el manifiesto; con el orden del
  * servidor anterior las entregas se renumeran 1..N y los cobros siguen aparte, como siempre.
  */
-export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[] = [], orden: OrdenLocal = SIN_ORDEN_LOCAL): ResumenRuta {
+export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[] = [], orden: OrdenLocal = SIN_ORDEN_LOCAL, proveedores: readonly ParadaProveedor[] = []): ResumenRuta {
   const ordenadas = [...detalles].sort((a, b) => a.orden - b.orden)
-  const mixto = numeracionMezclada(ordenadas.map((p) => p.orden), cobros.map((c) => c.orden))
+  // Supplier stops only exist on the server with the shared order: with any, the route is one list (even with no deliveries).
+  const mixto = proveedores.length > 0 || numeracionMezclada(ordenadas.map((p) => p.orden), cobros.map((c) => c.orden))
   const entregas: ItemRuta[] = ordenadas.map((parada, i) => ({ parada, numero: mixto ? parada.orden : i + 1 }))
   const todas: ItemRuta[] = mixto
-    ? [...entregas, ...cobros.map((cobro) => ({ cobro, numero: cobro.orden }))].sort((a, b) => a.numero - b.numero)
+    ? [...entregas, ...cobros.map((cobro) => ({ cobro, numero: cobro.orden })), ...proveedores.map((proveedor) => ({ proveedor, numero: proveedor.orden }))].sort((a, b) => a.numero - b.numero)
     : entregas
-  const estaHecha = (i: ItemRuta) => ('cobro' in i ? cobroHecho(i.cobro) : reportada(i.parada))
+  const estaHecha = (i: ItemRuta) => ('cobro' in i ? cobroHecho(i.cobro) : 'proveedor' in i ? proveedorHecho(i.proveedor) : reportada(i.parada))
   const pendientes = todas.filter((i) => !estaHecha(i))
   const hechas = todas.filter(estaHecha)
   // Dos o más pedidos del mismo cliente y dirección son una visita: el 2.º no se habilita hasta cerrar el 1.º.
@@ -117,7 +137,7 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     return salida
   }
   // Orden local: "Ir ahora" va primero; las pospuestas salen de la secuencia y siguen por la hora en que se pospusieron.
-  const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
+  const idDe = idDeItem
   const horaPospuesta = (i: ItemRuta) => orden.pospuestas[idDe(i)]
   const pospuestas = pendientes
     .flatMap((i) => (horaPospuesta(i) === undefined ? [] : [{ ...i, pospuestaA: horaPospuesta(i) } as ItemPospuesto]))
@@ -150,6 +170,7 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     entregadas: reportadasEntrega.filter((p) => p.estado === EstadoParada.Entregado).length,
     proxima: proxima && 'parada' in proxima ? proxima : null,
     proximaCobro: proxima && 'cobro' in proxima ? proxima : null,
+    proximaProveedor: proxima && 'proveedor' in proxima ? proxima : null,
     despues: resto,
     pospuestas: aparte,
     reportadas: hechas,
@@ -165,21 +186,21 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
  * parada ya no está pendiente en este viaje (se resolvió o el viaje es otro), no hay nada que avisar.
  */
 export function avisoDePosponer(resumen: ResumenRuta, paradaId: string): string | null {
-  const proxima = resumen.proxima ?? resumen.proximaCobro
+  const proxima = resumen.proxima ?? resumen.proximaCobro ?? resumen.proximaProveedor
   if (!proxima) return null
-  const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
+  const idDe = idDeItem
   if (idDe(proxima) === paradaId) return 'Es la última parada que te queda: sigue siendo la próxima.'
   if (!resumen.pospuestas.some((i) => idDe(i) === paradaId)) return null
-  const donde = 'cobro' in proxima ? (proxima.cobro.direccion ?? proxima.cobro.clienteNombre) : proxima.parada.direccion
+  const donde = dondeDeItem(proxima)
   return `Quedó para más tarde. La próxima es la parada ${proxima.numero}: ${donde}.`
 }
 
 /** Lo que sigue después de una entrega: una entrega, un cobro (`numero` es `null` si los cobros van aparte) o nada. */
-export type SiguienteParada = ParadaNumerada | { cobro: ParadaCobro; numero: number | null } | null
+export type SiguienteParada = ParadaNumerada | ProveedorNumerado | { cobro: ParadaCobro; numero: number | null } | null
 
 /** La próxima parada del viaje, sea entrega o cobro. `null` recién cuando no queda ninguna de las dos. */
 export function siguienteParada(resumen: ResumenRuta, cobros: readonly ParadaCobro[]): SiguienteParada {
-  const proxima = resumen.proxima ?? resumen.proximaCobro
+  const proxima = resumen.proxima ?? resumen.proximaCobro ?? resumen.proximaProveedor
   if (proxima) return proxima
   const cobro = cobros.find((c) => !cobroHecho(c))
   return cobro ? { cobro, numero: null } : null
