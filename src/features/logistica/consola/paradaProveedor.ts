@@ -9,7 +9,7 @@ export const PARADA_PROVEEDOR_NO_HECHA = 3
 /** What the driver has to do there: 1 Retirar, 2 Pagar, 3 Otro. */
 export const TAREA_PROVEEDOR_RETIRAR = 1
 export const TAREA_PROVEEDOR_PAGAR = 2
-export const TAREA_PROVEEDOR_OTRO = 3
+const TAREA_PROVEEDOR_OTRO = 3
 
 export type ParadaProveedor = components['schemas']['ParadaProveedorDto']
 

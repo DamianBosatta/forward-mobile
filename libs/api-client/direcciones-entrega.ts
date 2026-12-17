@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import type { components } from './generated/schema'
+import { invalidarPorCambioDeSocio } from './invalidaciones'
 
 /** Una dirección de entrega del cliente, tal como la manda el servidor (`GET /socios-comerciales/{id}/direcciones`). */
 export type DireccionEntrega = components['schemas']['DireccionEntregaDto']
@@ -30,6 +31,6 @@ export function useCrearDireccionEntrega(clienteId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (datos: DatosDireccionEntrega) => api.post<string>(`/api/v1/socios-comerciales/${clienteId}/direcciones`, datos),
-    onSuccess: () => qc.invalidateQueries({ queryKey: direccionesEntregaKeys.all }),
+    onSuccess: () => invalidarPorCambioDeSocio(qc),
   })
 }
