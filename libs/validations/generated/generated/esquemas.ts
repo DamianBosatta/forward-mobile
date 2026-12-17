@@ -342,6 +342,62 @@ export const AutorizarVentaCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const FranjaHorariaDtoSchema = z.object({
+  desde: z.string().min(1).optional(),
+  dia: z.number().int().optional(),
+  esValida: z.boolean().optional(),
+  hasta: z.string().min(1).optional(),
+})
+
+export const ProvinciaSchema = z.enum([
+  'CiudadAutonomaDeBuenosAires',
+  'BuenosAires',
+  'Catamarca',
+  'Chaco',
+  'Chubut',
+  'Cordoba',
+  'Corrientes',
+  'EntreRios',
+  'Formosa',
+  'Jujuy',
+  'LaPampa',
+  'LaRioja',
+  'Mendoza',
+  'Misiones',
+  'Neuquen',
+  'RioNegro',
+  'Salta',
+  'SanJuan',
+  'SanLuis',
+  'SantaCruz',
+  'SantaFe',
+  'SantiagoDelEstero',
+  'TierraDelFuego',
+  'Tucuman',
+])
+
+export const DatosDireccionEntregaDtoSchema = z.object({
+  calle: z.string().max(120).nullable().optional(),
+  codigoPostal: z.string().nullable().optional(),
+  direccion: z.string().min(1).max(250).nullable().optional(),
+  horario: z.array(FranjaHorariaDtoSchema).nullable().optional(),
+  latitud: z.number().nullable().optional(),
+  localidad: z.string().max(100).nullable().optional(),
+  longitud: z.number().nullable().optional(),
+  nombre: z.string().min(1).max(120).nullable().optional(),
+  numero: z.string().max(10).nullable().optional(),
+  provincia: ProvinciaSchema.optional(),
+  telefono: z.string().max(50).nullable().optional(),
+})
+
+export const CambiarDireccionEntregaDepositoCommandSchema = z.object({
+  direccionEntregaId: z.string().nullable().optional(),
+  motivo: z.string().max(500).nullable().optional(),
+  nuevaDireccion: DatosDireccionEntregaDtoSchema.optional(),
+  ventaId: z.string().optional(),
+  version: z.number().int().optional(),
+})
+
 export const CambiarEstadoOfertaCommandSchema = z.object({
   habilitada: z.boolean().optional(),
   id: z.string().optional(),
@@ -679,7 +735,7 @@ export const CrearHojaRutaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   depositoId: z.string().nullable().optional(),
   fechaSalida: z.string().optional(),
-  paradas: z.array(ParadaRequestSchema).min(1).nullable().optional(),
+  paradas: z.array(ParadaRequestSchema).nullable().optional(),
   vehiculoId: z.string().optional(),
 })
 
@@ -833,33 +889,6 @@ export const CreateCuentaCorrienteCommandSchema = z.object({
 
 export const FormaVentaDepositoSchema = z.enum(['Mayorista', 'Minorista'])
 
-export const ProvinciaSchema = z.enum([
-  'CiudadAutonomaDeBuenosAires',
-  'BuenosAires',
-  'Catamarca',
-  'Chaco',
-  'Chubut',
-  'Cordoba',
-  'Corrientes',
-  'EntreRios',
-  'Formosa',
-  'Jujuy',
-  'LaPampa',
-  'LaRioja',
-  'Mendoza',
-  'Misiones',
-  'Neuquen',
-  'RioNegro',
-  'Salta',
-  'SanJuan',
-  'SanLuis',
-  'SantaCruz',
-  'SantaFe',
-  'SantiagoDelEstero',
-  'TierraDelFuego',
-  'Tucuman',
-])
-
 export const CreateDepositoCommandSchema = z.object({
   calle: z.string().max(120).nullable().optional(),
   codigoPostal: z.string().nullable().optional(),
@@ -935,13 +964,6 @@ export const CondicionPagoDtoSchema = z.object({
   diaDelMes: z.number().int().nullable().optional(),
   dias: z.number().int().nullable().optional(),
   tipo: TipoCondicionPagoSchema.optional(),
-})
-
-export const FranjaHorariaDtoSchema = z.object({
-  desde: z.string().min(1).optional(),
-  dia: z.number().int().optional(),
-  esValida: z.boolean().optional(),
-  hasta: z.string().min(1).optional(),
 })
 
 export const TopeCreditoDtoSchema = z.object({ monto: z.number().nullable().optional() })
@@ -1020,6 +1042,7 @@ export const CreateVentaBorradorCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   clienteId: z.string().optional(),
   depositoId: z.string().optional(),
+  direccionEntregaId: z.string().nullable().optional(),
   tipoOperacion: TipoOperacionVentaSchema.optional(),
 })
 
@@ -1039,6 +1062,7 @@ export const CreateVentaCommandSchema = z.object({
   condicionPago: CondicionPagoDtoSchema.optional(),
   depositoId: z.string().optional(),
   descuentoGeneral: z.number().min(0).max(100).optional(),
+  direccionEntregaId: z.string().nullable().optional(),
   entregaInmediata: z.boolean().optional(),
   fechaEntrega: z.string().nullable().optional(),
   items: z.array(CreateVentaCommandItemDtoSchema).min(1).nullable().optional(),
@@ -1367,6 +1391,16 @@ export const MarcarOcurrenciaCommandSchema = z.object({
   estado: EstadoOcurrenciaEventoSchema.optional(),
   fechaReprogramada: z.string().nullable().optional(),
   montoReal: z.number().nullable().optional(),
+})
+
+export const MarcarParadaProveedorHechaCommandSchema = z.object({
+  claveIdempotencia: z.string().max(200).nullable().optional(),
+  resueltaEn: z.string().nullable().optional(),
+})
+
+export const MarcarParadaProveedorNoHechaCommandSchema = z.object({
+  motivo: z.string().min(1).max(300).nullable().optional(),
+  resueltaEn: z.string().nullable().optional(),
 })
 
 export const MarcarTransferenciaStockPreparadaCommandSchema = z.object({
@@ -1785,6 +1819,16 @@ export const SimularComisionBorradorQuerySchema = z.object({
   vendedorId: z.string().nullable().optional(),
 })
 
+export const OperacionDireccionEntregaSchema = z.enum(['Editar', 'Eliminar', 'HacerPrincipal'])
+
+export const SolicitarCambioDireccionEntregaCommandSchema = z.object({
+  datos: DatosDireccionEntregaDtoSchema.optional(),
+  direccionId: z.string().optional(),
+  motivo: z.string().min(1).max(500).nullable().optional(),
+  operacion: OperacionDireccionEntregaSchema.optional(),
+  socioId: z.string().optional(),
+})
+
 export const SolicitarCambioSocioCommandSchema = z.object({
   cuit: z.string().nullable().optional(),
   direccion: z.string().nullable().optional(),
@@ -1811,6 +1855,16 @@ export const SumarParadaCobroCommandSchema = z.object({
   eventoCalendarioId: z.string().nullable().optional(),
 })
 
+export const TareaParadaProveedorSchema = z.enum(['Retirar', 'Pagar', 'Otro'])
+
+export const SumarParadaProveedorCommandSchema = z.object({
+  eventoCalendarioId: z.string().nullable().optional(),
+  monto: z.number().nullable().optional(),
+  proveedorId: z.string().nullable().optional(),
+  tarea: TareaParadaProveedorSchema.optional(),
+  texto: z.string().max(200).nullable().optional(),
+})
+
 export const TipoImportacionSchema = z.enum([
   'Socios',
   'Productos',
@@ -1832,6 +1886,11 @@ export const ToggleSocioStatusCommandSchema = z.object({
 
 export const UbicacionDesdeLinkQuerySchema = z.object({
   texto: z.string().min(1).max(2000).nullable().optional(),
+})
+
+export const UbicacionDesdePlusCodeQuerySchema = z.object({
+  codigo: z.string().min(1).max(100).nullable().optional(),
+  localidad: z.string().max(100).nullable().optional(),
 })
 
 export const UpdateCategoriaCommandSchema = z.object({
@@ -2032,6 +2091,7 @@ export const UpdateSocioCommandSchema = z.object({
   nombreContacto: z.string().max(160).nullable().optional(),
   nombreFantasia: z.string().max(160).nullable().optional(),
   numero: z.string().max(10).nullable().optional(),
+  plusCode: z.string().max(100).nullable().optional(),
   provincia: ProvinciaSchema.optional(),
   razonSocial: z.string().min(1).nullable().optional(),
   telefono: z.string().nullable().optional(),
@@ -2084,6 +2144,7 @@ export const UpdateVentaCommandSchema = z.object({
   conFactura: z.boolean().nullable().optional(),
   condicionPago: CondicionPagoDtoSchema.optional(),
   descuentoGeneral: z.number().min(0).max(100).optional(),
+  direccionEntregaId: z.string().nullable().optional(),
   fechaEntrega: z.string().nullable().optional(),
   id: z.string().optional(),
   items: z.array(UpdateVentaCommandItemDtoSchema).nullable().optional(),
