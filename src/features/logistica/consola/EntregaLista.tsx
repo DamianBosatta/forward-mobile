@@ -43,8 +43,11 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
   const columna = useColumnaDeFormulario()
   const guardada = useEntregaGuardada(claveCola)
   const esCobro = !!siguiente && 'cobro' in siguiente
-  const sigue = siguiente && ('cobro' in siguiente ? siguiente.cobro : siguiente.parada)
-  const tituloDeLoQueSigue = ['Sigue', siguiente?.numero ? `Parada ${siguiente.numero}` : null, esCobro ? 'Solo cobro' : null].filter(Boolean).join(' · ')
+  const esProveedor = !!siguiente && 'proveedor' in siguiente
+  const sigue = siguiente && ('proveedor' in siguiente
+    ? { clienteNombre: siguiente.proveedor.proveedorNombre, direccion: siguiente.proveedor.direccion }
+    : 'cobro' in siguiente ? siguiente.cobro : siguiente.parada)
+  const tituloDeLoQueSigue = ['Sigue', siguiente?.numero ? `Parada ${siguiente.numero}` : null, esCobro ? 'Solo cobro' : null, esProveedor ? 'Proveedor' : null].filter(Boolean).join(' · ')
   useEffect(() => {
     safeHaptics.notification('success')
   }, [])
@@ -82,7 +85,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
         </View>
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
           <View style={columna ?? undefined}>
-            <Button size="xl" label={esCobro ? 'Siguiente parada' : siguiente ? 'Siguiente entrega' : 'Terminé el viaje'} onPress={siguiente ? onSiguiente : onTermine} />
+            <Button size="xl" label={esCobro || esProveedor ? 'Siguiente parada' : siguiente ? 'Siguiente entrega' : 'Terminé el viaje'} onPress={siguiente ? onSiguiente : onTermine} />
           </View>
         </View>
       </View>

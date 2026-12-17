@@ -1,6 +1,9 @@
 import React from 'react'
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
-import ProveedorFormScreen from '../../../../app/(tabs)/proveedores/nuevo'
+import { useLocalSearchParams } from 'expo-router'
+import { ProveedorForm } from '@/features/proveedores/components/ProveedorForm'
+// The legacy single-page form (edit, and the engine rules of the alta): the route now opens the step-by-step alta.
+const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { api } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../../clientes/__testing__/ayuda'
@@ -14,7 +17,7 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-router/react-navigation', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, []),
 }))
-jest.mock('@/core/api/client', () => ({ api: { get: jest.fn(), post: jest.fn(), put: jest.fn() }, API_URL: '' }))
+jest.mock('@/core/api/client', () => ({ ...jest.requireActual('@/core/api/client'), api: { get: jest.fn(), post: jest.fn(), put: jest.fn() }, API_URL: '' }))
 
 const post = api.post as jest.Mock
 const put = api.put as jest.Mock

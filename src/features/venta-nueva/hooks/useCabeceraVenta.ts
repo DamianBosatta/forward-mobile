@@ -14,6 +14,7 @@ import { useSocio } from '@/libs/api-client/socios'
 import { resolverCondicionPagoVenta, type CondicionPagoDto } from '@/features/clientes/lib/condicionesPago'
 import type { Cabecera } from '../lib/payload'
 import { puedeVentaDirecta } from '../lib/ventaDirecta'
+import { useDireccionEntregaVenta } from './useDireccionEntregaVenta'
 import type { VentaCargada } from '../lib/hidratar'
 
 /**
@@ -26,6 +27,8 @@ import type { VentaCargada } from '../lib/hidratar'
 export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = true, clienteId?: string, esAlta = true) {
   // Condición de pago (Se elige en cada venta): la del cliente por defecto; al editar, la guardada hasta que se cambie.
   const socio = useSocio(clienteId ?? '')
+  // Adónde va la venta (S2): las direcciones del cliente, con la principal elegida de entrada (S9).
+  const direccion = useDireccionEntregaVenta(clienteId)
   const [condicionElegida, setCondicionElegida] = useState<CondicionPagoDto | undefined>(undefined)
   const [condicionGuardada, setCondicionGuardada] = useState<CondicionPagoDto | null>(null)
   const [metodoEntrega, setMetodo] = useState<MetodoEntregaValue>(METODO_ENTREGA.Logistica)
@@ -86,6 +89,8 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
     conFactura,
     condicionPago: condicion.paraEnviar,
     ...(directa ? { entregaInmediata: true } : {}),
+    // El retiro en el local no lleva dirección de entrega: no se elige ni viaja.
+    ...(!directa && metodoEntrega !== METODO_ENTREGA.RetiroEnLocal && direccion.id ? { direccionEntregaId: direccion.id } : {}),
   }
   const ventaDirecta = {
     visible: directaVisible,
@@ -104,9 +109,10 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
     // Editar: la guardada es la base y solo viaja si se cambia. Retomar o duplicar: parte de la que tenía.
     setCondicionGuardada(conFacturaDeLaVenta ? h.condicionPago ?? null : null)
     setCondicionElegida(conFacturaDeLaVenta ? undefined : h.condicionPago)
+    direccion.hidratar(h.direccionEntregaId)
   }
   return {
-    cabecera, tira, hidratar, setConFactura, ventaDirecta,
+    cabecera, tira, hidratar, setConFactura, ventaDirecta, direccion,
     condicion: { opciones: condicion.opciones, vigente: condicion.vigente, elegir: setCondicionElegida, cargando: socio.isLoading,
       // Pedido y Presupuesto eligen la condición; el Presupuesto la guarda en el autoguardado del borrador.
       visible: true },

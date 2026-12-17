@@ -25,6 +25,7 @@ import { RouteSelector } from '@/features/logistica/components/RouteSelector'
 import { AvisoHojaGuardada } from '@/features/logistica/components/AvisoHojaGuardada'
 import { HojaDeRutaVista } from '@/features/logistica/consola/HojaDeRutaVista'
 import { paradasCobroDe } from '@/features/cobros/paradaCobro'
+import { paradasProveedorDe } from '@/features/logistica/consola/paradaProveedor'
 import { avisoDeFinalizar, paradasCobroSinResolver } from '@/features/logistica/consola/avisoFinalizar'
 import { ReportarParada, type Resultado } from '@/features/logistica/consola/ReportarParada'
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
@@ -248,7 +249,8 @@ export default function ConsolaChoferScreen() {
   const paradasCobro = paradasCobroDe(viaje)
   // Lo cobrado sin señal también cuenta como hecho: la próxima parada sale de la lista ya con eso aplicado.
   const cobrosConCola = paradasCobro ? conAccionesCobroEnCola(paradasCobro, deEsteViaje) : []
-  const resumen = resumenRuta(detalles, cobrosConCola, ordenLocal ?? SIN_ORDEN_LOCAL)
+  const paradasProveedor = paradasProveedorDe(viaje) ?? []
+  const resumen = resumenRuta(detalles, cobrosConCola, ordenLocal ?? SIN_ORDEN_LOCAL, paradasProveedor)
   const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada')
   // Documentada (confirmada con remitos, sin salir) se inicia igual que Programada.
   const programada = esEstadoHojaRuta(viaje.estado, 'Programada', 'Documentada')
@@ -391,7 +393,7 @@ export default function ConsolaChoferScreen() {
   // Se puede finalizar con cobros sin resolver (el servidor lo permite): se avisa cuántos y que vuelven a pendientes.
   const avisoCobros = avisoDeFinalizar(paradasCobroSinResolver(paradasCobro))
   // Una parada de solo cobro pendiente no frena el finalizar (contrato S9): solo cuentan las entregas.
-  const todasReportadas = (resumen.total > 0 || (paradasCobro?.length ?? 0) > 0) && resumen.hechas === resumen.total
+  const todasReportadas = (resumen.total > 0 || (paradasCobro?.length ?? 0) > 0 || paradasProveedor.length > 0) && resumen.hechas === resumen.total
   const pie = soloLectura ? null : programada ? (
     <Button size="xl" label="Iniciar recorrido" loading={iniciar.isPending} onPress={() => accionViaje('iniciar')} />
   ) : finalizada || cancelada ? (
@@ -433,6 +435,7 @@ export default function ConsolaChoferScreen() {
           }}
           onComoLlegar={(p) => abrir(urlComoLlegar(p.direccion))}
           onComoLlegarCobro={(p) => abrir(urlComoLlegar(p.direccion ?? p.clienteNombre))}
+          onComoLlegarProveedor={(p) => abrir(urlComoLlegar(p.direccion ?? p.proveedorNombre))}
           onLlamar={(p) => abrir(urlLlamar(p.telefono))}
           puedeLlamar={(p) => urlLlamar(p.telefono) !== null}
           onNota={compartirNota}

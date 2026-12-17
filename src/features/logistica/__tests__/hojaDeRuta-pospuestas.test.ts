@@ -1,12 +1,12 @@
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
-import { avisoDePosponer, resumenRuta, type ItemRuta, type OrdenLocal } from '../consola/hojaDeRuta'
+import { avisoDePosponer, idDeItem, resumenRuta, type OrdenLocal } from '../consola/hojaDeRuta'
 
 const entrega = (id: string, orden: number, estado: ParadaDto['estado'] = EstadoParada.Pendiente) =>
   ({ id, orden, estado, direccion: `Calle ${id}`, clienteNombre: `Cliente ${id}` }) as ParadaDto
 const cobro = (id: string, orden: number, estado = 1) => ({ id, orden, estado, clienteNombre: id, direccion: `Cobro ${id}` }) as ParadaCobro
 
-const idDe = (i: ItemRuta) => ('cobro' in i ? i.cobro.id : i.parada.id)
+const idDe = idDeItem
 const orden = (pospuestas: Record<string, number>, irAhora: string | null = null): OrdenLocal => ({ pospuestas, irAhora })
 const proximaId = (r: ReturnType<typeof resumenRuta>) => (r.proxima ?? r.proximaCobro) && idDe((r.proxima ?? r.proximaCobro)!)
 

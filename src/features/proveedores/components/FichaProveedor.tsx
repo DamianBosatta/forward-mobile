@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
+import { formatearTelefono } from '@/libs/reglas/telefono'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight, FilePen, MapPin, MessageCircle, Pencil, Phone, Plus } from 'lucide-react-native'
@@ -203,7 +204,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
             <Dato etiquetaChica etiqueta="CUIT" valor={formatearCuit(proveedor.cuit)} />
             <Dato etiquetaChica etiqueta="Condición frente al IVA" valor={proveedor.condicionIva} />
             <Dato etiquetaChica etiqueta="Condición de pago" valor={condicion ? `Paga a ${condicion}` : null} />
-            <Dato etiquetaChica etiqueta="Teléfono" valor={proveedor.telefono} />
+            <Dato etiquetaChica etiqueta="Teléfono" valor={formatearTelefono(proveedor.telefono) ?? proveedor.telefono} />
             <Dato etiquetaChica etiqueta="Email" valor={proveedor.email} />
             <Dato etiquetaChica etiqueta="Contacto" valor={proveedor.nombreContacto} />
             <Dato etiquetaChica etiqueta="Dirección" valor={proveedor.direccion} />

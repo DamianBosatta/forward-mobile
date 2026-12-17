@@ -17,6 +17,8 @@ export interface Cabecera {
   condicionPago?: CondicionPagoDto
   /** Venta directa (se lleva ahora): retiro en el local, se descuenta el stock y queda entregada. Solo el alta de un Pedido. */
   entregaInmediata?: boolean
+  /** Adónde va la venta (S2): una dirección de entrega activa del cliente. Sin valor, el servidor conserva la guardada o usa la principal. */
+  direccionEntregaId?: string
 }
 
 /** Cuerpo del autoguardado (UpdateVentaCommand; el id y la versión los pone la llamada). */
@@ -28,6 +30,7 @@ export interface AutoguardadoVenta {
   cargoFlete?: number
   observaciones?: string
   condicionPago?: CondicionPagoDto
+  direccionEntregaId?: string
 }
 
 export const itemsDe = (lineas: LineaCarrito[]): ItemVenta[] =>
@@ -47,6 +50,7 @@ export function aAutoguardado(lineas: LineaCarrito[], descuentoGeneral = 0, cab:
   if (cab.metodoEntrega === METODO_ENTREGA.Logistica) p.cargoFlete = cab.flete
   p.observaciones = cab.observaciones.trim()
   if (cab.condicionPago) p.condicionPago = cab.condicionPago
+  if (cab.direccionEntregaId) p.direccionEntregaId = cab.direccionEntregaId
   return p
 }
 
@@ -126,4 +130,4 @@ export function errorDeAltaVenta(alta: AltaVenta): string | null {
   }
   return null
 }
-
+

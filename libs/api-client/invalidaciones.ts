@@ -9,6 +9,7 @@ import { calendarioKeys } from './calendario'
 import { catalogoKeys } from './catalogo'
 import { comprasKeys } from './compras'
 import { depositosKeys } from './depositos'
+import { direccionesEntregaKeys } from './direcciones-entrega'
 import { finanzasKeys } from './finanzas'
 import { logisticaKeys, pickingKeys } from './logistica'
 import { notificacionesKeys } from './notificaciones'
@@ -329,9 +330,9 @@ export function invalidarBorradoresDeCompra(queryClient: Qc): Promise<void> {
 
 // ── Socios, usuarios, calendario y avisos ────────────────────────────────────
 
-/** Cambió un socio (datos, estado, vendedor): listas, ficha y cuentas. */
+/** Cambió un socio (datos, estado, vendedor, direcciones de entrega): listas, ficha, cuentas y direcciones. */
 export function invalidarPorCambioDeSocio(queryClient: Qc): Promise<void> {
-  return refrescar(queryClient, sociosKeys.all, cuentasKeys.all)
+  return refrescar(queryClient, sociosKeys.all, cuentasKeys.all, direccionesEntregaKeys.all)
 }
 
 /** Un usuario: su ficha y el listado. Sin id, solo el listado. */

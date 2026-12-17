@@ -171,7 +171,7 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
   { prefix: '/socios/proveedores', requiere: { modulo: 'MOD_PROVEEDORES' } },
   // Ficha de un socio: el id no dice si es cliente o proveedor; el backend responde 403 si toca.
   {
-    pattern: /^\/socios\/(?!nueva\b|proveedores\b|solicitudes\b)[^/]+/,
+    pattern: /^\/socios\/(?!nueva\b|proveedores\b|solicitudes\b|sin-ubicar\b)[^/]+/,
     requiere: { modulo: ['MOD_CLIENTES', 'MOD_PROVEEDORES'] },
   },
   { prefix: '/socios', requiere: { modulo: 'MOD_CLIENTES' } },

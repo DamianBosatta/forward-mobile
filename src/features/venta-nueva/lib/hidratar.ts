@@ -17,7 +17,7 @@ export interface VentaCargada {
   cliente: ClienteElegido
   lineas: LineaCarrito[]
   descuentoGeneral: number
-  cabecera: { metodoEntrega: MetodoEntregaValue; fecha: string | null; flete: number; observaciones: string; conFactura: boolean; condicionPago?: CondicionPagoDto }
+  cabecera: { metodoEntrega: MetodoEntregaValue; fecha: string | null; flete: number; observaciones: string; conFactura: boolean; condicionPago?: CondicionPagoDto; direccionEntregaId?: string }
   version: number
   tipo: 'Pedido' | 'Presupuesto'
   /** El depósito con el que se guardó la venta: sigue siendo el suyo al retomarla, editarla o duplicarla. */
@@ -58,7 +58,8 @@ export function cabeceraDesdeVenta(h: VentaHeaderDto): VentaCargada['cabecera'] 
   const dia = h.fechaEntrega?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null
   return { metodoEntrega: metodo, fecha: dia, flete: h.cargoFleteAmount ?? 0, observaciones: h.observaciones ?? '',
     // Como la web (buildEditHydration): una venta sin el dato se toma como sin factura.
-    conFactura: h.conFactura ?? false, condicionPago: h.condicionPago }
+    conFactura: h.conFactura ?? false, condicionPago: h.condicionPago,
+    ...(h.direccionEntregaId ? { direccionEntregaId: h.direccionEntregaId } : {}) }
 }
 
 /** Lo que el servidor tiene de la venta, en la misma forma que el snapshot del autoguardado (para compararlos). */

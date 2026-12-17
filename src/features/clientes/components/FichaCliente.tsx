@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { ChevronRight, FilePen, FileText, HandCoins, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
+import { formatearTelefono } from '@/libs/reglas/telefono'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { AvisoPagadoAlChofer, Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
@@ -251,7 +252,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             <Dato etiquetaChica etiqueta="Dirección de entrega" valor={cliente.direccion} />
             <Dato etiquetaChica etiqueta="Localidad" valor={cliente.localidad} />
             <Dato etiquetaChica etiqueta="Contacto" valor={cliente.nombreContacto} />
-            <Dato etiquetaChica etiqueta="Teléfono" valor={cliente.telefono} />
+            <Dato etiquetaChica etiqueta="Teléfono" valor={formatearTelefono(cliente.telefono) ?? cliente.telefono} />
             <Dato etiquetaChica etiqueta="Razón social" valor={cliente.razonSocial} />
             <Dato etiquetaChica etiqueta="CUIT" valor={formatearCuit(cliente.cuit)} />
             <Dato etiquetaChica etiqueta="Condición frente al IVA" valor={cliente.condicionIva} />

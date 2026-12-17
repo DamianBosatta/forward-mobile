@@ -101,7 +101,7 @@ export function useClientesRecientes(habilitado: boolean, { sinDepositoDeSesion 
   })
 }
 
-export function useSocios(params: SociosParams = {}) {
+export function useSocios(params: SociosParams = {}, opciones: { enabled?: boolean } = {}) {
   const sp = new URLSearchParams()
   if (params.tipo !== undefined) sp.append('tipo', String(params.tipo))
   if (params.activo !== undefined && params.activo !== null) sp.append('activo', String(params.activo))
@@ -113,6 +113,7 @@ export function useSocios(params: SociosParams = {}) {
     queryKey: sociosKeys.list(params),
     queryFn:  () => api.get<PagedResult<SocioComercial>>(`/api/v1/socios-comerciales?${sp}`),
     staleTime: 5 * 60_000,
+    enabled: opciones.enabled ?? true,
   })
 }
 

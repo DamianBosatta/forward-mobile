@@ -12916,6 +12916,233 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/proveedores-pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TareaProveedorPendienteDtoListResponse"];
+                        "application/json": components["schemas"]["TareaProveedorPendienteDtoListResponse"];
+                        "text/json": components["schemas"]["TareaProveedorPendienteDtoListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas-proveedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SumarParadaProveedorCommand"];
+                    "text/json": components["schemas"]["SumarParadaProveedorCommand"];
+                    "application/*+json": components["schemas"]["SumarParadaProveedorCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas-proveedor/{paradaProveedorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaProveedorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas-proveedor/{paradaProveedorId}/hecha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaProveedorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MarcarParadaProveedorHechaCommand"];
+                    "text/json": components["schemas"]["MarcarParadaProveedorHechaCommand"];
+                    "application/*+json": components["schemas"]["MarcarParadaProveedorHechaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas-proveedor/{paradaProveedorId}/no-hecha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaProveedorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MarcarParadaProveedorNoHechaCommand"];
+                    "text/json": components["schemas"]["MarcarParadaProveedorNoHechaCommand"];
+                    "application/*+json": components["schemas"]["MarcarParadaProveedorNoHechaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/paradas-cobro/{paradaCobroId}/cobrar": {
         parameters: {
             query?: never;
@@ -15126,6 +15353,90 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/{id}/direccion-entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CambiarDireccionEntregaDepositoCommand"];
+                    "text/json": components["schemas"]["CambiarDireccionEntregaDepositoCommand"];
+                    "application/*+json": components["schemas"]["CambiarDireccionEntregaDepositoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CambioDireccionEntregaResponseDto"];
+                        "application/json": components["schemas"]["CambioDireccionEntregaResponseDto"];
+                        "text/json": components["schemas"]["CambioDireccionEntregaResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/{id}/direcciones-entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DireccionEntregaDeLaVentaDto"][];
+                        "application/json": components["schemas"]["DireccionEntregaDeLaVentaDto"][];
+                        "text/json": components["schemas"]["DireccionEntregaDeLaVentaDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19938,6 +20249,8 @@ export interface paths {
                     LastModified?: string;
                     Agenda?: boolean;
                     SoloIncompletos?: boolean;
+                    SinUbicar?: boolean;
+                    VendedorId?: string;
                     Localidad?: string;
                     ConDeudaVencida?: boolean;
                     ConDeuda?: boolean;
@@ -20551,6 +20864,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/socios-comerciales/ubicacion-desde-plus-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UbicacionDesdePlusCodeQuery"];
+                    "text/json": components["schemas"]["UbicacionDesdePlusCodeQuery"];
+                    "application/*+json": components["schemas"]["UbicacionDesdePlusCodeQuery"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UbicacionDesdePlusCodeDtoResponse"];
+                        "application/json": components["schemas"]["UbicacionDesdePlusCodeDtoResponse"];
+                        "text/json": components["schemas"]["UbicacionDesdePlusCodeDtoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/socios-comerciales/{id}/toggle-status": {
         parameters: {
             query?: never;
@@ -20819,6 +21175,230 @@ export interface paths {
             responses: {
                 /** @description Created */
                 201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/socios-comerciales/{id}/direcciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DireccionEntregaDtoIReadOnlyListResponse"];
+                        "application/json": components["schemas"]["DireccionEntregaDtoIReadOnlyListResponse"];
+                        "text/json": components["schemas"]["DireccionEntregaDtoIReadOnlyListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DatosDireccionEntregaDto"];
+                    "text/json": components["schemas"]["DatosDireccionEntregaDto"];
+                    "application/*+json": components["schemas"]["DatosDireccionEntregaDto"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/socios-comerciales/{id}/direcciones/{direccionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    direccionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DatosDireccionEntregaDto"];
+                    "text/json": components["schemas"]["DatosDireccionEntregaDto"];
+                    "application/*+json": components["schemas"]["DatosDireccionEntregaDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    direccionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/socios-comerciales/{id}/direcciones/{direccionId}/principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    direccionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/socios-comerciales/{id}/direcciones/{direccionId}/solicitudes-cambio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    direccionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SolicitarCambioDireccionEntregaCommand"];
+                    "text/json": components["schemas"]["SolicitarCambioDireccionEntregaCommand"];
+                    "application/*+json": components["schemas"]["SolicitarCambioDireccionEntregaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -25258,6 +25838,8 @@ export interface components {
             version: number;
             /** Format: uuid */
             clienteId: string;
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
             clienteNombre: string;
             clienteDireccion?: string | null;
             /** Format: uuid */
@@ -25370,6 +25952,16 @@ export interface components {
             readonly hasNextPage?: boolean;
             items?: components["schemas"]["CajaCerradaDto"][] | null;
         };
+        CambiarDireccionEntregaDepositoCommand: {
+            /** Format: uuid */
+            ventaId?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
+            nuevaDireccion?: components["schemas"]["DatosDireccionEntregaDto"];
+            motivo?: string | null;
+        };
         CambiarEstadoOfertaCommand: {
             /** Format: uuid */
             id?: string;
@@ -25449,6 +26041,15 @@ export interface components {
             socioComercialId?: string | null;
             /** Format: uuid */
             vendedorId?: string | null;
+        };
+        CambioDireccionEntregaResponseDto: {
+            /** Format: uuid */
+            ventaId: string;
+            /** Format: int32 */
+            version: number;
+            message: string;
+            cambiada: boolean;
+            avisoDireccionSinUbicar?: string | null;
         };
         CampoPlantillaDto: {
             clave?: string | null;
@@ -27073,6 +27674,7 @@ export interface components {
             email?: string | null;
             telefono?: string | null;
             direccion?: string | null;
+            telefonoDireccionEntrega?: string | null;
             /** Format: double */
             latitud?: number | null;
             /** Format: double */
@@ -27141,6 +27743,8 @@ export interface components {
             /** Format: uuid */
             depositoId?: string;
             tipoOperacion?: components["schemas"]["TipoOperacionVenta"];
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
         };
         CreateVentaCommand: {
             /** Format: uuid */
@@ -27171,6 +27775,8 @@ export interface components {
             porcentajeComisionCedido?: number | null;
             conFactura?: boolean | null;
             condicionPago?: components["schemas"]["CondicionPagoDto"];
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
             /** Format: double */
             totalEsperado?: number | null;
         };
@@ -27334,6 +27940,21 @@ export interface components {
             errors?: string[] | null;
             data?: components["schemas"]["DashboardSummaryDto"];
             codigo?: string | null;
+        };
+        DatosDireccionEntregaDto: {
+            nombre?: string | null;
+            direccion?: string | null;
+            calle?: string | null;
+            numero?: string | null;
+            codigoPostal?: string | null;
+            localidad?: string | null;
+            provincia?: components["schemas"]["Provincia"];
+            horario?: components["schemas"]["FranjaHorariaDto"][] | null;
+            telefono?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
         };
         DatosEmpresaDto: {
             razonSocial?: string | null;
@@ -27709,6 +28330,47 @@ export interface components {
         };
         /** @enum {string} */
         DimensionRanking: "Cliente" | "Vendedor" | "Deposito";
+        DireccionEntregaDeLaVentaDto: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            direccion: string;
+            localidad?: string | null;
+            telefono?: string | null;
+            horario?: components["schemas"]["FranjaHorariaDto"][] | null;
+            esPrincipal: boolean;
+            sinUbicar: boolean;
+        };
+        DireccionEntregaDto: {
+            /** Format: uuid */
+            id?: string;
+            nombre?: string | null;
+            direccion?: string | null;
+            calle?: string | null;
+            numero?: string | null;
+            codigoPostal?: string | null;
+            localidad?: string | null;
+            provincia?: components["schemas"]["Provincia"];
+            horario?: components["schemas"]["FranjaHorariaDto"][] | null;
+            telefono?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
+            esPrincipal?: boolean;
+            sinUbicar?: boolean;
+            cambioPendiente?: boolean;
+        };
+        DireccionEntregaDtoIReadOnlyListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["DireccionEntregaDto"][] | null;
+            codigo?: string | null;
+        };
         DisponibilidadItemDto: {
             /** Format: uuid */
             productoId?: string;
@@ -27966,6 +28628,7 @@ export interface components {
             repetida: boolean;
             /** Format: int32 */
             motivoPendienteAutorizacion?: number | null;
+            avisoDireccionSinUbicar?: string | null;
             etiquetas: components["schemas"]["EtiquetaDto"][];
             imprimirNotaEntrega: boolean;
         };
@@ -28878,6 +29541,7 @@ export interface components {
             duracionTotalSegundos?: number | null;
             rutaCalculada: boolean;
             paradasCobro: components["schemas"]["ParadaCobroDto"][];
+            paradasProveedor: components["schemas"]["ParadaProveedorDto"][];
             detalles: components["schemas"]["ParadaDto"][];
             /** Format: double */
             totalMontoCobrar?: number | null;
@@ -28899,6 +29563,8 @@ export interface components {
             cantidadParadas: number;
             /** Format: int32 */
             cantidadCobros: number;
+            /** Format: int32 */
+            cantidadProveedores: number;
             /** Format: double */
             distanciaTotalMetros: number;
             rutaCalculada: boolean;
@@ -29319,6 +29985,16 @@ export interface components {
             fechaReprogramada?: string | null;
             /** Format: double */
             montoReal?: number | null;
+        };
+        MarcarParadaProveedorHechaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: date-time */
+            resueltaEn?: string | null;
+        };
+        MarcarParadaProveedorNoHechaCommand: {
+            motivo?: string | null;
+            /** Format: date-time */
+            resueltaEn?: string | null;
         };
         MarcarTransferenciaStockPreparadaCommand: {
             claveIdempotencia: string | null;
@@ -29848,6 +30524,8 @@ export interface components {
             piso?: components["schemas"]["PisoVerdict"];
         };
         /** @enum {string} */
+        OperacionDireccionEntrega: "Editar" | "Eliminar" | "HacerPrincipal";
+        /** @enum {string} */
         OrigenComprobanteRecibido: "Compra" | "Gasto" | "DevolucionProveedor";
         /** @enum {string} */
         OrigenEventoCalendario: "Automatico" | "Manual";
@@ -30177,6 +30855,42 @@ export interface components {
             /** Format: int32 */
             visitasPospuestas?: number;
         };
+        ParadaProveedorDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            proveedorId: string;
+            proveedorNombre: string;
+            direccion?: string | null;
+            telefono?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
+            /** Format: int32 */
+            orden: number;
+            /** Format: int32 */
+            tarea: number;
+            tareaTexto: string;
+            textoTarea?: string | null;
+            /** Format: double */
+            montoRecordatorio?: number | null;
+            /** Format: int32 */
+            estado: number;
+            motivo?: string | null;
+            /** Format: date-time */
+            resueltaEn?: string | null;
+            /** Format: uuid */
+            eventoCalendarioId?: string | null;
+            /** Format: date-time */
+            llegadaEstimadaEn?: string | null;
+            /** Format: int32 */
+            duracionTramoSegundos?: number | null;
+            ventanaDesde?: string | null;
+            ventanaHasta?: string | null;
+            /** Format: int32 */
+            advertenciaVentana: number;
+        };
         ParadaRendicionDto: {
             /** Format: uuid */
             paradaId?: string;
@@ -30500,6 +31214,8 @@ export interface components {
             ventaId?: string | null;
             /** Format: uuid */
             paradaCobroId?: string | null;
+            /** Format: uuid */
+            paradaProveedorId?: string | null;
             /** Format: int32 */
             orden: number;
             /** Format: date-time */
@@ -32085,6 +32801,11 @@ export interface components {
             /** Format: double */
             descuentosSobreListaPorcentaje?: number | null;
             cobrado?: components["schemas"]["KpiDto"];
+            faltaCobrar?: components["schemas"]["KpiDto"];
+            /** Format: double */
+            deudaTotalClientes?: number | null;
+            /** Format: int32 */
+            clientesConDeuda?: number | null;
             margenBruto?: components["schemas"]["KpiMargenDto"];
         };
         ResumenVentasDtoResponse: {
@@ -32374,6 +33095,10 @@ export interface components {
             nombreFantasia?: string | null;
             nombreContacto?: string | null;
             localidad?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
             calle?: string | null;
             numero?: string | null;
             codigoPostal?: string | null;
@@ -32459,6 +33184,9 @@ export interface components {
             esProvisorio: boolean;
             requiereCompletar: boolean;
             motivoDesactivacion?: string | null;
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
+            direccionEntregaNombre?: string | null;
             activo: boolean;
             /** Format: double */
             saldoAmount: number;
@@ -32501,6 +33229,15 @@ export interface components {
         };
         /** @enum {string} */
         SociosOrdenarPor: "RazonSocial" | "Direccion";
+        SolicitarCambioDireccionEntregaCommand: {
+            /** Format: uuid */
+            socioId?: string;
+            /** Format: uuid */
+            direccionId?: string;
+            operacion?: components["schemas"]["OperacionDireccionEntrega"];
+            datos?: components["schemas"]["DatosDireccionEntregaDto"];
+            motivo?: string | null;
+        };
         SolicitarCambioSocioCommand: {
             /** Format: uuid */
             socioId?: string;
@@ -32751,6 +33488,16 @@ export interface components {
             /** Format: uuid */
             eventoCalendarioId?: string | null;
         };
+        SumarParadaProveedorCommand: {
+            /** Format: uuid */
+            proveedorId?: string | null;
+            /** Format: uuid */
+            eventoCalendarioId?: string | null;
+            tarea?: components["schemas"]["TareaParadaProveedor"];
+            texto?: string | null;
+            /** Format: double */
+            monto?: number | null;
+        };
         TalonarioRemitoDto: {
             /** Format: uuid */
             id: string;
@@ -32803,6 +33550,32 @@ export interface components {
             traceId?: string | null;
             errors?: string[] | null;
             data?: components["schemas"]["TalonarioRemitoDto"];
+            codigo?: string | null;
+        };
+        /** @enum {string} */
+        TareaParadaProveedor: "Retirar" | "Pagar" | "Otro";
+        TareaProveedorPendienteDto: {
+            /** Format: uuid */
+            eventoCalendarioId: string;
+            /** Format: uuid */
+            proveedorId: string;
+            proveedorNombre: string;
+            direccion?: string | null;
+            titulo: string;
+            descripcion?: string | null;
+            /** Format: date */
+            fecha: string;
+            /** Format: double */
+            monto?: number | null;
+        };
+        TareaProveedorPendienteDtoListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["TareaProveedorPendienteDto"][] | null;
             codigo?: string | null;
         };
         TasaEfectivaProductoDto: {
@@ -33295,6 +34068,26 @@ export interface components {
         UbicacionDesdeLinkQuery: {
             texto?: string | null;
         };
+        UbicacionDesdePlusCodeDto: {
+            /** Format: double */
+            latitud?: number;
+            /** Format: double */
+            longitud?: number;
+        };
+        UbicacionDesdePlusCodeDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["UbicacionDesdePlusCodeDto"];
+            codigo?: string | null;
+        };
+        UbicacionDesdePlusCodeQuery: {
+            codigo?: string | null;
+            localidad?: string | null;
+        };
         UltimaCompraProductoDto: {
             /** Format: date */
             fecha: string;
@@ -33565,6 +34358,7 @@ export interface components {
             latitud?: number | null;
             /** Format: double */
             longitud?: number | null;
+            plusCode?: string | null;
             nombreFantasia?: string | null;
             nombreContacto?: string | null;
             localidad?: string | null;
@@ -33643,6 +34437,8 @@ export interface components {
             porcentajeComisionCedido?: number | null;
             conFactura?: boolean | null;
             condicionPago?: components["schemas"]["CondicionPagoDto"];
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
             tipoOperacion?: components["schemas"]["TipoOperacionVenta"];
         };
         UpdateVentaCommandItemDto: {
@@ -33962,6 +34758,7 @@ export interface components {
             repetida: boolean;
             /** Format: int32 */
             motivoPendienteAutorizacion?: number | null;
+            avisoDireccionSinUbicar?: string | null;
         };
         VentaActionResponseDtoResponse: {
             /** Format: int32 */
@@ -34173,6 +34970,8 @@ export interface components {
             /** Format: uuid */
             clienteId: string;
             /** Format: uuid */
+            direccionEntregaId?: string | null;
+            /** Format: uuid */
             vendedorId: string;
             /** Format: uuid */
             depositoId: string;
@@ -34321,7 +35120,11 @@ export interface components {
             numeroPedido?: number | null;
             readonly codigoPedido?: string | null;
             clienteNombre: string;
+            /** Format: uuid */
+            clienteId: string;
             direccion: string;
+            /** Format: uuid */
+            direccionEntregaId?: string | null;
             /** Format: date-time */
             fechaEntrega?: string | null;
             /** Format: int32 */
@@ -34457,6 +35260,14 @@ export interface components {
             noEntregadas: number;
             /** Format: int32 */
             pendientes: number;
+            /** Format: int32 */
+            cantidadProveedores: number;
+            /** Format: int32 */
+            proveedoresHechos: number;
+            /** Format: int32 */
+            proveedoresNoHechos: number;
+            /** Format: int32 */
+            proveedoresPendientes: number;
             /** Format: date-time */
             salioEn?: string | null;
             /** Format: date-time */
