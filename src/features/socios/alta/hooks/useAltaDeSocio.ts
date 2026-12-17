@@ -11,7 +11,7 @@ import { useSocioConMismoCuit } from './useSocioConMismoCuit'
 /** Fields the client and the supplier forms share: typed once, written to both engines so switching the type keeps them. */
 type CampoComun = 'cuit' | 'razonSocial' | 'condicionIva' | 'telefono' | 'direccion' | 'localidad' | 'nombreContacto' | 'email'
 
-export interface SocioGuardado { id: string; tipo: TipoSocio; nombre: string }
+export interface SocioGuardado { id: string; tipo: TipoSocio; nombre: string; faltanCondicionesDeCompra?: string[] }
 
 const CAMPOS_DE_CLIENTE_POR_PASO: Record<PasoDelAlta, readonly string[]> = {
   quien: ['cuit', 'razonSocial'],
@@ -49,7 +49,7 @@ export function useAltaDeSocio(tipoInicial: TipoSocio) {
   }
   const nombreDelGuardado = useRef('')
   const cliente = useClienteForm(undefined, alGuardarCliente, { exigirLocalidad: true })
-  const proveedor = useProveedorForm(undefined, id => setGuardado({ id, tipo: 'proveedor', nombre: nombreDelGuardado.current }))
+  const proveedor = useProveedorForm(undefined, (id, faltantes) => setGuardado({ id, tipo: 'proveedor', nombre: nombreDelGuardado.current, faltanCondicionesDeCompra: faltantes }))
 
   const esCliente = tipo === 'cliente'
   const provisorio = esCliente && cliente.datos.altaProvisoria

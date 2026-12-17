@@ -46,3 +46,16 @@ export interface TramoDeEntrega { dias: string; horario: string }
 export function horariosDeEntrega(_proveedor: unknown): { tramos: TramoDeEntrega[]; confirmados: boolean } {
   return { tramos: [], confirmados: false }
 }
+
+/** Lo que un proveedor recién guardado todavía no tiene para poder comprarle (misma regla que `SocioComercial.CondicionesDeCompraFaltantes`). */
+export function condicionesDeCompraFaltantesDeAlta(enviado: { condicionPago?: unknown; franjaEntrega?: readonly unknown[] | null }): string[] {
+  const faltan: string[] = []
+  if (!enviado.condicionPago) faltan.push('condición de pago')
+  if (!enviado.franjaEntrega || enviado.franjaEntrega.length === 0) faltan.push('franja de entrega')
+  return faltan
+}
+
+/** Mismo texto que la web: "Falta cargar la condición de pago y franja de entrega: hasta entonces no se le pueden hacer compras." */
+export function avisoFaltanCondicionesDeCompra(faltan: readonly string[]): string {
+  return `Falta cargar la ${faltan.join(' y ')}: hasta entonces no se le pueden hacer compras.`
+}

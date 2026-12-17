@@ -9,7 +9,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
 import { ERROR_CUIT_REQUERIDO, ERROR_EMAIL } from '@/features/clientes/lib/validarCliente'
 import { condicionPagoParaEnviar, type TipoCondicionPago } from '@/features/clientes/lib/cliente'
-import { CUIT_INVALIDO, DIA_DEL_MES_FALTANTE, PLAZO_FALTANTE, RAZON_SOCIAL_CORTA } from '../lib/proveedor'
+import { condicionesDeCompraFaltantesDeAlta, CUIT_INVALIDO, DIA_DEL_MES_FALTANTE, PLAZO_FALTANTE, RAZON_SOCIAL_CORTA } from '../lib/proveedor'
 
 export interface DatosProveedor {
   razonSocial: string
@@ -63,7 +63,7 @@ const primero = (e: ErroresDelProveedor) => ORDEN.find(k => e[k])
  * proveedor). Lo que esta pantalla no edita (dirección, contacto, email, horario, franja de entrega)
  * se devuelve como está: el servidor pisa con lo que llegue.
  */
-export function useProveedorForm(id: string | undefined, alGuardar: (id: string) => void) {
+export function useProveedorForm(id: string | undefined, alGuardar: (id: string, faltantes?: string[]) => void) {
   const editando = !!id
   const esAdmin = useAuthStore(s => s.isAdmin())
   const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch } = useSocio(id ?? '', { fresco: true })
@@ -123,7 +123,8 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string)
         await actualizar.mutateAsync({ ...comun, id })
         alGuardar(id)
       } else {
-        alGuardar(await crear.mutateAsync({ ...comun, tipoRaw: 1, saldoInicial: 0 }))
+        const nuevoId = await crear.mutateAsync({ ...comun, tipoRaw: 1, saldoInicial: 0 })
+        alGuardar(nuevoId, condicionesDeCompraFaltantesDeAlta(comun))
       }
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo guardar el proveedor.'))

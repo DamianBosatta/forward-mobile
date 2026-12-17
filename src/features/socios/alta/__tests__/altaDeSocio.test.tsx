@@ -176,6 +176,33 @@ describe.each([
       expect(await screen.findByText(/quedó guardado/)).toBeTruthy()
     })
 
+    it('guardado sin franja de entrega avisa que falta y no dice que ya se puede usar en compras', async () => {
+      renderConQuery(<AltaDeSocio tipoInicial="proveedor" />)
+      escribir('CUIT', CUIT)
+      escribir(/Razón social/, 'Distribuidora Sur')
+      await apretar('Siguiente')
+      await apretar('Revisar')
+      await apretar('Guardar proveedor')
+      expect(await screen.findByText('Falta cargar la franja de entrega: hasta entonces no se le pueden hacer compras.')).toBeTruthy()
+      expect(screen.queryByText('Ya lo podés usar en tus compras.')).toBeNull()
+      await apretar('Completar las condiciones de compra')
+      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/proveedores/[id]', params: { id: 'nuevo-id' } })
+    })
+
+    it('guardado con franja y condición de pago conserva el texto de siempre', async () => {
+      renderConQuery(<AltaDeSocio tipoInicial="proveedor" />)
+      escribir('CUIT', CUIT)
+      escribir(/Razón social/, 'Distribuidora Sur')
+      await apretar('Siguiente')
+      await apretar('Agregar horario')
+      await apretar('L a V')
+      await apretar('Revisar')
+      await apretar('Guardar proveedor')
+      expect(await screen.findByText('Ya lo podés usar en tus compras.')).toBeTruthy()
+      expect(screen.queryByText(/Falta cargar/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Ver el proveedor' })).toBeTruthy()
+    })
+
     it('sin CUIT no avanza: el proveedor no tiene alta provisoria', async () => {
       renderConQuery(<AltaDeSocio tipoInicial="proveedor" />)
       escribir(/Razón social/, 'Distribuidora Sur')
