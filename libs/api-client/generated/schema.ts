@@ -27674,6 +27674,7 @@ export interface components {
             email?: string | null;
             telefono?: string | null;
             direccion?: string | null;
+            telefonoDireccionEntrega?: string | null;
             /** Format: double */
             latitud?: number | null;
             /** Format: double */

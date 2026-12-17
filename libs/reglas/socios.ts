@@ -82,3 +82,27 @@ export type CampoObligatorioCliente = (typeof OBLIGATORIOS_CLIENTE)[number][0]
 /** The field names of {@link OBLIGATORIOS_CLIENTE}, in order. */
 export const CAMPOS_OBLIGATORIOS_CLIENTE: readonly CampoObligatorioCliente[] =
   OBLIGATORIOS_CLIENTE.map(([campo]) => campo)
+
+/**
+ * Días de gracia de un cliente provisorio antes de que el backend lo desactive (B10-P2).
+ * Espejo de `SocioComercial.DiasDeGraciaProvisorio` (Forward-Api): el contrato no expone el
+ * plazo. La web lo ata al backend con `socios-contrato-backend.test.tsx`. Todo texto que
+ * nombre el plazo se arma con esta constante, nunca con un literal.
+ */
+export const DIAS_DE_GRACIA_PROVISORIO = 30
+
+/** Mensaje cuando a un cliente del alta le falta la localidad (decisión del dueño, 2026-12-16). */
+export const MENSAJE_FALTA_LOCALIDAD_CLIENTE =
+  'Falta la localidad: la usamos para armar el recorrido.'
+
+/**
+ * El alta de un cliente exige localidad (la usamos para armar el recorrido), salvo que sea un alta
+ * provisoria: al provisorio le pueden faltar datos. Los proveedores no la exigen.
+ */
+export function faltaLocalidadDelCliente(datos: {
+  esCliente: boolean
+  esAltaProvisoria: boolean
+  localidad?: string | null
+}): boolean {
+  return datos.esCliente && !datos.esAltaProvisoria && !datos.localidad?.trim()
+}

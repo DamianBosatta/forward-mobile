@@ -6,6 +6,7 @@
  * esquemas, códigos de error) NO vive acá: se genera en cada repo desde `openapi.json`.
  */
 export { canonizarCuit, cuitDigitosFaltantes, cuitEsValido, formatearCuit } from './cuit'
+export { formatearTelefono } from './telefono'
 export { CLAVE_LARGO_MINIMO, evaluarClave, mensajesDeClave } from './clave'
 export type { CodigoRequisitoClave, RequisitoClave } from './clave'
 export {
@@ -54,6 +55,9 @@ export type {
 } from './estados'
 export { DIA_ISO, diaAFecha, fechaADia, diaATexto, textoADia } from './fechas'
 export {
+  DIAS_DE_GRACIA_PROVISORIO,
+  MENSAJE_FALTA_LOCALIDAD_CLIENTE,
+  faltaLocalidadDelCliente,
   CAMPOS_OBLIGATORIOS_CLIENTE,
   OBLIGATORIOS_CLIENTE,
   validarCondicionesPagoCliente,
