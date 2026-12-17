@@ -73,7 +73,7 @@ describe('direccion form', () => {
 })
 
 describe('payload', () => {
-  const cab = (extra: Partial<Cabecera> = {}) => ({ metodoEntrega: 1, fecha: null, flete: 0, ...extra }) as Cabecera
+  const cab = (extra: Partial<Cabecera> = {}) => ({ metodoEntrega: 1, fecha: null, flete: 0, observaciones: '', ...extra }) as Cabecera
   it('sends direccionEntregaId in the draft body when there is one, and nothing otherwise', () => {
     expect(aAutoguardado([], 0, cab({ direccionEntregaId: 'a' })).direccionEntregaId).toBe('a')
     expect(aAutoguardado([], 0, cab()).direccionEntregaId).toBeUndefined()

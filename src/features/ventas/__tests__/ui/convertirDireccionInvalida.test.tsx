@@ -7,12 +7,12 @@ import { AccionesDeVenta } from '../../components/AccionesDeVenta'
 import type { AccionesDeVenta as Acciones } from '../../lib/accionesVenta'
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 
-const push = jest.fn()
-const mutateAsync = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push, back: jest.fn() }) }))
+const mockPush = jest.fn()
+const mockConvertir = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
 jest.mock('@/libs/api-client/ventas', () => ({
   ...jest.requireActual('@/libs/api-client/ventas'),
-  useConvertirPresupuesto: () => ({ mutateAsync, isPending: false }),
+  useConvertirPresupuesto: () => ({ mutateAsync: mockConvertir, isPending: false }),
   useAnularVenta: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }))
 jest.mock('../../hooks/useReabrirPresupuesto', () => ({ useReabrirPresupuesto: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
@@ -21,11 +21,11 @@ const venta = { venta: { id: 77, version: 1, tipoOperacion: 'Presupuesto', codig
 const acciones = { pasarAPedido: true, anular: { visible: false } } as unknown as Acciones
 
 describe.each(TEMAS)('convert quote with an inactive address (%s)', (tema) => {
-  beforeEach(() => { conTema(tema); push.mockReset(); jest.restoreAllMocks() })
+  beforeEach(() => { conTema(tema); mockPush.mockReset(); jest.restoreAllMocks() })
 
   it('shows the server message and offers to pick another address by editing the quote', async () => {
     const mensaje = 'La dirección de entrega no es de este cliente o está dada de baja. Elegí otra.'
-    mutateAsync.mockRejectedValue(new ApiError(422, mensaje, undefined, 'VentaDireccionEntregaNoValida'))
+    mockConvertir.mockRejectedValue(new ApiError(422, mensaje, undefined, 'VentaDireccionEntregaNoValida'))
     const alerta = jest.spyOn(Alert, 'alert')
     render(<AccionesDeVenta venta={venta} acciones={acciones} onAnulada={jest.fn()} />)
     fireEvent.press(screen.getByRole('button', { name: 'Pasar a pedido' }))
@@ -36,6 +36,6 @@ describe.each(TEMAS)('convert quote with an inactive address (%s)', (tema) => {
     expect(titulo).toBe('No se pudo pasar a pedido')
     expect(texto).toBe(mensaje)
     botones?.find((b) => b.text === 'Elegir otra dirección')?.onPress?.()
-    expect(push).toHaveBeenCalledWith('/(tabs)/ventas/nueva?editar=77')
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva?editar=77')
   })
 })
