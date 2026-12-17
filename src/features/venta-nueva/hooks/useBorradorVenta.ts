@@ -88,6 +88,7 @@ export function restaurarCarritoSinBorrador(g: CarritoSinBorrador, catalogo: Cat
   const cabecera: VentaCargada['cabecera'] = {
     metodoEntrega: v.metodoEntrega, fecha: v.fechaEntrega ?? null, flete: v.cargoFlete ?? 0,
     observaciones: v.observaciones ?? '', conFactura: false, condicionPago: v.condicionPago,
+    ...(v.direccionEntregaId ? { direccionEntregaId: v.direccionEntregaId } : {}),
   }
   return { lineas, faltan, descuentoGeneral: v.descuentoGeneral, cabecera }
 }

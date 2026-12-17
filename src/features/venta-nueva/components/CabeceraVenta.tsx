@@ -10,6 +10,7 @@ import { METODO_ENTREGA, requiereFechaEntrega, type MetodoEntregaValue } from '@
 import type { CabeceraVentaEstado } from '../hooks/useCabeceraVenta'
 import { TiraDeDias } from './TiraDeDias'
 import { VentaDirecta } from './VentaDirecta'
+import { DireccionDeEntrega } from './DireccionDeEntrega'
 import { TEXTO_VENTA_DIRECTA } from '../lib/ventaDirecta'
 
 const ENTREGAS: SegmentedOption<'1' | '2' | '3'>[] = [
@@ -61,6 +62,7 @@ export function CabeceraVenta({ cliente, cab }: Props) {
         ) : null}
         {disponible !== null ? <Fila etiqueta="Crédito disponible" valor={textoDisponible(disponible)} alerta={disponible < 0} /> : null}
       </View>
+      {cab.ventaDirecta.activa || metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? null : <DireccionDeEntrega dir={cab.direccion} />}
       <View style={{ gap: space[4], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
       {titulo('Entrega')}
       {cab.ventaDirecta.visible ? <VentaDirecta activa={cab.ventaDirecta.activa} onChange={cab.ventaDirecta.set} /> : null}

@@ -10,6 +10,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { getNotaEntregaUrl, getVentaPdfUrl, useAnularVenta, useConvertirPresupuesto } from '@/libs/api-client/ventas'
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
+import { esError } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { codigoDeVenta, tipoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { useReabrirPresupuesto } from '../hooks/useReabrirPresupuesto'
@@ -46,7 +47,17 @@ export function AccionesDeVenta({ venta, acciones, onAnulada }: Props) {
       text: 'Pasar a pedido',
       onPress: () => void convertir.mutateAsync({ id: h.id, version: h.version, usuarioGeneradorId: userId }).then(
         () => Alert.alert('Listo', 'El presupuesto pasó a pedido. Si algo necesita autorización, queda por autorizar.'),
-        (e) => Alert.alert('No se pudo pasar a pedido', mensajeDelServidor(e)),
+        (e) => {
+          // S14: la dirección del presupuesto se dio de baja; se elige otra editando el presupuesto.
+          if (esError(e, 'VentaDireccionEntregaNoValida')) {
+            Alert.alert('No se pudo pasar a pedido', mensajeDelServidor(e), [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Elegir otra dirección', onPress: () => router.push(`/(tabs)/ventas/nueva?editar=${h.id}` as never) },
+            ])
+            return
+          }
+          Alert.alert('No se pudo pasar a pedido', mensajeDelServidor(e))
+        },
       ),
     },
   ])

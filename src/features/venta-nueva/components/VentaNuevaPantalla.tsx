@@ -1,3 +1,4 @@
+import { METODO_ENTREGA } from '@/features/ventas/lib/venta-form-retiro'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
@@ -367,6 +368,8 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     : b.estado === 'error' || b.estado === 'conflicto' ? b.motivo : null
   // Venta directa: lo que no hay no se puede llevar ahora (no queda por autorizar como una venta común).
   const directaSinStock = cab.ventaDirecta.activa && lineasSinStockDirecta(lineas, verCantidades, yaReservadas).length > 0
+  // El destino se elige entre las direcciones del cliente: sin ellas cargadas no se confirma (retiro y venta directa no llevan dirección).
+  const direccionPendiente = !cab.ventaDirecta.activa && cab.cabecera.metodoEntrega !== METODO_ENTREGA.RetiroEnLocal && (cab.direccion.cargando || cab.direccion.error)
   const avisos = avisosVenta(lineas, { tipo, tope, exento, descuentoGeneral: descuentoValido, verCantidades, yaReservadas })
   // La cesión no viaja en el autoguardado (el borrador es Presupuesto); va al confirmar, y siempre a autorización.
   if (cab.porcentajeCedido) avisos.porAutorizar.push('cediste parte de tu comisión')
@@ -465,7 +468,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         error={conf.error}
         onConfirmar={() => conf.confirmar()}
         ventaDirecta={cab.ventaDirecta.activa}
-        deshabilitado={cab.fleteInvalido || !!cab.cesionError || presupuestoSobreTope || esperaElIva || directaSinStock}
+        deshabilitado={cab.fleteInvalido || !!cab.cesionError || presupuestoSobreTope || esperaElIva || directaSinStock || direccionPendiente}
         motivoDeshabilitado={directaSinStock ? 'Sacá los productos sin stock para vender directo.' : presupuestoSobreTope ? MOTIVO_PRESUPUESTO_SOBRE_TOPE : esperaElIva && totalConIva.estado === 'calculando' ? MOTIVO_CALCULANDO_IVA : undefined}
         totalConIva={totalConIva}
         onReintentarTotal={reintentarTotal}
