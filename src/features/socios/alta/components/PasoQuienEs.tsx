@@ -9,7 +9,8 @@ import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
 import { avisoCuitIncompleto } from '@/features/clientes/components/ClienteForm'
 import { TIPOS_PAGO } from '@/features/clientes/lib/cliente'
-import { DIAS_DE_GRACIA_PROVISORIO, OPCIONES_IVA, avisoCuitYaCargado, textoProvisorio } from '../lib/alta'
+import { DIAS_DE_GRACIA_PROVISORIO } from '@/libs/reglas/socios'
+import { OPCIONES_IVA, avisoCuitYaCargado, textoProvisorio } from '../lib/alta'
 import type { useAltaDeSocio } from '../hooks/useAltaDeSocio'
 
 type Alta = ReturnType<typeof useAltaDeSocio>

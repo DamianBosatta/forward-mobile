@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas'
+import { formatearTelefono } from '@/libs/reglas/telefono'
 import { Notice } from '@/core/ui/fw'
 import { expandirFilas, horaValida, textoHorario } from '@/core/utils/horario'
 import { AVISO_ALTA } from '@/features/clientes/components/ClienteForm'
@@ -61,7 +62,7 @@ export function PasoRevisar({ alta }: { alta: Alta }) {
         <Tarjeta titulo="Contacto y dirección" paso="contacto" alta={alta}>
           <Fila etiqueta="Dirección" valor={[datos.direccion.trim(), datos.localidad.trim()].filter(Boolean).join(', ')} />
           <Fila etiqueta="Contacto" valor={datos.nombreContacto} />
-          <Fila etiqueta="Teléfono" valor={datos.telefono} />
+          <Fila etiqueta="Teléfono" valor={formatearTelefono(datos.telefono) ?? datos.telefono} />
           <Fila etiqueta="Email" valor={datos.email} />
           <Fila etiqueta="Entrega" valor={horarioEnTexto(proveedor.datos.franja)} />
         </Tarjeta>
@@ -78,7 +79,7 @@ export function PasoRevisar({ alta }: { alta: Alta }) {
       </Tarjeta>
       <Tarjeta titulo="Contacto" paso="contacto" alta={alta}>
         <Fila etiqueta="Nombre" valor={datos.nombreContacto} />
-        <Fila etiqueta="Teléfono" valor={datos.telefono} />
+        <Fila etiqueta="Teléfono" valor={formatearTelefono(datos.telefono) ?? datos.telefono} />
         <Fila etiqueta="Email" valor={datos.email} />
       </Tarjeta>
       <Notice tone="info">{AVISO_ALTA}</Notice>

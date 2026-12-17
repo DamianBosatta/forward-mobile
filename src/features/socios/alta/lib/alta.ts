@@ -8,12 +8,6 @@ export type PasoDelAlta = (typeof PASOS_CLIENTE)[number]
 
 export const pasosDe = (tipo: TipoSocio): readonly PasoDelAlta[] => (tipo === 'cliente' ? PASOS_CLIENTE : PASOS_PROVEEDOR)
 
-/**
- * Days the backend gives a provisional client before deactivating it. A second copy of the backend constant
- * (the web keeps its own in `core/domain/plazo-provisorio.ts`): both read it from the same place once it lands in @forward/reglas.
- */
-export const DIAS_DE_GRACIA_PROVISORIO = 30
-
 /** IVA pills: the first one leaves the condition unset ("se pide al facturar"). */
 export const OPCIONES_IVA: { value: string; label: string }[] = [
   { value: '', label: 'Lo defino al facturar' },
