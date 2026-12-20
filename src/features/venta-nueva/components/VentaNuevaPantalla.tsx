@@ -96,6 +96,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const [vista, setVista] = useState<VistaVenta>(abrir || enCurso ? 'carrito' : 'catalogo')
   const { lineas: lineasCarrito, vaciar, reemplazar, quitar } = useCarritoVenta()
   const verCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
+  const venderSinStock = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VENDER_SIN_STOCK')
   // Las líneas guardan la fila del catálogo de cuando se cargaron: lo que se ve y se confirma lleva el stock vivo.
   const { productos: catalogoVenta, cargado: catalogoCargado, isLoading: catalogoCargando, truncado: catalogoTruncado } = useCatalogoVenta('')
   const lineas = useMemo(() => conStockFresco(lineasCarrito, catalogoVenta), [lineasCarrito, catalogoVenta])
@@ -370,7 +371,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const directaSinStock = cab.ventaDirecta.activa && lineasSinStockDirecta(lineas, verCantidades, yaReservadas).length > 0
   // El destino se elige entre las direcciones del cliente: sin ellas cargadas no se confirma (retiro y venta directa no llevan dirección).
   const direccionPendiente = !cab.ventaDirecta.activa && cab.cabecera.metodoEntrega !== METODO_ENTREGA.RetiroEnLocal && (cab.direccion.cargando || cab.direccion.error)
-  const avisos = avisosVenta(lineas, { tipo, tope, exento, descuentoGeneral: descuentoValido, verCantidades, yaReservadas })
+  const avisos = avisosVenta(lineas, { tipo, tope, exento, descuentoGeneral: descuentoValido, verCantidades, venderSinStock, yaReservadas })
   // La cesión no viaja en el autoguardado (el borrador es Presupuesto); va al confirmar, y siempre a autorización.
   if (cab.porcentajeCedido) avisos.porAutorizar.push('cediste parte de tu comisión')
   // El servidor dice con las reglas del alta si el pedido queda por autorizar y por qué (los 6 motivos,

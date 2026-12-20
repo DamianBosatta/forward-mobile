@@ -69,6 +69,7 @@ const CORRESPONDENCIAS: readonly Correspondencia[] = [
   { app: /^\/cuentas(\/[^/]+)?$/, destino: () => web('/finanzas/cuentas-corrientes') },
   { app: /^\/tesoreria\/pagos\/pagar$/, destino: () => web('/finanzas/tesoreria') },
   { app: /^\/tesoreria\/pagos(\/[^/]+)?$/, destino: () => web('/finanzas/pagos') },
+  { app: /^\/tesoreria\/efectivo-entre-cajas$/, destino: () => web('/finanzas/caja') },
   { app: /^\/tesoreria(\/transferencia|\/pagar-servicio)?$/, destino: () => web('/finanzas/tesoreria') },
 
   // Catálogo y stock.

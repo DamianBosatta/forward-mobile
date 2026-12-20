@@ -26,6 +26,12 @@ export function importeParada(p: ParadaDto): { rotulo: string; valor: number; aC
     : { rotulo: 'Total del pedido', valor: p.montoTotal, aCobrar: false }
 }
 
+/**
+ * El valor de la boleta que lleva el chofer: el total del pedido con IVA, cualquiera sea la forma de pago (planilla 20-12, S10).
+ * Va siempre junto al chip de cobro; lo que se cobra en la calle (`importeParada`) sigue sumando solo lo cobrable.
+ */
+export const totalDelPedido = (p: ParadaDto): number => p.montoTotal
+
 /** Leyenda de las filas donde no hay nada que cobrar en la calle. */
 export function leyendaSinCobro(p: ParadaDto): string | null {
   if (p.tipoCobro === 'Pagado') return 'nada que cobrar'

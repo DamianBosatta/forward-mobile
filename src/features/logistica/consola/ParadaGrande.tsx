@@ -5,7 +5,7 @@ import { FONT, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { ParadaDto } from '@/libs/api-client/types'
-import { chipCobro, etiquetaNota, importeParada } from './cobroParada'
+import { chipCobro, etiquetaNota, importeParada, totalDelPedido } from './cobroParada'
 import { piezasDeParada } from './piezasParada'
 import { HorarioDelDia } from './HorarioDelDia'
 import type { GrupoDeRuta } from './hojaDeRuta'
@@ -47,7 +47,13 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
           <Text style={{ ...typeScale.secundario, fontFamily: FONT.extrabold, fontWeight: '800', color: c.lime }}>{`Parada ${numero} de ${total}`}</Text>
         </View>
         {grupo ? <StatusChip estado="pendiente" label={resumenDeGrupo(grupo)} /> : null}
-        {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
+        {/* S10: el total de la boleta (con IVA) se ve siempre junto al chip de cobro; "A cobrar" solo suma lo que se cobra en la calle. */}
+        {chip ? (
+          <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+            <StatusChip estado={chip.estado} label={chip.label} />
+            <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink }}>{`Total ${formatImporte(totalDelPedido(parada))}`}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: space[1] }}>
         {/* The address is the delivery point and what the driver navigates by: it leads, large; the client name is the second line. */}

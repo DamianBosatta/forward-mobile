@@ -15,7 +15,7 @@ import { calcularSubtotalConDescuento, canViewCost, pctFromPrecio, precioFromPct
 import { calcularRentabilidadVenta } from '@/features/ventas/lib/rentabilidad-venta'
 import { multiploDe, precioServidor, unidadesPorBultoDe, vendePorBulto, type LineaCarrito } from '../lib/carrito'
 import { useAlcanzaStock } from '../hooks/useAlcanzaStock'
-import { disponibleParaLinea, faltaStock } from '../lib/avisos'
+import { disponibleParaLinea, faltaStock, faltaStockPideAutorizacion } from '../lib/avisos'
 import { MENSAJE_TOPE_SIN_CONFIGURAR, avisoPiso, avisoTope, leerNumero, mostrarNumero } from '../lib/linea'
 import { MAX_DIGITOS, TOPE_CANTIDAD, errorDeCantidad, limitarDigitos } from '../lib/teclado'
 import { chipsDeDescuento, presentacionDe, rotuloPresentacion, unidadesDe, valorEn, convertirModo, modoInicialDeVenta, type ModoCantidad } from '../lib/presentacion'
@@ -72,6 +72,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
   const tope = user?.maxDescuentoPorcentaje ?? 0
   const exento = hasCapability(user?.permissions, 'CAP_EXENTO_TOPE_DESCUENTO')
   const verStock = hasCapability(user?.permissions, 'CAP_VER_CANTIDADES_STOCK')
+  const venderSinStock = hasCapability(user?.permissions, 'CAP_VENDER_SIN_STOCK')
   const verCosto = canViewCost(user?.permissions)
 
   const unidadesIniciales = linea?.cantidad ?? minimo
@@ -101,7 +102,9 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
   const deMas = faltaStock(lineaTipeada, verStock, yaReservadas)
   // Sin cantidades: el servidor dice si lo tipeado alcanza (sí/no). Al editar no: el `disponible` ya descuenta lo reservado.
   const { noAlcanzan } = useAlcanzaStock([{ productoId: p.id, cantidad: errorCantidad === null ? unidades : 0 }], !yaReservada)
-  const noAlcanza = !deMas && noAlcanzan.has(p.id)
+  // Con CAP_VENDER_SIN_STOCK la falta de stock no pide autorización (misma regla que `avisosDeVenta`).
+  const deMasPideAutorizar = faltaStockPideAutorizacion(lineaTipeada, { verCantidades: verStock, venderSinStock, yaReservadas })
+  const noAlcanza = !deMas && !venderSinStock && noAlcanzan.has(p.id)
   const margen = verCosto
     ? calcularRentabilidadVenta({ detalles: [{ precioUnitario: precioFinal, precioCostoSnapshot: p.precioCompraBase, cantidad: unidades }], subtotalBruto: precioFinal * unidades, montoDescuento: 0 })
     : null
@@ -182,7 +185,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
                 </View>
               )}
             </View>
-            {deMas ? <Notice tone="advertencia">Pediste más de lo disponible: la venta va a autorización</Notice> : null}
+            {deMasPideAutorizar ? <Notice tone="advertencia">Pediste más de lo disponible: la venta va a autorización</Notice> : null}
             {noAlcanza ? <Notice tone="advertencia">No alcanza el stock, va a pedir autorización</Notice> : null}
 
             <View style={{ gap: space[2] }}>

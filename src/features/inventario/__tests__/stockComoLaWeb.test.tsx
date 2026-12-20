@@ -74,6 +74,7 @@ function servidor(url: string) {
 }
 
 const CANTIDADES = { module: 'CAP_VER_CANTIDADES_STOCK', canRead: true }
+const MOVER = { module: 'CAP_MOVER_STOCK', canRead: true }
 const COSTOS = { module: 'CAP_VER_COSTOS', canRead: true }
 function conUsuario(extra: { module: string; canRead: boolean }[] = []) {
   useAuthStore.setState({
@@ -288,7 +289,16 @@ describe('Detalle del producto (lámina 5) y movimientos (lámina 6)', () => {
     expect(within(hoja).queryByText('Información adicional disponible solo para roles de gestión.')).toBeNull()
   })
 
+  it('sin CAP_MOVER_STOCK el detalle no ofrece "Ver movimientos" ni pide el historial (planilla 20-12, S2)', async () => {
+    pintar()
+    await abrir()
+    await abrirDetalle()
+    expect(screen.queryByRole('button', { name: 'Ver movimientos' })).toBeNull()
+    expect(urls().some((u) => u.startsWith('/api/v1/Stocks/movimientos'))).toBe(false)
+  })
+
   it('"Ver movimientos" lista tipo, fecha, cantidad con signo, observación y quién', async () => {
+    conUsuario([MOVER])
     pintar()
     await abrir()
     await abrirDetalle()
@@ -305,6 +315,7 @@ describe('Detalle del producto (lámina 5) y movimientos (lámina 6)', () => {
 
   it('sin movimientos y con error, los textos de la web', async () => {
     movimientos = () => Promise.resolve({ ...MOVIMIENTOS, items: [], totalCount: 0 })
+    conUsuario([MOVER])
     pintar()
     await abrir()
     await abrirDetalle()
@@ -314,6 +325,7 @@ describe('Detalle del producto (lámina 5) y movimientos (lámina 6)', () => {
 
   it('movimientos con error', async () => {
     movimientos = () => Promise.reject(new Error('boom'))
+    conUsuario([MOVER])
     pintar()
     await abrir()
     await abrirDetalle()

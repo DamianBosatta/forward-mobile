@@ -1,7 +1,7 @@
 import React from 'react'
 import { ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { ArrowLeftRight, HandCoins, Landmark, Zap } from 'lucide-react-native'
+import { ArrowLeftRight, HandCoins, Landmark, Send, Zap } from 'lucide-react-native'
 import { usePuedePagarServicio } from '@/features/gastos/lib/permiso'
 import { space, useColors } from '@/libs/theme'
 import { FormContainer, Notice, TopBar, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
@@ -10,6 +10,7 @@ import { MOTIVO_SIN_PERMISO_DE_SERVICIO, MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA } f
 import { FilaDeTesoreria } from '@/features/tesoreria/components/FilaDeTesoreria'
 import { usePuedeVerPagos } from '@/features/pagos/lib/permiso'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
+import { usePermissions } from '@/core/auth/RequirePermission'
 
 /** Aviso de la lámina tesoreria-inicio: el cobro de un cliente no se carga desde Tesorería. */
 const AVISO_COBROS_DE_CLIENTES = 'Los cobros de clientes se cargan desde la ficha del cliente, con "Cobrar".'
@@ -36,6 +37,8 @@ export default function TesoreriaScreen() {
   const cargarCheque = usePuedeCobrar()
   // Como la ruta /finanzas/pagos de la web (MOD_PAGOS:Read + CAP_VER_TESORERIA): sin ella no se ofrece.
   const verPagos = usePuedeVerPagos()
+  // Efectivo entre cajas (S6): los endpoints piden CAP_OPERAR_CAJA; sin ella la fila no se ofrece.
+  const operaCaja = usePermissions().hasCapability('CAP_OPERAR_CAJA')
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -59,6 +62,14 @@ export default function TesoreriaScreen() {
               motivo={pagarServicio ? undefined : MOTIVO_SIN_PERMISO_DE_SERVICIO}
               onPress={() => router.push('/(tabs)/tesoreria/pagar-servicio')}
             />
+            {operaCaja ? (
+              <FilaDeTesoreria
+                icon={Send}
+                title="Efectivo entre cajas"
+                subtitle="Mandá efectivo a otro depósito o recibí el que te mandaron"
+                onPress={() => router.push('/(tabs)/tesoreria/efectivo-entre-cajas')}
+              />
+            ) : null}
             {verPagos ? (
               <FilaDeTesoreria
                 icon={HandCoins}

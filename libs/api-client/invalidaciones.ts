@@ -198,6 +198,11 @@ export function invalidarCaja(queryClient: Qc): Promise<void> {
   return refrescar(queryClient, finanzasKeys.caja, finanzasKeys.cajas)
 }
 
+/** La plata cambió de caja (o volvió): cajas y la lista de transferencias de efectivo, también tras un 409. */
+export function invalidarPorTransferenciaDeEfectivo(queryClient: Qc): Promise<void> {
+  return juntar(invalidarCaja(queryClient), refrescar(queryClient, ['caja', 'transferencias']))
+}
+
 /** Tesorería y la lista de pagos y cobros (sale de la misma fuente). */
 function invalidarTesoreria(queryClient: Qc): Promise<void> {
   return refrescar(queryClient, tesoreriaKeys.all, pagosKeys.all)

@@ -5,6 +5,8 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { mostrarNumero } from '@/core/utils/numero'
+import { hasCapability } from '@/features/auth/lib/capabilities'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useProducto } from '@/libs/api-client/productos'
 import type { StockItem } from '@/libs/api-client/types'
 import { useRentabilidadDeProducto } from '../hooks/useConsultasDeStock'
@@ -91,6 +93,8 @@ interface Props {
 export function DetalleDeStock({ item, onCerrar, veCostos }: Props) {
   const c = useColors()
   const [movimientos, setMovimientos] = React.useState(false)
+  // Historial de movimientos: solo para quien mueve stock (planilla 20-12, S2); el vendedor consulta, no ve el historial.
+  const muevePorStock = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_MOVER_STOCK')
   if (!item) return null
   const alerta = item.enAlerta === true
   const cerrar = () => {
@@ -144,8 +148,12 @@ export function DetalleDeStock({ item, onCerrar, veCostos }: Props) {
           <Text style={[typeScale.secundario, { color: c.textSecondary, textAlign: 'center' }]}>Información adicional disponible solo para roles de gestión.</Text>
         )}
       </ScrollView>
-      <Button label="Ver movimientos" variant="secundario" icon={History} onPress={() => setMovimientos(true)} />
-      <MovimientosDeStock visible={movimientos} onCerrar={() => setMovimientos(false)} productoId={item.productoId} producto={item.producto} />
+      {muevePorStock ? (
+        <>
+          <Button label="Ver movimientos" variant="secundario" icon={History} onPress={() => setMovimientos(true)} />
+          <MovimientosDeStock visible={movimientos} onCerrar={() => setMovimientos(false)} productoId={item.productoId} producto={item.producto} />
+        </>
+      ) : null}
     </BottomSheet>
   )
 }

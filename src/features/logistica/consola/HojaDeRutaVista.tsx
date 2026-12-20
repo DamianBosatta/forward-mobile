@@ -9,7 +9,7 @@ import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import type { GrupoDeRuta, ItemPospuesto, ItemRuta, LugarDeGrupo, ParadaNumerada, ProveedorNumerado, ResumenRuta } from './hojaDeRuta'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
 import { ChipPospuesta } from './ChipPospuesta'
-import { chipCobro, etiquetaNota, importeParada, leyendaSinCobro } from './cobroParada'
+import { chipCobro, etiquetaNota, importeParada, leyendaSinCobro, totalDelPedido } from './cobroParada'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import { PARADA_COBRO_PENDIENTE } from '@/features/cobros/paradaCobro'
 import { ParadaGrande } from './ParadaGrande'
@@ -278,12 +278,18 @@ function Fila({ n, pospuestaA, onIrAhora }: { n: ParadaNumerada; pospuestaA?: nu
         {/* Las ya reportadas (Hechas) muestran el total del pedido como antes: no hay nada que cobrar. */}
         {!pendiente ? (
           <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.text }}>{formatImporte(parada.montoTotal)}</Text>
-        ) : leyendaSinCobro(parada) ? (
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-            {[etiquetaNota(parada), leyendaSinCobro(parada)].filter(Boolean).join(' · ')}
-          </Text>
         ) : (
-          <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.text }}>{formatImporte(importeParada(parada).valor)}</Text>
+          // S10: el total de la boleta se ve siempre; debajo, lo que no se cobra ("no se cobra") o lo que se cobra en la calle.
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.text }}>{formatImporte(totalDelPedido(parada))}</Text>
+            {leyendaSinCobro(parada) ? (
+              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
+                {[etiquetaNota(parada), leyendaSinCobro(parada)].filter(Boolean).join(' · ')}
+              </Text>
+            ) : importeParada(parada).aCobrar ? (
+              <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary }}>{`A cobrar ${formatImporte(importeParada(parada).valor)}`}</Text>
+            ) : null}
+          </View>
         )}
       </View>
       {pendiente ? <PlanParada parada={parada} /> : null}
