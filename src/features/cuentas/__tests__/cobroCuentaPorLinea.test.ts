@@ -30,6 +30,14 @@ describe('cuenta y comprobante por línea', () => {
     expect(r.payload.lineas[1]).toEqual({ medioPagoId: 'm-ef', monto: 50 })
   })
 
+  it('una línea de tarjeta (entra al acreditarse) no manda cuenta propia, sea la primera o una de las otras', () => {
+    const tarjeta = { medioPagoId: 'm-tj', esCheque: false, requiereCaja: false, entraAlAcreditarse: true }
+    const f: FormCobro = { ...combinado({ ...tarjeta, monto: '50', cuentaPropiaId: 'cp-mp' }), ...tarjeta }
+    const r = armarCobro('c1', f)
+    if ('error' in r) throw new Error(r.error)
+    expect(r.payload.lineas).toEqual([{ medioPagoId: 'm-tj', monto: 100 }, { medioPagoId: 'm-tj', monto: 50 }])
+  })
+
   it('la cuenta y la foto de una línea se guardan y se vuelven a abrir con ella', () => {
     const conPrimera = combinado({ ...transferencia, monto: '50' })
     const editada = aplicarBorrador(conPrimera, 1, { ...borradorDe(conPrimera, 1), cuentaPropiaId: 'cp-mp', comprobanteUrl: FOTO })

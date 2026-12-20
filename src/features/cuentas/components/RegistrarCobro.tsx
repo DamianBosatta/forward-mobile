@@ -19,6 +19,7 @@ import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import { claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, rutaDelCobro, type BorradorDeCobro, type Objetivo } from '../hooks/borradorDelCobro'
 import { revalidarCobro } from '../hooks/revalidarCobro'
 import { useMediosOperables } from '../hooks/useMediosOperables'
+import { entraAlAcreditarse } from '../lib/mediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
@@ -221,7 +222,10 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
           titulo="Medio"
           opciones={operables.filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
           valor={f.medioPagoId}
-          onCambio={id => setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!medios.data?.find(m => m.id === id)?.esCheque, requiereCaja: !!medios.data?.find(m => m.id === id)?.requiereCaja }))}
+          onCambio={id => {
+            const m = medios.data?.find(x => x.id === id)
+            setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja, entraAlAcreditarse: entraAlAcreditarse(m, 'cliente') }))
+          }}
         />
         {conCaja ? <CajaDelCobroInline caja={cajaDelCobro} /> : null}
         {medios.error ? <Notice tone="peligro">{mensajeDelServidor(medios.error, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
@@ -262,6 +266,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
             onCuenta={id => setF(p => ({ ...p, cuentaPropiaId: id }))}
             onComprobante={u => setF(p => ({ ...p, comprobanteUrl: u }))}
             onSubiendo={setSubiendo}
+            conCuenta={!entraAlAcreditarse(medio, 'cliente')}
           />
         ) : null}
 

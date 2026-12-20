@@ -4,6 +4,7 @@ import { space, useColors } from '@/libs/theme'
 import { Button, Field } from '@/core/ui/fw'
 import type { MedioDePago } from '../api/cobros'
 import type { OtroMedio } from '../lib/cobro'
+import { entraAlAcreditarse } from '../lib/mediosOperables'
 import { DestinoDelCobro } from './DestinoDelCobro'
 import { ElegirChip } from './ElegirChip'
 
@@ -43,7 +44,8 @@ export function OtrosMediosDelCobro({ medios, valor, onCambio, disabled, onSubie
               onCambio={id => {
                 const m = medios.find(x => x.id === id)
                 // Otro medio, otra cuenta: la elegida para el anterior no se arrastra (como en la primera línea).
-                cambiar(i, { medioPagoId: id, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja, cuentaPropiaId: null })
+                // Este formulario es solo de cobro a un cliente (`RegistrarCobro`).
+                cambiar(i, { medioPagoId: id, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja, entraAlAcreditarse: entraAlAcreditarse(m, 'cliente'), cuentaPropiaId: null })
               }}
             />
             <Field label={`Monto del medio ${n}`} value={o.monto} onChangeText={v => cambiar(i, { monto: v })} keyboardType="decimal-pad" alignRight />
@@ -57,6 +59,7 @@ export function OtrosMediosDelCobro({ medios, valor, onCambio, disabled, onSubie
                 onSubiendo={onSubiendo}
                 tituloCuenta={`Cuenta donde entró (medio ${n})`}
                 queFoto={`del comprobante del medio ${n}`}
+                conCuenta={!entraAlAcreditarse(medio, 'cliente')}
               />
             ) : null}
             <Button label={`Quitar el medio ${n}`} variant="secundario" disabled={disabled} onPress={() => onCambio(otros => otros.filter((_, j) => j !== i))} />

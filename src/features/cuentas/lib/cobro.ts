@@ -27,6 +27,8 @@ export interface FormCobro {
   esCheque: boolean
   /** El medio elegido entra a una caja de efectivo: el servidor necesita saber de qué depósito. */
   requiereCaja: boolean
+  /** Medio de tarjeta en un cobro (`entraAlAcreditarse`): no lleva cuenta propia, la cuenta se elige al acreditar. */
+  entraAlAcreditarse?: boolean
   depositoId: string | null
   referencia: string
   cheque: { numero: string; banco: string; titular: string; emision: string; pago: string }
@@ -51,6 +53,8 @@ export interface OtroMedio {
   monto: string
   esCheque: boolean
   requiereCaja: boolean
+  /** Ver `FormCobro.entraAlAcreditarse`. */
+  entraAlAcreditarse?: boolean
   /** Cuenta propia donde entró esta línea; null = la del medio (la decide el servidor). Un borrador viejo no la trae. */
   cuentaPropiaId?: string | null
   /** URL del comprobante de esta línea (`PagoLineaInput.comprobanteUrl`). Un borrador viejo no la trae. */
@@ -131,11 +135,14 @@ function escalaDeAlguno(montos: number[], nombre: string): string | null {
   return null
 }
 
-type DestinoDeLinea = Pick<OtroMedio, 'cuentaPropiaId' | 'requiereCaja' | 'esCheque'>
+type DestinoDeLinea = Pick<OtroMedio, 'cuentaPropiaId' | 'requiereCaja' | 'esCheque' | 'entraAlAcreditarse'>
 /** Cuenta y comprobante van con un medio que no entra a caja ni es cheque: lo que muestra `DestinoDelCobro`. */
 const llevaComprobante = (l: Omit<DestinoDeLinea, 'cuentaPropiaId'>) => !l.requiereCaja && !l.esCheque
-/** La cuenta propia solo vale para un medio que no entra a caja ni es cheque (el servidor la ignora en los demás). */
-const vaACuentaPropia = (l: DestinoDeLinea) => !!l.cuentaPropiaId && llevaComprobante(l)
+/**
+ * La cuenta propia solo vale para un medio que no entra a caja ni es cheque (el servidor la ignora en los demás), ni
+ * para la tarjeta que entra al acreditarse: el servidor la rechaza (`CuentaPropiaEnLineaDeTarjeta`, E0-4).
+ */
+const vaACuentaPropia = (l: DestinoDeLinea) => !!l.cuentaPropiaId && llevaComprobante(l) && !l.entraAlAcreditarse
 
 function armarOtrosMedios(f: FormCobro): { lineas: LineaCobro[] } | { error: string } {
   if (f.otrosMedios.length === 0) return { lineas: [] }

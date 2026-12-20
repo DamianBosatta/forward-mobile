@@ -7,8 +7,8 @@ type MedioConCondiciones = Pick<MedioDePago, 'id' | 'requiereCaja' | 'esCheque' 
  * Un cobro con un medio de tarjeta (comisión o días de acreditación, no cheque) no entra a ninguna cuenta propia
  * al cobrarlo: entra el bruto recién al acreditarse. Misma regla que `entraAlAcreditarse` de la web (E0-4, B-202).
  */
-const entraAlAcreditarse = (m: MedioConCondiciones, contraparte: Contraparte) =>
-  contraparte === 'cliente' && !m.esCheque && ((m.comisionPorcentaje ?? 0) > 0 || (m.diasAcreditacion ?? 0) > 0)
+export const entraAlAcreditarse = (m: Pick<MedioDePago, 'esCheque' | 'comisionPorcentaje' | 'diasAcreditacion'> | undefined, contraparte: Contraparte) =>
+  contraparte === 'cliente' && !!m && !m.esCheque && ((m.comisionPorcentaje ?? 0) > 0 || (m.diasAcreditacion ?? 0) > 0)
 
 /**
  * Los medios que un cobro o un pago puede ofrecer, según las cuentas propias que el usuario opera

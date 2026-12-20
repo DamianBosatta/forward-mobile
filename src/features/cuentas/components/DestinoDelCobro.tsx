@@ -20,6 +20,8 @@ interface Props {
   tituloCuenta?: string
   /** De qué es la foto, para los botones; con varias líneas en la misma pantalla dice de qué medio. */
   queFoto?: string
+  /** Sin selector de cuenta: la tarjeta que entra al acreditarse no lleva cuenta propia (solo la foto). */
+  conCuenta?: boolean
 }
 
 /**
@@ -29,12 +31,12 @@ interface Props {
  * donde iría el selector, con Reintentar (RED-11); lo que se manda no cambia. Un 404 de un servidor anterior no es una
  * falla: ahí nunca hubo lista y no se avisa.
  */
-export function DestinoDelCobro({ medio, cuentaPropiaId, comprobanteUrl, onCuenta, onComprobante, onSubiendo, tituloCuenta = 'Cuenta donde entró', queFoto = 'del comprobante' }: Props) {
+export function DestinoDelCobro({ medio, cuentaPropiaId, comprobanteUrl, onCuenta, onComprobante, onSubiendo, tituloCuenta = 'Cuenta donde entró', queFoto = 'del comprobante', conCuenta = true }: Props) {
   const c = useColors()
   const { canDo } = usePermissions()
   const cuentas = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
-  const opciones = cuentas.error ? [] : (cuentas.data ?? []).map(k => ({ id: k.id, label: k.nombre }))
-  const noCargo = !!cuentas.error && !(cuentas.error instanceof ApiError && cuentas.error.status === 404)
+  const opciones = !conCuenta || cuentas.error ? [] : (cuentas.data ?? []).map(k => ({ id: k.id, label: k.nombre }))
+  const noCargo = conCuenta && !!cuentas.error && !(cuentas.error instanceof ApiError && cuentas.error.status === 404)
   // Lo que se manda no cambia: la cuenta ya elegida, o ninguna y el servidor usa la del medio.
   const adonde = cuentaPropiaId ? 'a la cuenta que ya elegiste' : 'a la cuenta del medio de pago'
 

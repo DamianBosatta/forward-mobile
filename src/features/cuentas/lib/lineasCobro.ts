@@ -11,6 +11,7 @@ export function formCobroVacio(): FormCobro {
     medioPagoId: null,
     esCheque: false,
     requiereCaja: false,
+    entraAlAcreditarse: false,
     depositoId: null,
     referencia: '',
     cheque: { numero: '', banco: '', titular: '', emision: hoy, pago: hoy },
@@ -36,7 +37,7 @@ export interface LineaDelCobro {
 }
 
 /** Lo que se edita en la pantalla "Medio y monto": el medio, su monto, su cuenta, su comprobante y, solo en la línea 0, el cheque. */
-export type BorradorMedio = Pick<FormCobro, 'medioPagoId' | 'monto' | 'esCheque' | 'requiereCaja' | 'cheque' | 'cuentaPropiaId' | 'comprobanteUrl' | 'chequeFotoUrl'>
+export type BorradorMedio = Pick<FormCobro, 'medioPagoId' | 'monto' | 'esCheque' | 'requiereCaja' | 'entraAlAcreditarse' | 'cheque' | 'cuentaPropiaId' | 'comprobanteUrl' | 'chequeFotoUrl'>
 
 export function lineasDelCobro(f: FormCobro): LineaDelCobro[] {
   if (!f.medioPagoId) return []
@@ -62,6 +63,7 @@ const borradorVacio = (): BorradorMedio => ({
   monto: '',
   esCheque: false,
   requiereCaja: false,
+  entraAlAcreditarse: false,
   cheque: formCobroVacio().cheque,
   cuentaPropiaId: null,
   comprobanteUrl: null,
@@ -72,8 +74,8 @@ const borradorVacio = (): BorradorMedio => ({
 export function borradorDe(f: FormCobro, indice: number | null): BorradorMedio {
   if (indice === null) return borradorVacio()
   if (indice === 0) {
-    const { medioPagoId, monto, esCheque, requiereCaja, cheque, cuentaPropiaId, comprobanteUrl, chequeFotoUrl } = f
-    return { medioPagoId, monto, esCheque, requiereCaja, cheque, cuentaPropiaId, comprobanteUrl, chequeFotoUrl }
+    const { medioPagoId, monto, esCheque, requiereCaja, entraAlAcreditarse, cheque, cuentaPropiaId, comprobanteUrl, chequeFotoUrl } = f
+    return { medioPagoId, monto, esCheque, requiereCaja, entraAlAcreditarse, cheque, cuentaPropiaId, comprobanteUrl, chequeFotoUrl }
   }
   const o = f.otrosMedios[indice - 1]
   return { ...borradorVacio(), ...otroMedioABorrador(o) }
@@ -85,6 +87,7 @@ const otroMedioABorrador = (o: OtroMedio) => ({
   monto: o.monto,
   esCheque: o.esCheque,
   requiereCaja: o.requiereCaja,
+  entraAlAcreditarse: !!o.entraAlAcreditarse,
   cuentaPropiaId: o.cuentaPropiaId ?? null,
   comprobanteUrl: o.comprobanteUrl ?? null,
 })
@@ -96,7 +99,7 @@ export const esPrimeraLinea = (f: FormCobro, indice: number | null) => indice ==
 export function aplicarBorrador(f: FormCobro, indice: number | null, b: BorradorMedio): FormCobro {
   if (esPrimeraLinea(f, indice)) return { ...f, ...b }
   const otro: OtroMedio = {
-    medioPagoId: b.medioPagoId, monto: b.monto, esCheque: b.esCheque, requiereCaja: b.requiereCaja, cuentaPropiaId: b.cuentaPropiaId, comprobanteUrl: b.comprobanteUrl,
+    medioPagoId: b.medioPagoId, monto: b.monto, esCheque: b.esCheque, requiereCaja: b.requiereCaja, entraAlAcreditarse: b.entraAlAcreditarse, cuentaPropiaId: b.cuentaPropiaId, comprobanteUrl: b.comprobanteUrl,
   }
   if (indice === null) return { ...f, otrosMedios: [...f.otrosMedios, otro] }
   return { ...f, otrosMedios: f.otrosMedios.map((o, j) => (j === indice - 1 ? otro : o)) }

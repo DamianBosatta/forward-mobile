@@ -10,6 +10,7 @@ import { subirFotoCheque } from '../api/fotos'
 import type { FormCobro } from '../lib/cobro'
 import { textosDe, type Contraparte } from '../lib/contraparte'
 import { condicionesDelMedio } from '../lib/condicionesMedio'
+import { entraAlAcreditarse } from '../lib/mediosOperables'
 import type { BorradorMedio } from '../lib/lineasCobro'
 import { CajaDelCobroInline } from './CajaDelCobroInline'
 import { DestinoDelCobro } from './DestinoDelCobro'
@@ -53,7 +54,7 @@ export function MedioYMonto(p: Props) {
   const cheque = (campo: keyof FormCobro['cheque']) => (v: string) => onCambio({ ...b, cheque: { ...b.cheque, [campo]: v } })
   const elegir = (id: string) => {
     const m = p.medios.find(x => x.id === id)
-    onCambio({ ...b, medioPagoId: id, cuentaPropiaId: null, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja })
+    onCambio({ ...b, medioPagoId: id, cuentaPropiaId: null, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja, entraAlAcreditarse: entraAlAcreditarse(m, p.contraparte ?? 'cliente') })
   }
 
   return (
@@ -104,6 +105,7 @@ export function MedioYMonto(p: Props) {
               onComprobante={u => onCambio({ ...b, comprobanteUrl: u })}
               onSubiendo={p.onSubiendo}
               tituloCuenta={p.contraparte === 'proveedor' ? 'Cuenta de donde sale' : undefined}
+              conCuenta={!entraAlAcreditarse(medio, p.contraparte ?? 'cliente')}
             />
           ) : null}
         </FormContainer>
