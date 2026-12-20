@@ -529,6 +529,7 @@ export const CATALOGO_DE_ERRORES = {
   TransferenciaConCuentaDeCliente: { status: 400, mensaje: "Una transferencia interna es entre cuentas propias: la cuenta de un cliente se mueve solo por Pagos." },
   TransferenciaConCuentaDeProveedor: { status: 400, mensaje: "Una transferencia interna es entre cuentas propias: la cuenta de un proveedor se mueve solo con sus compras y pagos." },
   TransferenciaEfectivoMismoDeposito: { status: 400, mensaje: "El efectivo se transfiere a la caja de otro depósito, no a la misma." },
+  TransferenciaEfectivoMismoUsuario: { status: 400, mensaje: "No podés recibir una transferencia que mandaste vos." },
   TransferenciaEfectivoMotivoRequerido: { status: 400, mensaje: "Contá por qué rechazás la transferencia." },
   TransferenciaEfectivoNoEstaEnTransito: { status: 409, mensaje: "Esa transferencia ya no está en tránsito: ya se recibió, se rechazó o se canceló." },
   TransferenciaEstadoNoPermite: { status: 409, mensaje: "La transferencia no está en el estado que pide esta acción." },

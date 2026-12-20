@@ -17955,6 +17955,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -21910,6 +21911,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -21958,6 +21960,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -30676,6 +30679,7 @@ export interface components {
             socioDireccion?: string | null;
             socioNombre?: string | null;
             comprobanteProveedor?: string | null;
+            origen: components["schemas"]["OrigenMovimientoCaja"];
         };
         MovimientoCajaPendienteDto: {
             esDeOtroDeposito?: boolean;
@@ -31041,6 +31045,8 @@ export interface components {
         /** @enum {string} */
         OrigenFactura: "Viaje" | "Despacho" | "APedido" | "PorConcepto";
         /** @enum {string} */
+        OrigenMovimientoCaja: "Otro" | "CobroCliente" | "PagoProveedor" | "Rendicion" | "Transferencia" | "Manual";
+        /** @enum {string} */
         OrigenTalonarioRemito: "Autoimpresor" | "Imprenta";
         PagarComisionVendedorCommand: {
             claveIdempotencia: string | null;
@@ -31334,6 +31340,7 @@ export interface components {
             pagoEntregaId?: string | null;
             /** Format: uuid */
             notaCreditoEntregaId?: string | null;
+            tieneRemito: boolean;
             firmaFotoUrl?: string | null;
             /** Format: double */
             montoFirmado?: number | null;
