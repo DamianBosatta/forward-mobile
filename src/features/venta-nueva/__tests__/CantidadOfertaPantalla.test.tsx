@@ -17,6 +17,7 @@ jest.mock('@/core/api/client', () => ({
 }))
 
 const VER_STOCK = { module: 'CAP_VER_CANTIDADES_STOCK', canRead: true }
+const VENDER_SIN_STOCK = { module: 'CAP_VENDER_SIN_STOCK', canRead: true }
 const VER_COSTOS = { module: 'CAP_VER_COSTOS', canRead: true }
 const conUsuario = (maxDescuentoPorcentaje: number, permissions: object[] = []) =>
   useAuthStore.setState({ user: { roles: ['Vendedor'], permissions, maxDescuentoPorcentaje } as never })
@@ -196,6 +197,22 @@ describe('Cantidad y oferta: stock en vivo y más de lo disponible (S6, S7)', ()
     abrir(bulto10({ disponible: 5 }), { yaReservada: 10 })
     await userEvent.press(screen.getByRole('button', { name: 'Bultos' }))
     await userEvent.press(screen.getByRole('button', { name: 'Uno más' }))
+    expect(screen.getByText('Pediste más de lo disponible: la venta va a autorización')).toBeTruthy()
+  })
+
+  it('con CAP_VENDER_SIN_STOCK pedir de más no manda la venta a autorización', async () => {
+    conUsuario(15, [VER_STOCK, VENDER_SIN_STOCK])
+    abrir(bulto10({ disponible: 5 }))
+    await userEvent.press(screen.getByRole('button', { name: 'Bultos' }))
+    expect(screen.queryByText(/va a autorización/)).toBeNull()
+    expect(screen.getByLabelText('Te quedan: -5')).toBeTruthy()
+    expect(listo()).toBeEnabled()
+  })
+
+  it('sin CAP_VENDER_SIN_STOCK sigue avisando que va a autorización', async () => {
+    conUsuario(15, [VER_STOCK])
+    abrir(bulto10({ disponible: 5 }))
+    await userEvent.press(screen.getByRole('button', { name: 'Bultos' }))
     expect(screen.getByText('Pediste más de lo disponible: la venta va a autorización')).toBeTruthy()
   })
 

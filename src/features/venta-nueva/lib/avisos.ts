@@ -42,6 +42,10 @@ export const disponibleParaLinea = (l: LineaCarrito, yaReservadas?: YaReservadas
 export const faltaStock = (l: LineaCarrito, verCantidades = true, yaReservadas?: YaReservadas): boolean =>
   isLineaSinStock({ cantidad: l.cantidad, stockDisponible: disponibleParaLinea(l, yaReservadas), puedeVenderse: l.producto.puedeVenderse }, verCantidades)
 
+/** La falta de stock de la línea manda la venta a autorización, salvo con `CAP_VENDER_SIN_STOCK`. Una sola regla para el aviso y para `avisosDeVenta`. */
+export const faltaStockPideAutorizacion = (l: LineaCarrito, ctx: Pick<ContextoAvisos, 'verCantidades' | 'venderSinStock' | 'yaReservadas'>): boolean =>
+  !ctx.venderSinStock && faltaStock(l, ctx.verCantidades, ctx.yaReservadas)
+
 /** Descuento compuesto de la línea con el general: (1 − ítem) × (1 − general), como el servidor. */
 export const pctCompuesto = (item: number, general: number) => 100 * (1 - (1 - item / 100) * (1 - general / 100))
 
@@ -63,7 +67,7 @@ export function avisosVenta(lineas: LineaCarrito[], ctx: ContextoAvisos): { porA
   if (!esPedido) return { porAutorizar, rechazos }
   if (superaTope) porAutorizar.push('un descuento supera tu tope')
   if (pisos.includes('amarillo')) porAutorizar.push('un precio queda debajo del mínimo')
-  if (!ctx.venderSinStock && lineas.some((l) => faltaStock(l, ctx.verCantidades, ctx.yaReservadas))) porAutorizar.push('falta stock')
+  if (lineas.some((l) => faltaStockPideAutorizacion(l, ctx))) porAutorizar.push('falta stock')
   return { porAutorizar, rechazos }
 }
 
