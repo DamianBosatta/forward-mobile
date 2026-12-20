@@ -1,7 +1,7 @@
 // El formulario de una sola pantalla (panel de la tablet de Cuentas): los cuerpos que manda y la clave de
 // idempotencia, fijados para que el cobro en pasos no los cambie (mismos escenarios en cobroPayloads.pasos).
 import React from 'react'
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { RegistrarCobro } from '../components/RegistrarCobro'
 import { COBRO_CON_LO_DE_ANTES, COBRO_YA_ESTABA } from '../components/CobroListo'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
@@ -39,14 +39,18 @@ async function llenar(e: Pick<Escenario, 'lineas' | 'imputar' | 'referencia'>) {
       fireEvent.changeText(await screen.findByLabelText(`Monto del medio ${i + 1}`), l.monto)
       await userEvent.press(screen.getAllByRole('radio', { name: l.medio })[i])
     }
-    if (l.cuenta) await userEvent.press(await screen.findByRole('radio', { name: l.cuenta }, ESPERA))
+    // Desde el segundo medio, su cuenta se elige en su propio grupo (el del primero sigue en pantalla).
+    if (l.cuenta) {
+      const cuentas = i === 0 ? screen : within(await screen.findByLabelText(`Cuenta donde entró (medio ${i + 1})`, {}, ESPERA))
+      await userEvent.press(await cuentas.findByRole('radio', { name: l.cuenta }, ESPERA))
+    }
     if (l.cheque) {
       fireEvent.changeText(screen.getByLabelText('N.º de cheque'), l.cheque.numero)
       fireEvent.changeText(screen.getByLabelText('Banco'), l.cheque.banco)
       fireEvent.changeText(screen.getByLabelText('Titular'), l.cheque.titular)
     }
     if (l.foto) {
-      const que = l.cheque ? 'del cheque' : 'del comprobante'
+      const que = l.cheque ? 'del cheque' : i === 0 ? 'del comprobante' : `del comprobante del medio ${i + 1}`
       await userEvent.press(await screen.findByRole('button', { name: `Sacar foto ${que}` }, ESPERA))
       await userEvent.press(await screen.findByText('Se ve bien, usar', {}, ESPERA))
       await screen.findByText(`Foto ${que} cargada`, {}, ESPERA)

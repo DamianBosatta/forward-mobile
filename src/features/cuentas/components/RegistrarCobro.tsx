@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -61,7 +61,10 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
   // Ya registrado, el comprobante sigue a la vista aunque el servidor deje de mostrar el cliente.
   const cliente = useUltimoLeido(socio.data, !!cobro)
-  const [subiendo, setSubiendo] = useState(false)
+  // Fotos subiendo a la vez (la del primer medio y la de cada otro): se registra recién cuando terminan todas.
+  const [subidas, setSubidas] = useState(0)
+  const subiendo = subidas > 0
+  const setSubiendo = useCallback((empezo: boolean) => setSubidas(n => Math.max(0, n + (empezo ? 1 : -1))), [])
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
   const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
   const { hasCapability, canDo } = usePermissions()
@@ -265,8 +268,9 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
         <OtrosMediosDelCobro
           medios={operables}
           valor={f.otrosMedios}
-          onCambio={otrosMedios => setF(p => ({ ...p, otrosMedios }))}
+          onCambio={cambio => setF(p => ({ ...p, otrosMedios: cambio(p.otrosMedios) }))}
           disabled={registrar.isPending || subiendo}
+          onSubiendo={setSubiendo}
         />
 
         <Field label="Referencia (opcional)" maxLength={500} value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />

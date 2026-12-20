@@ -18,6 +18,8 @@ interface Props {
   onSubiendo: (subiendo: boolean) => void
   /** En un pago a un proveedor la cuenta es de donde sale la plata. */
   tituloCuenta?: string
+  /** De qué es la foto, para los botones; con varias líneas en la misma pantalla dice de qué medio. */
+  queFoto?: string
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * donde iría el selector, con Reintentar (RED-11); lo que se manda no cambia. Un 404 de un servidor anterior no es una
  * falla: ahí nunca hubo lista y no se avisa.
  */
-export function DestinoDelCobro({ medio, cuentaPropiaId, comprobanteUrl, onCuenta, onComprobante, onSubiendo, tituloCuenta = 'Cuenta donde entró' }: Props) {
+export function DestinoDelCobro({ medio, cuentaPropiaId, comprobanteUrl, onCuenta, onComprobante, onSubiendo, tituloCuenta = 'Cuenta donde entró', queFoto = 'del comprobante' }: Props) {
   const c = useColors()
   const { canDo } = usePermissions()
   const cuentas = useCuentasDeDestino(canDo('MOD_PAGOS', 'create'))
@@ -51,7 +53,7 @@ export function DestinoDelCobro({ medio, cuentaPropiaId, comprobanteUrl, onCuent
           <Button label="Reintentar" accessibilityLabel="Reintentar las cuentas" variant="secundario" onPress={() => { void cuentas.refetch() }} loading={cuentas.isFetching} />
         </View>
       ) : null}
-      <FotoDelCobro que="del comprobante" url={comprobanteUrl} subir={subirComprobanteCobro} onUrl={onComprobante} onSubiendo={onSubiendo} />
+      <FotoDelCobro que={queFoto} url={comprobanteUrl} subir={subirComprobanteCobro} onUrl={onComprobante} onSubiendo={onSubiendo} />
     </>
   )
 }

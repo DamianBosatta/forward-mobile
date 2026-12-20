@@ -22,7 +22,7 @@ interface Props {
   errorMedios: unknown
   borrador: BorradorMedio
   onCambio: (b: BorradorMedio) => void
-  /** La primera línea del cobro: la única con cuenta donde entró, foto del comprobante y datos del cheque. */
+  /** La primera línea del cobro: la única con datos del cheque (la cuenta y el comprobante van en todas). */
   primera: boolean
   /** Pago a un proveedor: el cheque es propio y la cuenta, de donde sale. Por defecto, el cobro. */
   contraparte?: Contraparte
@@ -42,7 +42,7 @@ interface Props {
 /**
  * "Medio y monto" (maqueta "Cobros como venta", frames 7 a 9; el lugar de "Cantidad y oferta" en la venta): un
  * medio con su monto y lo que ese medio pide. Efectivo: la caja del depósito de la sesión, donde entra (no se elige).
- * Transferencia o depósito: la cuenta donde entró y la foto del comprobante. Cheque: sus datos y su foto. Comisión, neto y acreditación son solo
+ * Transferencia o depósito (en cualquier línea): la cuenta donde entró y la foto del comprobante. Cheque: sus datos y su foto. Comisión, neto y acreditación son solo
  * informativos. Los mismos componentes y textos que el formulario de siempre.
  */
 export function MedioYMonto(p: Props) {
@@ -95,7 +95,7 @@ export function MedioYMonto(p: Props) {
               ) : null}
             </>
           ) : null}
-          {p.primera && medio && !b.requiereCaja && !b.esCheque ? (
+          {medio && !b.requiereCaja && !b.esCheque ? (
             <DestinoDelCobro
               medio={medio}
               cuentaPropiaId={b.cuentaPropiaId}
@@ -105,9 +105,6 @@ export function MedioYMonto(p: Props) {
               onSubiendo={p.onSubiendo}
               tituloCuenta={p.contraparte === 'proveedor' ? 'Cuenta de donde sale' : undefined}
             />
-          ) : null}
-          {!p.primera && medio && !b.requiereCaja ? (
-            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>La cuenta de este medio la pone el servidor.</Text>
           ) : null}
         </FormContainer>
       </ScrollView>

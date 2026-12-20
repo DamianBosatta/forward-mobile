@@ -24,8 +24,8 @@ export function formCobroVacio(): FormCobro {
 
 /**
  * Una línea de la lista de medios del cobro en pasos (paso 3, "Medios"). La línea 0 es el primer medio del
- * formulario (el único que lleva cuenta donde entró, foto del comprobante y datos del cheque); las demás son
- * los `otrosMedios` del cobro combinado. El formulario sigue siendo el mismo `FormCobro` que arma `armarCobro`.
+ * formulario (el único con datos del cheque); las demás son los `otrosMedios` del cobro combinado. Todas llevan
+ * su cuenta donde entró y la foto de su comprobante. El formulario sigue siendo el mismo `FormCobro` que arma `armarCobro`.
  */
 export interface LineaDelCobro {
   indice: number
@@ -35,7 +35,7 @@ export interface LineaDelCobro {
   requiereCaja: boolean
 }
 
-/** Lo que se edita en la pantalla "Medio y monto": el medio, su monto y, solo en la línea 0, sus datos propios. */
+/** Lo que se edita en la pantalla "Medio y monto": el medio, su monto, su cuenta, su comprobante y, solo en la línea 0, el cheque. */
 export type BorradorMedio = Pick<FormCobro, 'medioPagoId' | 'monto' | 'esCheque' | 'requiereCaja' | 'cheque' | 'cuentaPropiaId' | 'comprobanteUrl' | 'chequeFotoUrl'>
 
 export function lineasDelCobro(f: FormCobro): LineaDelCobro[] {
@@ -76,8 +76,18 @@ export function borradorDe(f: FormCobro, indice: number | null): BorradorMedio {
     return { medioPagoId, monto, esCheque, requiereCaja, cheque, cuentaPropiaId, comprobanteUrl, chequeFotoUrl }
   }
   const o = f.otrosMedios[indice - 1]
-  return { ...borradorVacio(), medioPagoId: o.medioPagoId, monto: o.monto, esCheque: o.esCheque, requiereCaja: o.requiereCaja }
+  return { ...borradorVacio(), ...otroMedioABorrador(o) }
 }
+
+/** Lo que una de las otras líneas guarda, en la forma del borrador; un borrador viejo sin cuenta ni foto trae null. */
+const otroMedioABorrador = (o: OtroMedio) => ({
+  medioPagoId: o.medioPagoId,
+  monto: o.monto,
+  esCheque: o.esCheque,
+  requiereCaja: o.requiereCaja,
+  cuentaPropiaId: o.cuentaPropiaId ?? null,
+  comprobanteUrl: o.comprobanteUrl ?? null,
+})
 
 /** La línea nueva o editada es la primera del formulario (la que lleva sus datos propios). */
 export const esPrimeraLinea = (f: FormCobro, indice: number | null) => indice === 0 || (indice === null && !f.medioPagoId)
@@ -85,18 +95,20 @@ export const esPrimeraLinea = (f: FormCobro, indice: number | null) => indice ==
 /** Guarda el borrador en el formulario: en la línea 0, en una de las otras o como una línea nueva al final. */
 export function aplicarBorrador(f: FormCobro, indice: number | null, b: BorradorMedio): FormCobro {
   if (esPrimeraLinea(f, indice)) return { ...f, ...b }
-  const otro: OtroMedio = { medioPagoId: b.medioPagoId, monto: b.monto, esCheque: b.esCheque, requiereCaja: b.requiereCaja }
+  const otro: OtroMedio = {
+    medioPagoId: b.medioPagoId, monto: b.monto, esCheque: b.esCheque, requiereCaja: b.requiereCaja, cuentaPropiaId: b.cuentaPropiaId, comprobanteUrl: b.comprobanteUrl,
+  }
   if (indice === null) return { ...f, otrosMedios: [...f.otrosMedios, otro] }
   return { ...f, otrosMedios: f.otrosMedios.map((o, j) => (j === indice - 1 ? otro : o)) }
 }
 
-/** Quita una línea. Sin la primera, la siguiente pasa a ser la primera (sin datos propios: se cargan de nuevo). */
+/** Quita una línea. Sin la primera, la siguiente pasa a ser la primera con su cuenta y su comprobante (el cheque no se combina). */
 export function quitarLinea(f: FormCobro, indice: number): FormCobro {
   if (indice > 0) return { ...f, otrosMedios: f.otrosMedios.filter((_, j) => j !== indice - 1) }
   const [siguiente, ...resto] = f.otrosMedios
   const vacio = borradorVacio()
   if (!siguiente) return { ...f, ...vacio }
-  return { ...f, ...vacio, medioPagoId: siguiente.medioPagoId, monto: siguiente.monto, esCheque: siguiente.esCheque, requiereCaja: siguiente.requiereCaja, otrosMedios: resto }
+  return { ...f, ...vacio, ...otroMedioABorrador(siguiente), otrosMedios: resto }
 }
 
 /**
