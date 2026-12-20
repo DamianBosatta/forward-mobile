@@ -5,7 +5,7 @@ import { FONT, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { ParadaDto } from '@/libs/api-client/types'
-import { chipCobro, etiquetaNota, importeParada } from './cobroParada'
+import { chipCobro, etiquetaNota, importeParada, totalDelPedido } from './cobroParada'
 import { piezasDeParada } from './piezasParada'
 import { HorarioDelDia } from './HorarioDelDia'
 import type { GrupoDeRuta } from './hojaDeRuta'
@@ -59,9 +59,11 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
         <HorarioDelDia horario={parada.horarioDelDia} color={c.ink} />
         {nota ? <Text style={{ ...typeScale.secundario, color: c.ink }}>{`Remito ${nota}`}</Text> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Dato rotulo="Piezas" valor={String(piezas.total)} />
-        <Dato rotulo={cobro.aCobrar ? 'A cobrar' : cobro.rotulo} valor={formatImporte(cobro.valor)} crece />
+        {/* S10: el total de la boleta se ve siempre, con el chip de cobro; "A cobrar" es lo que se cobra en la calle. */}
+        <Dato rotulo="Total del pedido" valor={formatImporte(totalDelPedido(parada))} crece={!cobro.aCobrar} />
+        {cobro.aCobrar ? <Dato rotulo="A cobrar" valor={formatImporte(cobro.valor)} crece /> : null}
       </View>
       {grupo ? <RemitosDeGrupo grupo={grupo} sobreLime onEntregar={onEntregar} /> : null}
       <View style={{ flexDirection: 'row', gap: space[2] }}>
