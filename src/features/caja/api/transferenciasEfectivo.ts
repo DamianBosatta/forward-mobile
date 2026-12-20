@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import type { components } from '@/libs/api-client/generated/schema'
-import { invalidarCaja } from '@/libs/api-client/invalidaciones'
+import { invalidarPorTransferenciaDeEfectivo } from '@/libs/api-client/invalidaciones'
 
 export type TransferenciaEfectivo = components['schemas']['TransferenciaEfectivoDto']
 export type DestinoTransferenciaEfectivo = components['schemas']['DestinoTransferenciaEfectivoDto']
@@ -39,7 +39,7 @@ export function useDestinosTransferenciaEfectivo(enabled = true) {
 /** La plata cambió de caja (o volvió): cajas y lista quedan viejas, también tras un 409 (alguien más la resolvió). */
 function useRefrescarPorTransferencia() {
   const qc = useQueryClient()
-  return () => Promise.all([invalidarCaja(qc), qc.invalidateQueries({ queryKey: ['caja', 'transferencias'] })])
+  return () => invalidarPorTransferenciaDeEfectivo(qc)
 }
 
 // Es plata: una clave por intento, guardada en el teléfono (ver `crearIntento`); reenviar lo mismo no la mueve dos veces.
