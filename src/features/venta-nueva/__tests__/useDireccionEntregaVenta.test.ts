@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import { useDireccionEntregaVenta } from '../hooks/useDireccionEntregaVenta'
 import { aAutoguardado, type Cabecera } from '../lib/payload'
-import { datosDeDireccion, direccionInicial, erroresDeDireccion, FORM_DIRECCION_VACIO } from '../lib/direccionEntrega'
+import { datosDeDireccion, erroresDeDireccion, FORM_DIRECCION_VACIO } from '@/features/clientes/lib/direccion'
+import { direccionInicial } from '../lib/direccionEntrega'
 
 jest.mock('@/core/api/client', () => ({ ...jest.requireActual('@/core/api/client'), api: { get: jest.fn(), post: jest.fn() } }))
 const mockGet = api.get as jest.Mock

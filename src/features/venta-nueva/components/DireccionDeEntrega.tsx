@@ -8,7 +8,7 @@ import { Esqueletos } from '@/core/ui/estados'
 import type { DireccionEntrega } from '@/libs/api-client/direcciones-entrega'
 import type { DireccionEntregaVenta } from '../hooks/useDireccionEntregaVenta'
 import { AVISO_GUARDADA_INACTIVA, AVISO_SIN_UBICAR, lineaDeLocalidad, textoDeHorario } from '../lib/direccionEntrega'
-import { DireccionNuevaSheet } from './DireccionNuevaSheet'
+import { DireccionSheet } from '@/features/clientes/components/DireccionSheet'
 
 const ESQUELETO = [{ alto: 24 }, { alto: 84 }, { alto: 84 }]
 
@@ -105,7 +105,9 @@ export function DireccionDeEntrega({ dir }: Props) {
           />
         </>
       )}
-      <DireccionNuevaSheet
+      <DireccionSheet
+        titulo="Dirección nueva"
+        textoGuardar="Guardar y usar en esta venta"
         visible={hoja}
         guardando={dir.agregando}
         error={dir.errorAlAgregar}
