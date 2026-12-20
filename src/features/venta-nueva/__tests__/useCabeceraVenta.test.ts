@@ -74,12 +74,32 @@ describe('cabecera de la venta: retiro en el local con fecha', () => {
     expect(result.current.cabecera.fecha).toBe('2026-12-18')
   })
 
-  it('al volver a logística, un "hoy" elegido para el retiro no queda: se propone mañana', () => {
+  it('logística propone mañana pero ofrece hoy en la tira, y hoy elegido a mano se conserva', () => {
     hoyMartes()
     const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    expect(result.current.cabecera.fecha).toBe('2026-12-16')
+    expect(result.current.tira[0]).toMatchObject({ dia: '2026-12-15', habil: true })
+    act(() => result.current.setFecha('2026-12-15'))
+    expect(result.current.cabecera.fecha).toBe('2026-12-15')
+  })
+
+  it('logística con hoy feriado: hoy aparece tachado en la tira y se sigue proponiendo mañana', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-15T15:00:00Z'))
+    mockDias.mockReturnValue(consulta({ ...TODOS, domingo: false }, false))
+    mockFeriados.mockReturnValue(consulta([{ fecha: '2026-12-15', descripcion: 'Feriado' }], false))
+    const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    expect(result.current.tira[0]).toMatchObject({ dia: '2026-12-15', habil: false })
+    expect(result.current.cabecera.fecha).toBe('2026-12-16')
+  })
+
+  it('expreso sigue desde mañana: su tira no ofrece hoy y un "hoy" elegido no queda', () => {
+    hoyMartes()
+    const { result } = renderHook(() => useCabeceraVenta('Pedido'))
+    act(() => result.current.setMetodoEntrega(3))
+    expect(result.current.tira[0].dia).toBe('2026-12-16')
     act(() => result.current.setMetodoEntrega(2))
     act(() => result.current.setFecha('2026-12-15'))
-    act(() => result.current.setMetodoEntrega(1))
+    act(() => result.current.setMetodoEntrega(3))
     expect(result.current.cabecera.fecha).toBe('2026-12-16')
   })
 })
