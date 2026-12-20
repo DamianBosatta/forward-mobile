@@ -25,6 +25,7 @@ import { VistaSemanal } from './VistaSemanal'
 import { GrillaMensual } from './GrillaMensual'
 import { ListaDeEventos } from './ListaDeEventos'
 import { NuevoEventoSheet, type Precarga } from './NuevoEventoSheet'
+import { NuevaTareaSheet } from './NuevaTareaSheet'
 import { EventoSheet } from './EventoSheet'
 
 /** Cuántos días abarca la Agenda, como la web (entra de sobra en el tope de 93 que acepta la API). */
@@ -73,6 +74,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   const [apagados, setApagados] = useState<ReadonlySet<TipoEvento>>(new Set())
   const [deposito, setDeposito] = useState(TODOS_LOS_DEPOSITOS)
   const [creando, setCreando] = useState(!!precarga || !!nuevo)
+  const [creandoTarea, setCreandoTarea] = useState(false)
   // La precarga de una venta vale para el primer evento; después, el botón abre uno en blanco.
   const [conPrecarga, setConPrecarga] = useState(precarga ?? null)
   const [abierto, setAbierto] = useState<EventoCalendario | null>(null)
@@ -185,7 +187,10 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
             </FormContainer>
           </ScrollView>
           <View style={{ padding: space[4], paddingBottom: space[4] + insets.bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
-            <Button label="Nuevo evento" icon={Plus} onPress={() => setCreando(true)} />
+            <View style={{ gap: space[2] }}>
+              <Button label="Nuevo evento" icon={Plus} onPress={() => setCreando(true)} />
+              <Button label="Nueva tarea" icon={Plus} variant="secundario" onPress={() => setCreandoTarea(true)} />
+            </View>
           </View>
         </View>
         {isTabletLandscape ? (
@@ -204,6 +209,13 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
             setConPrecarga(null)
             setElegido(fecha)
           }}
+        />
+      ) : null}
+      {creandoTarea ? (
+        <NuevaTareaSheet
+          fecha={vista === 'mes' ? hoy : ancla}
+          onCerrar={() => setCreandoTarea(false)}
+          onCreado={(fecha) => { setCreandoTarea(false); setElegido(fecha) }}
         />
       ) : null}
       {abierto ? (
