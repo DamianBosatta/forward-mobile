@@ -379,27 +379,31 @@ describe('Consola del chofer: qué cobrar (fila 70)', () => {
     const proxima = await screen.findByLabelText('Próxima parada')
     expect(within(proxima).getByLabelText('Estado: Cobrar contado')).toBeTruthy()
     expect(within(proxima).getByText('A cobrar')).toBeTruthy()
-    // El monto a cobrar (100.000), no el total del pedido (214.560): el teléfono no calcula nada.
+    // El total del pedido (214.560) va junto al chip; "A cobrar" es el monto del servidor (100.000): el teléfono no calcula nada.
+    expect(within(proxima).getByText('Total del pedido')).toBeTruthy()
+    expect(within(proxima).getByText('$ 214.560,00')).toBeTruthy()
     expect(within(proxima).getByText('$ 100.000,00')).toBeTruthy()
-    expect(within(proxima).queryByText('Total del pedido')).toBeNull()
     expect(within(proxima).getByText('Parada 1 de 4')).toBeTruthy()
     expect(screen.getByText('$ 130.000,00')).toBeTruthy()
     expect(screen.getByText(/A cobrar hoy/)).toBeTruthy()
   })
 
-  it('en la lista: saldo con su monto, pagado y cuenta corriente sin importe a cobrar', async () => {
+  it('en la lista: total del pedido siempre; saldo con su "A cobrar", pagado y cuenta corriente sin importe a cobrar', async () => {
     pintar(conCobro)
     await screen.findByLabelText('Próxima parada')
     const saldo = screen.getByLabelText('Parada 2: Av. del Valle 89')
     expect(within(saldo).getByLabelText('Estado: Cobrar saldo')).toBeTruthy()
-    expect(within(saldo).getByText('$ 30.000,00')).toBeTruthy()
+    expect(within(saldo).getByText('$ 59.566,01')).toBeTruthy()
+    expect(within(saldo).getByText('A cobrar $ 30.000,00')).toBeTruthy()
     const pagado = screen.getByLabelText('Parada 3: Luis Balcarce 312')
     expect(within(pagado).getByLabelText('Estado: Pagado')).toBeTruthy()
+    expect(within(pagado).getByText('$ 1.000,00')).toBeTruthy()
     expect(within(pagado).getByText('NTE16915 · nada que cobrar')).toBeTruthy()
     const cc = screen.getByLabelText('Parada 4: Tarantino 1898')
     expect(within(cc).getByLabelText('Estado: Cuenta corriente')).toBeTruthy()
     expect(within(cc).getByText('NTE16914 · no se cobra')).toBeTruthy()
-    expect(within(cc).queryByText('$ 5.000,00')).toBeNull()
+    expect(within(cc).getByText('$ 5.000,00')).toBeTruthy()
+    expect(within(cc).queryByText(/A cobrar/)).toBeNull()
   })
 
   it('las paradas hechas vuelven a mostrar el total del pedido, no el monto a cobrar', async () => {
