@@ -1146,6 +1146,416 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Cajas/{cajaId}/transferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cajaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EnviarTransferenciaEfectivoCommand"];
+                    "text/json": components["schemas"]["EnviarTransferenciaEfectivoCommand"];
+                    "application/*+json": components["schemas"]["EnviarTransferenciaEfectivoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "application/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "text/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Cajas/transferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    soloEnTransito?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferenciaEfectivoDtoIReadOnlyListResponse"];
+                        "application/json": components["schemas"]["TransferenciaEfectivoDtoIReadOnlyListResponse"];
+                        "text/json": components["schemas"]["TransferenciaEfectivoDtoIReadOnlyListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Cajas/transferencias/destinos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DestinoTransferenciaEfectivoDtoIReadOnlyListResponse"];
+                        "application/json": components["schemas"]["DestinoTransferenciaEfectivoDtoIReadOnlyListResponse"];
+                        "text/json": components["schemas"]["DestinoTransferenciaEfectivoDtoIReadOnlyListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Cajas/transferencias/{transferenciaId}/recibir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    transferenciaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RecibirTransferenciaEfectivoCommand"];
+                    "text/json": components["schemas"]["RecibirTransferenciaEfectivoCommand"];
+                    "application/*+json": components["schemas"]["RecibirTransferenciaEfectivoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "application/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "text/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Cajas/transferencias/{transferenciaId}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    transferenciaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RechazarTransferenciaEfectivoCommand"];
+                    "text/json": components["schemas"]["RechazarTransferenciaEfectivoCommand"];
+                    "application/*+json": components["schemas"]["RechazarTransferenciaEfectivoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "application/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "text/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Cajas/transferencias/{transferenciaId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    transferenciaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CancelarTransferenciaEfectivoCommand"];
+                    "text/json": components["schemas"]["CancelarTransferenciaEfectivoCommand"];
+                    "application/*+json": components["schemas"]["CancelarTransferenciaEfectivoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "application/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                        "text/json": components["schemas"]["TransferenciaEfectivoDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Cajas/cerradas": {
         parameters: {
             query?: never;
@@ -25642,6 +26052,14 @@ export interface components {
             pendientesCantidad: number;
             /** Format: double */
             pendientesMontoAmount: number;
+            /** Format: int32 */
+            transferenciasEnviadasCantidad?: number;
+            /** Format: double */
+            transferenciasEnviadasMontoAmount?: number;
+            /** Format: int32 */
+            transferenciasPorRecibirCantidad?: number;
+            /** Format: double */
+            transferenciasPorRecibirMontoAmount?: number;
         };
         AsignadoEventoDto: {
             /** Format: uuid */
@@ -26072,6 +26490,11 @@ export interface components {
             claveIdempotencia: string | null;
             /** Format: uuid */
             pedidoId?: string;
+        };
+        CancelarTransferenciaEfectivoCommand: {
+            /** Format: uuid */
+            transferenciaId?: string;
+            claveIdempotencia: string | null;
         };
         CancelarTransferenciaStockCommand: {
             claveIdempotencia: string | null;
@@ -28143,6 +28566,21 @@ export interface components {
         };
         /** @enum {string} */
         DestinoNotaCredito: "SaldoAFavor" | "DevolucionDinero";
+        DestinoTransferenciaEfectivoDto: {
+            /** Format: uuid */
+            id?: string;
+            nombre?: string | null;
+        };
+        DestinoTransferenciaEfectivoDtoIReadOnlyListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["DestinoTransferenciaEfectivoDto"][] | null;
+            codigo?: string | null;
+        };
         /** @enum {string} */
         DesvioStockFiscal: "Ninguno" | "SuperaAlReal" | "Negativo";
         DeudaSocioDto: {
@@ -28711,6 +29149,16 @@ export interface components {
              */
             usuarioModificadorId?: string;
         };
+        EnviarTransferenciaEfectivoCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            depositoDestinoId?: string;
+            cuenta?: components["schemas"]["TipoCuentaSocio"];
+            /** Format: double */
+            monto?: number;
+            moneda?: string | null;
+            nota?: string | null;
+        };
         EnviarTrasladoEfectivoCommand: {
             /** Format: uuid */
             movimientoId?: string;
@@ -28795,6 +29243,8 @@ export interface components {
         EstadoStock: "SinStock" | "EnAlerta" | "ConStock";
         /** @enum {string} */
         EstadoTarea: "Pendiente" | "EnCurso" | "Hecha" | "Cancelada";
+        /** @enum {string} */
+        EstadoTransferenciaEfectivo: "EnTransito" | "Recibida" | "Cancelada" | "Rechazada";
         /** @enum {string} */
         EstadoTransferenciaStock: "Borrador" | "Despachada" | "Recibida" | "Cancelada" | "Confirmada" | "EnPreparacion" | "Preparada";
         /** @enum {string} */
@@ -31799,6 +32249,12 @@ export interface components {
             motivo?: string | null;
             claveIdempotencia?: string | null;
         };
+        RechazarTransferenciaEfectivoCommand: {
+            /** Format: uuid */
+            transferenciaId?: string;
+            claveIdempotencia: string | null;
+            motivo?: string | null;
+        };
         RechazoRendicionDto: {
             usuario?: string | null;
             /** Format: date-time */
@@ -31826,6 +32282,11 @@ export interface components {
             /** Format: date */
             fechaFacturaProveedor?: string | null;
             comprobante?: components["schemas"]["ComprobanteCompraInput"];
+        };
+        RecibirTransferenciaEfectivoCommand: {
+            /** Format: uuid */
+            transferenciaId?: string;
+            claveIdempotencia: string | null;
         };
         RecibirTransferenciaStockCommand: {
             claveIdempotencia: string | null;
@@ -33804,6 +34265,53 @@ export interface components {
             pendiente?: number;
             /** Format: double */
             cobradoDeMas?: number;
+        };
+        TransferenciaEfectivoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            depositoOrigenId: string;
+            depositoOrigenNombre?: string | null;
+            /** Format: uuid */
+            depositoDestinoId: string;
+            depositoDestinoNombre?: string | null;
+            cuenta: components["schemas"]["TipoCuentaSocio"];
+            /** Format: double */
+            montoAmount: number;
+            montoCurrency: string;
+            nota?: string | null;
+            estado: components["schemas"]["EstadoTransferenciaEfectivo"];
+            /** Format: date-time */
+            enviadaEn: string;
+            /** Format: uuid */
+            enviadaPorUsuarioId: string;
+            enviadaPorNombre: string;
+            /** Format: date-time */
+            resueltaEn?: string | null;
+            /** Format: uuid */
+            resueltaPorUsuarioId?: string | null;
+            resueltaPorNombre?: string | null;
+            motivoRechazo?: string | null;
+        };
+        TransferenciaEfectivoDtoIReadOnlyListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["TransferenciaEfectivoDto"][] | null;
+            codigo?: string | null;
+        };
+        TransferenciaEfectivoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["TransferenciaEfectivoDto"];
+            codigo?: string | null;
         };
         TransferenciaParaPrepararDto: {
             /** Format: uuid */
