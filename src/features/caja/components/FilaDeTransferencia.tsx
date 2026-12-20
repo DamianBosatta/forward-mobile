@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
 import { formatToLocalTime } from '@/core/utils/fecha'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useCancelarTransferenciaEfectivo, useRechazarTransferenciaEfectivo, useRecibirTransferenciaEfectivo, type TransferenciaEfectivo } from '../api/transferenciasEfectivo'
 import { etiquetaDeCuenta, mensajeDeTransferencia, verboDelPaso, type PasoDeTransferencia } from '../lib/mensajes'
 
@@ -26,7 +27,10 @@ export function FilaDeTransferencia({ transferencia: t, esDestino, esOrigen }: P
   const [motivo, setMotivo] = useState('')
   const [faltaMotivo, setFaltaMotivo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const miUsuarioId = useAuthStore((s) => s.user?.id)
   const enTransito = t.estado === 'EnTransito'
+  /** Quien envió no la recibe, ni siquiera siendo admin (el servidor responde TransferenciaEfectivoMismoUsuario): puede rechazarla o cancelarla. */
+  const laEnvieYo = !!miUsuarioId && t.enviadaPorUsuarioId === miUsuarioId
   const ocupado = recibir.isPending || rechazar.isPending || cancelar.isPending
 
   const paso = async (accion: () => Promise<unknown>, cual: PasoDeTransferencia) => {
@@ -89,7 +93,7 @@ export function FilaDeTransferencia({ transferencia: t, esDestino, esOrigen }: P
           </View>
         ) : (
           <View style={{ gap: space[2] }}>
-            <Button label="Recibir" loading={recibir.isPending} disabled={ocupado} onPress={() => void paso(() => recibir.mutateAsync(t.id), 'recibir')} />
+            {laEnvieYo ? null : <Button label="Recibir" loading={recibir.isPending} disabled={ocupado} onPress={() => void paso(() => recibir.mutateAsync(t.id), 'recibir')} />}
             <Button label="Rechazar" variant="secundario" disabled={ocupado} onPress={() => setRechazando(true)} />
           </View>
         )

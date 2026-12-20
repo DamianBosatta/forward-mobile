@@ -101,3 +101,25 @@ describe.each(['light', 'dark'] as const)('Fila de transferencia: cancelar (%s)'
     expect(await screen.findByText(/caja del depósito de origen tiene que estar abierta/, {}, ESPERA)).toBeTruthy()
   })
 })
+
+describe.each(['light', 'dark'] as const)('Fila de transferencia: quien envía no recibe (%s)', (tema) => {
+  beforeEach(() => { conTema(tema); jest.clearAllMocks(); conUsuario() })
+
+  it('si el usuario de la sesión la envió, no ofrece Recibir pero sí Rechazar', () => {
+    renderConQuery(<FilaDeTransferencia transferencia={enTransito({ enviadaPorUsuarioId: 'u1' }) as never} esDestino esOrigen={false} />)
+    expect(screen.queryByLabelText('Recibir')).toBeNull()
+    expect(screen.getByLabelText('Rechazar')).toBeTruthy()
+  })
+
+  it('si la envió otra persona, ofrece Recibir', () => {
+    renderConQuery(<FilaDeTransferencia transferencia={enTransito({ enviadaPorUsuarioId: 'u2' }) as never} esDestino esOrigen={false} />)
+    expect(screen.getByLabelText('Recibir')).toBeTruthy()
+  })
+
+  it('si el servidor devuelve TransferenciaEfectivoMismoUsuario, muestra su mensaje', async () => {
+    post.mockRejectedValue(new ApiError(400, 'No podés recibir una transferencia que mandaste vos.', undefined, 'TransferenciaEfectivoMismoUsuario'))
+    renderConQuery(<FilaDeTransferencia transferencia={enTransito({ enviadaPorUsuarioId: 'u2' }) as never} esDestino esOrigen={false} />)
+    await userEvent.press(screen.getByLabelText('Recibir'))
+    expect(await screen.findByText('No podés recibir una transferencia que mandaste vos.', {}, ESPERA)).toBeTruthy()
+  })
+})
