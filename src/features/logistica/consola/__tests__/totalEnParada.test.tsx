@@ -22,8 +22,8 @@ describe.each(['light', 'dark'] as const)('Total del pedido en la parada (%s)', 
     (tipo, cobrar) => {
       const p = parada(tipo, cobrar)
       render(<ParadaGrande {...grande(p)} />)
-      expect(screen.getByText('Total del pedido')).toBeTruthy()
-      expect(screen.getAllByText(TOTAL).length).toBeGreaterThan(0)
+      // The total (with VAT) sits with the payment chip whatever the payment form, as its own line.
+      expect(screen.getByText(`Total ${TOTAL}`)).toBeTruthy()
       expect(chipCobro(p)).not.toBeNull()
     },
   )
@@ -31,6 +31,11 @@ describe.each(['light', 'dark'] as const)('Total del pedido en la parada (%s)', 
   it('"A cobrar" solo aparece cuando se cobra en la calle', () => {
     const { rerender } = render(<ParadaGrande {...grande(parada('Saldo', 4000))} />)
     expect(screen.getByText('A cobrar')).toBeTruthy()
+    // "A cobrar" keeps summing only what is collected (4000), not the order total.
+    expect(screen.getByText('$ 4.000,00')).toBeTruthy()
+    expect(screen.getByText(`Total ${TOTAL}`)).toBeTruthy()
+    // Only two tiles (Piezas + A cobrar): the order total is not a third narrow tile.
+    expect(screen.queryByText('Total del pedido')).toBeNull()
     rerender(<ParadaGrande {...grande(parada('Pagado'))} />)
     expect(screen.queryByText('A cobrar')).toBeNull()
   })
@@ -38,6 +43,6 @@ describe.each(['light', 'dark'] as const)('Total del pedido en la parada (%s)', 
   it.each(['Contado', 'Pagado', 'CuentaCorriente'])('la lista "Después" muestra el total con %s', (tipo) => {
     const resumen = { total: 2, proxima: { parada: parada('Contado', 1), numero: 1 }, despues: [{ parada: { ...parada(tipo, tipo === 'Contado' ? 12100 : undefined), id: 'p2' }, numero: 2 }], reportadas: [], pospuestas: [] } as never
     render(<HojaDeRutaVista resumen={resumen} soloLectura={false} puedeReportar onLlegue={jest.fn()} onComoLlegar={jest.fn()} onLlamar={jest.fn()} puedeLlamar={() => true} onNota={jest.fn()} notaCargando={false} />)
-    expect(screen.getAllByText(TOTAL).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(new RegExp(TOTAL.replace(/[$.]/g, '\\$&'))).length).toBeGreaterThanOrEqual(2)
   })
 })

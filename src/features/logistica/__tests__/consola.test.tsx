@@ -380,8 +380,8 @@ describe('Consola del chofer: qué cobrar (fila 70)', () => {
     expect(within(proxima).getByLabelText('Estado: Cobrar contado')).toBeTruthy()
     expect(within(proxima).getByText('A cobrar')).toBeTruthy()
     // El total del pedido (214.560) va junto al chip; "A cobrar" es el monto del servidor (100.000): el teléfono no calcula nada.
-    expect(within(proxima).getByText('Total del pedido')).toBeTruthy()
-    expect(within(proxima).getByText('$ 214.560,00')).toBeTruthy()
+    expect(within(proxima).getByText('Total $ 214.560,00')).toBeTruthy()
+    expect(within(proxima).queryByText('Total del pedido')).toBeNull()
     expect(within(proxima).getByText('$ 100.000,00')).toBeTruthy()
     expect(within(proxima).getByText('Parada 1 de 4')).toBeTruthy()
     expect(screen.getByText('$ 130.000,00')).toBeTruthy()

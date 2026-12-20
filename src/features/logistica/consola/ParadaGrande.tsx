@@ -47,7 +47,13 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
           <Text style={{ ...typeScale.secundario, fontFamily: FONT.extrabold, fontWeight: '800', color: c.lime }}>{`Parada ${numero} de ${total}`}</Text>
         </View>
         {grupo ? <StatusChip estado="pendiente" label={resumenDeGrupo(grupo)} /> : null}
-        {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
+        {/* S10: el total de la boleta (con IVA) se ve siempre junto al chip de cobro; "A cobrar" solo suma lo que se cobra en la calle. */}
+        {chip ? (
+          <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+            <StatusChip estado={chip.estado} label={chip.label} />
+            <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink }}>{`Total ${formatImporte(totalDelPedido(parada))}`}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: space[1] }}>
         {/* The address is the delivery point and what the driver navigates by: it leads, large; the client name is the second line. */}
@@ -59,11 +65,9 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
         <HorarioDelDia horario={parada.horarioDelDia} color={c.ink} />
         {nota ? <Text style={{ ...typeScale.secundario, color: c.ink }}>{`Remito ${nota}`}</Text> : null}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
         <Dato rotulo="Piezas" valor={String(piezas.total)} />
-        {/* S10: el total de la boleta se ve siempre, con el chip de cobro; "A cobrar" es lo que se cobra en la calle. */}
-        <Dato rotulo="Total del pedido" valor={formatImporte(totalDelPedido(parada))} crece={!cobro.aCobrar} />
-        {cobro.aCobrar ? <Dato rotulo="A cobrar" valor={formatImporte(cobro.valor)} crece /> : null}
+        <Dato rotulo={cobro.aCobrar ? 'A cobrar' : cobro.rotulo} valor={formatImporte(cobro.valor)} crece />
       </View>
       {grupo ? <RemitosDeGrupo grupo={grupo} sobreLime onEntregar={onEntregar} /> : null}
       <View style={{ flexDirection: 'row', gap: space[2] }}>
