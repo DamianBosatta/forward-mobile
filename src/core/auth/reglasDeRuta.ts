@@ -131,6 +131,28 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
   // El ABM de productos pide MOD_PRODUCTOS (el vendedor tiene MOD_STOCK solo lectura).
   { prefix: '/inventario/nuevo', requiere: { modulo: 'MOD_PRODUCTOS', accion: 'create' } },
   { prefix: '/inventario/editar', requiere: { modulo: 'MOD_PRODUCTOS', accion: 'update' } },
+  // Planilla 20-12 (S2): moving stock (transfers, their requests, the movement book) is for the depot and
+  // management, like TransferenciasController and Stocks/movimientos. Sellers only consult stock.
+  // Los pedidos de transferencia los abre quien pide, autoriza o ve todos los depósitos, como
+  // PedidosTransferenciaController (RequireAnyPermission); no hace falta mover stock.
+  {
+    prefix: '/inventario/transferencias/pedidos',
+    requiere: {
+      modulo: [
+        'CAP_PEDIR_TRANSFERENCIAS',
+        'CAP_AUTORIZAR_TRANSFERENCIAS',
+        'CAP_VER_TODOS_LOS_DEPOSITOS',
+      ],
+    },
+  },
+  {
+    prefix: '/inventario/transferencias',
+    requiere: { modulo: 'MOD_STOCK', ademas: ['CAP_MOVER_STOCK'] },
+  },
+  {
+    prefix: '/inventario/movimientos',
+    requiere: { modulo: 'MOD_STOCK', ademas: ['CAP_MOVER_STOCK'] },
+  },
   { prefix: '/inventario', requiere: { modulo: 'MOD_STOCK' } },
   // The depot board: MOD_VIAJES plus who operates the depot or builds trips (QA F10), like the
   // backend gate of its lists (ventas-para-preparacion, ventas-empacadas).

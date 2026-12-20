@@ -426,6 +426,11 @@ export const CancelarPedidoTransferenciaCommandSchema = z.object({
   pedidoId: z.string().optional(),
 })
 
+export const CancelarTransferenciaEfectivoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  transferenciaId: z.string().optional(),
+})
+
 export const CancelarTransferenciaStockCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   motivo: z.string().max(280).nullable().optional(),
@@ -1289,6 +1294,15 @@ export const EntregarVentaCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const EnviarTransferenciaEfectivoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  cuenta: TipoCuentaSocioSchema.optional(),
+  depositoDestinoId: z.string().optional(),
+  moneda: z.string().min(1).max(3).nullable().optional(),
+  monto: z.number().gt(0).optional(),
+  nota: z.string().max(500).nullable().optional(),
+})
+
 export const EnviarTrasladoEfectivoCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   movimientoId: z.string().optional(),
@@ -1483,6 +1497,12 @@ export const RechazarRendicionChoferRequestSchema = z.object({
   motivo: z.string().nullable().optional(),
 })
 
+export const RechazarTransferenciaEfectivoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  motivo: z.string().max(500).nullable().optional(),
+  transferenciaId: z.string().optional(),
+})
+
 export const RecibirCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
@@ -1502,6 +1522,11 @@ export const RecibirParcialCompraCommandSchema = z.object({
   comprobante: ComprobanteCompraInputSchema.optional(),
   fechaFacturaProveedor: z.string().nullable().optional(),
   lineas: z.array(LineaRecibidaSchema).nullable().optional(),
+})
+
+export const RecibirTransferenciaEfectivoCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  transferenciaId: z.string().optional(),
 })
 
 export const RecibirTransferenciaStockCommandSchema = z.object({
