@@ -37,3 +37,16 @@ describe('avisosVenta: editar no avisa de más por lo que la venta ya tenía (S9
     expect(avisosVenta([linea({ disponible: 0, puedeVenderse: true }, 7)], { ...ctx, verCantidades: false, yaReservadas: { p1: 5 } }).porAutorizar).not.toContain('falta stock')
   })
 })
+
+describe('avisosVenta: quien tiene CAP_VENDER_SIN_STOCK vende sin autorización por falta de stock (planilla 20-12, S4)', () => {
+  it('con venderSinStock la falta de stock no pide autorización', () => {
+    expect(avisosVenta([linea({ disponible: 3 })], { ...ctx, venderSinStock: true }).porAutorizar).not.toContain('falta stock')
+  })
+  it('sin la capacidad sigue pidiéndola', () => {
+    expect(avisosVenta([linea({ disponible: 3 })], { ...ctx, venderSinStock: false }).porAutorizar).toContain('falta stock')
+  })
+  it('lo demás sigue pidiendo autorización: el tope de descuento no se saltea', () => {
+    const l = { ...linea({ disponible: 3 }), descuentoPct: 50 }
+    expect(avisosVenta([l], { ...ctx, venderSinStock: true }).porAutorizar).toContain('un descuento supera tu tope')
+  })
+})

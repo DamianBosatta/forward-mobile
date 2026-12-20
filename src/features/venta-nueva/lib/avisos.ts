@@ -19,6 +19,8 @@ export interface ContextoAvisos {
    * falta de stock sale de `puedeVenderse`. Sin indicar, se compara contra `disponible`.
    */
   verCantidades?: boolean
+  /** `CAP_VENDER_SIN_STOCK`: vende sin stock y sin autorización; la falta de stock no manda el pedido a autorizar. */
+  venderSinStock?: boolean
   /** Editar una venta: lo que ya tenía por producto (`productoId` → unidades). Ya está descontado del `disponible`. */
   yaReservadas?: YaReservadas
 }
@@ -61,7 +63,7 @@ export function avisosVenta(lineas: LineaCarrito[], ctx: ContextoAvisos): { porA
   if (!esPedido) return { porAutorizar, rechazos }
   if (superaTope) porAutorizar.push('un descuento supera tu tope')
   if (pisos.includes('amarillo')) porAutorizar.push('un precio queda debajo del mínimo')
-  if (lineas.some((l) => faltaStock(l, ctx.verCantidades, ctx.yaReservadas))) porAutorizar.push('falta stock')
+  if (!ctx.venderSinStock && lineas.some((l) => faltaStock(l, ctx.verCantidades, ctx.yaReservadas))) porAutorizar.push('falta stock')
   return { porAutorizar, rechazos }
 }
 

@@ -84,6 +84,7 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
   const c = useColors()
   const teclado = useRellenoTeclado()
   const verCantidades = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_CANTIDADES_STOCK')
+  const venderSinStock = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VENDER_SIN_STOCK')
   const { lineas, cambios, confirmado, sinConexion, revalidando, revalidar } = useRevalidarStockVenta()
   // Sin cantidades: el servidor dice, por producto, si lo pedido alcanza (sí/no, nunca el número). Al editar no se
   // consulta: el `disponible` ya descuenta lo que esta venta reservó y daría un falso "no alcanza".
@@ -123,11 +124,12 @@ export function RevisarVenta({ paso, onContinuar, onVolverAlCarrito, cliente, de
     if (ventaDirecta && faltaStock(l, verCantidades, yaReservadas)) return { alerta: true, texto: 'Sin stock en este depósito: no se puede vender directo' }
     if (sinConexion) return { texto: 'Sin conexión: el stock se revisa al enviar', alerta: false }
     if (!confirmado) return { texto: revalidando ? 'Revisando el stock…' : 'No se pudo confirmar el stock', alerta: !revalidando }
+    if (venderSinStock && faltaStock(l, verCantidades, yaReservadas)) return { alerta: false, texto: 'Sin stock: lo podés vender igual' }
     if (faltaStock(l, verCantidades, yaReservadas)) {
       return { alerta: true, texto: verCantidades ? `Quedan ${mostrarNumero(Math.max(disponibleParaLinea(l, yaReservadas), 0))}, pediste ${mostrarNumero(l.cantidad)}: tocá para ajustar` : 'Sin stock ahora: tocá para ajustar' }
     }
     if (cambio) return { alerta: false, texto: verCantidades ? `Stock actualizado: quedan ${mostrarNumero(disponibleParaLinea(l, yaReservadas))}` : 'Hay stock ahora' }
-    if (alcanza.noAlcanzan.has(l.productoId)) return { alerta: true, texto: 'No alcanza el stock, va a pedir autorización' }
+    if (!venderSinStock && alcanza.noAlcanzan.has(l.productoId)) return { alerta: true, texto: 'No alcanza el stock, va a pedir autorización' }
     if (alcanza.revisando) return { alerta: false, texto: 'Revisando el stock…' }
     return { alerta: false, texto: 'Stock confirmado ahora' }
   }

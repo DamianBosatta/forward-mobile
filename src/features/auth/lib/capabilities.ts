@@ -31,6 +31,10 @@ export type AppCapability =
   | 'CAP_ADMINISTRAR_CUENTAS_CORRIENTES'
   | 'CAP_GESTIONAR_CARTERA_CLIENTES'
   | 'CAP_OPERAR_CAJA'
+  | 'CAP_MOVER_STOCK'
+  | 'CAP_VENDER_SIN_STOCK'
+  | 'CAP_PEDIR_TRANSFERENCIAS'
+  | 'CAP_AUTORIZAR_TRANSFERENCIAS'
 
 /** ¿`permissions` incluye la capacidad? */
 export function hasCapability(
