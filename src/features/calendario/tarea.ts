@@ -1,7 +1,6 @@
 import type { EventoCalendario, EventoDetalle, CrearEvento } from '@/libs/api-client/calendario'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { ModulePermission } from '@/libs/api-client/types'
-import type { AppCapability } from '@/features/auth/lib/capabilities'
 import { permisosDesde } from '@/features/auth/lib/permisos'
 
 export type TipoTarea = components['schemas']['TipoTarea']
@@ -125,4 +124,4 @@ export function aSolicitudDeTarea(f: FormularioTarea, depositoId: string): Crear
 
 /** ¿Puede encargarle la tarea a otra persona? Por capacidad, nunca por rol (X3); el servidor decide igual. */
 export const puedeAsignarTareas = (permissions: ModulePermission[] | null | undefined): boolean =>
-  permisosDesde(permissions).tiene('CAP_ASIGNAR_TAREAS' as AppCapability)
+  permisosDesde(permissions).tiene('CAP_ASIGNAR_TAREAS')
