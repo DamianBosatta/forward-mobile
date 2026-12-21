@@ -4,8 +4,7 @@ import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { useResponsive } from '@/libs/useResponsive'
+import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { puedeVerVentas } from '@/src/components/layout/menuModules'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
@@ -38,8 +37,7 @@ export function InicioScreen() {
   const router = useRouter()
   const accionAvisos = useAccionAvisos()
   const menuLeading = useMenuLeading()
-  const insetInferior = useInsetInferior()
-  const { isTablet } = useResponsive()
+  const espacioBajoLista = useEspacioBajoLaAccion('inicio', space[4] + useInsetInferior())
   // P17 A: en tablet Inicio es una sola columna centrada de FORM_MAX_WIDTH (640); en teléfono no cambia nada.
   const columna = useColumnaDeFormulario()
   const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
@@ -122,7 +120,7 @@ export function InicioScreen() {
       />
       <ScrollView
         testID="inicio-scroll"
-        contentContainerStyle={[{ paddingTop: space[4], gap: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : insetInferior + space[4] }, columna]}
+        contentContainerStyle={[{ paddingTop: space[4], gap: space[4], paddingBottom: espacioBajoLista }, columna]}
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}

@@ -15,7 +15,7 @@ import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { textoMostrando } from '@/features/clientes/lib/cliente'
 import { CuentaCorrienteCliente } from '@/features/cuentas/components/CuentaCorrienteCliente'
-import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
+import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { RegistrarCobro } from '@/features/cuentas/components/RegistrarCobro'
 import { DeudasAProveedores } from '@/features/cuentas/components/DeudasAProveedores'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
@@ -24,7 +24,6 @@ import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { DeudoresClientes } from '@/features/deudores/components/DeudoresClientes'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
 type LadoDeCuentas = 'medeben' | 'deudores' | 'debo'
@@ -37,11 +36,11 @@ export const AVISO_DEBO_SIN_PERMISO = 'Tu usuario no puede ver lo que se les deb
  * la cartera por dirección de entrega; tocar un cliente abre su cuenta (en tablet horizontal, en el panel de la derecha).
  */
 function CuentasCorrientesScreen() {
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('cobros', space[6] + useInsetInferior())
   const c = useColors()
   const router = useRouter()
   const menu = useMenuLeading()
-  const { isTabletLandscape, isTablet } = useResponsive()
+  const { isTabletLandscape } = useResponsive()
   const columna = useColumnaDeFormulario()
   // Tesorería > "Cargar un cheque" llega con `cobrar=cheque`: elegir el cliente abre su cobro con el medio Cheque.
   const { cobrar } = useParametrosDeRuta({ cobrar: opcionDeRuta(['cheque']) })
@@ -109,7 +108,7 @@ function CuentasCorrientesScreen() {
         data={clientes}
         keyExtractor={item => item.id}
         renderItem={renderCliente}
-        contentContainerStyle={{ paddingTop: space[3], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior }}
+        contentContainerStyle={{ paddingTop: space[3], paddingBottom: espacioBajoLista }}
         onEndReached={cargarMas}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch() }} tintColor={c.brandInk} />}

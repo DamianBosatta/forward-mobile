@@ -1,8 +1,9 @@
 import React from 'react'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { render, renderHook, screen, userEvent } from '@testing-library/react-native'
 import { themeColors } from '@/libs/theme'
 import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { AccionPrincipalFab } from '../AccionPrincipalFab'
+import { ALTO_FAB, espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
+import { AccionPrincipalFab, espacioBajoLaLista, useEspacioBajoLaAccion, useEspacioBajoLaPastilla } from '../AccionPrincipalFab'
 
 const mockPush = jest.fn()
 const mockCanDo = jest.fn()
@@ -66,5 +67,44 @@ describe.each(TEMAS)('AccionPrincipalFab en tablet (%s)', (tema) => {
     conPermisos('MOD_COMPRAS:create')
     render(<AccionPrincipalFab seccion="compras" />)
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe.each(TEMAS)('espacio bajo la lista con la pastilla (%s)', (tema) => {
+  const BASE = 40
+  beforeEach(() => conTema(tema))
+  afterEach(() => conTema('light'))
+
+  it('con pastilla deja alto + separación + respiro + inset; sin ella, el base', () => {
+    expect(espacioBajoLaLista(true, 0, BASE)).toBe(espacioBajoElFab(0))
+    expect(espacioBajoLaLista(true, 0, BASE)).toBeGreaterThan(ALTO_FAB)
+    expect(espacioBajoLaLista(true, 20, BASE)).toBe(espacioBajoElFab(0) + 20)
+    expect(espacioBajoLaLista(false, 20, BASE)).toBe(BASE)
+  })
+
+  it.each([[1024, 'tablet'], [768, 'tablet vertical']])('con permiso en %s (%s) reserva el espacio', (ancho) => {
+    mockDims.mockReturnValue({ width: ancho, height: 800, scale: 2, fontScale: 1 })
+    conPermisos('MOD_COMPRAS:create')
+    const { result } = renderHook(() => useEspacioBajoLaAccion('compras', BASE))
+    expect(result.current).toBe(espacioBajoElFab(0))
+  })
+
+  it('sin permiso (tablet) no reserva nada: queda el base', () => {
+    conAncho(1024)
+    conPermisos()
+    const { result } = renderHook(() => useEspacioBajoLaAccion('compras', BASE))
+    expect(result.current).toBe(BASE)
+  })
+
+  it('en teléfono no reserva nada aunque tenga permiso', () => {
+    conAncho(390)
+    conPermisos('MOD_COMPRAS:create')
+    const { result } = renderHook(() => useEspacioBajoLaAccion('compras', BASE))
+    expect(result.current).toBe(BASE)
+  })
+
+  it('la pastilla propia de una pantalla (Proveedores) reserva según la bandera', () => {
+    expect(renderHook(() => useEspacioBajoLaPastilla(true, BASE)).result.current).toBe(espacioBajoElFab(0))
+    expect(renderHook(() => useEspacioBajoLaPastilla(false, BASE)).result.current).toBe(BASE)
   })
 })

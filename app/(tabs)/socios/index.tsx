@@ -7,8 +7,7 @@ import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosD
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
+import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
@@ -34,10 +33,10 @@ export const FILTRO_DEUDORES = 'deudores'
 /** Clientes (láminas Clientes y TabClientes): la cartera del vendedor, por dirección de entrega. */
 function ClientesScreen() {
   const c = useColors()
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('clientes', space[6] + useInsetInferior())
   const router = useRouter()
   const menu = useMenuLeading()
-  const { width, isTablet } = useResponsive()
+  const { width } = useResponsive()
   const columna = useColumnaDeFormulario()
   const [busqueda, setBusqueda] = useFiltroPersistente('socios.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
@@ -118,7 +117,7 @@ function ClientesScreen() {
         sections={secciones}
         keyExtractor={item => item.id}
         stickySectionHeadersEnabled
-        contentContainerStyle={{ paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior }}
+        contentContainerStyle={{ paddingBottom: espacioBajoLista }}
         renderSectionHeader={({ section }) => (
           <View testID={`encabezado-letra-${section.title}`} accessibilityRole="header" style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[2], backgroundColor: c.bg }}>
             <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{section.title}</Text>

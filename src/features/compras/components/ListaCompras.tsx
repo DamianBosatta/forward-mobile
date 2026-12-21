@@ -20,8 +20,7 @@ import { useComprasList, type PeriodoCompras, type PestanaCompras } from '../hoo
 import { fechaHoraTexto, llegaTexto } from '../lib/fecha'
 import type { EstadoCompraRuta } from '@/features/listas/lib/filtroDeRuta'
 import { numeroDeCompra } from '../lib/numero'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
+import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 
 const PESTANAS: SegmentedOption<PestanaCompras>[] = [
   { value: 'pendientes', label: 'Pendientes' },
@@ -100,11 +99,11 @@ interface Props {
 
 /** Lista de compras con el formato nuevo (láminas Compras y TabCompras). */
 export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('compras', space[6] + useInsetInferior())
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
-  const { isTabletLandscape, isTablet } = useResponsive()
+  const { isTabletLandscape } = useResponsive()
   const [elegida, setElegida] = useState<string | null>(null)
   const l = useComprasList(estadoDeRuta)
   const q = l.comprasQuery
@@ -187,7 +186,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
       keyExtractor={(x) => x.id}
       ListHeaderComponent={filtros}
       extraData={elegida}
-      contentContainerStyle={{ padding: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior }}
+      contentContainerStyle={{ flexGrow: 1, padding: space[4], paddingBottom: espacioBajoLista }}
       renderSectionHeader={({ section }) => (
         <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.textSecondary, backgroundColor: c.bg, paddingVertical: space[2] }]}>{section.titulo}</Text>
       )}
@@ -210,7 +209,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
     <FlatList<BorradorCompra> {...LISTA_LARGA_PROPS}
       data={l.borradores}
       keyExtractor={(b) => b.id}
-      contentContainerStyle={{ padding: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior, gap: space[3] }}
+      contentContainerStyle={{ flexGrow: 1, padding: space[4], paddingBottom: espacioBajoLista, gap: space[3] }}
       ListHeaderComponent={<Notice tone="info">Los borradores se guardan solos mientras cargás una compra. Tocá uno para seguirlo.</Notice>}
       renderItem={renderBorrador}
       ListEmptyComponent={

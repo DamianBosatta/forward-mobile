@@ -17,7 +17,7 @@ import { agruparPorDia, entregaDe, horaDe } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ListaBorradores } from './ListaBorradores'
-import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
+import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
@@ -93,7 +93,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
 
 /** Lista de ventas con el formato nuevo (láminas Ventas y TabVentas). Detrás del switch de la venta nueva. */
 export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('ventas', space[12] * 2 + useInsetInferior())
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -181,7 +181,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
       sections={secciones}
       keyExtractor={(v) => v.id}
       ListHeaderComponent={filtros}
-      contentContainerStyle={{ padding: space[4], paddingBottom: space[12] * 2 + insetInferior }}
+      contentContainerStyle={{ flexGrow: 1, padding: space[4], paddingBottom: espacioBajoLista }}
       renderSectionHeader={({ section }) => (
         <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.text, backgroundColor: c.bg, paddingVertical: space[2] }]}>{section.titulo}</Text>
       )}

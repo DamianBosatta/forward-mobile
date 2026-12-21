@@ -3,7 +3,7 @@ import { plural } from '@/core/ui/plural'
 import React, { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
+import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { Search } from 'lucide-react-native'
 import { useVentas } from '@/libs/api-client/ventas'
 import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
@@ -58,7 +58,7 @@ interface Pendiente {
  * /Inicio/resumen para "Para resolver hoy". El hero suma esas mismas filas: no es un dato nuevo.
  */
 export function MiDiaScreen() {
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('inicio', space[12] + useInsetInferior())
   const c = useColors()
   const router = useRouter()
   const accionAvisos = useAccionAvisos()
@@ -229,7 +229,7 @@ export function MiDiaScreen() {
       />
       <ScrollView
         testID="mi-dia-scroll"
-        contentContainerStyle={{ padding: space[4], gap: space[5], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[12] + insetInferior }}
+        contentContainerStyle={{ padding: space[4], gap: space[5], paddingBottom: espacioBajoLista }}
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
