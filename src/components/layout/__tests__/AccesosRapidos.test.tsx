@@ -28,13 +28,19 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockDims(),
 }))
 jest.mock('@/core/utils/haptics', () => ({ safeHaptics: { impact: jest.fn() } }))
-jest.mock('@/core/auth/RequirePermission', () => ({ usePermissions: () => ({ canDo: mockCanDo }) }))
+jest.mock('@/core/auth/RequirePermission', () => ({
+  usePermissions: () => ({
+    canDo: mockCanDo,
+    canRead: (m: string) => mockCanDo(m, 'read'),
+    canCreate: (m: string) => mockCanDo(m, 'create'),
+  }),
+}))
 
 const conAncho = (width: number) => mockDims.mockReturnValue({ width, height: 800, scale: 2, fontScale: 1 })
 const conPermisos = (...pares: string[]) => mockCanDo.mockImplementation((m: string, a: string) => pares.includes(`${m}:${a}`))
 const VENDEDOR = ['MOD_VENTAS:read', 'MOD_VENTAS:create', 'MOD_CLIENTES:read', 'MOD_CC:read', 'MOD_COMPRAS:read']
 
-const pantalla = (activa: 'inicio' | 'ventas' | 'compras' = 'inicio') =>
+const pantalla = (activa: 'inicio' | 'ventas' | 'compras' | 'clientes' | 'cobros' = 'inicio') =>
   render(
     <ConAccesosRapidos activa={activa}>
       <Text>Contenido de la pantalla</Text>
@@ -113,13 +119,62 @@ describe('ConAccesosRapidos', () => {
     expect(screen.getByRole('button', { name: 'Mi día' }).props.accessibilityState).toMatchObject({ selected: false })
   })
 
-  it('en Compras no hay acceso marcado ni "+": la lista de compras trae el suyo', () => {
+  it('en Compras no hay acceso marcado y el "+" del centro es Nueva compra (el Fab de la lista ya no está en teléfono)', async () => {
     conAncho(390)
     conPermisos(...VENDEDOR, 'MOD_COMPRAS:create')
     pantalla('compras')
 
-    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva venta', 'Clientes', 'Cobros'])
-    for (const b of screen.getAllByRole('button').filter((x) => x.props.accessibilityLabel !== 'Nueva venta')) expect(b.props.accessibilityState).toMatchObject({ selected: false })
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva compra', 'Clientes', 'Cobros'])
+    expect(screen.getByText('Nueva compra', { includeHiddenElements: true })).toBeTruthy()
+    for (const b of screen.getAllByRole('button').filter((x) => x.props.accessibilityLabel !== 'Nueva compra')) expect(b.props.accessibilityState).toMatchObject({ selected: false })
+    await userEvent.press(screen.getByRole('button', { name: 'Nueva compra' }))
+    expect(mockPush.mock.calls.map(([r]) => r)).toEqual(['/(tabs)/compras/nueva'])
+  })
+
+  it('en Clientes el "+" es Nuevo cliente, con etiqueta visible', async () => {
+    conAncho(390)
+    conPermisos(...VENDEDOR, 'MOD_CLIENTES:create')
+    pantalla('clientes')
+
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nuevo cliente', 'Clientes', 'Cobros'])
+    expect(screen.getByText('Nuevo cliente', { includeHiddenElements: true })).toBeTruthy()
+    await userEvent.press(screen.getByRole('button', { name: 'Nuevo cliente' }))
+    expect(mockPush.mock.calls.map(([r]) => r)).toEqual(['/(tabs)/socios/nuevo'])
+  })
+
+  it('en Cobros el "+" es Nueva transferencia solo con permiso de transferir', async () => {
+    conAncho(390)
+    conPermisos(...VENDEDOR, 'MOD_PAGOS:create', 'MOD_PAGOS:read')
+    const { unmount } = pantalla('cobros')
+
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Nueva transferencia', 'Clientes', 'Cobros'])
+    await userEvent.press(screen.getByRole('button', { name: 'Nueva transferencia' }))
+    expect(mockPush.mock.calls.map(([r]) => r)).toEqual(['/(tabs)/tesoreria/transferencia'])
+    unmount()
+
+    // Cobros se ve con MOD_CC, pero sin permiso de pagos no puede transferir: no hay "+", ni cae a Nueva venta.
+    conPermisos(...VENDEDOR)
+    pantalla('cobros')
+    expect(nombresDeLaBarra()).toEqual(['Mi día', 'Ventas', 'Clientes', 'Cobros'])
+    expect(screen.queryByTestId('barra-centro')).toBeNull()
+  })
+
+  it.each(['compras', 'clientes'] as const)('quien vende pero no puede la acción de %s no ve "+" ahí (no cae a Nueva venta)', (activa) => {
+    conAncho(390)
+    conPermisos(...VENDEDOR)
+    pantalla(activa)
+
+    expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
+    expect(screen.queryByTestId('barra-centro')).toBeNull()
+    expect((StyleSheet.flatten(screen.getByLabelText('Acciones rápidas').props.style) as { height: number }).height).toBe(76 + 34)
+  })
+
+  it('quien compra pero no vende tiene "+" en Compras', () => {
+    conAncho(390)
+    conPermisos('MOD_COMPRAS:read', 'MOD_COMPRAS:create')
+    pantalla('compras')
+
+    expect(screen.getByRole('button', { name: 'Nueva compra' })).toBeTruthy()
   })
 
   it('un chofer (lee ventas, no las crea) ve Mi ruta y Cobros, sin Nueva venta ni Clientes', () => {

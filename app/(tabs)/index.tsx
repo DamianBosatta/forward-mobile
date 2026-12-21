@@ -4,7 +4,9 @@ import { InicioScreen } from '@/features/inicio/components/InicioScreen'
 import { InicioDeposito } from '@/features/inicio/components/InicioDeposito'
 import { MiDiaScreen } from '@/features/inicio/components/MiDiaScreen'
 import { varianteDeInicio } from '@/features/inicio/lib/varianteDeInicio'
+import { View } from 'react-native'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
+import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
 import { esChofer } from '@/src/components/layout/menuModules'
 
 /** Depósito: no lee ventas y maneja stock o compras. Por permisos de hoy (sin capacidades nuevas), nunca por rol (X3). */
@@ -24,7 +26,11 @@ export default function InicioRoute() {
   // En teléfono, Inicio lleva la barra de accesos rápidos: Nueva venta al centro si puede vender; la del chofer, "Mi ruta" y "Cobros".
   return (
     <ConAccesosRapidos activa="inicio">
-      {variante === 'chofer' ? <ConsolaChoferScreen /> : variante === 'gestion' ? <InicioScreen /> : variante === 'deposito' ? <InicioDeposito /> : <MiDiaScreen />}
+      {/* En tablet "Nueva venta" es la pastilla flotante (accionPrincipal): sin permiso de vender (chofer, depósito) no se dibuja. */}
+      <View style={{ flex: 1 }}>
+        {variante === 'chofer' ? <ConsolaChoferScreen /> : variante === 'gestion' ? <InicioScreen /> : variante === 'deposito' ? <InicioDeposito /> : <MiDiaScreen />}
+        <AccionPrincipalFab seccion="inicio" />
+      </View>
     </ConAccesosRapidos>
   )
 }

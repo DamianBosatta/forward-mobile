@@ -18,7 +18,7 @@ jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
 
 const mockAncho = jest.fn(() => 390)
 jest.mock('@/libs/useResponsive', () => ({
-  useResponsive: () => ({ width: mockAncho(), isLarge: mockAncho() >= 600 }),
+  useResponsive: () => ({ width: mockAncho(), isLarge: mockAncho() >= 600, isTablet: mockAncho() >= 600 }),
 }))
 
 const get = api.get as jest.Mock
@@ -279,7 +279,8 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(estilo.elevation).toBeUndefined()
   })
 
-  it('el contador "N de M clientes" va arriba de la lista y "Nuevo cliente" es el botón flotante', async () => {
+  it('el contador "N de M clientes" va arriba de la lista y, en tablet, "Nuevo cliente" es el botón flotante', async () => {
+    mockAncho.mockReturnValue(768)
     renderConQuery(<ClientesScreen />)
 
     await screen.findByText('1 de 142 clientes')
@@ -289,18 +290,29 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
   })
 
-  it('el botón flotante es solo un ícono de persona (no un segundo "+") y la lista deja su espacio al final (F705)', async () => {
+  it('en teléfono no hay botón flotante: el único "+" de Nuevo cliente es el central de la barra, y la lista no deja espacio de más', async () => {
+    renderConQuery(<ClientesScreen />)
+
+    await screen.findByText('1 de 142 clientes')
+    expect(screen.getAllByRole('button', { name: 'Nuevo cliente' })).toHaveLength(1)
+    expect(within(screen.getByTestId('barra-centro')).getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
+    const lista = screen.UNSAFE_getByType(SectionList)
+    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeLessThan(ALTO_FAB + 24)
+  })
+
+  it('en tablet el botón flotante es una pastilla con la etiqueta "Nuevo cliente" y la lista deja su espacio al final (F705)', async () => {
+    mockAncho.mockReturnValue(768)
     renderConQuery(<ClientesScreen />)
 
     await screen.findByText('1 de 142 clientes')
     expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
-    // Sin texto visible: no tapa vendedor ni saldo de la tarjeta.
-    expect(screen.queryByText('Nuevo cliente')).toBeNull()
+    expect(screen.getByText('Nuevo cliente')).toBeTruthy()
     const lista = screen.UNSAFE_getByType(SectionList)
     expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(ALTO_FAB + 24)
   })
 
   it('sin permiso de alta el contador sigue y no hay botón', async () => {
+    mockAncho.mockReturnValue(768)
     conPermisos([{ module: 'MOD_CLIENTES', canRead: true, canCreate: false }])
     renderConQuery(<ClientesScreen />)
 
@@ -370,7 +382,8 @@ it('el buscador dice por qué se puede buscar', async () => {
   expect(screen.getByPlaceholderText('Buscar dirección, nombre o CUIT')).toBeTruthy()
 })
 
-it('la lista deja espacio abajo para que el botón flotante no tape la última fila', async () => {
+it('en tablet la lista deja espacio abajo para que el botón flotante no tape la última fila', async () => {
+  mockAncho.mockReturnValue(768)
   renderConQuery(<ClientesScreen />)
   await screen.findByText('Av. del Valle 89')
 

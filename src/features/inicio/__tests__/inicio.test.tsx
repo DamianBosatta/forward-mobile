@@ -684,16 +684,15 @@ describe('Inicio: encabezado y "Para resolver" (lámina inicio-general)', () => 
     expect(screen.queryByLabelText(/por recibir/)).toBeNull()
   })
 
-  it('en tablet no hay barra inferior: "Nueva venta" es un botón relleno en la pantalla; en teléfono va al centro de la barra', async () => {
+  it('en tablet la pantalla tampoco dibuja "Nueva venta": es del botón "+" de la ruta', async () => {
     mockAncho.mockReturnValue(1194)
     useAuthStore.setState({
       user: { id: 'u1', username: 'emanuel', nombre: 'Emanuel', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] },
     } as never)
     servidor({ resumen: RESUMEN, hoy: pagina(0, []) })
-    useThemeStore.setState({ mode: 'light' })
     pintar()
-    const b = await screen.findByRole('button', { name: 'Nueva venta' })
-    expect(flat(b).backgroundColor).toBe(themeColors.light.action)
+    await screen.findByText('Hola, Emanuel')
+    expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
   })
 
   it('en teléfono la pantalla no dibuja "Nueva venta": es del botón central de la barra', async () => {

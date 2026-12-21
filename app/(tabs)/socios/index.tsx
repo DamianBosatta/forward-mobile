@@ -1,5 +1,4 @@
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
-import { UserPlus } from 'lucide-react-native'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, SectionList, Text, View } from 'react-native'
@@ -7,12 +6,11 @@ import { useRouter } from 'expo-router'
 import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { Fab, Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
+import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
-import { usePermissions } from '@/core/auth/RequirePermission'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
@@ -35,12 +33,11 @@ export const FILTRO_DEUDORES = 'deudores'
 /** Clientes (láminas Clientes y TabClientes): la cartera del vendedor, por dirección de entrega. */
 function ClientesScreen() {
   const c = useColors()
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('clientes', space[6] + useInsetInferior())
   const router = useRouter()
   const menu = useMenuLeading()
   const { width } = useResponsive()
   const columna = useColumnaDeFormulario()
-  const { canCreate } = usePermissions()
   const [busqueda, setBusqueda] = useFiltroPersistente('socios.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
   const [filtros, setFiltros] = useFiltroPersistente<FiltrosDeCartera>('socios.filtros', SIN_FILTROS)
@@ -120,7 +117,7 @@ function ClientesScreen() {
         sections={secciones}
         keyExtractor={item => item.id}
         stickySectionHeadersEnabled
-        contentContainerStyle={{ paddingBottom: espacioBajoElFab(insetInferior) }}
+        contentContainerStyle={{ paddingBottom: espacioBajoLista }}
         renderSectionHeader={({ section }) => (
           <View testID={`encabezado-letra-${section.title}`} accessibilityRole="header" style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[2], backgroundColor: c.bg }}>
             <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{section.title}</Text>
@@ -150,9 +147,8 @@ function ClientesScreen() {
           />
         }
       />
-      {canCreate('MOD_CLIENTES') ? (
-        <Fab icon={UserPlus} accessibilityLabel="Nuevo cliente" onPress={() => router.push('/(tabs)/socios/nuevo')} />
-      ) : null}
+      {/* En teléfono "Nuevo cliente" es el "+" central de la barra inferior; en tablet va acá, con etiqueta. */}
+      <AccionPrincipalFab seccion="clientes" />
     </View>
   )
 

@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
+import { useEspacioBajoLaPastilla } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
@@ -31,13 +31,13 @@ const FilaProveedor = memo(function FilaProveedor({ onAbrir, ...tarjeta }: Props
 
 /** Proveedores (láminas Proveedores y Tablet · Proveedores): lista buscable y ficha; alta y edición con los permisos de la web. */
 export default function ProveedoresScreen() {
-  const insetInferior = useInsetInferior()
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
   const { width } = useResponsive()
   const columna = useColumnaDeFormulario()
   const { canCreate } = usePermissions()
+  const espacioBajoLista = useEspacioBajoLaPastilla(canCreate('MOD_PROVEEDORES'), space[6] + useInsetInferior())
   const [busqueda, setBusqueda] = useFiltroPersistente('proveedores.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
   const { proveedores, totalCount, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
@@ -85,7 +85,7 @@ export default function ProveedoresScreen() {
         data={proveedores}
         keyExtractor={item => item.id}
         renderItem={renderProveedor}
-        contentContainerStyle={{ paddingBottom: espacioBajoElFab(insetInferior) }}
+        contentContainerStyle={{ paddingBottom: espacioBajoLista }}
         onEndReached={cargarMas}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch() }} tintColor={c.brandInk} />}

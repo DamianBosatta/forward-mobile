@@ -3,7 +3,8 @@ import { plural } from '@/core/ui/plural'
 import React, { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Plus, Search } from 'lucide-react-native'
+import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { Search } from 'lucide-react-native'
 import { useVentas } from '@/libs/api-client/ventas'
 import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
@@ -11,7 +12,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useResumenVendedor } from '@/libs/api-client/reportes'
 import { useClientesRecientes } from '@/libs/api-client/socios'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
-import { Button, TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
+import { TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { nombreMes, mesDe } from '@/src/features/reportes/mes'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
@@ -57,7 +58,7 @@ interface Pendiente {
  * /Inicio/resumen para "Para resolver hoy". El hero suma esas mismas filas: no es un dato nuevo.
  */
 export function MiDiaScreen() {
-  const insetInferior = useInsetInferior()
+  const espacioBajoLista = useEspacioBajoLaAccion('inicio', space[12] + useInsetInferior())
   const c = useColors()
   const router = useRouter()
   const accionAvisos = useAccionAvisos()
@@ -84,7 +85,6 @@ export function MiDiaScreen() {
   // Un reciente abre la venta con ese cliente; sin permiso para vender, su ficha.
   const venderA = useVenderA()
   // "Nueva venta" pide lo mismo que el "+" de la barra: poder crear ventas (decisión del dueño 22-10).
-  const puedeVender = canDo('MOD_VENTAS', 'create')
   const nombre = user?.nombre || user?.username || ''
 
   const [refrescando, setRefrescando] = useState(false)
@@ -95,11 +95,7 @@ export function MiDiaScreen() {
   }, [resumen, pendientes, recientesServidor])
 
   const ir = (ruta: string) => () => irASeccion(router, ruta)
-  // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra y va en el hero.
-  // Dentro del hero (lima en claro y en oscuro) el botón va "secundario": el primario también es lima y desaparece (F720).
-  const nuevaVenta = (variant: 'primario' | 'secundario') =>
-    isTablet && puedeVender ? <Button label="Nueva venta" variant={variant} icon={Plus} onPress={ir('/(tabs)/ventas/nueva')} /> : null
-  const nuevaVentaEnTablet = nuevaVenta('primario')
+  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, la pastilla flotante de la ruta (accionPrincipal).
 
   // ── Para resolver hoy: las filas de siempre, cada una con su punto de color ──
   const filas: Pendiente[] = []
@@ -149,7 +145,6 @@ export function MiDiaScreen() {
       cifra={formatImporte(ventasHoy.data?.salesToday ?? null)}
       meta={cantidadHoy == null ? null : plural(cantidadHoy, 'venta', 'ventas')}
     >
-      {nuevaVenta('secundario')}
     </HeroDeInicio>
   )
   const deudores = (
@@ -222,8 +217,6 @@ export function MiDiaScreen() {
     </SeccionDeInicio>
   )
 
-  // Sin leer Ventas no hay hero: en tablet "Nueva venta" (si puede crear) queda suelta.
-  const nuevaVentaSuelta = !veVentas ? nuevaVentaEnTablet : null
   const fecha = `${DIAS[hoy.diaSemana]} ${hoy.dia} de ${MESES[hoy.mes]}`
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -236,7 +229,7 @@ export function MiDiaScreen() {
       />
       <ScrollView
         testID="mi-dia-scroll"
-        contentContainerStyle={{ padding: space[4], gap: space[5], paddingBottom: space[12] + insetInferior }}
+        contentContainerStyle={{ padding: space[4], gap: space[5], paddingBottom: espacioBajoLista }}
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
@@ -244,13 +237,12 @@ export function MiDiaScreen() {
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
         {isTablet ? (
           <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: space[5] }}>{hero}{nuevaVentaSuelta}{deudores}{mosaicos}{numeros}</View>
+            <View style={{ flex: 1, gap: space[5] }}>{hero}{deudores}{mosaicos}{numeros}</View>
             <View style={{ flex: 1, gap: space[5] }}>{resolver}{venderDeNuevo}</View>
           </View>
         ) : (
           <>
             {hero}
-            {nuevaVentaSuelta}
             {deudores}
             {mosaicos}
             {resolver}

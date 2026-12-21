@@ -7,15 +7,18 @@ import { useResponsive } from '@/libs/useResponsive'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esChofer, veEntradaDeVentas } from './menuModules'
+import { useAccionPrincipal } from './AccionPrincipalFab'
+import type { SeccionPrincipal } from './accionPrincipal'
 import { BottomBar, NuevaVentaCentral, SobreBarraInferiorProvider, type BottomBarItem } from '@/core/ui/fw'
 
-type Activa = 'inicio' | 'ventas' | 'compras' | 'clientes' | 'cobros'
+type Activa = SeccionPrincipal
 
 /**
  * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cobros.
  * Solo en teléfono: en tablet el menú está fijo. Cada acceso pide lo mismo que su entrada del menú
  * lateral (Ventas: crear ventas, como la web; Clientes: MOD_CLIENTES; Cobros, que abre
- * las cuentas corrientes: MOD_CC). Con permiso de crear ventas, "Nueva venta" va al centro de la barra.
+ * las cuentas corrientes: MOD_CC). Al centro va el "+" de la sección (`accionPrincipal`): Nueva venta, Nueva compra, Nuevo cliente o
+ * Nueva transferencia; sin permiso para esa acción no se dibuja.
  */
 function AccesosRapidos({ activa }: { activa: Activa }) {
   const router = useRouter()
@@ -39,8 +42,9 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
     ...(canDo('MOD_CC', 'read') ? [{ key: 'cobros', label: 'Cobros', icon: Banknote, onPress: ir('/(tabs)/cuentas') }] : []),
   ]
 
-  // "Nueva venta" al centro, solo con permiso de crear ventas (el mismo del menú y de la web).
-  const centro = puedeVender ? <NuevaVentaCentral onPress={ir('/(tabs)/ventas/nueva')} /> : undefined
+  // El "+" del centro cambia con la sección y se esconde sin permiso para su acción (el mismo resolver que usa la tablet).
+  const accion = useAccionPrincipal(activa)
+  const centro = accion ? <NuevaVentaCentral label={accion.label} onPress={ir(accion.ruta)} /> : undefined
 
   return <BottomBar items={items} activeKey={activa} center={centro} />
 }

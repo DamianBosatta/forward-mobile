@@ -79,15 +79,11 @@ describe('Me deben (frames 1 y 2)', () => {
     expect(within(fila).getByText('Cartera de otro vendedor')).toBeTruthy()
   })
 
-  it('"Transferir" es solo ícono en el teléfono y lleva el texto desde 600 px', async () => {
+  it('la barra superior ya no trae "Transferir": en teléfono la transferencia es el "+" de la barra y en tablet la pastilla de la lista', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
-    expect(await screen.findByRole('button', { name: 'Transferir' }, ESPERA)).toBeTruthy()
-    expect(screen.queryByText('Transferir')).toBeNull()
-
-    screen.unmount()
-    mockAncho.mockReturnValue(768)
-    renderConQuery(<CuentasCorrientesScreen />)
-    expect(await screen.findByText('Transferir', {}, ESPERA)).toBeTruthy()
+    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
+    expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Nueva transferencia' })).toBeNull()
   })
 
   it('el chip "Con deuda vencida" mide 44 y lleva tilde cuando está activo', async () => {
