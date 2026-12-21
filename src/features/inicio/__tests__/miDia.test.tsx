@@ -1,12 +1,10 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { StyleSheet } from 'react-native'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
 import { guardarReciente } from '@/features/clientes/lib/recientes'
 import { MiDiaScreen } from '../components/MiDiaScreen'
-import { themeColors, useThemeStore } from '@/libs/theme'
 import { varianteDeInicio } from '../lib/varianteDeInicio'
 
 const mockGet = jest.fn()
@@ -291,26 +289,11 @@ describe('MiDiaScreen', () => {
     expect(screen.queryByLabelText('Nueva venta')).toBeNull()
   })
 
-  it('en tablet no hay barra: "Nueva venta" va dentro del hero y abre la venta nueva', async () => {
+  it('en tablet "Nueva venta" tampoco va dentro de la pantalla: es la pastilla flotante de la ruta (accionPrincipal), un solo "+"', async () => {
     mockAncho.mockReturnValue(900)
     pintar()
-    const hero = await screen.findByTestId('mi-dia-hero')
-    await userEvent.setup().press(within(hero).getByLabelText('Nueva venta'))
-    expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
-  })
-
-  describe.each(['light', 'dark'] as const)('en tablet (%s)', (modo) => {
-    beforeEach(() => useThemeStore.setState({ mode: modo }))
-    afterAll(() => useThemeStore.setState({ mode: 'system' }))
-
-    it('"Nueva venta" dentro del hero lima no es lima: se distingue del fondo (F720)', async () => {
-      mockAncho.mockReturnValue(900)
-      pintar()
-      const hero = await screen.findByTestId('mi-dia-hero')
-      const fondo = StyleSheet.flatten(within(hero).getByLabelText('Nueva venta').props.style).backgroundColor
-      expect(fondo).toBe(themeColors[modo].surface)
-      expect(fondo).not.toBe(themeColors[modo].lime)
-    })
+    await screen.findByTestId('mi-dia-hero')
+    expect(screen.queryByLabelText('Nueva venta')).toBeNull()
   })
 
   it('sin permiso para crear ventas no ofrece "Nueva venta" ni en tablet (decisión del dueño 22-10)', async () => {

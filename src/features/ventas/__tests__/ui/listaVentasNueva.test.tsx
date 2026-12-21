@@ -383,16 +383,16 @@ describe('lista de ventas nueva: botón "Nueva venta" (S1)', () => {
     await screen.findByText('Mostrando 2 de 61')
     expect(screen.getAllByRole('button', { name: 'Nueva venta' })).toHaveLength(1)
     await userEvent.press(screen.getByRole('button', { name: 'Nueva venta' }))
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva')
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 
-  it('MV-20: en tablet apaisada, con una venta abierta en el panel, el botón flotante no tapa el detalle', async () => {
+  it('MV-20: en tablet apaisada, con una venta abierta en el panel, el botón queda en la lista (no tapa el detalle)', async () => {
     conPermiso(true)
     pantalla(1194)
     await screen.findByText('Mostrando 2 de 61')
     expect(screen.getAllByRole('button', { name: 'Nueva venta' })).toHaveLength(1)
     await userEvent.press(screen.getByRole('button', { name: /A00418/ }))
-    expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Nueva venta' })).toHaveLength(1)
   })
 
   it('sin permiso de crear ventas no hay botón', async () => {

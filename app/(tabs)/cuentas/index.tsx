@@ -4,20 +4,18 @@ import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
-import { ArrowLeftRight } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Button, FiltroChip, Notice, Segmented, TopBar, TwoPane, useColumnaDeFormulario, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { textoMostrando } from '@/features/clientes/lib/cliente'
 import { CuentaCorrienteCliente } from '@/features/cuentas/components/CuentaCorrienteCliente'
-import { usePuedeTransferir } from '@/features/cuentas/lib/permiso'
+import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
 import { RegistrarCobro } from '@/features/cuentas/components/RegistrarCobro'
 import { DeudasAProveedores } from '@/features/cuentas/components/DeudasAProveedores'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
@@ -26,15 +24,13 @@ import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { DeudoresClientes } from '@/features/deudores/components/DeudoresClientes'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
 type LadoDeCuentas = 'medeben' | 'deudores' | 'debo'
 
 /** Sin MOD_PAGOS:Read el servidor no deja ver las deudas con proveedores (`GET /deudas/proveedores`). */
 export const AVISO_DEBO_SIN_PERMISO = 'Tu usuario no puede ver lo que se les debe a los proveedores.'
-
-/** Desde este ancho "Transferir" lleva el texto junto al ícono (propuesta "Finanzas como venta", frame 1, como v2). */
-const ANCHO_TRANSFERIR_CON_TEXTO = 600
 
 /**
  * Cuentas (láminas cuentas-lista CuentaCorriente y TabCuentaCorriente; propuesta "Finanzas como venta", frames 1 a 7):
@@ -45,7 +41,7 @@ function CuentasCorrientesScreen() {
   const c = useColors()
   const router = useRouter()
   const menu = useMenuLeading()
-  const { isTabletLandscape, width } = useResponsive()
+  const { isTabletLandscape, isTablet } = useResponsive()
   const columna = useColumnaDeFormulario()
   // Tesorería > "Cargar un cheque" llega con `cobrar=cheque`: elegir el cliente abre su cobro con el medio Cheque.
   const { cobrar } = useParametrosDeRuta({ cobrar: opcionDeRuta(['cheque']) })
@@ -61,7 +57,6 @@ function CuentasCorrientesScreen() {
   const puedeVerDeudas = canRead('MOD_PAGOS')
   const lado: LadoDeCuentas = ladoElegido === 'deudores' && !puedeVerDeudas ? 'medeben' : ladoElegido
   const resumenDeudas = useDeudasResumen(puedeVerDeudas)
-  const puedeTransferir = usePuedeTransferir()
   // "Me deben" lista solo los clientes activos con deuda (el servidor filtra antes de paginar). Al cargar un
   // cheque se elige de toda la cartera: un cliente sin deuda también puede dejar un cheque a cuenta.
   const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(
@@ -114,7 +109,7 @@ function CuentasCorrientesScreen() {
         data={clientes}
         keyExtractor={item => item.id}
         renderItem={renderCliente}
-        contentContainerStyle={{ paddingTop: space[3], paddingBottom: space[6] + insetInferior }}
+        contentContainerStyle={{ paddingTop: space[3], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior }}
         onEndReached={cargarMas}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch() }} tintColor={c.brandInk} />}
@@ -135,6 +130,8 @@ function CuentasCorrientesScreen() {
           />
         }
       />
+      {/* Tablet: "Nueva transferencia" abajo a la derecha de la lista (en teléfono es el "+" de la barra). */}
+      <AccionPrincipalFab seccion="cobros" />
     </View>
   )
 
@@ -166,16 +163,8 @@ function CuentasCorrientesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar
-        title="Cuentas"
-        leading={menu}
-        actions={[{ icon: ArrowLeftRight, accessibilityLabel: 'Transferir', label: width >= ANCHO_TRANSFERIR_CON_TEXTO ? 'Transferir' : undefined, disabled: !puedeTransferir, onPress: () => router.push('/(tabs)/tesoreria/transferencia') }]}
-      />
-      {!puedeTransferir ? (
-        <View style={{ paddingHorizontal: space[4], paddingTop: space[2] }}>
-          <MotivoDeshabilitado>{MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA}</MotivoDeshabilitado>
-        </View>
-      ) : null}
+      {/* "Transferir" ya no va arriba: la transferencia es el "+" de Cobros (barra inferior en teléfono, botón flotante en tablet). */}
+      <TopBar title="Cuentas" leading={menu} />
       {cargandoCheque ? (
         <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>
           <Notice tone="info">Elegí el cliente que te dio el cheque.</Notice>
@@ -221,6 +210,8 @@ function CuentasCorrientesScreen() {
             />
           </>
         )}
+        {/* Deudas y Debo son una sola columna sin lista de clientes: el "+" va al pie de la columna. */}
+        {lado !== 'medeben' ? <AccionPrincipalFab seccion="cobros" /> : null}
       </View>
     </View>
   )

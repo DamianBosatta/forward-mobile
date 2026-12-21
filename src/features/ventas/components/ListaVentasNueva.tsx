@@ -1,7 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { usePermissions } from '@/core/auth/RequirePermission'
 import {
   Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
@@ -18,7 +17,7 @@ import { agruparPorDia, entregaDe, horaDe } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ListaBorradores } from './ListaBorradores'
-import { Fab } from '@/core/ui/fw/Fab'
+import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
@@ -98,8 +97,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
-  const { isTabletLandscape, isTablet } = useResponsive()
-  const { canDo } = usePermissions()
+  const { isTabletLandscape } = useResponsive()
   const [elegida, setElegida] = useState<string | null>(null)
   const l = useVentasListaNueva(filtroDeRuta)
   const q = l.ventasQuery
@@ -232,14 +230,18 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
       <TopBar title="Ventas" leading={leading} />
       {isTabletLandscape ? null : selector}
       <TwoPane
-        list={isTabletLandscape ? <View style={{ flex: 1 }}>{selector}{esBorradores ? listaBorradores : listaVentas}</View> : esBorradores ? listaBorradores : listaVentas}
+        list={
+          <View style={{ flex: 1 }}>
+            {isTabletLandscape ? selector : null}
+            {esBorradores ? listaBorradores : listaVentas}
+            {/* En teléfono "Nueva venta" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá,
+                en el panel de la lista: no tapa el detalle de la venta abierta. */}
+            <AccionPrincipalFab seccion="ventas" />
+          </View>
+        }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}
         emptyDetail={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[6] }}><Text style={secundario}>Elegí una venta para ver el detalle.</Text></View>}
       />
-      {/* En teléfono la venta nueva sale del botón central de la barra inferior (NuevaVentaCentral): acá no se repite.
-          En tablet no hay barra inferior, así que el botón sigue acá; pide elegir el cliente primero. */}
-      {/* Con una venta abierta en el panel el botón taparía su barra de acciones (Cobrar, Total): se oculta. */}
-      {isTablet && !(isTabletLandscape && elegida) && canDo('MOD_VENTAS', 'create') ? <Fab accessibilityLabel="Nueva venta" label="Nueva venta" onPress={() => router.push('/(tabs)/ventas/nueva' as never)} /> : null}
     </View>
   )
 }

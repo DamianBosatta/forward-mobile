@@ -5,7 +5,6 @@ import CuentasCorrientesScreen from '../../../../app/(tabs)/cuentas/index'
 import { api } from '@/core/api/client'
 import { formatImporte as $ } from '@/core/ui/fw'
 import { AVISO_DEBO_SIN_PERMISO } from '../../../../app/(tabs)/cuentas/index'
-import { MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA } from '@/core/ui/fw/MotivoDeshabilitado'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { estadoDeCuenta, fichaConCuentas, paginaDeMovimientos } from '../__testing__/servidor'
 import { onlineManager } from '@tanstack/react-query'
@@ -89,24 +88,24 @@ describe('R10 Cuentas corrientes: resumen y transferencia', () => {
     expect(screen.queryByLabelText(/^Te deben/)).toBeNull()
   })
 
-  it('Transferencia, con MOD_PAGOS crear y leer, abre el movimiento entre cuentas propias', async () => {
+  it('Transferencia en tablet, con MOD_PAGOS crear y leer, abre el movimiento entre cuentas propias desde la pastilla', async () => {
+    mockHorizontal.mockReturnValue(true)
     conPermisos([{ module: 'MOD_CC', canRead: true }, { module: 'MOD_PAGOS', canRead: true, canCreate: true }])
     renderConQuery(<CuentasCorrientesScreen />)
 
-    await userEvent.press(await screen.findByRole('button', { name: 'Transferir' }, ESPERA))
+    await userEvent.press((await screen.findAllByRole('button', { name: 'Nueva transferencia' }, ESPERA))[0])
 
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/tesoreria/transferencia')
-    expect(screen.queryByText(MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA)).toBeNull()
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/tesoreria/transferencia', { dangerouslySingular: true })
+    expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull()
   })
 
-  it('Transferencia sin permiso se ve deshabilitada, con el motivo, y no navega', async () => {
+  it('Transferencia sin permiso: no hay pastilla ni botón en la barra superior (se esconde, sin motivo)', async () => {
+    mockHorizontal.mockReturnValue(true)
     renderConQuery(<CuentasCorrientesScreen />)
+    await screen.findByText('Mostrando 1 de 142', {}, ESPERA)
 
-    const boton = await screen.findByRole('button', { name: 'Transferir' }, ESPERA)
-    expect(boton.props.accessibilityState?.disabled).toBe(true)
-    expect(screen.getByText(MOTIVO_SIN_PERMISO_DE_TRANSFERENCIA)).toBeTruthy()
-    await userEvent.press(boton)
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Nueva transferencia' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull()
   })
 
   it('el filtro "Con deuda vencida" lo aplica el servidor', async () => {

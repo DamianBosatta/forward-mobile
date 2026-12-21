@@ -10,6 +10,7 @@ jest.mock('@/features/inicio/components/InicioDeposito', () => ({ InicioDeposito
 jest.mock('@/src/components/layout/AccesosRapidos', () => ({ ConAccesosRapidos: ({ children }: { children: React.ReactNode }) => children }))
 const mockChofer = jest.fn(() => false)
 jest.mock('@/src/components/layout/menuModules', () => ({ esChofer: () => mockChofer() }))
+jest.mock('@/src/components/layout/AccionPrincipalFab', () => ({ AccionPrincipalFab: () => null }))
 
 const conPermisos = (...modulos: string[]) =>
   useAuthStore.setState({ user: { id: 'u', username: 'u', roles: [], permissions: modulos.map((module) => ({ module, canRead: true })) } } as never)

@@ -2,15 +2,16 @@ import { irASeccion } from '@/core/borradores/irASeccion'
 import React, { useCallback, useEffect, useState } from 'react'
 import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Plus, Search } from 'lucide-react-native'
+import { Search } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
+import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
 import { useResponsive } from '@/libs/useResponsive'
 import { puedeVerVentas } from '@/src/components/layout/menuModules'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useVentas } from '@/libs/api-client/ventas'
 import type { Venta } from '@/libs/api-client/types'
-import { Button, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useMenuLeading } from '@/core/ui/fw/useMenuLeading'
@@ -108,8 +109,7 @@ export function InicioScreen() {
       : []),
   ]
 
-  // En teléfono "Nueva venta" es el botón central de la barra inferior; en tablet no hay barra, así que va acá.
-  const nuevaVentaEnTablet = isTablet && canDo('MOD_VENTAS', 'create') ? <Button label="Nueva venta" icon={Plus} onPress={() => irASeccion(router, '/(tabs)/ventas/nueva')} /> : null
+  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, la pastilla flotante de la ruta (accionPrincipal).
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -122,7 +122,7 @@ export function InicioScreen() {
       />
       <ScrollView
         testID="inicio-scroll"
-        contentContainerStyle={[{ paddingTop: space[4], gap: space[4], paddingBottom: insetInferior + space[4] }, columna]}
+        contentContainerStyle={[{ paddingTop: space[4], gap: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : insetInferior + space[4] }, columna]}
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
@@ -137,13 +137,10 @@ export function InicioScreen() {
             debo={cifras.debo}
             onPedidos={() => irASeccion(router, '/(tabs)/ventas?tipo=pedidos&estado=Confirmada')}
             onRutas={canDo('MOD_VIAJES', 'read') ? () => irASeccion(router, '/(tabs)/logistica/hojas') : undefined}
-          >
-            {nuevaVentaEnTablet}
-          </PulsoDelNegocio>
+          />
         ) : (
-          // Sin leer Ventas no hay hero: queda la tarjeta Deudores si puede verla (y "Nueva venta" en tablet).
+          // Sin leer Ventas no hay hero: queda la tarjeta Deudores si puede verla.
           <View style={{ gap: space[4], paddingHorizontal: space[4] }}>
-            {nuevaVentaEnTablet}
             <DeudoresDeInicio avisado />
           </View>
         )}
