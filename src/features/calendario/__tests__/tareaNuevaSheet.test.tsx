@@ -1,6 +1,6 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { CalendarioScreen } from '../CalendarioScreen'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
@@ -56,6 +56,14 @@ describe.each(TEMAS)('Tarea nueva (%s)', (tema) => {
     await userEvent.type(screen.getByLabelText('Título'), 'Contar los bultos')
     await userEvent.press(screen.getByLabelText('Guardar tarea'))
     expect(mockPost).toHaveBeenCalledWith('/api/v1/Calendario/eventos', expect.objectContaining({ tipo: 'Manual', titulo: 'Contar los bultos', tipoTarea: 'General', visibilidad: 'Personal', avisarDiasAntes: 0, depositoId: expect.any(String) }))
+  })
+
+  it('el formulario hace scroll y "Guardar tarea" queda fijo abajo, siempre a la vista', async () => {
+    await abrir()
+    const scroll = screen.UNSAFE_getAllByType(require('react-native').ScrollView).slice(-1)[0]
+    expect(within(scroll).getByLabelText('Título')).toBeTruthy()
+    expect(within(scroll).queryByLabelText('Guardar tarea')).toBeNull()
+    expect(screen.getByLabelText('Guardar tarea')).toBeTruthy()
   })
 
   it('sin título no guarda y lo dice', async () => {

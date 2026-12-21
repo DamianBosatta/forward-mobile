@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useDepositoParaRegistrar, useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { SelectorDia } from './SelectorDia'
+import { Cuerpo } from './EventoSheet'
 import { useUsuariosOpciones } from './api'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 import { TIPOS_DE_TAREA, aSolicitudDeTarea, pideCliente, puedeAsignarTareas, sePuedeRepetir, tareaVacia, validarTarea, type ErroresTarea, type FormularioTarea, type RepeticionTarea } from './tarea'
@@ -124,8 +125,20 @@ export function NuevaTareaSheet({ fecha: inicial, onCerrar, onCreado }: Props) {
 
   return (
     <BottomSheet visible onClose={onCerrar} accessibilityLabel="Nueva tarea">
-      <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>Nueva tarea</Text>
-      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Algo para hacer: una tarea suelta, una entrega o un cobro pendiente.</Text>
+      <Cuerpo
+        cabecera={
+          <>
+            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>Nueva tarea</Text>
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Algo para hacer: una tarea suelta, una entrega o un cobro pendiente.</Text>
+          </>
+        }
+        pie={
+          <>
+            {error ? <Notice tone="peligro">{error}</Notice> : null}
+            <Button label="Guardar tarea" loading={crear.isPending} onPress={guardar} />
+          </>
+        }
+      >
       <Segmented<FormularioTarea['tipoTarea']>
         accessibilityLabel="Tipo de tarea"
         value={tipo}
@@ -150,8 +163,7 @@ export function NuevaTareaSheet({ fecha: inicial, onCerrar, onCreado }: Props) {
       {puedeAsignar ? <ElegirAsignado valor={form.asignadoId} onCambiar={(asignadoId) => cambiar({ asignadoId })} /> : null}
       <Field label="Detalle (opcional)" value={form.detalle} onChangeText={(detalle) => cambiar({ detalle })} maxLength={MAX_DESCRIPCION} />
       <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{nombreDeposito ? `Se registra en ${nombreDeposito}.` : 'Se registra en tu depósito.'}</Text>
-      {error ? <Notice tone="peligro">{error}</Notice> : null}
-      <Button label="Guardar tarea" loading={crear.isPending} onPress={guardar} />
+      </Cuerpo>
     </BottomSheet>
   )
 }
