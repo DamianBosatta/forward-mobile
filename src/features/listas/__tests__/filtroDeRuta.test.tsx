@@ -20,7 +20,7 @@ jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: j
 jest.mock('expo-router/react-navigation', () => ({ DrawerActions: { openDrawer: jest.fn() }, useNavigation: () => ({ dispatch: jest.fn() }) }))
 jest.mock('@/core/auth/RequirePermission', () => ({
   RequirePermission: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  usePermissions: () => ({ canDo: () => true }),
+  usePermissions: () => ({ canDo: () => true, canCreate: () => true, canRead: () => true }),
 }))
 jest.mock('@/core/ui', () => {
   const { View } = require('react-native')
