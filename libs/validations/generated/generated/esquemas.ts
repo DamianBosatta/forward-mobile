@@ -649,6 +649,10 @@ export const CorregirCesionComisionCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const CorregirParadaAEntregadaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+})
+
 export const CantidadRealTrasladadaInputSchema = z.object({
   cantidadReal: z.number().optional(),
   productoId: z.string().optional(),
@@ -1917,6 +1921,12 @@ export const UbicacionDesdeLinkQuerySchema = z.object({
 export const UbicacionDesdePlusCodeQuerySchema = z.object({
   codigo: z.string().min(1).max(100).nullable().optional(),
   localidad: z.string().max(100).nullable().optional(),
+})
+
+export const UnificarClientesCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  destinoId: z.string().optional(),
+  origenId: z.string().optional(),
 })
 
 export const UpdateCategoriaCommandSchema = z.object({

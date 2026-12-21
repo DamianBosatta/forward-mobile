@@ -4,6 +4,8 @@ import { Check } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, Segmented, enmascararHora, pesoSemibold } from '@/core/ui/fw'
 import { useCrearEvento } from '@/libs/api-client/calendario'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCapability } from '@/features/auth/lib/capabilities'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { SelectorDia } from './SelectorDia'
 import { DIAS_SEMANA, MAX_DESCRIPCION, MAX_TITULO, TIPOS_MANUALES, diaDeLaSemana, esHoraValida, textoSemanal, type TipoManual } from './presentacion'
@@ -28,7 +30,8 @@ interface Props {
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
 
 type Aviso = '0' | '1' | '3'
-type Repite = 'no' | 'semanal'
+type Repite = 'no' | 'semanal' | 'mensual' | 'anual'
+type Visibilidad = 'Personal' | 'Administracion'
 
 /**
  * Lámina CalendarioEvento. Es personal. Con hora opcional ("HH:mm", sin hora = todo el día) y
@@ -46,7 +49,13 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
   const [hora, setHora] = useState('')
   const [repite, setRepite] = useState<Repite>('no')
   const [dias, setDias] = useState<number[]>([])
+  const [monto, setMonto] = useState('')
+  const [visibilidad, setVisibilidad] = useState<Visibilidad>('Personal')
+  // Solo la gestión (CAP_VER_TESORERIA) crea eventos de Administración, como la web; el servidor decide igual.
+  const puedeAdministracion = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_TESORERIA')
   const [error, setError] = useState<string | null>(null)
+  const montoNumero = Number(monto.trim().replace(',', '.'))
+  const montoValido = monto.trim() === '' || (Number.isFinite(montoNumero) && montoNumero >= 0)
   const horaValida = esHoraValida(hora.trim())
   // Sin días elegidos, el del primer día del evento (lo mismo que hace el servidor).
   const diasElegidos = dias.length > 0 ? dias : [diaDeLaSemana(fecha)]
@@ -63,12 +72,15 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
         descripcion: descripcion.trim() || null,
         fechaInicio: fecha,
         avisarDiasAntes: Number(aviso),
-        visibilidad: 'Personal',
+        visibilidad: puedeAdministracion ? visibilidad : 'Personal',
+        ...(monto.trim() !== '' ? { montoEstimado: montoNumero } : {}),
         ...(hora.trim() ? { hora: hora.trim() } : {}),
         ...(precarga?.ventaId ? { ventaId: precarga.ventaId } : {}),
         ...(repite === 'semanal'
           ? { recurrencia: { frecuencia: 'Semanal' as const, intervalo: 1, diasSemana: diasElegidos } }
-          : {}),
+          : repite === 'no'
+            ? {}
+            : { recurrencia: { frecuencia: repite === 'mensual' ? ('Mensual' as const) : ('Anual' as const), intervalo: 1 } }),
       })
       onCreado(fecha)
     } catch (e) {
@@ -126,6 +138,8 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
         options={[
           { value: 'no', label: 'Una vez' },
           { value: 'semanal', label: 'Todas las semanas' },
+          { value: 'mensual', label: 'Todos los meses' },
+          { value: 'anual', label: 'Todos los años' },
         ]}
       />
       {repite === 'semanal' ? (
@@ -174,10 +188,25 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
           { value: '3', label: '3 días antes' },
         ]}
       />
+      <Field label="Monto estimado (opcional)" prefijo="$" alignRight keyboardType="decimal-pad" placeholder="0,00" value={monto} onChangeText={setMonto} error={montoValido ? undefined : 'El monto no puede ser negativo.'} />
       <Field label="Descripción (opcional)" value={descripcion} onChangeText={setDescripcion} maxLength={MAX_DESCRIPCION} />
-      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Lo ves solo vos.</Text>
+      {puedeAdministracion ? (
+        <>
+          <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Quién lo ve</Text>
+          <Segmented<Visibilidad>
+            accessibilityLabel="Quién lo ve"
+            value={visibilidad}
+            onChange={setVisibilidad}
+            options={[
+              { value: 'Personal', label: 'Solo yo' },
+              { value: 'Administracion', label: 'Administración' },
+            ]}
+          />
+        </>
+      ) : null}
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{visibilidad === 'Administracion' && puedeAdministracion ? 'Lo ve la gestión de la empresa.' : 'Lo ves solo vos.'}</Text>
       {error ? <Notice tone="peligro">{error}</Notice> : null}
-      <Button label="Guardar evento" disabled={!titulo.trim() || !horaValida} loading={crear.isPending} onPress={guardar} />
+      <Button label="Guardar evento" disabled={!titulo.trim() || !horaValida || !montoValido} loading={crear.isPending} onPress={guardar} />
     </BottomSheet>
   )
 }

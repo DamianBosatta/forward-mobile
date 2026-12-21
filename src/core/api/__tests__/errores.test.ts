@@ -1,4 +1,5 @@
 import { ApiError, leerError } from '@/core/api/client'
+import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
 import { conservaLoGuardado, esError, esFallaDeRed, guardadoMasViejo, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
@@ -88,6 +89,12 @@ describe('mensajeDeError: fallas de red y tiempo agotado', () => {
     expect(mensajeDeError(new ApiError(409, 'La clave ya existe.'))).toBe('La clave ya existe.')
     expect(mensajeDeError(new Error('otro'))).toBe('otro')
     expect(mensajeDeError(new TypeError('x is not a function'))).toBe('x is not a function')
+  })
+
+  it('409 SocioUnificarYaUnificado (cobro a un cliente unificado): muestra el texto del catálogo, sin reintentar', () => {
+    const e = new ApiError(409, CATALOGO_DE_ERRORES.SocioUnificarYaUnificado.mensaje, undefined, 'SocioUnificarYaUnificado')
+    expect(esError(e, 'SocioUnificarYaUnificado')).toBe(true)
+    expect(mensajeDeError(e)).toBe('Este cliente ya fue unificado en otro cliente.')
   })
 })
 

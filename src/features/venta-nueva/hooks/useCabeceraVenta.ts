@@ -21,7 +21,7 @@ import type { VentaCargada } from '../lib/hidratar'
  * Estado de la pestaña Cabecera (plan 9 §2.1). La fecha arranca en la que propone el servidor al
  * crear una venta sin fecha (primer día hábil desde mañana, días de entrega + feriados; ver
  * `fechaEntregaPorDefecto`) hasta que el vendedor elija otra; el retiro en el local (sin venta directa)
- * también lleva fecha, propone hoy y su tira arranca hoy. Sin calendario (cargando o con
+ * también lleva fecha, propone hoy y su tira arranca hoy; logística también ofrece hoy en la tira, a mano. Sin calendario (cargando o con
  * error) no se propone ninguna: no se adivina un día hábil.
  */
 export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = true, clienteId?: string, esAlta = true) {
@@ -54,14 +54,16 @@ export function useCabeceraVenta(tipo: TipoDocumento, pedirDefectoConFactura = t
   // Con datos en caché el calendario sirve aunque falle un refetch de fondo.
   const calendarioListo = dias.data !== undefined && feriados.data !== undefined
   const calendario = useMemo(() => ({ dias: dias.data ?? null, feriados: feriados.data ?? [] }), [dias.data, feriados.data])
-  // El retiro se puede hacer hoy: su tira y su propuesta arrancan hoy; logística y expreso, desde mañana.
-  const desde = metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? 0 : 1
-  const tira = useMemo(() => tiraDeDias(ahora, calendario, 14, desde), [ahora, calendario, desde])
-  const propuesta = useMemo(() => (calendarioListo ? fechaEntregaPorDefecto(ahora, calendario, desde) : null), [ahora, calendario, calendarioListo, desde])
-  // Al salir del retiro, "hoy" (que solo el retiro ofrece) no queda elegido: se propone la fecha de siempre.
+  // El servidor acepta hoy como día de entrega (Venta.ValidarDiaDeEntrega solo rechaza el pasado y los días sin entregas).
+  // El retiro propone hoy; logística propone mañana pero ofrece hoy a mano en la tira; expreso sigue desde mañana.
+  const ofreceHoy = metodoEntrega !== METODO_ENTREGA.Expreso
+  const desdePropuesta = metodoEntrega === METODO_ENTREGA.RetiroEnLocal ? 0 : 1
+  const tira = useMemo(() => tiraDeDias(ahora, calendario, 14, ofreceHoy ? 0 : 1), [ahora, calendario, ofreceHoy])
+  const propuesta = useMemo(() => (calendarioListo ? fechaEntregaPorDefecto(ahora, calendario, desdePropuesta) : null), [ahora, calendario, calendarioListo, desdePropuesta])
+  // Al pasar a expreso, "hoy" (que expreso no ofrece) no queda elegido: se propone la fecha de siempre.
   const setMetodoEntrega = (m: MetodoEntregaValue) => {
     setMetodo(m)
-    if (m !== METODO_ENTREGA.RetiroEnLocal && fechaElegida === diaArgentina(ahora)) setFecha(null)
+    if (m === METODO_ENTREGA.Expreso && fechaElegida === diaArgentina(ahora)) setFecha(null)
   }
   const user = useAuthStore((s) => s.user)
   // Venta directa: solo quien opera caja, solo el alta de un Pedido (nunca al editar ni en un Presupuesto).

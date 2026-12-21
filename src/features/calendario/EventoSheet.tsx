@@ -96,7 +96,7 @@ export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar
  * siempre a la vista. El scroll se encoge con el teclado abierto: la hoja sube sobre el teclado y su
  * borde de arriba no tiene que salirse de la pantalla.
  */
-function Cuerpo({ cabecera, children, pie }: { cabecera: React.ReactNode; children: React.ReactNode; pie?: React.ReactNode }) {
+export function Cuerpo({ cabecera, children, pie }: { cabecera: React.ReactNode; children: React.ReactNode; pie?: React.ReactNode }) {
   const c = useColors()
   const { height } = useWindowDimensions()
   const { top, bottom } = useSafeAreaInsets()

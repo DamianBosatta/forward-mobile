@@ -27,6 +27,8 @@ export interface FormCobro {
   esCheque: boolean
   /** El medio elegido entra a una caja de efectivo: el servidor necesita saber de qué depósito. */
   requiereCaja: boolean
+  /** Medio de tarjeta en un cobro (`entraAlAcreditarse`): no lleva cuenta propia, la cuenta se elige al acreditar. */
+  entraAlAcreditarse?: boolean
   depositoId: string | null
   referencia: string
   cheque: { numero: string; banco: string; titular: string; emision: string; pago: string }
@@ -40,8 +42,8 @@ export interface FormCobro {
   imputaciones: Record<string, string> | null
   /**
    * Cobro combinado (lámina ResCobro, "Podés combinar"): los medios que se suman al primero, cada uno con su
-   * monto. Vacío = cobro de un medio. Sin cheque (el servidor no acepta cheques en un cobro de varias líneas)
-   * ni cuenta propia elegida: la cuenta la pone el servidor según el medio.
+   * monto. Vacío = cobro de un medio. Sin cheque (el servidor no acepta cheques en un cobro de varias líneas).
+   * Cada uno lleva su cuenta propia y su comprobante, como el primero (pedido #8 de la planilla del 20-12).
    */
   otrosMedios: OtroMedio[]
 }
@@ -51,6 +53,12 @@ export interface OtroMedio {
   monto: string
   esCheque: boolean
   requiereCaja: boolean
+  /** Ver `FormCobro.entraAlAcreditarse`. */
+  entraAlAcreditarse?: boolean
+  /** Cuenta propia donde entró esta línea; null = la del medio (la decide el servidor). Un borrador viejo no la trae. */
+  cuentaPropiaId?: string | null
+  /** URL del comprobante de esta línea (`PagoLineaInput.comprobanteUrl`). Un borrador viejo no la trae. */
+  comprobanteUrl?: string | null
 }
 
 export interface ChequeRecibido {
@@ -72,6 +80,8 @@ interface LineaCobro {
   medioPagoId: string
   monto: number
   cuentaPropiaId?: string
+  /** Foto del comprobante de esta línea; la de la primera viaja en el `comprobanteUrl` del cobro, como siempre. */
+  comprobanteUrl?: string
   chequesRecibidos?: ChequeRecibido[]
   /** Pago a un proveedor con un cheque propio nuevo (el endoso de la cartera no va en el teléfono, D10). */
   chequesPropiosEntregados?: ChequeRecibido[]
@@ -125,6 +135,15 @@ function escalaDeAlguno(montos: number[], nombre: string): string | null {
   return null
 }
 
+type DestinoDeLinea = Pick<OtroMedio, 'cuentaPropiaId' | 'requiereCaja' | 'esCheque' | 'entraAlAcreditarse'>
+/** Cuenta y comprobante van con un medio que no entra a caja ni es cheque: lo que muestra `DestinoDelCobro`. */
+const llevaComprobante = (l: Omit<DestinoDeLinea, 'cuentaPropiaId'>) => !l.requiereCaja && !l.esCheque
+/**
+ * La cuenta propia solo vale para un medio que no entra a caja ni es cheque (el servidor la ignora en los demás), ni
+ * para la tarjeta que entra al acreditarse: el servidor la rechaza (`CuentaPropiaEnLineaDeTarjeta`, E0-4).
+ */
+const vaACuentaPropia = (l: DestinoDeLinea) => !!l.cuentaPropiaId && llevaComprobante(l) && !l.entraAlAcreditarse
+
 function armarOtrosMedios(f: FormCobro): { lineas: LineaCobro[] } | { error: string } {
   if (f.otrosMedios.length === 0) return { lineas: [] }
   const lineas = f.otrosMedios.map(o => ({ medioPagoId: o.medioPagoId, monto: leerNumero(o.monto) }))
@@ -132,7 +151,14 @@ function armarOtrosMedios(f: FormCobro): { lineas: LineaCobro[] } | { error: str
   const escala = escalaDeAlguno(lineas.map(l => l.monto!), 'Cada monto')
   if (escala) return { error: escala }
   if (f.esCheque || f.otrosMedios.some(o => o.esCheque)) return { error: CHEQUE_SOLO_EN_UN_MEDIO }
-  return { lineas: lineas.map(l => ({ medioPagoId: l.medioPagoId!, monto: l.monto! })) }
+  return {
+    lineas: f.otrosMedios.map((o, i) => ({
+      medioPagoId: lineas[i].medioPagoId!,
+      monto: lineas[i].monto!,
+      ...(vaACuentaPropia(o) ? { cuentaPropiaId: o.cuentaPropiaId! } : {}),
+      ...(llevaComprobante(o) && o.comprobanteUrl ? { comprobanteUrl: o.comprobanteUrl } : {}),
+    })),
+  }
 }
 
 /** Las imputaciones manuales elegidas; `undefined` con la automática. Cuánto se puede imputar a cada uno lo valida el servidor. */
@@ -158,8 +184,6 @@ function armarCheque(f: FormCobro, monto: number): { cheque: ChequeRecibido } | 
   return { cheque: { numero: numero.trim(), banco: banco.trim(), titular: titular.trim(), fechaEmision, fechaPago, monto, ...foto } }
 }
 
-/** La cuenta propia solo vale para un medio que no entra a caja ni es cheque (el servidor la ignora en los demás). */
-const vaACuentaPropia = (f: FormCobro) => !!f.cuentaPropiaId && !f.requiereCaja && !f.esCheque
 
 /**
  * Lo mínimo para no mandar algo que el servidor va a rechazar seguro; el resto lo valida él. Con

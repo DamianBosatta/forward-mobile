@@ -55,6 +55,11 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
           </View>
         ) : null}
       </View>
+      {/* Los atajos van arriba, bajo la pastilla: con la letra grande la tarjeta es alta y abajo quedaban cortados al pie de la pantalla. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        <Atajo label="Llamar" disabled={!puedeLlamar} onPress={onLlamar} />
+        <Atajo label="Nota de entrega" busy={notaCargando} onPress={onNota} />
+      </View>
       <View style={{ gap: space[1] }}>
         {/* The address is the delivery point and what the driver navigates by: it leads, large; the client name is the second line. */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
@@ -70,10 +75,6 @@ export function ParadaGrande({ parada, numero, total, puedeLlamar, notaCargando,
         <Dato rotulo={cobro.aCobrar ? 'A cobrar' : cobro.rotulo} valor={formatImporte(cobro.valor)} crece />
       </View>
       {grupo ? <RemitosDeGrupo grupo={grupo} sobreLime onEntregar={onEntregar} /> : null}
-      <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <Atajo label="Llamar" disabled={!puedeLlamar} onPress={onLlamar} />
-        <Atajo label="Nota de entrega" busy={notaCargando} onPress={onNota} />
-      </View>
     </View>
   )
 }
@@ -99,7 +100,7 @@ function Atajo({ label, onPress, disabled, busy }: { label: string; onPress: () 
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactivo, busy: !!busy }}
       android_ripple={{ color: c.ink }}
-      style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.veilInk12, borderWidth: 2, borderColor: c.ink, opacity: inactivo ? 0.5 : 1 }}
+      style={{ flexGrow: 1, flexBasis: 120, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.veilInk12, borderWidth: 2, borderColor: c.ink, opacity: inactivo ? 0.5 : 1 }}
     >
       <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.cuerpoDestacado, color: c.ink, textAlign: 'center' }}>{label}</Text>
     </PressableFx>

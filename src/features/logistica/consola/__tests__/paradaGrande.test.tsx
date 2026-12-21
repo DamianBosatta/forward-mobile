@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { conTema, estilo } from '@/core/ui/fw/__testing__/tema'
 import { themeColors } from '@/libs/theme'
 import type { ParadaDto } from '@/libs/api-client/types'
@@ -27,5 +27,19 @@ describe.each(['light', 'dark'] as const)('ParadaGrande (%s)', (tema) => {
       expect(e.borderWidth).toBe(2)
       expect(e.borderColor).toBe(themeColors[tema].ink)
     }
+  })
+
+  it('the shortcuts sit right below the stop pill and above the address, and still fire their handlers', () => {
+    render(<ParadaGrande {...props} />)
+    const orden = JSON.stringify(screen.toJSON())
+    const pastilla = orden.indexOf('Parada 1 de 3')
+    const llamar = orden.indexOf('"Llamar"')
+    const nota = orden.indexOf('"Nota de entrega"')
+    const direccion = orden.indexOf('Calle 1 123')
+    expect(pastilla).toBeLessThan(llamar)
+    expect(llamar).toBeLessThan(nota)
+    expect(nota).toBeLessThan(direccion)
+    fireEvent.press(screen.getByLabelText('Llamar'))
+    expect(props.onLlamar).toHaveBeenCalled()
   })
 })

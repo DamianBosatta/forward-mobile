@@ -14811,6 +14811,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas/{paradaId}/corregir-a-entregada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paradaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CorregirParadaAEntregadaCommand"];
+                    "text/json": components["schemas"]["CorregirParadaAEntregadaCommand"];
+                    "application/*+json": components["schemas"]["CorregirParadaAEntregadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/paradas/{paradaId}/posponer": {
         parameters: {
             query?: never;
@@ -17955,6 +18001,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -20893,6 +20940,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/socios-comerciales/{origenId}/unificar-en/{destinoId}/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    origenId: string;
+                    destinoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VistaPreviaUnificacionDtoResponse"];
+                        "application/json": components["schemas"]["VistaPreviaUnificacionDtoResponse"];
+                        "text/json": components["schemas"]["VistaPreviaUnificacionDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/socios-comerciales/{origenId}/unificar-en/{destinoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    origenId: string;
+                    destinoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UnificarClientesCommand"];
+                    "text/json": components["schemas"]["UnificarClientesCommand"];
+                    "application/*+json": components["schemas"]["UnificarClientesCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnificacionClientesResultadoResponse"];
+                        "application/json": components["schemas"]["UnificacionClientesResultadoResponse"];
+                        "text/json": components["schemas"]["UnificacionClientesResultadoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Content */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/socios-comerciales/{id}/reactivar": {
         parameters: {
             query?: never;
@@ -21910,6 +22120,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -21958,6 +22169,7 @@ export interface paths {
                     CategoriaId?: string;
                     EstadoStock?: components["schemas"]["EstadoStock"][];
                     SinPeso?: boolean;
+                    SoloNegativos?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -26091,7 +26303,7 @@ export interface components {
             codigo?: string | null;
         };
         /** @enum {string} */
-        AreaAuditoria: "Permisos" | "Ventas" | "Precios" | "Stock" | "Caja";
+        AreaAuditoria: "Permisos" | "Ventas" | "Precios" | "Stock" | "Caja" | "Clientes";
         ArquearCajaQuery: {
             /** Format: double */
             saldoFinalDeclarado?: number;
@@ -26282,6 +26494,10 @@ export interface components {
             denominacion?: number;
             /** Format: int32 */
             cantidad?: number;
+        };
+        BloqueoUnificacionDto: {
+            codigo?: string | null;
+            mensaje?: string | null;
         };
         BooleanResponse: {
             /** Format: int32 */
@@ -27013,6 +27229,21 @@ export interface components {
             variacion?: number;
             /** Format: date */
             ultimaCompra?: string | null;
+        };
+        ClienteEnUnificacionDto: {
+            /** Format: uuid */
+            id?: string;
+            razonSocial?: string | null;
+            nombreFantasia?: string | null;
+            cuit?: string | null;
+            activo?: boolean;
+            direccion?: string | null;
+            /** Format: uuid */
+            vendedorResponsableId?: string | null;
+            /** Format: double */
+            saldoTst?: number;
+            /** Format: double */
+            saldoNormal?: number;
         };
         ClienteLightDto: {
             /** Format: uuid */
@@ -27834,6 +28065,28 @@ export interface components {
         ConteosPreparacionDto: {
             columnas: components["schemas"]["ConteoColumnaPreparacionDto"][];
         };
+        ConteosUnificacion: {
+            /** Format: int32 */
+            ventas?: number;
+            /** Format: int32 */
+            facturas?: number;
+            /** Format: int32 */
+            notasCredito?: number;
+            /** Format: int32 */
+            pagos?: number;
+            /** Format: int32 */
+            cheques?: number;
+            /** Format: int32 */
+            direccionesEntrega?: number;
+            /** Format: int32 */
+            cuentasBancarias?: number;
+            /** Format: int32 */
+            paradasCobro?: number;
+            /** Format: int32 */
+            eventosCalendario?: number;
+            /** Format: int32 */
+            depositos?: number;
+        };
         ConvertirPresupuestoCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -27855,6 +28108,9 @@ export interface components {
             version?: number;
             /** Format: double */
             nuevoPorcentaje?: number | null;
+        };
+        CorregirParadaAEntregadaCommand: {
+            claveIdempotencia: string | null;
         };
         CorregirTransferenciaStockCommand: {
             claveIdempotencia: string | null;
@@ -30676,6 +30932,7 @@ export interface components {
             socioDireccion?: string | null;
             socioNombre?: string | null;
             comprobanteProveedor?: string | null;
+            origen: components["schemas"]["OrigenMovimientoCaja"];
         };
         MovimientoCajaPendienteDto: {
             esDeOtroDeposito?: boolean;
@@ -31041,6 +31298,8 @@ export interface components {
         /** @enum {string} */
         OrigenFactura: "Viaje" | "Despacho" | "APedido" | "PorConcepto";
         /** @enum {string} */
+        OrigenMovimientoCaja: "Otro" | "CobroCliente" | "PagoProveedor" | "Rendicion" | "Transferencia" | "Manual";
+        /** @enum {string} */
         OrigenTalonarioRemito: "Autoimpresor" | "Imprenta";
         PagarComisionVendedorCommand: {
             claveIdempotencia: string | null;
@@ -31334,6 +31593,7 @@ export interface components {
             pagoEntregaId?: string | null;
             /** Format: uuid */
             notaCreditoEntregaId?: string | null;
+            tieneRemito: boolean;
             firmaFotoUrl?: string | null;
             /** Format: double */
             montoFirmado?: number | null;
@@ -33441,6 +33701,17 @@ export interface components {
             /** Format: double */
             saldoRestante: number;
         };
+        SaldoUnificadoDto: {
+            cuenta?: string | null;
+            /** Format: double */
+            origenAntes?: number;
+            /** Format: double */
+            destinoAntes?: number;
+            /** Format: double */
+            origenDespues?: number;
+            /** Format: double */
+            destinoDespues?: number;
+        };
         SalidaSinFacturaRequest: {
             motivo?: string | null;
         };
@@ -34226,7 +34497,7 @@ export interface components {
         /** @enum {string} */
         TipoMovimientoCaja: "Ingreso" | "Egreso";
         /** @enum {string} */
-        TipoMovimientoCuenta: "Deuda" | "Pago" | "ReversionAnulacion" | "Gasto" | "MovimientoInterno" | "TransaccionTesoreria" | "Apertura" | "Cheque" | "TarjetaAcreditacion" | "NotaCredito" | "NotaCreditoDevolucion" | "PagoLineaCuentaPropia" | "CierreCaja" | "AperturaCaja" | "ChequeCartera" | "MovimientoManualVendedor" | "DevengoComisionVendedor" | "ReversionComisionVendedor" | "PagoComisionVendedor" | "ReclasificacionCuenta" | "DevolucionProveedor" | "AjusteDevolucionProveedor";
+        TipoMovimientoCuenta: "Deuda" | "Pago" | "ReversionAnulacion" | "Gasto" | "MovimientoInterno" | "TransaccionTesoreria" | "Apertura" | "Cheque" | "TarjetaAcreditacion" | "NotaCredito" | "NotaCreditoDevolucion" | "PagoLineaCuentaPropia" | "CierreCaja" | "AperturaCaja" | "ChequeCartera" | "MovimientoManualVendedor" | "DevengoComisionVendedor" | "ReversionComisionVendedor" | "PagoComisionVendedor" | "ReclasificacionCuenta" | "DevolucionProveedor" | "AjusteDevolucionProveedor" | "TraspasoPorUnificacion";
         TipoMovimientoInternoResponse: {
             /** Format: uuid */
             id?: string;
@@ -34710,6 +34981,54 @@ export interface components {
         };
         /** @enum {string} */
         UnidadCompra: "Unidad" | "Bulto" | "BultoMadre" | "Pack";
+        UnificacionClientesResultado: {
+            /** Format: uuid */
+            origenId?: string;
+            /** Format: uuid */
+            destinoId?: string;
+            yaEstabaUnificado?: boolean;
+            /** Format: int32 */
+            ventas?: number;
+            /** Format: int32 */
+            facturas?: number;
+            /** Format: int32 */
+            notasCredito?: number;
+            /** Format: int32 */
+            pagos?: number;
+            /** Format: int32 */
+            cheques?: number;
+            /** Format: int32 */
+            direccionesEntrega?: number;
+            /** Format: int32 */
+            cuentasBancarias?: number;
+            /** Format: int32 */
+            paradasCobro?: number;
+            /** Format: int32 */
+            eventosCalendario?: number;
+            /** Format: int32 */
+            depositos?: number;
+            /** Format: int32 */
+            deudasMovidas?: number;
+            direccionPropiaAgregada?: boolean;
+            saldos?: components["schemas"]["SaldoUnificadoDto"][] | null;
+        };
+        UnificacionClientesResultadoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["UnificacionClientesResultado"];
+            codigo?: string | null;
+        };
+        UnificarClientesCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            origenId?: string;
+            /** Format: uuid */
+            destinoId?: string;
+        };
         UpdateCategoriaCommand: {
             /** Format: uuid */
             id?: string;
@@ -35941,6 +36260,25 @@ export interface components {
             gananciaMonto?: number | null;
             /** Format: double */
             margenBrutoPorcentaje?: number | null;
+        };
+        VistaPreviaUnificacionDto: {
+            origen?: components["schemas"]["ClienteEnUnificacionDto"];
+            destino?: components["schemas"]["ClienteEnUnificacionDto"];
+            seMueve?: components["schemas"]["ConteosUnificacion"];
+            bloqueos?: components["schemas"]["BloqueoUnificacionDto"][] | null;
+            avisos?: string[] | null;
+            sePuedeUnificar?: boolean;
+            yaUnificado?: boolean;
+        };
+        VistaPreviaUnificacionDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["VistaPreviaUnificacionDto"];
+            codigo?: string | null;
         };
         VistaPreviaVentaDto: {
             estadoResultante?: components["schemas"]["EstadoVenta"];

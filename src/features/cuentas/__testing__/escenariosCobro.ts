@@ -109,6 +109,19 @@ export const ESCENARIOS: Escenario[] = [
     },
   },
   {
+    // Pedido #8 (planilla 20-12): cada medio con su cuenta y su comprobante; el del primero sigue en el cobro entero.
+    nombre: 'combinado: dos transferencias, cada una con su cuenta y su foto',
+    lineas: [{ medio: 'Transferencia', monto: '10.000', cuenta: 'Galicia', foto: true }, { medio: 'Transferencia', monto: '5.000', cuenta: 'Mercado Pago', foto: true }],
+    esperado: {
+      socioComercialId: 'c1', moneda: 'ARS',
+      comprobanteUrl: 'https://r2.forward/upload-comprobante/foto.jpg',
+      lineas: [
+        { medioPagoId: 'm-tr', monto: 10000, cuentaPropiaId: 'cp-galicia' },
+        { medioPagoId: 'm-tr', monto: 5000, cuentaPropiaId: 'cp-mp', comprobanteUrl: 'https://r2.forward/upload-comprobante/foto.jpg' },
+      ],
+    },
+  },
+  {
     nombre: 'imputación manual a dos comprobantes',
     lineas: [{ medio: 'Transferencia', monto: '60.000' }],
     imputar: [[`A00409, pendiente ${formatImporte(50000)}`, null], [`A00410, pendiente ${formatImporte(30000)}`, '10.000']],

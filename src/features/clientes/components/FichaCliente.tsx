@@ -22,6 +22,7 @@ import { puedePedirCambio } from '@/features/socios/lib/camposSensibles'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { AVISO_DEUDA_VENCIDA, CreditoDelCliente } from './CreditoDelCliente'
 import { SolicitudCambioSheet } from './SolicitudCambio'
+import { LocalesDeEntrega } from './LocalesDeEntrega'
 import { HeroSaldo, SaldosPorCuenta } from './SaldoDelCliente'
 import { Esqueletos, FICHA_CARGANDO, FILAS_CARGANDO } from './Esqueletos'
 import { Accion, Dato } from '@/features/socios/components/PiezasDeFicha'
@@ -271,6 +272,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             )}
           </Tarjeta>
         ) : null}
+        {solapa === 'datos' ? <LocalesDeEntrega clienteId={id} puedeAgregar={puedeSolicitar} /> : null}
       </ScrollView>
 
       {alVender || verCuenta ? (

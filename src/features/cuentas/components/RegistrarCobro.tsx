@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -19,6 +19,7 @@ import { AvisoDeBorrador } from '@/core/borradores/AvisoDeBorrador'
 import { claveDelCobro, hayDatosEnCobro, olvidarUltimoCobro, rutaDelCobro, type BorradorDeCobro, type Objetivo } from '../hooks/borradorDelCobro'
 import { revalidarCobro } from '../hooks/revalidarCobro'
 import { useMediosOperables } from '../hooks/useMediosOperables'
+import { entraAlAcreditarse } from '../lib/mediosOperables'
 import type { FormCobro } from '../lib/cobro'
 import { faltaParaLaMeta, formCobroVacio as formVacio, lineasDelCobro, totalDelCobro } from '../lib/lineasCobro'
 import { sumarMontos } from '@/libs/reglas/dinero'
@@ -61,7 +62,10 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const { registrar, cajaDelCobro, conCaja, sinCajaUtil, aviso, cobro, enviar: enviarCobro, reiniciar } = useEnvioDelCobro(socioId, f)
   // Ya registrado, el comprobante sigue a la vista aunque el servidor deje de mostrar el cliente.
   const cliente = useUltimoLeido(socio.data, !!cobro)
-  const [subiendo, setSubiendo] = useState(false)
+  // Fotos subiendo a la vez (la del primer medio y la de cada otro): se registra recién cuando terminan todas.
+  const [subidas, setSubidas] = useState(0)
+  const subiendo = subidas > 0
+  const setSubiendo = useCallback((empezo: boolean) => setSubidas(n => Math.max(0, n + (empezo ? 1 : -1))), [])
   // Objetivo del cobro: solo una guía visual de cuánto falta; no entra al payload (ni a la clave de idempotencia).
   const [objetivo, setObjetivo] = useState<Objetivo | null>(previo?.objetivo ?? null)
   const { hasCapability, canDo } = usePermissions()
@@ -218,7 +222,10 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
           titulo="Medio"
           opciones={operables.filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))}
           valor={f.medioPagoId}
-          onCambio={id => setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!medios.data?.find(m => m.id === id)?.esCheque, requiereCaja: !!medios.data?.find(m => m.id === id)?.requiereCaja }))}
+          onCambio={id => {
+            const m = medios.data?.find(x => x.id === id)
+            setF(p => ({ ...p, medioPagoId: id, cuentaPropiaId: null, esCheque: !!m?.esCheque, requiereCaja: !!m?.requiereCaja, entraAlAcreditarse: entraAlAcreditarse(m, 'cliente') }))
+          }}
         />
         {conCaja ? <CajaDelCobroInline caja={cajaDelCobro} /> : null}
         {medios.error ? <Notice tone="peligro">{mensajeDelServidor(medios.error, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
@@ -259,14 +266,16 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
             onCuenta={id => setF(p => ({ ...p, cuentaPropiaId: id }))}
             onComprobante={u => setF(p => ({ ...p, comprobanteUrl: u }))}
             onSubiendo={setSubiendo}
+            conCuenta={!entraAlAcreditarse(medio, 'cliente')}
           />
         ) : null}
 
         <OtrosMediosDelCobro
           medios={operables}
           valor={f.otrosMedios}
-          onCambio={otrosMedios => setF(p => ({ ...p, otrosMedios }))}
+          onCambio={cambio => setF(p => ({ ...p, otrosMedios: cambio(p.otrosMedios) }))}
           disabled={registrar.isPending || subiendo}
+          onSubiendo={setSubiendo}
         />
 
         <Field label="Referencia (opcional)" maxLength={500} value={f.referencia} onChangeText={v => setF(p => ({ ...p, referencia: v }))} help="Por ejemplo, el N.º de operación" />

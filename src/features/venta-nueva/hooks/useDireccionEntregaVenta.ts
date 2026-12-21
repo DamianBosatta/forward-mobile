@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCrearDireccionEntrega, useDireccionesEntrega, type DireccionEntrega } from '@/libs/api-client/direcciones-entrega'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { datosDeDireccion, direccionInicial, type FormDireccionNueva } from '../lib/direccionEntrega'
+import { datosDeDireccion, type FormDireccionNueva } from '@/features/clientes/lib/direccion'
+import { direccionInicial } from '../lib/direccionEntrega'
 
 /**
  * "¿Adónde va?" de la venta: las direcciones de entrega del cliente, la elegida y alta de una nueva (S2, S5, S9).
