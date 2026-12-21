@@ -24,6 +24,7 @@ import {
 import { colorScheme } from 'nativewind'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { useFijarVerticalEnTelefono } from '@/core/orientacion/orientacion'
 import * as SplashScreen from 'expo-splash-screen'
 import { OfflineBanner } from '@/core/ui/OfflineBanner'
 import { ActualizacionObligatoria } from '@/core/ui/ActualizacionObligatoria'
@@ -61,6 +62,7 @@ function AuthGuardHandler() {
 }
 
 function RootLayoutNav() {
+  useFijarVerticalEnTelefono()
   const isHydrated = useAuthStore(state => state.isHydrated)
   const [isApiUrlLoaded, setIsApiUrlLoaded] = useState(false)
   // El tema elegido en "Mi cuenta" vive en SecureStore: se lee antes de pintar

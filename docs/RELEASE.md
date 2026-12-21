@@ -49,6 +49,7 @@ La app usa EAS Update (`expo-updates`): un cambio que es solo JavaScript, estilo
 ### Reglas
 
 - Un cambio de dependencia nativa siempre implica un build nativo nuevo antes de cualquier actualización.
+- `expo-screen-orientation` (teléfonos fijos en vertical, tablets libres, `src/core/orientacion/`) es una dependencia nativa nueva: cambia la huella de runtime y exige un build nativo nuevo antes de cualquier OTA.
 - El primer build `preview` y el primer build `production` después de esta tanda son builds nativos nuevos: los APK anteriores no traen `expo-updates` y no reciben actualizaciones.
 
 Motivo: el 2026-11-02 el dev client instalado en el emulador se cerró al abrir con "Cannot find native module 'ExpoCrypto'", porque `expo-crypto` entró en #170 y ese build era anterior. Una actualización OTA sobre un build así lo rompería de la misma forma.
