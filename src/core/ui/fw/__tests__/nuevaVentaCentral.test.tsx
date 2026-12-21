@@ -33,11 +33,20 @@ describe.each(TEMAS)('NuevaVentaCentral y BottomBar con botón central (%s)', (t
     expect(alTocar).toHaveBeenCalledTimes(1)
   })
 
-  it('es un círculo solo de ícono: tinta onFab, etiqueta fuera de la vista y halo prendido', () => {
-    render(<NuevaVentaCentral onPress={jest.fn()} />)
+  it('muestra la etiqueta de la acción sobre el círculo (visible, sin tomar toques) y la usa de nombre accesible', () => {
+    render(<NuevaVentaCentral onPress={jest.fn()} label="Nueva compra" />)
     expect(screen.getByTestId('nueva-venta-halo')).toBeTruthy()
-    const etiqueta = screen.getByText('Nueva venta')
-    expect(estilo(etiqueta)).toMatchObject({ width: 1, height: 1, opacity: 0 })
+    const etiqueta = screen.getByText('Nueva compra', { includeHiddenElements: true })
+    expect(estilo(etiqueta)).toMatchObject({ color: themeColors[tema].text })
+    expect(estilo(screen.getByTestId('nueva-venta-etiqueta', { includeHiddenElements: true }))).toMatchObject({ position: 'absolute' })
+    expect(screen.getByTestId('nueva-venta-etiqueta', { includeHiddenElements: true }).props.pointerEvents).toBe('none')
+    expect(screen.getByRole('button', { name: 'Nueva compra' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
+  })
+
+  it('sin `label` sigue siendo "Nueva venta"', () => {
+    render(<NuevaVentaCentral onPress={jest.fn()} />)
+    expect(screen.getByText('Nueva venta', { includeHiddenElements: true })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Nueva venta' })).toBeTruthy()
   })
 

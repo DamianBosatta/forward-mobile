@@ -3,7 +3,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, Fab, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
+  Button, DocumentCard, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -13,7 +13,6 @@ import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { usePermissions } from '@/core/auth/RequirePermission'
 import type { CompraDtoList } from '@/libs/api-client'
 import type { BorradorCompra } from '@/libs/api-client/compras'
 import { agruparPorDia, horaDe, tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
@@ -22,6 +21,7 @@ import { fechaHoraTexto, llegaTexto } from '../lib/fecha'
 import type { EstadoCompraRuta } from '@/features/listas/lib/filtroDeRuta'
 import { numeroDeCompra } from '../lib/numero'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
+import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
 
 const PESTANAS: SegmentedOption<PestanaCompras>[] = [
   { value: 'pendientes', label: 'Pendientes' },
@@ -104,8 +104,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
-  const { isTabletLandscape } = useResponsive()
-  const { canDo } = usePermissions()
+  const { isTabletLandscape, isTablet } = useResponsive()
   const [elegida, setElegida] = useState<string | null>(null)
   const l = useComprasList(estadoDeRuta)
   const q = l.comprasQuery
@@ -188,7 +187,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
       keyExtractor={(x) => x.id}
       ListHeaderComponent={filtros}
       extraData={elegida}
-      contentContainerStyle={{ padding: space[4], paddingBottom: espacioBajoElFab(insetInferior) }}
+      contentContainerStyle={{ padding: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior }}
       renderSectionHeader={({ section }) => (
         <Text accessibilityRole="header" style={[typeScale.cuerpoDestacado, { color: c.textSecondary, backgroundColor: c.bg, paddingVertical: space[2] }]}>{section.titulo}</Text>
       )}
@@ -211,7 +210,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
     <FlatList<BorradorCompra> {...LISTA_LARGA_PROPS}
       data={l.borradores}
       keyExtractor={(b) => b.id}
-      contentContainerStyle={{ padding: space[4], paddingBottom: espacioBajoElFab(insetInferior), gap: space[3] }}
+      contentContainerStyle={{ padding: space[4], paddingBottom: isTablet ? espacioBajoElFab(insetInferior) : space[6] + insetInferior, gap: space[3] }}
       ListHeaderComponent={<Notice tone="info">Los borradores se guardan solos mientras cargás una compra. Tocá uno para seguirlo.</Notice>}
       renderItem={renderBorrador}
       ListEmptyComponent={
@@ -245,10 +244,8 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
           <View style={{ flex: 1 }}>
             {isTabletLandscape ? selector : null}
             {l.pestana === 'borradores' ? listaBorradores : listaCompras}
-            {/* La barra de accesos rápidos ya no trae el "+" (lámina CalleMiDia): la compra nueva sale de acá, en teléfono y en tablet. */}
-            {canDo('MOD_COMPRAS', 'create') ? (
-              <Fab accessibilityLabel="Nueva compra" label="Nueva compra" onPress={() => router.push('/(tabs)/compras/nueva' as never)} />
-            ) : null}
+            {/* En teléfono "Nueva compra" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá, en el panel de la lista. */}
+            <AccionPrincipalFab seccion="compras" />
           </View>
         }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}

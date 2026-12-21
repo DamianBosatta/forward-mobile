@@ -51,7 +51,7 @@ export interface MenuGroup {
   items: MenuItem[]
 }
 
-type CanDo = (module: AppModule, action: Accion) => boolean
+export type CanDo = (module: AppModule, action: Accion) => boolean
 
 /**
  * El chofer lee viajes y no crea ventas: eso lo distingue del vendedor y de la oficina. No hay

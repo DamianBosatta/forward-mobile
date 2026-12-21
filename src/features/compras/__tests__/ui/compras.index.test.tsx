@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: j
 jest.mock('expo-router/react-navigation', () => ({ DrawerActions: { openDrawer: jest.fn() }, useNavigation: () => ({ dispatch: jest.fn() }) }))
 jest.mock('@/core/auth/RequirePermission', () => ({
   RequirePermission: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  usePermissions: () => ({ canDo: () => true }),
+  usePermissions: () => ({ canDo: () => true, canRead: () => true, canCreate: () => true }),
 }))
 jest.mock('../../../../../app/(tabs)/compras/[id]', () => {
   const { Text: T } = require('react-native')
@@ -193,12 +193,12 @@ describe('lista de compras', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva?borrador=b1')
   })
 
-  it('en el teléfono tocar una tarjeta abre el detalle, el "+" de "Nueva compra" es uno solo y "Nueva venta" aparece una sola vez, como botón central', async () => {
+  it('en el teléfono tocar una tarjeta abre el detalle y el único "+" es "Nueva compra", al centro de la barra (ya no hay "Nueva venta" acá)', async () => {
     pantalla(390)
     await userEvent.press(await screen.findByRole('button', { name: /BBBB2222/ }))
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/bbbb2222-0000-0000-0000-000000000000')
     expect(screen.getAllByLabelText('Nueva compra')).toHaveLength(1)
-    expect(screen.getAllByLabelText('Nueva venta')).toHaveLength(1)
+    expect(screen.queryByLabelText('Nueva venta')).toBeNull()
   })
 
   it('en tablet horizontal el selector de pestañas queda dentro de la columna de la lista (P17 A, MC-28)', async () => {
