@@ -1847,8 +1847,30 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1936,6 +1958,95 @@ export interface paths {
                         "text/plain": string;
                         "application/json": string;
                         "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Calendario/eventos/{id}/reprogramar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReprogramarTareaCommand"];
+                    "text/json": components["schemas"]["ReprogramarTareaCommand"];
+                    "application/*+json": components["schemas"]["ReprogramarTareaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EventoReprogramadoDto"];
+                        "application/json": components["schemas"]["EventoReprogramadoDto"];
+                        "text/json": components["schemas"]["EventoReprogramadoDto"];
                     };
                 };
                 /** @description Bad Request */
@@ -2128,8 +2239,30 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2164,8 +2297,30 @@ export interface paths {
                         "text/json": string;
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4428,6 +4583,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Compras/{id}/vista-previa-confirmacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                        "application/json": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                        "text/json": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Compras/{id}/confirmar": {
         parameters: {
             query?: never;
@@ -4463,6 +4679,39 @@ export interface paths {
                         "text/plain": components["schemas"]["RespuestaCompra"];
                         "application/json": components["schemas"]["RespuestaCompra"];
                         "text/json": components["schemas"]["RespuestaCompra"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -12203,6 +12452,827 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Jornadas/actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadaActualDtoResponse"];
+                        "application/json": components["schemas"]["JornadaActualDtoResponse"];
+                        "text/json": components["schemas"]["JornadaActualDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    fecha?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadasDelDiaDtoResponse"];
+                        "application/json": components["schemas"]["JornadasDelDiaDtoResponse"];
+                        "text/json": components["schemas"]["JornadasDelDiaDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["IniciarJornadaCommand"];
+                    "text/json": components["schemas"]["IniciarJornadaCommand"];
+                    "application/*+json": components["schemas"]["IniciarJornadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "application/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "text/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/ubicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CambiarUbicacionDeJornadaCommand"];
+                    "text/json": components["schemas"]["CambiarUbicacionDeJornadaCommand"];
+                    "application/*+json": components["schemas"]["CambiarUbicacionDeJornadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "application/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "text/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/posiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegistrarPosicionesJornadaCommand"];
+                    "text/json": components["schemas"]["RegistrarPosicionesJornadaCommand"];
+                    "application/*+json": components["schemas"]["RegistrarPosicionesJornadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PosicionesDeJornadaDtoResponse"];
+                        "application/json": components["schemas"]["PosicionesDeJornadaDtoResponse"];
+                        "text/json": components["schemas"]["PosicionesDeJornadaDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/en-vivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EnVivoPropioDtoResponse"];
+                        "application/json": components["schemas"]["EnVivoPropioDtoResponse"];
+                        "text/json": components["schemas"]["EnVivoPropioDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EnVivoIniciadoDtoResponse"];
+                        "application/json": components["schemas"]["EnVivoIniciadoDtoResponse"];
+                        "text/json": components["schemas"]["EnVivoIniciadoDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CerrarJornadaCommand"];
+                    "text/json": components["schemas"]["CerrarJornadaCommand"];
+                    "application/*+json": components["schemas"]["CerrarJornadaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "application/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                        "text/json": components["schemas"]["JornadaPropiaDtoResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/cierre-automatico/visto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/en-vivo/posicion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PosicionEnVivoDtoResponse"];
+                        "application/json": components["schemas"]["PosicionEnVivoDtoResponse"];
+                        "text/json": components["schemas"]["PosicionEnVivoDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JornadaDetalleDtoResponse"];
+                        "application/json": components["schemas"]["JornadaDetalleDtoResponse"];
+                        "text/json": components["schemas"]["JornadaDetalleDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Jornadas/{id}/cliente/{socioId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    socioId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespuestaDeCercaniaResponse"];
+                        "application/json": components["schemas"]["RespuestaDeCercaniaResponse"];
+                        "text/json": components["schemas"]["RespuestaDeCercaniaResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listas-precios": {
         parameters: {
             query?: never;
@@ -13156,6 +14226,76 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas/{ventaId}/ajuste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    ventaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PedidoParaAjustarDto"];
+                        "application/json": components["schemas"]["PedidoParaAjustarDto"];
+                        "text/json": components["schemas"]["PedidoParaAjustarDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    ventaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                    "text/json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                    "application/*+json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AjustePedidoEnViajeDto"];
+                        "application/json": components["schemas"]["AjustePedidoEnViajeDto"];
+                        "text/json": components["schemas"]["AjustePedidoEnViajeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -14801,6 +15941,141 @@ export interface paths {
                         "text/plain": components["schemas"]["EntregaParadaResultadoDtoResponse"];
                         "application/json": components["schemas"]["EntregaParadaResultadoDtoResponse"];
                         "text/json": components["schemas"]["EntregaParadaResultadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/cobros-tardios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarCobroTardioCommand"];
+                    "text/json": components["schemas"]["AgregarCobroTardioCommand"];
+                    "application/*+json": components["schemas"]["AgregarCobroTardioCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                        "application/json": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                        "text/json": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/entregas-tardias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                    "text/json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                    "application/*+json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/visitas-tardias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                    "text/json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                    "application/*+json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
                     };
                 };
             };
@@ -25930,6 +27205,8 @@ export interface components {
         AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva" | "FotosDelDia";
         /** @enum {string} */
         AccionMasivaProducto: "Activar" | "Desactivar" | "AjustarMarkup" | "AumentarCosto";
+        /** @enum {string} */
+        AccionPrecioVenta: "Actualizar" | "Mantener";
         AccionSugeridaDto: {
             destino: components["schemas"]["AccionDestino"];
             /** Format: uuid */
@@ -26065,6 +27342,22 @@ export interface components {
             tipoMovimiento?: components["schemas"]["TipoMovimientoStock"];
             observacion?: string | null;
         };
+        AgregarCobroTardioCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            clienteId?: string;
+            /** Format: uuid */
+            paradaId?: string | null;
+            lineas?: components["schemas"]["LineaCobroEntregaInput"][] | null;
+        };
+        AgregarEntregaTardiaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            ventaId?: string;
+            nombreReceptor?: string | null;
+            observaciones?: string | null;
+            evidenciaUrl?: string | null;
+        };
         AgregarParadaRequest: {
             /** Format: uuid */
             ventaId?: string;
@@ -26074,6 +27367,12 @@ export interface components {
             socioId?: string;
             codigoProveedor?: string | null;
             esHabitual?: boolean;
+        };
+        AgregarVisitaTardiaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            clienteId?: string;
+            observaciones?: string | null;
         };
         /** @enum {string} */
         AgrupacionComisionPorLinea: "Producto" | "Categoria" | "Vendedor";
@@ -26089,6 +27388,13 @@ export interface components {
             tipoCuenta?: components["schemas"]["TipoCuentaSocio"];
             motivo?: string | null;
         };
+        AjustarPedidoEnViajeCommand: {
+            claveIdempotencia: string | null;
+            /** Format: int32 */
+            version?: number;
+            cambios?: components["schemas"]["CambioCantidadDto"][] | null;
+            motivo?: string | null;
+        };
         AjustarStockFiscalCommand: {
             claveIdempotencia: string | null;
             /** Format: double */
@@ -26102,6 +27408,12 @@ export interface components {
             ventaDetalleId: string;
             /** Format: double */
             cantidadNueva: number;
+        };
+        AjustePedidoEnViajeDto: {
+            /** Format: uuid */
+            ventaId: string;
+            /** Format: int32 */
+            version: number;
         };
         AjusteStockFiscalDto: {
             /** Format: uuid */
@@ -26667,6 +27979,9 @@ export interface components {
         CambiarEstadoVarianteRequest: {
             activo?: boolean;
         };
+        CambiarUbicacionDeJornadaCommand: {
+            conUbicacion?: boolean;
+        };
         CambioAuditoriaCampoDto: {
             que?: string | null;
             permiso?: string | null;
@@ -26728,6 +28043,40 @@ export interface components {
             detalleId: string;
             /** Format: double */
             nuevaCantidad: number;
+        };
+        CambioDePrecioDto: {
+            /** Format: uuid */
+            productoId: string;
+            nombre: string;
+            presentacionVenta: string;
+            /** Format: int32 */
+            unidadesPorVenta: number;
+            esLinea: boolean;
+            /** Format: double */
+            costoAnterior?: number | null;
+            /** Format: double */
+            costoNuevo?: number | null;
+            /** Format: double */
+            variacionPorcentaje?: number | null;
+            /** Format: double */
+            precioVentaActual: number;
+            /** Format: double */
+            precioVentaActualizado: number;
+            /** Format: double */
+            margenSiActualiza?: number | null;
+            /** Format: double */
+            margenSiMantiene?: number | null;
+            /** Format: double */
+            pisoRentable?: number | null;
+            /** Format: double */
+            costoDirecto?: number | null;
+            mantenerBloqueado: boolean;
+            motivoBloqueo?: string | null;
+            mantenerBajoPiso: boolean;
+            ventasRechazadasSiMantiene: boolean;
+            actualizarBajoPiso: boolean;
+            ventasRechazadasSiActualiza: boolean;
+            cambioBrusco: boolean;
         };
         CambioDeTitular: {
             tipo?: components["schemas"]["TitularCuentaCorriente"];
@@ -27011,6 +28360,10 @@ export interface components {
             movimientoCuentaId?: string | null;
             advertenciaAsiento?: string | null;
         };
+        CerrarJornadaCommand: {
+            /** Format: date-time */
+            cerradaEn?: string;
+        };
         CerrarSesionRequest: {
             refreshToken?: string | null;
         };
@@ -27211,6 +28564,13 @@ export interface components {
             esChofer: boolean;
             viajeEnCurso?: string | null;
         };
+        CierreAutomaticoPendienteDto: {
+            /** Format: uuid */
+            jornadaId?: string;
+            /** Format: date */
+            fecha?: string;
+            hora?: string | null;
+        };
         /** @enum {string} */
         ClaseAbc: "A" | "B" | "C";
         /** @enum {string} */
@@ -27373,6 +28733,24 @@ export interface components {
             traceId?: string | null;
             errors?: string[] | null;
             data?: components["schemas"]["CobroPendienteDto"][] | null;
+            codigo?: string | null;
+        };
+        CobroTardioResultadoDto: {
+            /** Format: uuid */
+            paradaId?: string;
+            /** Format: uuid */
+            pagoId?: string;
+            /** Format: double */
+            montoCobrado?: number;
+        };
+        CobroTardioResultadoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["CobroTardioResultadoDto"];
             codigo?: string | null;
         };
         CobrosDelDiaDto: {
@@ -27969,6 +29347,8 @@ export interface components {
             claveIdempotencia: string | null;
             /** Format: uuid */
             compraId?: string;
+            eleccionesDePrecio?: components["schemas"]["EleccionDePrecio"][] | null;
+            costosRevisados?: boolean;
             /**
              * Format: uuid
              * @deprecated
@@ -28005,6 +29385,8 @@ export interface components {
             comprobante?: components["schemas"]["ComprobanteCompraInput"];
             /** Format: double */
             gastosOperativos?: number | null;
+            eleccionesDePrecio?: components["schemas"]["EleccionDePrecio"][] | null;
+            costosRevisados?: boolean;
         };
         ConservadoDto: {
             /** Format: uuid */
@@ -29311,6 +30693,15 @@ export interface components {
             data?: components["schemas"]["EfectivoPorDepositoDto"];
             codigo?: string | null;
         };
+        EleccionDePrecio: {
+            /** Format: uuid */
+            productoId?: string;
+            accion?: components["schemas"]["AccionPrecioVenta"];
+            /** Format: double */
+            precioVentaActual?: number;
+            /** Format: double */
+            precioVentaActualizado?: number;
+        };
         EliminarCompraCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -29405,6 +30796,36 @@ export interface components {
             bultos: number;
             /** Format: double */
             unidadesSueltas: number;
+        };
+        EnVivoIniciadoDto: {
+            /** Format: date-time */
+            hasta?: string;
+            ultimaPosicion?: components["schemas"]["UltimaPosicionDto"];
+        };
+        EnVivoIniciadoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["EnVivoIniciadoDto"];
+            codigo?: string | null;
+        };
+        EnVivoPropioDto: {
+            jornadaAbierta?: boolean;
+            /** Format: date-time */
+            enVivoHasta?: string | null;
+        };
+        EnVivoPropioDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["EnVivoPropioDto"];
+            codigo?: string | null;
         };
         EntregaConFotosDto: {
             clave: string;
@@ -29615,6 +31036,7 @@ export interface components {
             /** Format: uuid */
             pedidoGeneradoId?: string | null;
             puedeGenerarPedido?: boolean;
+            puedeReprogramar?: boolean;
             pedidoGeneradoCodigo?: string | null;
             recurrencia?: components["schemas"]["RecurrenciaDto"];
             /** Format: double */
@@ -29643,6 +31065,8 @@ export interface components {
             origenId: string;
             /** Format: date */
             fecha: string;
+            /** Format: date */
+            fechaOriginal?: string | null;
             hora?: string | null;
             /** Format: uuid */
             ventaId?: string | null;
@@ -29667,6 +31091,14 @@ export interface components {
             estadoTarea?: components["schemas"]["EstadoTarea"];
             asignados?: components["schemas"]["AsignadoEventoDto"][] | null;
             socioNombre?: string | null;
+            puedeMover: boolean;
+            motivoNoSeMueve?: components["schemas"]["MotivoNoSeMueve"];
+            viaje?: components["schemas"]["ViajeDeLaTareaDto"];
+        };
+        EventoReprogramadoDto: {
+            /** Format: uuid */
+            id: string;
+            deshacer: string;
         };
         EvidenciaVentaDto: {
             tipo?: components["schemas"]["TipoEvidencia"];
@@ -29891,6 +31323,18 @@ export interface components {
             claveIdempotencia: string | null;
             confirmarFueraDeTermino?: boolean;
             motivo?: string | null;
+        };
+        FaltanteParaDespacharDto: {
+            /** Format: uuid */
+            productoId: string;
+            productoNombre: string;
+            /** Format: double */
+            falta: number;
+            depositoNombre: string;
+            /** Format: uuid */
+            compraId?: string | null;
+            /** Format: int64 */
+            compraNumero?: number | null;
         };
         FaltanteStockFiscalDto: {
             /** Format: uuid */
@@ -30316,10 +31760,13 @@ export interface components {
             rutaCalculada: boolean;
             paradasCobro: components["schemas"]["ParadaCobroDto"][];
             paradasProveedor: components["schemas"]["ParadaProveedorDto"][];
+            paradasVisita: components["schemas"]["ParadaVisitaDto"][];
             detalles: components["schemas"]["ParadaDto"][];
             /** Format: double */
             totalMontoCobrar?: number | null;
             exigeFotoRemitoAlEntregar: boolean;
+            aceptaAgregados: boolean;
+            motivoNoAceptaAgregados?: string | null;
             telefonoEmpresa?: string | null;
             advertenciaDeCarga?: string | null;
         };
@@ -30359,6 +31806,12 @@ export interface components {
         HorarioDelDiaDto: {
             franjas: components["schemas"]["FranjaHorariaDto"][];
             texto: string;
+        };
+        Hueco: {
+            /** Format: date-time */
+            desde?: string;
+            /** Format: date-time */
+            hasta?: string;
         };
         ImportacionResumenDto: {
             /** Format: uuid */
@@ -30478,6 +31931,13 @@ export interface components {
             data?: components["schemas"]["IndicadoresFacturacionDto"];
             codigo?: string | null;
         };
+        IniciarJornadaCommand: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            iniciadaEn?: string;
+            conUbicacion?: boolean;
+        };
         IniciarPreparacionMasivaRequest: {
             ventaIds?: string[] | null;
         };
@@ -30548,6 +32008,149 @@ export interface components {
             neto: number;
             /** Format: double */
             iva: number;
+        };
+        JornadaActualDto: {
+            requiereJornada?: boolean;
+            jornada?: components["schemas"]["JornadaPropiaDto"];
+            cierreAutomaticoPendiente?: components["schemas"]["CierreAutomaticoPendienteDto"];
+            horaRecordatorio?: string | null;
+            /** Format: int32 */
+            segundosEntrePuntos?: number;
+            /** Format: int32 */
+            segundosEntreConsultasEnVivo?: number;
+            /** Format: int32 */
+            segundosEntrePuntosEnVivo?: number;
+        };
+        JornadaActualDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["JornadaActualDto"];
+            codigo?: string | null;
+        };
+        JornadaDetalleDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            vendedorId?: string;
+            vendedorNombre?: string | null;
+            /** Format: date-time */
+            iniciadaEn?: string;
+            /** Format: date-time */
+            cerradaEn?: string | null;
+            abierta?: boolean;
+            cerradaSola?: boolean;
+            sinUbicacion?: boolean;
+            sinDesplazamiento?: boolean;
+            localidades?: string[] | null;
+            /** Format: double */
+            kmAproximados?: number;
+            /** Format: int32 */
+            minutosEnMovimiento?: number;
+            /** Format: int32 */
+            minutosParado?: number;
+            huecos?: components["schemas"]["Hueco"][] | null;
+            /** Format: date-time */
+            ultimoPuntoEn?: string | null;
+            /** Format: int32 */
+            cantidadVentas?: number;
+            /** Format: double */
+            totalVentas?: number;
+            /** Format: int32 */
+            cantidadCobros?: number;
+            /** Format: double */
+            totalCobros?: number;
+            puntos?: components["schemas"]["PuntoDeRecorrido"][] | null;
+            tramos?: components["schemas"]["Tramo"][] | null;
+            paradas?: components["schemas"]["Parada"][] | null;
+            zonas?: components["schemas"]["Zona"][] | null;
+            movimientos?: components["schemas"]["MovimientoDeJornadaDto"][] | null;
+        };
+        JornadaDetalleDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["JornadaDetalleDto"];
+            codigo?: string | null;
+        };
+        JornadaFilaDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            vendedorId?: string;
+            vendedorNombre?: string | null;
+            /** Format: date-time */
+            iniciadaEn?: string;
+            /** Format: date-time */
+            cerradaEn?: string | null;
+            abierta?: boolean;
+            cerradaSola?: boolean;
+            sinUbicacion?: boolean;
+            sinDesplazamiento?: boolean;
+            localidades?: string[] | null;
+            /** Format: double */
+            kmAproximados?: number;
+            /** Format: int32 */
+            minutosEnMovimiento?: number;
+            /** Format: int32 */
+            minutosParado?: number;
+            huecos?: components["schemas"]["Hueco"][] | null;
+            /** Format: date-time */
+            ultimoPuntoEn?: string | null;
+            /** Format: int32 */
+            cantidadVentas?: number;
+            /** Format: double */
+            totalVentas?: number;
+            /** Format: int32 */
+            cantidadCobros?: number;
+            /** Format: double */
+            totalCobros?: number;
+        };
+        JornadaPropiaDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            iniciadaEn?: string;
+            /** Format: date-time */
+            cerradaEn?: string | null;
+            /** Format: date-time */
+            cierreAutomaticoEl?: string;
+            cerradaSola?: boolean;
+            conUbicacion?: boolean;
+            resumen?: components["schemas"]["ResumenDeJornadaDto"];
+        };
+        JornadaPropiaDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["JornadaPropiaDto"];
+            codigo?: string | null;
+        };
+        JornadasDelDiaDto: {
+            /** Format: date */
+            fecha?: string;
+            /** Format: int32 */
+            cerradasSolas?: number;
+            jornadas?: components["schemas"]["JornadaFilaDto"][] | null;
+        };
+        JornadasDelDiaDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["JornadasDelDiaDto"];
+            codigo?: string | null;
         };
         KpiDto: {
             /** Format: double */
@@ -30911,6 +32514,8 @@ export interface components {
         /** @enum {string} */
         MotivoNoCobro: "YaPago" | "NoPago" | "EstabaCerrado";
         /** @enum {string} */
+        MotivoNoSeMueve: "SinPermiso" | "Hecha" | "EnViaje" | "Automatico";
+        /** @enum {string} */
         MotivoRiesgo: "SinCompras" | "Caida";
         MoverAcreditacionTarjetaCommand: {
             claveIdempotencia: string | null;
@@ -31009,6 +32614,10 @@ export interface components {
             comprobante?: string | null;
             /** Format: uuid */
             ventaOrigenId?: string | null;
+            /** Format: uuid */
+            ventaId?: string | null;
+            /** Format: uuid */
+            compraId?: string | null;
             itemsDevueltos: components["schemas"]["NotaCreditoItemDto"][];
         };
         MovimientoCuentaDtoPaginatedResponse: {
@@ -31022,6 +32631,21 @@ export interface components {
             totalPages?: number;
             readonly hasNextPage?: boolean;
             items?: components["schemas"]["MovimientoCuentaDto"][] | null;
+        };
+        MovimientoDeJornadaDto: {
+            tipo?: components["schemas"]["TipoMovimiento"];
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            hora?: string;
+            socioNombre?: string | null;
+            direccion?: string | null;
+            /** Format: double */
+            importe?: number;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
         };
         MovimientoFichaDto: {
             /** Format: uuid */
@@ -31079,6 +32703,10 @@ export interface components {
             comprobante?: string | null;
             /** Format: uuid */
             ventaOrigenId?: string | null;
+            /** Format: uuid */
+            ventaId?: string | null;
+            /** Format: uuid */
+            compraId?: string | null;
             numeroInterno?: string | null;
             itemsDevueltos: components["schemas"]["NotaCreditoItemDto"][];
             /** Format: double */
@@ -31480,6 +33108,22 @@ export interface components {
             tipoCuenta?: components["schemas"]["TipoCuentaSocio"];
             repetida?: boolean;
         };
+        Parada: {
+            /** Format: double */
+            latitud?: number;
+            /** Format: double */
+            longitud?: number;
+            /** Format: date-time */
+            desde?: string;
+            /** Format: date-time */
+            hasta?: string;
+            /** Format: int32 */
+            minutos?: number;
+            /** Format: uuid */
+            socioId?: string | null;
+            socioNombre?: string | null;
+            direccion?: string | null;
+        };
         ParadaCobroDto: {
             /** Format: uuid */
             id: string;
@@ -31725,6 +33369,25 @@ export interface components {
             llegadaEstimadaEn?: string | null;
             /** Format: int32 */
             duracionTramoSegundos?: number | null;
+        };
+        ParadaVisitaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            clienteId: string;
+            clienteNombre: string;
+            direccion?: string | null;
+            telefono?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
+            /** Format: int32 */
+            orden: number;
+            observaciones?: string | null;
+            /** Format: date-time */
+            registradaEn: string;
+            registradaPor?: string | null;
         };
         ParametrosCostoDto: {
             /** Format: double */
@@ -32054,6 +33717,22 @@ export interface components {
             /** Format: float */
             precisionMetros?: number | null;
         };
+        PosicionEnVivoDto: {
+            abierta?: boolean;
+            /** Format: date-time */
+            hasta?: string | null;
+            ultimaPosicion?: components["schemas"]["UltimaPosicionDto"];
+        };
+        PosicionEnVivoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["PosicionEnVivoDto"];
+            codigo?: string | null;
+        };
         PosicionIvaAlicuotaDto: {
             alicuota: components["schemas"]["AlicuotaIva"];
             /** Format: double */
@@ -32123,6 +33802,25 @@ export interface components {
             velocidadKmh?: number | null;
             /** Format: date-time */
             registradaEn?: string;
+        };
+        PosicionesDeJornadaDto: {
+            /** Format: int32 */
+            recibidas?: number;
+            /** Format: int32 */
+            descartadas?: number;
+            jornadaAbierta?: boolean;
+            /** Format: date-time */
+            enVivoHasta?: string | null;
+        };
+        PosicionesDeJornadaDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["PosicionesDeJornadaDto"];
+            codigo?: string | null;
         };
         PosicionesRegistradasDto: {
             /** Format: int32 */
@@ -32442,6 +34140,14 @@ export interface components {
             data?: components["schemas"]["PuestoDto"];
             codigo?: string | null;
         };
+        PuntoDeRecorrido: {
+            /** Format: double */
+            latitud?: number;
+            /** Format: double */
+            longitud?: number;
+            /** Format: date-time */
+            registradaEn?: string;
+        };
         PuntoDeRuta: {
             /** Format: double */
             latitud: number;
@@ -32459,6 +34165,12 @@ export interface components {
             oferta?: number;
             /** Format: double */
             porcentajeSobreLista?: number | null;
+        };
+        PuntoMasCercano: {
+            /** Format: int32 */
+            metros?: number;
+            /** Format: date-time */
+            registradoEn?: string;
         };
         PuntoSerieDto: {
             /** Format: date */
@@ -32913,6 +34625,9 @@ export interface components {
             tipoCuentaProveedor?: components["schemas"]["TipoCuentaSocio"];
             claveIdempotencia: string | null;
         };
+        RegistrarPosicionesJornadaCommand: {
+            posiciones?: components["schemas"]["PosicionViajeInput"][] | null;
+        };
         RegistrarPosicionesViajeCommand: {
             posiciones?: components["schemas"]["PosicionViajeInput"][] | null;
         };
@@ -33347,6 +35062,15 @@ export interface components {
             /** Format: date-time */
             nuevaFechaEntrega?: string;
         };
+        ReprogramarTareaCommand: {
+            /** Format: date */
+            fecha: string;
+            hora?: string | null;
+            /** Format: date */
+            fechaOriginal?: string | null;
+            motivo?: string | null;
+            deshacer?: string | null;
+        };
         /** @enum {string} */
         ResolucionSolicitudArca: "Vincular" | "Ajeno";
         ResolverNotaCreditoCommand: {
@@ -33398,6 +35122,31 @@ export interface components {
             /** Format: int64 */
             compraFaltanteNumero?: number | null;
         };
+        RespuestaDeCercania: {
+            resultado?: components["schemas"]["ResultadoCercania"];
+            /** Format: date-time */
+            hasta?: string;
+            socioNombre?: string | null;
+            direccion?: string | null;
+            /** Format: int32 */
+            cantidadDirecciones?: number;
+            /** Format: date-time */
+            desde?: string | null;
+            /** Format: int32 */
+            minutos?: number | null;
+            puntoMasCercano?: components["schemas"]["PuntoMasCercano"];
+            hueco?: components["schemas"]["Hueco"];
+        };
+        RespuestaDeCercaniaResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["RespuestaDeCercania"];
+            codigo?: string | null;
+        };
         RespuestaGasto: {
             /** Format: int32 */
             statusCode?: number;
@@ -33423,6 +35172,8 @@ export interface components {
             ok?: boolean;
             error?: string | null;
         };
+        /** @enum {string} */
+        ResultadoCercania: "EstuvoCerca" | "SinRegistro" | "SinDatos" | "ClienteSinUbicar";
         /** @enum {string} */
         ResultadoConsultaArca: "Autorizado" | "Rechazado" | "NoEncontrado" | "ErrorArca" | "SinRespuesta" | "Deshabilitada" | "OtraConfiguracion" | "SinNumero" | "NoElectronica";
         ResumenClaseAbcDto: {
@@ -33451,6 +35202,16 @@ export interface components {
             errors?: string[] | null;
             data?: components["schemas"]["ResumenComprobantesDto"];
             codigo?: string | null;
+        };
+        ResumenDeJornadaDto: {
+            /** Format: int32 */
+            cantidadVentas?: number;
+            /** Format: double */
+            totalVentas?: number;
+            /** Format: int32 */
+            cantidadCobros?: number;
+            /** Format: double */
+            totalCobros?: number;
         };
         ResumenInicioLogisticaDto: {
             empacados: components["schemas"]["PesoEmpacadoDto"][];
@@ -34520,6 +36281,8 @@ export interface components {
         /** @enum {string} */
         TipoLineaRendicion: "Efectivo" | "Transferencia" | "Cheque";
         /** @enum {string} */
+        TipoMovimiento: "Venta" | "Cobro";
+        /** @enum {string} */
         TipoMovimientoCaja: "Ingreso" | "Egreso";
         /** @enum {string} */
         TipoMovimientoCuenta: "Deuda" | "Pago" | "ReversionAnulacion" | "Gasto" | "MovimientoInterno" | "TransaccionTesoreria" | "Apertura" | "Cheque" | "TarjetaAcreditacion" | "NotaCredito" | "NotaCreditoDevolucion" | "PagoLineaCuentaPropia" | "CierreCaja" | "AperturaCaja" | "ChequeCartera" | "MovimientoManualVendedor" | "DevengoComisionVendedor" | "ReversionComisionVendedor" | "PagoComisionVendedor" | "ReclasificacionCuenta" | "DevolucionProveedor" | "AjusteDevolucionProveedor" | "TraspasoPorUnificacion" | "DiferenciaAperturaCaja";
@@ -34547,6 +36310,8 @@ export interface components {
         TipoSocioComercial: "Cliente" | "Proveedor";
         /** @enum {string} */
         TipoTarea: "General" | "EntregaPendiente" | "CobroPendiente";
+        /** @enum {string} */
+        TipoTramo: "Recorrido" | "SinSenal";
         /** @enum {string} */
         TipoTributoRecibido: "PercepcionIva" | "PercepcionIibb" | "PercepcionNacional" | "PercepcionMunicipal" | "ImpuestoInterno" | "Otro";
         /** @enum {string} */
@@ -34620,6 +36385,13 @@ export interface components {
             pendiente?: number;
             /** Format: double */
             cobradoDeMas?: number;
+        };
+        Tramo: {
+            tipo?: components["schemas"]["TipoTramo"];
+            /** Format: int32 */
+            desdeIndice?: number;
+            /** Format: int32 */
+            hastaIndice?: number;
         };
         TransferenciaEfectivoDto: {
             /** Format: uuid */
@@ -34959,6 +36731,14 @@ export interface components {
             costoUnitario: number;
             /** Format: double */
             variacionCostoPorcentaje?: number | null;
+        };
+        UltimaPosicionDto: {
+            /** Format: double */
+            latitud?: number;
+            /** Format: double */
+            longitud?: number;
+            /** Format: date-time */
+            registradaEn?: string;
         };
         UltimoViajeDto: {
             /** Format: uuid */
@@ -35578,6 +37358,8 @@ export interface components {
             stockDisponible?: number | null;
             /** Format: double */
             stockActualDeposito?: number | null;
+            /** Format: double */
+            readonly stockReal?: number | null;
             activo: boolean;
             puedeVenderse: boolean;
         };
@@ -35849,6 +37631,7 @@ export interface components {
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
             rendicionPendienteDelCliente?: boolean;
             sinStockFisico?: boolean;
+            faltantes?: components["schemas"]["FaltanteParaDespacharDto"][] | null;
         };
         VentaEnAlertaDto: {
             /** Format: uuid */
@@ -36068,6 +37851,7 @@ export interface components {
             hojaRutaId?: string | null;
             autorizadaSinStock?: boolean | null;
             sinStockFisico?: boolean;
+            faltantes?: components["schemas"]["FaltanteParaDespacharDto"][] | null;
             readonly hojaRutaCodigo?: string | null;
         };
         VentaPreparacionDtoPaginatedResponse: {
@@ -36164,6 +37948,11 @@ export interface components {
             data?: components["schemas"]["VersionMinimaDto"];
             codigo?: string | null;
         };
+        ViajeDeLaTareaDto: {
+            /** Format: uuid */
+            hojaDeRutaId: string;
+            codigo: string;
+        };
         ViajeResumenDto: {
             /** Format: uuid */
             id: string;
@@ -36212,6 +38001,11 @@ export interface components {
         };
         /** @enum {string} */
         VisibilidadEvento: "Personal" | "Administracion";
+        VistaPreviaConfirmacionCompraDto: {
+            productos: components["schemas"]["CambioDePrecioDto"][];
+            /** Format: int32 */
+            productosSinCambio: number;
+        };
         VistaPreviaLineaDto: {
             /** Format: uuid */
             productoId: string;
@@ -36338,6 +38132,19 @@ export interface components {
             errors?: string[] | null;
             data?: components["schemas"]["VistaPreviaVentaDto"];
             codigo?: string | null;
+        };
+        Zona: {
+            localidad?: string | null;
+            /** Format: date-time */
+            desde?: string;
+            /** Format: date-time */
+            hasta?: string;
+            /** Format: double */
+            latitud?: number;
+            /** Format: double */
+            longitud?: number;
+            /** Format: int32 */
+            radioMetros?: number;
         };
     };
     responses: never;
