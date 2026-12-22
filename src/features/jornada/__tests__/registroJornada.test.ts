@@ -289,6 +289,19 @@ describe('sesión y reinicio', () => {
     expect(minutosGuardados()).toEqual([1, 71])
   })
 
+  it('al arrancar de cero con la sesión ya guardada no cuenta como volver a entrar', () => {
+    jest.isolateModules(() => {
+      const { storage: guardado } = require('@/core/utils/storage') as typeof import('@/core/utils/storage')
+      const user = useAuthStore.getState().user
+      guardado.set('forward-auth-secure-v2', JSON.stringify({ state: { isAuthenticated: true, user }, version: 0 }))
+      guardado.set('jornada-sesion-desde', JSON.stringify({ usuarioId: U, desde: 1 }))
+      require('../lib/registroJornada')
+      const auth = require('@/features/auth/store/auth.store') as typeof import('@/features/auth/store/auth.store')
+      expect(auth.useAuthStore.getState().user?.id).toBe(U)
+      expect(guardado.getString('jornada-sesion-desde')).toBe(JSON.stringify({ usuarioId: U, desde: 1 }))
+    })
+  })
+
   it('sin el dato de cuándo entró (sesión de una versión anterior) no se descarta nada', async () => {
     await iniciarJornada(U)
     storage.remove('jornada-sesion-desde')
