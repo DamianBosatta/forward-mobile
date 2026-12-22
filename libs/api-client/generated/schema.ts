@@ -25922,6 +25922,7 @@ export interface components {
             /** Format: double */
             saldoInicialDeclarado?: number;
             moneda?: string | null;
+            motivoDiferencia?: string | null;
         };
         /** @enum {string} */
         AccionAuditoria: "Otorgo" | "Quito" | "Modifico" | "Creo" | "Anulo";
@@ -27050,6 +27051,9 @@ export interface components {
             /** Format: uuid */
             pagoLineaId?: string | null;
             corregible?: boolean;
+            fotoBorrada?: boolean;
+            /** Format: date */
+            fotoBorradaEl?: string | null;
         };
         ChequeDetalleItem: {
             numero?: string | null;
@@ -27131,10 +27135,15 @@ export interface components {
             fechaEmision: string;
             /** Format: date-time */
             fechaPago: string;
+            /** Format: date-time */
+            fechaVencimiento: string;
             /** Format: double */
             montoAmount: number;
             montoMoneda?: string | null;
             imagenUrl?: string | null;
+            fotoBorrada?: boolean;
+            /** Format: date */
+            fotoBorradaEl?: string | null;
             activo: boolean;
             socioOrigen?: components["schemas"]["SocioFichaDto"];
             socioDestino?: components["schemas"]["SocioFichaDto"];
@@ -30585,6 +30594,9 @@ export interface components {
             cuentaPropia?: string | null;
             comprobanteRuta?: string | null;
             chequeAvisado?: boolean;
+            fotoBorrada?: boolean;
+            /** Format: date */
+            fotoBorradaEl?: string | null;
         };
         LineaConceptoDto: {
             descripcion?: string | null;
@@ -30804,6 +30816,9 @@ export interface components {
             monto: number;
             esCheque: boolean;
             comprobanteUrl?: string | null;
+            fotoBorrada?: boolean;
+            /** Format: date */
+            fotoBorradaEl?: string | null;
             /** Format: int32 */
             chequesCount: number;
             chequeEstado?: components["schemas"]["EstadoCheque"];
@@ -30932,6 +30947,7 @@ export interface components {
             socioDireccion?: string | null;
             socioNombre?: string | null;
             comprobanteProveedor?: string | null;
+            ventasRendidas?: components["schemas"]["VentaDeMovimientoCajaDto"][] | null;
             origen: components["schemas"]["OrigenMovimientoCaja"];
         };
         MovimientoCajaPendienteDto: {
@@ -31509,6 +31525,7 @@ export interface components {
             visitasPospuestas?: number;
         };
         ParadaDeViajeDto: {
+            pedidos?: components["schemas"]["PedidoDeParadaDto"][] | null;
             /** Format: int32 */
             orden: number;
             clienteNombre: string;
@@ -31774,6 +31791,12 @@ export interface components {
             resolucion?: components["schemas"]["ResolucionSolicitudArca"];
             motivoResolucion?: string | null;
         };
+        PedidoDeParadaDto: {
+            /** Format: uuid */
+            ventaId: string;
+            /** Format: int32 */
+            numeroNotaEntrega?: number | null;
+        };
         PedidoParaAjustarDto: {
             /** Format: uuid */
             id: string;
@@ -32028,6 +32051,8 @@ export interface components {
             registradaEn: string;
             /** Format: double */
             velocidadKmh?: number | null;
+            /** Format: float */
+            precisionMetros?: number | null;
         };
         PosicionIvaAlicuotaDto: {
             alicuota: components["schemas"]["AlicuotaIva"];
@@ -34497,7 +34522,7 @@ export interface components {
         /** @enum {string} */
         TipoMovimientoCaja: "Ingreso" | "Egreso";
         /** @enum {string} */
-        TipoMovimientoCuenta: "Deuda" | "Pago" | "ReversionAnulacion" | "Gasto" | "MovimientoInterno" | "TransaccionTesoreria" | "Apertura" | "Cheque" | "TarjetaAcreditacion" | "NotaCredito" | "NotaCreditoDevolucion" | "PagoLineaCuentaPropia" | "CierreCaja" | "AperturaCaja" | "ChequeCartera" | "MovimientoManualVendedor" | "DevengoComisionVendedor" | "ReversionComisionVendedor" | "PagoComisionVendedor" | "ReclasificacionCuenta" | "DevolucionProveedor" | "AjusteDevolucionProveedor" | "TraspasoPorUnificacion";
+        TipoMovimientoCuenta: "Deuda" | "Pago" | "ReversionAnulacion" | "Gasto" | "MovimientoInterno" | "TransaccionTesoreria" | "Apertura" | "Cheque" | "TarjetaAcreditacion" | "NotaCredito" | "NotaCreditoDevolucion" | "PagoLineaCuentaPropia" | "CierreCaja" | "AperturaCaja" | "ChequeCartera" | "MovimientoManualVendedor" | "DevengoComisionVendedor" | "ReversionComisionVendedor" | "PagoComisionVendedor" | "ReclasificacionCuenta" | "DevolucionProveedor" | "AjusteDevolucionProveedor" | "TraspasoPorUnificacion" | "DiferenciaAperturaCaja";
         TipoMovimientoInternoResponse: {
             /** Format: uuid */
             id?: string;
@@ -34511,7 +34536,7 @@ export interface components {
         /** @enum {string} */
         TipoMovimientoStockFiscal: "CompraFacturada" | "AnulacionCompra" | "DevolucionProveedor" | "VentaFacturada" | "AnulacionFactura" | "NotaCredito" | "NotaDebito" | "AjusteManual" | "AnulacionDevolucionProveedor" | "AnulacionNotaCredito";
         /** @enum {string} */
-        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre" | "TransferenciaDelChofer";
+        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre" | "TransferenciaDelChofer" | "ChequeFechaDeCobro" | "ChequeSeVence";
         /** @enum {string} */
         TipoOferta: "Porcentaje" | "PrecioFijo";
         /** @enum {string} */
@@ -35668,6 +35693,12 @@ export interface components {
             numeroPedido?: number | null;
             readonly codigoPedido?: string | null;
         };
+        VentaDeMovimientoCajaDto: {
+            /** Format: uuid */
+            ventaId: string;
+            /** Format: int32 */
+            numeroNotaEntrega: number;
+        };
         VentaDetalleDto: {
             venta: components["schemas"]["VentaHeaderDto"];
             detalles: components["schemas"]["VentaDetalleItemDto"][];
@@ -35817,6 +35848,7 @@ export interface components {
             depositoNombre: string;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
             rendicionPendienteDelCliente?: boolean;
+            sinStockFisico?: boolean;
         };
         VentaEnAlertaDto: {
             /** Format: uuid */
