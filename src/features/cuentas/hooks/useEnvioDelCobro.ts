@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { esError } from '@/core/api/errores'
 import { crearIntento } from '@/core/utils/idempotencia'
+import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { claveDeOtroSocio, useCajaDelCobro, useRegistrarCobro, type CobroRegistrado } from '../api/cobros'
 import { armarCobro, entraACaja, type FormCobro } from '../lib/cobro'
 import type { Contraparte } from '../lib/contraparte'
@@ -47,6 +48,8 @@ export function useEnvioDelCobro(socioId: string, f: FormCobro, pedirCajas = fal
 
   const enviar = (subiendo: boolean) => {
     if (registrar.isPending || subiendo) return
+    // Cobrar pide la jornada iniciada (S1); pagarle a un proveedor, no.
+    if (contraparte !== 'proveedor' && !exigirJornada()) return
     // Con caja, sin la caja del depósito de la sesión abierta no se manda (como la web).
     if (sinCajaUtil) return
     const depositoId = conCaja ? cajaDelCobro.depositoId : null

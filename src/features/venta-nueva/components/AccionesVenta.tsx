@@ -8,6 +8,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { fetchVentaDetalle, getNotaEntregaUrl, getVentaPdfUrl, useAnularVenta, useConvertirPresupuesto } from '@/libs/api-client/ventas'
 import { useCrearEvento } from '@/libs/api-client/calendario'
 import type { VentaDetalleDto } from '@/libs/api-client/types'
+import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { diaArgentina } from '@/core/utils/fecha'
@@ -68,7 +69,7 @@ export function AccionesVenta({ venta, rotulo }: Props) {
     if (!r.ok) Alert.alert('No se pudo compartir el PDF', r.message)
   }
 
-  const aPedido = () => Alert.alert('¿Convertir en pedido?', 'Pasa a pedido y reserva stock. Si algo necesita autorización, queda por autorizar.', [
+  const aPedido = () => exigirJornada() && Alert.alert('¿Convertir en pedido?', 'Pasa a pedido y reserva stock. Si algo necesita autorización, queda por autorizar.', [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Convertir',
