@@ -111,5 +111,13 @@
         "typescript"
       ]
     }
+  },
+  "overrides": {
+    "simple-plist": {
+      "plist": "^5.0.1"
+    },
+    "css-select": {
+      "domutils": "^4.1.0"
+    }
   }
 }
