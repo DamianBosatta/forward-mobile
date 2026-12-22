@@ -186,6 +186,16 @@ describe('reloj del teléfono adelantado y después corregido', () => {
     expect(andando).toBe(false)
   })
 
+  it('una lectura guardada de horas o días antes no mueve el inicio ni el cierre, ni se guarda', async () => {
+    jest.setSystemTime(minuto(180))
+    await iniciarJornada(U)
+    const antes = leerJornada(U).jornada
+    jest.setSystemTime(minuto(1))
+    await tarea({ data: { locations: [lectura(minuto(-24 * 60)), lectura(minuto(-180))] }, error: null })
+    expect(leerJornada(U).jornada).toEqual(antes)
+    expect(minutosGuardados()).toEqual([])
+  })
+
   it('un inicio que el servidor ya confirmó no se cambia, y los puntos se guardan igual', async () => {
     conSenal()
     await iniciarJornada(U)

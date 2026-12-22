@@ -74,8 +74,15 @@ function anotarSesion(usuarioId: string): void {
 function guardar(registro: Registro, lecturas: Location.LocationObject[]): boolean {
   const { usuarioId, estado } = registro
   let { jornada } = registro
-  if (esFutura(Date.parse(jornada.iniciadaEn)) && lecturas.length > 0) {
-    const inicio = Math.min(Date.now(), Math.max(...lecturas.map((l) => l.timestamp)))
+  const sinConfirmar = estado.pendientes.some((p) => p.tipo === 'iniciar' && p.id === jornada.id)
+  if (sinConfirmar && esFutura(Date.parse(jornada.iniciadaEn))) {
+    // Solo una lectura de ahora sirve para corregir el inicio: una guardada de antes lo llevaría a horas o días atrás.
+    const ahora = Date.now()
+    const sesion = enSesionDesde(usuarioId)
+    const deAhora = lecturas.map((l) => l.timestamp)
+      .filter((t) => Math.abs(ahora - t) <= TOLERANCIA_RELOJ_MS && (esFutura(sesion) || t >= sesion))
+    if (deAhora.length === 0) return false
+    const inicio = Math.min(ahora, Math.max(...deAhora))
     jornada = cambiarJornada(usuarioId, conInicioCorregido(jornada.id, inicio)).jornada ?? jornada
   }
   // Una marca futura no descarta nada: si no, no se guardaría ningún punto hasta que el reloj la alcance.
