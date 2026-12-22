@@ -24,6 +24,7 @@ import {
 import { colorScheme } from 'nativewind'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { useOrientacionDePantalla } from '@/core/orientacion/orientacion'
 import * as SplashScreen from 'expo-splash-screen'
 import { OfflineBanner } from '@/core/ui/OfflineBanner'
 import { ActualizacionObligatoria } from '@/core/ui/ActualizacionObligatoria'
@@ -80,6 +81,7 @@ function RootLayoutNav() {
   const colors = useColors()
   const isDark = useIsDark()
   const { isTablet } = useResponsive()
+  const orientation = useOrientacionDePantalla()
   const modoTema = useThemeStore((state) => state.mode)
 
   // NativeWind aplica las variables de .dark (global.css) según su propio esquema. Con un modo fijo se
@@ -117,7 +119,7 @@ function RootLayoutNav() {
       <EnvioConsolaSinSenal />
       {/* Sin señal, cada barra superior pinta el aviso debajo de ella (propuesta de Inicio, frame 10). */}
       <OfflineBanner>
-        <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: colors.bg }, orientation }}>
           <Stack.Screen name="login" options={{ gestureEnabled: false }} />
           <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
         </Stack>

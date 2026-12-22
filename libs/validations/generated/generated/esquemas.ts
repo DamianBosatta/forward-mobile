@@ -7,6 +7,7 @@ export const AbrirCajaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   depositoId: z.string().optional(),
   moneda: z.string().min(1).max(3).nullable().optional(),
+  motivoDiferencia: z.string().max(100).nullable().optional(),
   saldoInicialDeclarado: z.number().min(0).optional(),
   usuarioId: z.string().optional(),
 })
@@ -100,6 +101,8 @@ export const TipoNotificacionSchema = z.enum([
   'RemitosEntregadosSinFactura',
   'RemitosSinFacturaAlCierre',
   'TransferenciaDelChofer',
+  'ChequeFechaDeCobro',
+  'ChequeSeVence',
 ])
 
 export const PreferenciaToastDtoSchema = z.object({
