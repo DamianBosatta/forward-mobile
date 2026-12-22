@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -27,6 +27,9 @@ import { ListaDeEventos } from './ListaDeEventos'
 import { NuevoEventoSheet, type Precarga } from './NuevoEventoSheet'
 import { NuevaTareaSheet } from './NuevaTareaSheet'
 import { EventoSheet } from './EventoSheet'
+import { AvisoDeMovido } from './AvisoDeMovido'
+import type { Movido } from './ReprogramarForm'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 /** Cuántos días abarca la Agenda, como la web (entra de sobra en el tope de 93 que acepta la API). */
 const DIAS_DE_AGENDA = 30
@@ -50,13 +53,15 @@ interface Props {
   avisosSinLeer?: number
   /** Pasa a la bandeja; sin esto no se muestra el selector. */
   onIrAAvisos?: () => void
+  /** Abre las hojas de ruta ("Ver el viaje"); solo se ofrece con MOD_VIAJES leer. */
+  onVerViajes?: () => void
 }
 
 /**
  * Calendario como la web (CalendarioPage): Semana (por defecto, recordada en el teléfono), Mes, Día o Agenda, con
  * filtros por tipo y depósito y colores por estado. Qué trae lo decide el servidor; acá solo se decide qué se ofrece.
  */
-export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avisosSinLeer, onIrAAvisos }: Props) {
+export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avisosSinLeer, onIrAAvisos, onVerViajes }: Props) {
   const { isTablet, isTabletLandscape } = useResponsive()
   const c = useColors()
   const insets = useSafeAreaInsets()
@@ -78,6 +83,10 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   // La precarga de una venta vale para el primer evento; después, el botón abre uno en blanco.
   const [conPrecarga, setConPrecarga] = useState(precarga ?? null)
   const [abierto, setAbierto] = useState<EventoCalendario | null>(null)
+  const [movido, setMovido] = useState<Movido | null>(null)
+  const cerrarAviso = useCallback(() => setMovido(null), [])
+  const puedeVerViajes = useAuthStore((s) => s.canDo('MOD_VIAJES', 'read'))
+  const verViaje = onVerViajes && puedeVerViajes ? () => { setAbierto(null); onVerViajes() } : undefined
 
   const semana = useMemo(() => semanaDelDia(ancla), [ancla])
   const mes = useMemo(() => mesDelDia(ancla), [ancla])
@@ -186,6 +195,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
               </Text>
             </FormContainer>
           </ScrollView>
+          {movido ? <AvisoDeMovido key={movido.deshacer} movido={movido} onCerrar={cerrarAviso} /> : null}
           <View style={{ padding: space[4], paddingBottom: space[4] + insets.bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
             <View style={{ gap: space[2] }}>
               <Button label="Nuevo evento" icon={Plus} onPress={() => setCreando(true)} />
@@ -225,6 +235,9 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
           onMovido={(fecha) => { setAbierto(null); setElegido(fecha) }}
           onAbrirVenta={onAbrirVenta}
           onCobrar={onCobrar}
+          hoy={hoy}
+          onReprogramado={(m) => { setAbierto(null); setElegido(m.fecha); setMovido(m) }}
+          onVerViaje={verViaje}
         />
       ) : null}
     </View>

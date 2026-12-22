@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
-import { useTeclado } from '@/core/utils/useTecladoVisible'
 import { BottomSheet, Button, Field, Notice, OptionCard, enmascararHora } from '@/core/ui/fw'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -18,12 +16,12 @@ import { SelectorDia } from './SelectorDia'
 import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
 import { cobroAbierto, depositoDe, ESTADOS_DE_TAREA, esTareaAsignada, type EstadoTarea, type EventoConTarea } from './tarea'
 import { useCambiarEstadoTarea } from './api'
+import { Cuerpo } from './Cuerpo'
+import { ReprogramarForm, type Movido } from './ReprogramarForm'
+import { ocurrenciaDe, type DetalleMovible, type ViajeDeLaTarea } from './reprogramar'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
-/** Lo mínimo que se deja de scroll aunque el teclado y el pie ocupen casi todo. */
-const ALTO_MINIMO = 128
-
 interface Props {
   evento: EventoConTarea
   onCerrar: () => void
@@ -33,20 +31,24 @@ interface Props {
   onAbrirVenta?: (ventaId: string) => void
   /** Abre el cobro del cliente de una tarea de cobro (flujo de cobranza de siempre). */
   onCobrar?: (socioId: string) => void
+  hoy: string
+  /** Se reprogramó: el calendario avisa y ofrece deshacer. */
+  onReprogramado: (movido: Movido) => void
+  /** Abre el viaje que tiene cargada la tarea; sin él solo se nombra. */
+  onVerViaje?: (viaje: ViajeDeLaTarea) => void
 }
-
-/** La ocurrencia se identifica por su fecha ORIGINAL (la de la clave): no cambia al reprogramarla. */
-const fechaOriginalDe = (e: EventoCalendario) => /:(\d{4}-\d{2}-\d{2})$/.exec(e.clave)?.[1] ?? e.fecha
 
 /**
  * Detalle de un evento. Igual que la web, solo los que cargó una persona (`origen` Manual) se
  * editan, se borran y se marcan: el DTO no dice si es editable, y el servidor ya filtró que solo
  * lleguen los que el usuario puede ver (y, por eso, tocar). Cheques y compras son automáticos.
  */
-export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar }: Props) {
+export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar, hoy, onReprogramado, onVerViaje }: Props) {
+  const [reprogramando, setReprogramando] = useState(false)
+  const reprogramar = () => setReprogramando(true)
   const c = useColors()
   const resumen = resumenDeEvento(evento)
-  const original = fechaOriginalDe(evento)
+  const original = ocurrenciaDe(evento)
   const cabecera = (
     <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
@@ -77,10 +79,12 @@ export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar
   )
   return (
     <BottomSheet visible onClose={onCerrar} accessibilityLabel={evento.titulo}>
-      {esTareaAsignada(evento) ? (
-        <DetalleTarea evento={evento} cabecera={cabecera} onCerrar={onCerrar} onCobrar={onCobrar} />
+      {reprogramando ? (
+        <ReprogramarForm evento={evento} hoy={hoy} onCancelar={() => setReprogramando(false)} onListo={onReprogramado} onVerViaje={onVerViaje} />
+      ) : esTareaAsignada(evento) ? (
+        <DetalleTarea evento={evento} cabecera={cabecera} onCerrar={onCerrar} onCobrar={onCobrar} onReprogramar={reprogramar} />
       ) : evento.origen === 'Manual' ? (
-        <Edicion evento={evento} cabecera={cabecera} onCerrar={onCerrar} onMovido={onMovido} />
+        <Edicion evento={evento} cabecera={cabecera} onCerrar={onCerrar} onMovido={onMovido} onReprogramar={reprogramar} />
       ) : (
         <Cuerpo cabecera={cabecera}>
           <Notice tone="info">Es automático: sale de cheques y compras, y no se cambia desde acá.</Notice>
@@ -91,44 +95,10 @@ export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar
 }
 
 /**
-/**
- * Cuerpo de la hoja: lo que se lee y se completa hace scroll; `pie` (avisos y botones) queda fijo abajo,
- * siempre a la vista. El scroll se encoge con el teclado abierto: la hoja sube sobre el teclado y su
- * borde de arriba no tiene que salirse de la pantalla.
- */
-export function Cuerpo({ cabecera, children, pie }: { cabecera: React.ReactNode; children: React.ReactNode; pie?: React.ReactNode }) {
-  const c = useColors()
-  const { height } = useWindowDimensions()
-  const { top, bottom } = useSafeAreaInsets()
-  const teclado = useTeclado()
-  const [pieAlto, setPieAlto] = useState(0)
-  // Manija, relleno y huecos de la hoja que no son ni scroll ni pie (BottomSheet: manija 4, space[2] arriba, space[6] abajo, gap space[4]).
-  const reservado = 4 + space[2] + space[6] + space[4] * 2 + (teclado.visible ? 0 : bottom)
-  const disponible = (teclado.visible && teclado.arriba > 0 ? teclado.arriba : height) - top - reservado - pieAlto
-  const maximo = Math.min(height * 0.8, Math.max(ALTO_MINIMO, disponible))
-  return (
-    <>
-      <ScrollView style={{ maxHeight: maximo, flexGrow: 0 }} contentContainerStyle={{ gap: space[4] }} keyboardShouldPersistTaps="handled">
-        {cabecera}
-        {children}
-      </ScrollView>
-      {pie ? (
-        <View
-          onLayout={(e) => setPieAlto(Math.round(e.nativeEvent.layout.height))}
-          style={{ gap: space[2], paddingTop: space[3], borderTopWidth: 1, borderTopColor: c.border }}
-        >
-          {pie}
-        </View>
-      ) : null}
-    </>
-  )
-}
-
-/**
  * Tarea asignada (S8): solo se lee. Editar o borrar exige ser quien la creó o tener CAP_ASIGNAR_TAREAS, y eso se hace en la
  * web. "Cobrar" abre el flujo de cobranza de siempre (MOD_PAGOS); la tarea no mueve plata ni se marca hecha sola.
  */
-function DetalleTarea({ evento, cabecera, onCerrar, onCobrar }: Pick<Props, 'evento' | 'onCerrar' | 'onCobrar'> & { cabecera: React.ReactNode }) {
+function DetalleTarea({ evento, cabecera, onCerrar, onCobrar, onReprogramar }: Pick<Props, 'evento' | 'onCerrar' | 'onCobrar'> & { cabecera: React.ReactNode; onReprogramar: () => void }) {
   const c = useColors()
   const puedeCobrar = usePuedeCobrar()
   const cambiar = useCambiarEstadoTarea()
@@ -136,20 +106,27 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar }: Pick<Props, 'eve
   const [estado, setEstado] = useState<EstadoTarea | undefined>(evento.estadoTarea)
   const [errorEstado, setErrorEstado] = useState<string | null>(null)
   const quiereCobrar = cobroAbierto({ ...evento, estadoTarea: estado }) && puedeCobrar && !!onCobrar
-  const detalle = useEventoCalendario(quiereCobrar ? evento.origenId : null)
+  // Se pide siempre: trae el cliente del cobro y si se puede reprogramar.
+  const detalle = useEventoCalendario(evento.origenId)
+  const puedeReprogramar = !!(detalle.data as DetalleMovible | undefined)?.puedeReprogramar && estado !== 'Hecha'
   const socioId = detalle.data?.socioComercialId ?? null
   const linea = { ...typeScale.secundario, color: c.textSecondary }
   const asignados = (evento.asignados ?? []).flatMap((a) => (a.nombre ? [a.nombre] : [])).join(', ')
   return (
     <Cuerpo
       cabecera={cabecera}
-      pie={quiereCobrar ? (
-        <Button
-          label="Cobrar"
-          disabled={!socioId}
-          loading={detalle.isPending}
-          onPress={() => { onCerrar(); onCobrar!(socioId!) }}
-        />
+      pie={quiereCobrar || puedeReprogramar ? (
+        <>
+          {quiereCobrar ? (
+            <Button
+              label="Cobrar"
+              disabled={!socioId}
+              loading={detalle.isPending}
+              onPress={() => { onCerrar(); onCobrar!(socioId!) }}
+            />
+          ) : null}
+          {puedeReprogramar ? <Button label="Reprogramar" variant="secundario" onPress={onReprogramar} /> : null}
+        </>
       ) : undefined}
     >
       {evento.socioNombre ? <Text style={linea}>{`Cliente: ${evento.socioNombre}`}</Text> : null}
@@ -181,7 +158,7 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar }: Pick<Props, 'eve
   )
 }
 
-type PropsEdicion = Props & { cabecera: React.ReactNode }
+type PropsEdicion = Pick<Props, 'evento' | 'onCerrar' | 'onMovido'> & { cabecera: React.ReactNode; onReprogramar: () => void }
 
 function Edicion({ evento, cabecera, ...props }: PropsEdicion) {
   const c = useColors()
@@ -209,7 +186,7 @@ function Edicion({ evento, cabecera, ...props }: PropsEdicion) {
   return <Formulario d={d} evento={evento} cabecera={cabecera} {...props} onBorrado={() => { borrado.current = true; props.onCerrar() }} />
 }
 
-function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado }: PropsEdicion & { d: EventoDetalle; onBorrado: () => void }) {
+function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado, onReprogramar }: PropsEdicion & { d: EventoDetalle; onBorrado: () => void }) {
   const c = useColors()
   const editar = useEditarEvento()
   const borrar = useBorrarEvento()
@@ -262,7 +239,7 @@ function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado }: Prop
   }
 
   const marcar = (pagado: boolean) =>
-    correr(() => pagar.mutateAsync({ id: d.id, fecha: fechaOriginalDe(evento), pagado }), onCerrar, 'No se pudo marcar el evento.')
+    correr(() => pagar.mutateAsync({ id: d.id, fecha: ocurrenciaDe(evento), pagado }), onCerrar, 'No se pudo marcar el evento.')
 
   return (
     <Cuerpo
@@ -290,6 +267,7 @@ function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado }: Prop
           ) : (
             <>
               <Button label="Guardar cambios" disabled={!titulo.trim() || !horaValida || ocupado} loading={editar.isPending} onPress={guardar} />
+              {(d as DetalleMovible).puedeReprogramar ? <Button label="Reprogramar" variant="secundario" disabled={ocupado} onPress={onReprogramar} /> : null}
               <Button label="Borrar evento" variant="secundario" disabled={ocupado} onPress={() => setConfirmando('borrar')} />
             </>
           )}
