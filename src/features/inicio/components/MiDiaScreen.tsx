@@ -23,6 +23,7 @@ import { fusionarRecientes, leerRecientes } from '@/features/clientes/lib/recien
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { DepositoSesion } from '@/features/deposito-sesion'
+import { BotonCerrarJornada, FranjaJornada } from '@/features/jornada'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
 import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useDashboardResumen, useResumenInicio } from '../api/queries'
@@ -231,6 +232,7 @@ export function MiDiaScreen() {
       >
         {/* Depósito de la sesión (S8): solo con CAP_VER_TODOS_LOS_DEPOSITOS; sin ella no ocupa lugar. */}
         <DepositoSesion />
+        <FranjaJornada />
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
         {isTablet ? (
           <View style={{ flexDirection: 'row', gap: space[6], alignItems: 'flex-start' }}>
@@ -247,6 +249,7 @@ export function MiDiaScreen() {
             {venderDeNuevo}
           </>
         )}
+        <BotonCerrarJornada />
       </ScrollView>
     </View>
   )

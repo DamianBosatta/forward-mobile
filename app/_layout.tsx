@@ -37,6 +37,7 @@ import { AvisosAlVolver, PushDeAvisos } from '@/features/notificaciones'
 import { AvisosEnVivo } from '@/core/realtime/AvisosEnVivo'
 import { EnvioVentasSinSenal } from '@/features/venta-sin-senal'
 import { EnvioConsolaSinSenal } from '@/features/logistica/cola'
+import { EnvioJornada, HojaIniciarJornada } from '@/features/jornada'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -117,6 +118,7 @@ function RootLayoutNav() {
       <AvisosEnVivo />
       <EnvioVentasSinSenal />
       <EnvioConsolaSinSenal />
+      <EnvioJornada />
       {/* Sin señal, cada barra superior pinta el aviso debajo de ella (propuesta de Inicio, frame 10). */}
       <OfflineBanner>
         <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: colors.bg }, orientation }}>
@@ -191,6 +193,7 @@ function RootLayout() {
                 <RootLayoutNav />
               </GuardiaDeVersion>
               <AvisoGuardarAntesDeSalirHost />
+              <HojaIniciarJornada />
             </BottomSheetModalProvider>
           </ToastProvider>
         </SafeAreaProvider>
