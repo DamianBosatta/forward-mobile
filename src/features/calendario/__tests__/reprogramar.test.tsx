@@ -8,6 +8,7 @@ import { useThemeStore } from '@/libs/theme'
 const mockGet = jest.fn()
 const mockPost = jest.fn()
 const mockPut = jest.fn()
+const mockDelete = jest.fn()
 const mockSize = { width: 390, isTablet: false, isTabletLandscape: false }
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => mockSize }))
@@ -18,7 +19,7 @@ jest.mock('@/core/api/client', () => ({
     get: (url: string) => mockGet(url),
     post: (url: string, body?: unknown) => mockPost(url, body),
     put: (url: string, body?: unknown) => mockPut(url, body),
-    delete: jest.fn(),
+    delete: (url: string) => mockDelete(url),
   },
 }))
 jest.mock('expo-router/react-navigation', () => ({
@@ -176,7 +177,7 @@ describe('Reprogramar', () => {
   it('si está en un viaje muestra el motivo, "Ver el viaje" y solo "Cerrar"', async () => {
     const { ApiError } = jest.requireActual('@/core/api/client')
     const texto = 'Esta tarea está cargada en el viaje HR-0142. Sacala del viaje antes de reprogramarla.'
-    mockPost.mockRejectedValue(new ApiError(409, texto, undefined, 'Desconocido', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
+    mockPost.mockRejectedValue(new ApiError(409, texto, undefined, 'TareaEnUnViaje', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
     await abrirFormulario()
     confirmar()
 
@@ -185,6 +186,32 @@ describe('Reprogramar', () => {
     expect(screen.getByRole('button', { name: 'Cerrar' })).toBeOnTheScreen()
     fireEvent.press(screen.getByRole('button', { name: 'Ver el viaje' }))
     expect(mockViajes).toHaveBeenCalled()
+  })
+
+  it('"Ver el viaje" se decide por el código del error, no por la forma de lo que adjunta', async () => {
+    const { ApiError } = jest.requireActual('@/core/api/client')
+    mockPost.mockRejectedValue(new ApiError(409, 'Otro rechazo.', undefined, 'TareaYaEnUnaHoja', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
+    await abrirFormulario()
+    confirmar()
+
+    expect(await screen.findByText('Otro rechazo.')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Ver el viaje' })).toBeNull()
+  })
+
+  it.each([
+    ['Marcar hecho', 'Pendiente', mockPost],
+    ['Desmarcar hecho', 'Pagado', mockDelete],
+  ] as const)('"%s": un 409 de viaje muestra el mensaje del servidor', async (boton, estado, llamada) => {
+    const { ApiError } = jest.requireActual('@/core/api/client')
+    const texto = 'Esta tarea está cargada en el viaje HR-0142. Sacala del viaje antes de reprogramarla.'
+    llamada.mockRejectedValue(new ApiError(409, texto, undefined, 'TareaEnUnViaje', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
+    eventos = [{ ...EVENTO, estado }]
+    pintar()
+    fireEvent.press(await screen.findByLabelText(/^Llamar a la imprenta, /))
+    fireEvent.press(await screen.findByRole('button', { name: boton }))
+
+    expect(await screen.findByText(texto)).toBeOnTheScreen()
+    expect(llamada).toHaveBeenCalled()
   })
 
   it('en tablet se reprograma igual', async () => {
@@ -198,7 +225,7 @@ describe('Reprogramar', () => {
   it('al editar, un 409 de viaje muestra el mensaje y conserva lo escrito', async () => {
     const { ApiError } = jest.requireActual('@/core/api/client')
     const texto = 'Esta tarea está cargada en un viaje. Sacala del viaje antes de reprogramarla.'
-    mockPut.mockRejectedValue(new ApiError(409, texto, undefined, 'Desconocido', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
+    mockPut.mockRejectedValue(new ApiError(409, texto, undefined, 'TareaEnUnViaje', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
     pintar()
     fireEvent.press(await screen.findByLabelText(ROTULO))
     fireEvent.changeText(await screen.findByLabelText('Título'), 'Otro título')

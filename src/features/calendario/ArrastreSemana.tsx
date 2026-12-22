@@ -9,7 +9,8 @@ import { diaBajoElDedo, motivoParaNoMover, resultadoDeSoltar, velocidadDeBorde, 
 import { medir } from './medir'
 import { horaDeEvento } from './resumen'
 import { TarjetaDeEvento } from './TarjetaDeEvento'
-import type { EventoMovible, ViajeDeLaTarea } from './reprogramar'
+import type { EventoCalendario } from '@/libs/api-client/calendario'
+import type { ViajeDeLaTarea } from './reprogramar'
 
 /** Mantener apretado esto levanta la tarjeta. */
 const APRETAR_MS = 500
@@ -20,7 +21,7 @@ interface Opciones {
   hoy: string
   /** Las fechas de la semana que se ve: las medidas de otras semanas no cuentan. */
   dias: string[]
-  onSoltar: (evento: EventoMovible, destino: string) => void
+  onSoltar: (evento: EventoCalendario, destino: string) => void
 }
 
 /** El arrastre de la semana: qué tarjeta está levantada, sobre qué día, y el motivo cuando una no se mueve. */
@@ -33,11 +34,11 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
   const altos = useRef({ contenido: 0, lista: 0 })
   const geo = useRef({ listaArriba: 0, listaAbajo: 0, semana: 0, desplazadoAlMedir: 0 })
   const dedo = useRef(0)
-  const origen = useRef<EventoMovible | null>(null)
+  const origen = useRef<EventoCalendario | null>(null)
   const destino = useRef<string | null>(null)
   const reloj = useRef<ReturnType<typeof setInterval> | null>(null)
   const y = useSharedValue(0)
-  const [levantado, setLevantado] = useState<{ evento: EventoMovible; destino: string | null } | null>(null)
+  const [levantado, setLevantado] = useState<{ evento: EventoCalendario; destino: string | null } | null>(null)
   const [motivo, setMotivo] = useState<{ clave: string; texto: string; viaje: ViajeDeLaTarea | null } | null>(null)
 
   const parar = useCallback(() => {
@@ -83,12 +84,12 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
       onContentSizeChange: (_ancho: number, alto: number) => { altos.current.contenido = alto },
     },
     medirDia: (fecha: string, top: number, alto: number) => { zonas.current.set(fecha, { fecha, top, alto }) },
-    mostrarMotivo: (e: EventoMovible) => {
+    mostrarMotivo: (e: EventoCalendario) => {
       const texto = motivoParaNoMover(e)
       setMotivo(texto ? { clave: e.clave, texto, viaje: e.viaje ?? null } : null)
     },
     cerrarMotivo: () => setMotivo(null),
-    levantar: (e: EventoMovible, absoluteY: number) => {
+    levantar: (e: EventoCalendario, absoluteY: number) => {
       setMotivo(null)
       origen.current = e
       destino.current = e.fecha
@@ -125,7 +126,7 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
 export type Arrastre = ReturnType<typeof useArrastre>
 
 interface PropsDeTarjeta {
-  evento: EventoMovible
+  evento: EventoCalendario
   arrastre: Arrastre
   onAbrir: () => void
   onReprogramar: () => void

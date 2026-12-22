@@ -24,7 +24,6 @@ import { ControlesCalendario } from './ControlesCalendario'
 import { VistaSemanal } from './VistaSemanal'
 import { TarjetaLevantada, useArrastre } from './ArrastreSemana'
 import { ReprogramarForm } from './ReprogramarForm'
-import type { EventoMovible } from './reprogramar'
 import { GrillaMensual } from './GrillaMensual'
 import { ListaDeEventos } from './ListaDeEventos'
 import { NuevoEventoSheet, type Precarga } from './NuevoEventoSheet'
@@ -87,7 +86,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   const [conPrecarga, setConPrecarga] = useState(precarga ?? null)
   const [abierto, setAbierto] = useState<EventoCalendario | null>(null)
   const [movido, setMovido] = useState<Movido | null>(null)
-  const [soltado, setSoltado] = useState<{ evento: EventoMovible; destino: string } | null>(null)
+  const [soltado, setSoltado] = useState<{ evento: EventoCalendario; destino: string } | null>(null)
   const cerrarAviso = useCallback(() => setMovido(null), [])
   /** Tocar abre el detalle, aunque la vez anterior se haya entrado directo a "Reprogramar". */
   const abrir = (e: EventoCalendario) => { setAReprogramar(false); setAbierto(e) }

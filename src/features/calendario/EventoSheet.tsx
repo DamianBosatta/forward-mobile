@@ -18,7 +18,7 @@ import { cobroAbierto, depositoDe, ESTADOS_DE_TAREA, esTareaAsignada, type Estad
 import { useCambiarEstadoTarea } from './api'
 import { Cuerpo } from './Cuerpo'
 import { ReprogramarForm, type Movido } from './ReprogramarForm'
-import { diaEnPalabras, ocurrenciaDe, type DetalleMovible, type ViajeDeLaTarea } from './reprogramar'
+import { diaEnPalabras, ocurrenciaDe, type ViajeDeLaTarea } from './reprogramar'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
@@ -110,7 +110,7 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar, onReprogramar }: P
   const quiereCobrar = cobroAbierto({ ...evento, estadoTarea: estado }) && puedeCobrar && !!onCobrar
   // Se pide siempre: trae el cliente del cobro y si se puede reprogramar.
   const detalle = useEventoCalendario(evento.origenId)
-  const puedeReprogramar = !!(detalle.data as DetalleMovible | undefined)?.puedeReprogramar && estado !== 'Hecha'
+  const puedeReprogramar = !!detalle.data?.puedeReprogramar && estado !== 'Hecha'
   const socioId = detalle.data?.socioComercialId ?? null
   const linea = { ...typeScale.secundario, color: c.textSecondary }
   const asignados = (evento.asignados ?? []).flatMap((a) => (a.nombre ? [a.nombre] : [])).join(', ')
@@ -269,7 +269,7 @@ function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado, onRepr
           ) : (
             <>
               <Button label="Guardar cambios" disabled={!titulo.trim() || !horaValida || ocupado} loading={editar.isPending} onPress={guardar} />
-              {(d as DetalleMovible).puedeReprogramar ? <Button label="Reprogramar" variant="secundario" disabled={ocupado} onPress={onReprogramar} /> : null}
+              {d.puedeReprogramar ? <Button label="Reprogramar" variant="secundario" disabled={ocupado} onPress={onReprogramar} /> : null}
               <Button label="Borrar evento" variant="secundario" disabled={ocupado} onPress={() => setConfirmando('borrar')} />
             </>
           )}

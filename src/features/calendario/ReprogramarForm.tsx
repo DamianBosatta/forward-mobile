@@ -4,7 +4,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, Notice, enmascararHora } from '@/core/ui/fw'
 import { esSinRespuesta } from '@/core/api/errores'
 import { safeHaptics } from '@/core/utils/haptics'
-import { useEventoCalendario } from '@/libs/api-client/calendario'
+import { useEventoCalendario, type EventoCalendario } from '@/libs/api-client/calendario'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { Cuerpo } from './Cuerpo'
 import { esHoraValida } from './presentacion'
@@ -12,7 +12,7 @@ import { horaDeEvento } from './resumen'
 import { SelectorDia } from './SelectorDia'
 import {
   avisoDeRepeticion, diaEnPalabras, ocurrenciaDe, subtituloDe, useReprogramar, viajeDelError,
-  type EventoMovible, type ViajeDeLaTarea,
+  type ViajeDeLaTarea,
 } from './reprogramar'
 
 export interface Movido {
@@ -25,7 +25,7 @@ export interface Movido {
 }
 
 interface Props {
-  evento: EventoMovible
+  evento: EventoCalendario
   /** Hoy en Argentina: no se reprograma a un día pasado. */
   hoy: string
   onCancelar: () => void

@@ -1,4 +1,5 @@
-import type { EventoMovible } from './reprogramar'
+import type { EventoCalendario } from '@/libs/api-client/calendario'
+import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
 
 /** Dónde está cada día, medido desde el borde de arriba de la semana. */
 export interface ZonaDeDia {
@@ -28,11 +29,11 @@ export function velocidadDeBorde(y: number, arriba: number, abajo: number): numb
 }
 
 /** Por qué no se levanta: el mismo texto que la web. `null`: se mueve, o el servidor no dijo por qué. */
-export function motivoParaNoMover(e: EventoMovible): string | null {
+export function motivoParaNoMover(e: EventoCalendario): string | null {
   if (e.puedeMover) return null
   switch (e.motivoNoSeMueve) {
-    case 'Hecha': return 'Esta tarea ya está hecha: no se puede reprogramar.'
-    case 'EnViaje': return 'Esta tarea está cargada en un viaje. Sacala del viaje antes de reprogramarla.'
+    case 'Hecha': return CATALOGO_DE_ERRORES.TareaHechaNoSeReprograma.mensaje
+    case 'EnViaje': return CATALOGO_DE_ERRORES.TareaEnUnViaje.mensaje
     case 'SinPermiso': return e.tipoTarea ? 'No podés modificar esta tarea.' : 'No podés modificar este evento.'
     case 'Automatico':
       if (e.tipo === 'VencimientoCompra') return 'Esta fecha viene de la compra: se cambia desde Compras.'

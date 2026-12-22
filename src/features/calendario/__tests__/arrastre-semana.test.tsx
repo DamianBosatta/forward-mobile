@@ -173,7 +173,7 @@ describe('Arrastrar en la semana', () => {
 
   it('después de ir al viaje desde "Reprogramar", tocar vuelve a abrir el detalle', async () => {
     const { ApiError } = jest.requireActual('@/core/api/client')
-    mockPost.mockRejectedValue(new ApiError(409, 'Está en un viaje.', undefined, 'Desconocido', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
+    mockPost.mockRejectedValue(new ApiError(409, 'Está en un viaje.', undefined, 'TareaEnUnViaje', { hojaDeRutaId: 'h1', codigo: 'HR-0142' }))
     await pintar()
     fireEvent(screen.getByLabelText(ROTULO), 'accessibilityAction', { nativeEvent: { actionName: 'reprogramar' } })
     fireEvent.press(await screen.findByRole('button', { name: 'Reprogramar' }))
