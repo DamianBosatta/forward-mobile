@@ -1847,8 +1847,30 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1936,6 +1958,95 @@ export interface paths {
                         "text/plain": string;
                         "application/json": string;
                         "text/json": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Calendario/eventos/{id}/reprogramar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReprogramarTareaCommand"];
+                    "text/json": components["schemas"]["ReprogramarTareaCommand"];
+                    "application/*+json": components["schemas"]["ReprogramarTareaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EventoReprogramadoDto"];
+                        "application/json": components["schemas"]["EventoReprogramadoDto"];
+                        "text/json": components["schemas"]["EventoReprogramadoDto"];
                     };
                 };
                 /** @description Bad Request */
@@ -2128,8 +2239,30 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2164,8 +2297,30 @@ export interface paths {
                         "text/json": string;
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4428,6 +4583,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Compras/{id}/vista-previa-confirmacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                        "application/json": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                        "text/json": components["schemas"]["VistaPreviaConfirmacionCompraDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Compras/{id}/confirmar": {
         parameters: {
             query?: never;
@@ -4463,6 +4679,39 @@ export interface paths {
                         "text/plain": components["schemas"]["RespuestaCompra"];
                         "application/json": components["schemas"]["RespuestaCompra"];
                         "text/json": components["schemas"]["RespuestaCompra"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -13161,6 +13410,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/paradas/{ventaId}/ajuste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    ventaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PedidoParaAjustarDto"];
+                        "application/json": components["schemas"]["PedidoParaAjustarDto"];
+                        "text/json": components["schemas"]["PedidoParaAjustarDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    ventaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                    "text/json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                    "application/*+json": components["schemas"]["AjustarPedidoEnViajeCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AjustePedidoEnViajeDto"];
+                        "application/json": components["schemas"]["AjustePedidoEnViajeDto"];
+                        "text/json": components["schemas"]["AjustePedidoEnViajeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/cobros-pendientes": {
         parameters: {
             query?: never;
@@ -14801,6 +15120,141 @@ export interface paths {
                         "text/plain": components["schemas"]["EntregaParadaResultadoDtoResponse"];
                         "application/json": components["schemas"]["EntregaParadaResultadoDtoResponse"];
                         "text/json": components["schemas"]["EntregaParadaResultadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/cobros-tardios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarCobroTardioCommand"];
+                    "text/json": components["schemas"]["AgregarCobroTardioCommand"];
+                    "application/*+json": components["schemas"]["AgregarCobroTardioCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                        "application/json": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                        "text/json": components["schemas"]["CobroTardioResultadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/entregas-tardias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                    "text/json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                    "application/*+json": components["schemas"]["AgregarEntregaTardiaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/visitas-tardias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                    "text/json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                    "application/*+json": components["schemas"]["AgregarVisitaTardiaCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidResponse"];
+                        "application/json": components["schemas"]["GuidResponse"];
+                        "text/json": components["schemas"]["GuidResponse"];
                     };
                 };
             };
@@ -25930,6 +26384,8 @@ export interface components {
         AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva" | "FotosDelDia";
         /** @enum {string} */
         AccionMasivaProducto: "Activar" | "Desactivar" | "AjustarMarkup" | "AumentarCosto";
+        /** @enum {string} */
+        AccionPrecioVenta: "Actualizar" | "Mantener";
         AccionSugeridaDto: {
             destino: components["schemas"]["AccionDestino"];
             /** Format: uuid */
@@ -26065,6 +26521,22 @@ export interface components {
             tipoMovimiento?: components["schemas"]["TipoMovimientoStock"];
             observacion?: string | null;
         };
+        AgregarCobroTardioCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            clienteId?: string;
+            /** Format: uuid */
+            paradaId?: string | null;
+            lineas?: components["schemas"]["LineaCobroEntregaInput"][] | null;
+        };
+        AgregarEntregaTardiaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            ventaId?: string;
+            nombreReceptor?: string | null;
+            observaciones?: string | null;
+            evidenciaUrl?: string | null;
+        };
         AgregarParadaRequest: {
             /** Format: uuid */
             ventaId?: string;
@@ -26074,6 +26546,12 @@ export interface components {
             socioId?: string;
             codigoProveedor?: string | null;
             esHabitual?: boolean;
+        };
+        AgregarVisitaTardiaCommand: {
+            claveIdempotencia: string | null;
+            /** Format: uuid */
+            clienteId?: string;
+            observaciones?: string | null;
         };
         /** @enum {string} */
         AgrupacionComisionPorLinea: "Producto" | "Categoria" | "Vendedor";
@@ -26089,6 +26567,13 @@ export interface components {
             tipoCuenta?: components["schemas"]["TipoCuentaSocio"];
             motivo?: string | null;
         };
+        AjustarPedidoEnViajeCommand: {
+            claveIdempotencia: string | null;
+            /** Format: int32 */
+            version?: number;
+            cambios?: components["schemas"]["CambioCantidadDto"][] | null;
+            motivo?: string | null;
+        };
         AjustarStockFiscalCommand: {
             claveIdempotencia: string | null;
             /** Format: double */
@@ -26102,6 +26587,12 @@ export interface components {
             ventaDetalleId: string;
             /** Format: double */
             cantidadNueva: number;
+        };
+        AjustePedidoEnViajeDto: {
+            /** Format: uuid */
+            ventaId: string;
+            /** Format: int32 */
+            version: number;
         };
         AjusteStockFiscalDto: {
             /** Format: uuid */
@@ -26728,6 +27219,40 @@ export interface components {
             detalleId: string;
             /** Format: double */
             nuevaCantidad: number;
+        };
+        CambioDePrecioDto: {
+            /** Format: uuid */
+            productoId: string;
+            nombre: string;
+            presentacionVenta: string;
+            /** Format: int32 */
+            unidadesPorVenta: number;
+            esLinea: boolean;
+            /** Format: double */
+            costoAnterior?: number | null;
+            /** Format: double */
+            costoNuevo?: number | null;
+            /** Format: double */
+            variacionPorcentaje?: number | null;
+            /** Format: double */
+            precioVentaActual: number;
+            /** Format: double */
+            precioVentaActualizado: number;
+            /** Format: double */
+            margenSiActualiza?: number | null;
+            /** Format: double */
+            margenSiMantiene?: number | null;
+            /** Format: double */
+            pisoRentable?: number | null;
+            /** Format: double */
+            costoDirecto?: number | null;
+            mantenerBloqueado: boolean;
+            motivoBloqueo?: string | null;
+            mantenerBajoPiso: boolean;
+            ventasRechazadasSiMantiene: boolean;
+            actualizarBajoPiso: boolean;
+            ventasRechazadasSiActualiza: boolean;
+            cambioBrusco: boolean;
         };
         CambioDeTitular: {
             tipo?: components["schemas"]["TitularCuentaCorriente"];
@@ -27375,6 +27900,24 @@ export interface components {
             data?: components["schemas"]["CobroPendienteDto"][] | null;
             codigo?: string | null;
         };
+        CobroTardioResultadoDto: {
+            /** Format: uuid */
+            paradaId?: string;
+            /** Format: uuid */
+            pagoId?: string;
+            /** Format: double */
+            montoCobrado?: number;
+        };
+        CobroTardioResultadoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["CobroTardioResultadoDto"];
+            codigo?: string | null;
+        };
         CobrosDelDiaDto: {
             items: components["schemas"]["CobroDelDiaDto"][];
             /** Format: int32 */
@@ -27969,6 +28512,8 @@ export interface components {
             claveIdempotencia: string | null;
             /** Format: uuid */
             compraId?: string;
+            eleccionesDePrecio?: components["schemas"]["EleccionDePrecio"][] | null;
+            costosRevisados?: boolean;
             /**
              * Format: uuid
              * @deprecated
@@ -28005,6 +28550,8 @@ export interface components {
             comprobante?: components["schemas"]["ComprobanteCompraInput"];
             /** Format: double */
             gastosOperativos?: number | null;
+            eleccionesDePrecio?: components["schemas"]["EleccionDePrecio"][] | null;
+            costosRevisados?: boolean;
         };
         ConservadoDto: {
             /** Format: uuid */
@@ -29311,6 +29858,15 @@ export interface components {
             data?: components["schemas"]["EfectivoPorDepositoDto"];
             codigo?: string | null;
         };
+        EleccionDePrecio: {
+            /** Format: uuid */
+            productoId?: string;
+            accion?: components["schemas"]["AccionPrecioVenta"];
+            /** Format: double */
+            precioVentaActual?: number;
+            /** Format: double */
+            precioVentaActualizado?: number;
+        };
         EliminarCompraCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -29615,6 +30171,7 @@ export interface components {
             /** Format: uuid */
             pedidoGeneradoId?: string | null;
             puedeGenerarPedido?: boolean;
+            puedeReprogramar?: boolean;
             pedidoGeneradoCodigo?: string | null;
             recurrencia?: components["schemas"]["RecurrenciaDto"];
             /** Format: double */
@@ -29643,6 +30200,8 @@ export interface components {
             origenId: string;
             /** Format: date */
             fecha: string;
+            /** Format: date */
+            fechaOriginal?: string | null;
             hora?: string | null;
             /** Format: uuid */
             ventaId?: string | null;
@@ -29667,6 +30226,14 @@ export interface components {
             estadoTarea?: components["schemas"]["EstadoTarea"];
             asignados?: components["schemas"]["AsignadoEventoDto"][] | null;
             socioNombre?: string | null;
+            puedeMover: boolean;
+            motivoNoSeMueve?: components["schemas"]["MotivoNoSeMueve"];
+            viaje?: components["schemas"]["ViajeDeLaTareaDto"];
+        };
+        EventoReprogramadoDto: {
+            /** Format: uuid */
+            id: string;
+            deshacer: string;
         };
         EvidenciaVentaDto: {
             tipo?: components["schemas"]["TipoEvidencia"];
@@ -29891,6 +30458,18 @@ export interface components {
             claveIdempotencia: string | null;
             confirmarFueraDeTermino?: boolean;
             motivo?: string | null;
+        };
+        FaltanteParaDespacharDto: {
+            /** Format: uuid */
+            productoId: string;
+            productoNombre: string;
+            /** Format: double */
+            falta: number;
+            depositoNombre: string;
+            /** Format: uuid */
+            compraId?: string | null;
+            /** Format: int64 */
+            compraNumero?: number | null;
         };
         FaltanteStockFiscalDto: {
             /** Format: uuid */
@@ -30316,10 +30895,13 @@ export interface components {
             rutaCalculada: boolean;
             paradasCobro: components["schemas"]["ParadaCobroDto"][];
             paradasProveedor: components["schemas"]["ParadaProveedorDto"][];
+            paradasVisita: components["schemas"]["ParadaVisitaDto"][];
             detalles: components["schemas"]["ParadaDto"][];
             /** Format: double */
             totalMontoCobrar?: number | null;
             exigeFotoRemitoAlEntregar: boolean;
+            aceptaAgregados: boolean;
+            motivoNoAceptaAgregados?: string | null;
             telefonoEmpresa?: string | null;
             advertenciaDeCarga?: string | null;
         };
@@ -30911,6 +31493,8 @@ export interface components {
         /** @enum {string} */
         MotivoNoCobro: "YaPago" | "NoPago" | "EstabaCerrado";
         /** @enum {string} */
+        MotivoNoSeMueve: "SinPermiso" | "Hecha" | "EnViaje" | "Automatico";
+        /** @enum {string} */
         MotivoRiesgo: "SinCompras" | "Caida";
         MoverAcreditacionTarjetaCommand: {
             claveIdempotencia: string | null;
@@ -31009,6 +31593,10 @@ export interface components {
             comprobante?: string | null;
             /** Format: uuid */
             ventaOrigenId?: string | null;
+            /** Format: uuid */
+            ventaId?: string | null;
+            /** Format: uuid */
+            compraId?: string | null;
             itemsDevueltos: components["schemas"]["NotaCreditoItemDto"][];
         };
         MovimientoCuentaDtoPaginatedResponse: {
@@ -31079,6 +31667,10 @@ export interface components {
             comprobante?: string | null;
             /** Format: uuid */
             ventaOrigenId?: string | null;
+            /** Format: uuid */
+            ventaId?: string | null;
+            /** Format: uuid */
+            compraId?: string | null;
             numeroInterno?: string | null;
             itemsDevueltos: components["schemas"]["NotaCreditoItemDto"][];
             /** Format: double */
@@ -31725,6 +32317,25 @@ export interface components {
             llegadaEstimadaEn?: string | null;
             /** Format: int32 */
             duracionTramoSegundos?: number | null;
+        };
+        ParadaVisitaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            clienteId: string;
+            clienteNombre: string;
+            direccion?: string | null;
+            telefono?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
+            /** Format: int32 */
+            orden: number;
+            observaciones?: string | null;
+            /** Format: date-time */
+            registradaEn: string;
+            registradaPor?: string | null;
         };
         ParametrosCostoDto: {
             /** Format: double */
@@ -33346,6 +33957,15 @@ export interface components {
             ventaId?: string;
             /** Format: date-time */
             nuevaFechaEntrega?: string;
+        };
+        ReprogramarTareaCommand: {
+            /** Format: date */
+            fecha: string;
+            hora?: string | null;
+            /** Format: date */
+            fechaOriginal?: string | null;
+            motivo?: string | null;
+            deshacer?: string | null;
         };
         /** @enum {string} */
         ResolucionSolicitudArca: "Vincular" | "Ajeno";
@@ -35578,6 +36198,8 @@ export interface components {
             stockDisponible?: number | null;
             /** Format: double */
             stockActualDeposito?: number | null;
+            /** Format: double */
+            readonly stockReal?: number | null;
             activo: boolean;
             puedeVenderse: boolean;
         };
@@ -35849,6 +36471,7 @@ export interface components {
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
             rendicionPendienteDelCliente?: boolean;
             sinStockFisico?: boolean;
+            faltantes?: components["schemas"]["FaltanteParaDespacharDto"][] | null;
         };
         VentaEnAlertaDto: {
             /** Format: uuid */
@@ -36068,6 +36691,7 @@ export interface components {
             hojaRutaId?: string | null;
             autorizadaSinStock?: boolean | null;
             sinStockFisico?: boolean;
+            faltantes?: components["schemas"]["FaltanteParaDespacharDto"][] | null;
             readonly hojaRutaCodigo?: string | null;
         };
         VentaPreparacionDtoPaginatedResponse: {
@@ -36164,6 +36788,11 @@ export interface components {
             data?: components["schemas"]["VersionMinimaDto"];
             codigo?: string | null;
         };
+        ViajeDeLaTareaDto: {
+            /** Format: uuid */
+            hojaDeRutaId: string;
+            codigo: string;
+        };
         ViajeResumenDto: {
             /** Format: uuid */
             id: string;
@@ -36212,6 +36841,11 @@ export interface components {
         };
         /** @enum {string} */
         VisibilidadEvento: "Personal" | "Administracion";
+        VistaPreviaConfirmacionCompraDto: {
+            productos: components["schemas"]["CambioDePrecioDto"][];
+            /** Format: int32 */
+            productosSinCambio: number;
+        };
         VistaPreviaLineaDto: {
             /** Format: uuid */
             productoId: string;
