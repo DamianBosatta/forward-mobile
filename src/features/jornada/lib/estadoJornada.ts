@@ -68,6 +68,8 @@ export function suscribirJornada(oyente: () => void): () => void {
 function conCierreAutomatico(e: EstadoJornada, ahora: number): EstadoJornada {
   const j = e.jornada
   if (!j || ahora < Date.parse(j.cierreAutomaticoEl)) return e
+  // Con la hora del teléfono adelantada el servidor la sigue dando por abierta: el aviso que ya leyó no vuelve.
+  if (j.id === e.ultimoVisto) return { ...e, jornada: null }
   return { ...e, jornada: null, avisoCierre: { jornadaId: j.id, hora: formatToLocalTime(j.cierreAutomaticoEl, 'HH:mm') } }
 }
 
@@ -127,7 +129,13 @@ const mismoId = <T extends { id: string }>(v: T | null, de: string, a: string): 
  */
 export const conInicioConfirmado = (op: Extract<Operacion, { tipo: 'iniciar' }>, r: JornadaPropia) => (e: EstadoJornada): EstadoJornada => {
   const resto = e.pendientes.filter((p) => !(p.tipo === 'iniciar' && p.id === op.id)).map((p) => (p.id === op.id ? { ...p, id: r.id } : p))
-  const base = { ...e, pendientes: resto, cierre: mismoId(e.cierre, op.id, r.id) }
+  const base = {
+    ...e,
+    pendientes: resto,
+    cierre: mismoId(e.cierre, op.id, r.id),
+    avisoCierre: e.avisoCierre?.jornadaId === op.id ? { ...e.avisoCierre, jornadaId: r.id } : e.avisoCierre,
+    ultimoVisto: e.ultimoVisto === op.id ? r.id : e.ultimoVisto,
+  }
   if (e.jornada?.id !== op.id) return base
   if (r.cerradaEn) {
     const aviso = r.cerradaSola && r.id !== e.ultimoVisto

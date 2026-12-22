@@ -1,4 +1,5 @@
 import React from 'react'
+import { View } from 'react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { Button, Notice, formatImporte } from '@/core/ui/fw'
@@ -16,9 +17,21 @@ import { PantallaDeJornada } from './PantallaDeJornada'
 
 /**
  * Lo que la jornada tiene para decir antes del inicio de siempre, de a una cosa: el cierre automático, el resumen de la
- * que cerró, o el pedido de iniciarla. Sin nada de eso (o para quien no usa jornada) se ve `children`.
+ * que cerró, o el pedido de iniciarla. Sin nada de eso (o para quien no usa jornada) se ve `children`, que queda montado
+ * siempre: en el inicio del chofer está la consola, con una entrega a medio cargar y el GPS del viaje.
  */
 export function JornadaEnInicio({ children }: { children: React.ReactNode }) {
+  const pantalla = usePantallaDeJornada()
+  return (
+    <>
+      {pantalla}
+      <View key="contenido" style={pantalla ? { display: 'none' } : { flex: 1 }}>{children}</View>
+    </>
+  )
+}
+
+/** La pantalla de la jornada que va delante del inicio; null si no hay ninguna. */
+function usePantallaDeJornada(): React.ReactElement | null {
   const { usuarioId, ahora, avisoCierre, cierre, falta, soloConsulta } = useJornada()
   const user = useAuthStore((s) => s.user)
   const saludo = `Hola, ${user?.nombre || user?.username || ''}`.trim()
@@ -38,7 +51,7 @@ export function JornadaEnInicio({ children }: { children: React.ReactNode }) {
   }
   if (usuarioId && cierre) return <Resumen cierre={cierre} onListo={() => descartarResumen(usuarioId)} />
   if (falta && !soloConsulta) return <Iniciar saludo={saludo} hoy={hoy} ahora={ahora} />
-  return <>{children}</>
+  return null
 }
 
 function Iniciar({ saludo, hoy, ahora }: { saludo: string; hoy: string; ahora: number }) {

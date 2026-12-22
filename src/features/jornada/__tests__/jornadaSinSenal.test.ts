@@ -216,6 +216,64 @@ describe('iniciar y cerrar (S1, D4)', () => {
     expect(leerJornada(U).pendientes).toEqual([])
   })
 
+  it('activa la ubicación y cierra sin señal: el servidor también se entera de la ubicación, antes del cierre', async () => {
+    loc.requestForegroundPermissionsAsync.mockResolvedValue(permiso(false))
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false))
+    await iniciarJornada(U)
+    servidor({ 'POST /Jornadas': propia({ conUbicacion: false }) })
+    await sincronizarJornada(U)
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))
+    await revisarRegistro(U)
+    colaPuntos.encolar(U, [punto('tel-1', 10)])
+    await cerrarJornada(U)
+    mockPedido.mockReset()
+    servidor({
+      'PUT /ubicacion': propia(), 'POST /posiciones': { jornadaAbierta: true, enVivoHasta: null }, 'POST /cerrar': propia({ cerradaEn: '2026-12-21T20:04:00Z' }),
+    })
+    await expect(sincronizarJornada(U)).resolves.toBe('alDia')
+    expect([...hechos()].sort()).toEqual(['POST /tel-1/cerrar', 'POST /tel-1/posiciones', 'PUT /tel-1/ubicacion'])
+    expect(hechos().at(-1)).toBe('POST /tel-1/cerrar')
+    expect(mockPedido).toHaveBeenCalledWith('PUT', '/api/v1/Jornadas/tel-1/ubicacion', { conUbicacion: true })
+  })
+
+  it('si el servidor rechaza el aviso de ubicación, el cierre sale igual', async () => {
+    await iniciarJornada(U)
+    servidor({ 'POST /Jornadas': propia() })
+    await sincronizarJornada(U)
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false))
+    await revisarRegistro(U)
+    await cerrarJornada(U)
+    servidor({ 'PUT /ubicacion': new ApiError(400, 'no'), 'POST /cerrar': propia({ cerradaEn: '2026-12-21T20:04:00Z' }) })
+    await sincronizarJornada(U)
+    expect(hechos().at(-1)).toBe('POST /tel-1/cerrar')
+    expect(leerJornada(U).pendientes).toEqual([])
+  })
+
+  it('dos toques en iniciar y en cerrar, y tres envíos a la vez, mandan un solo pedido de cada uno', async () => {
+    await Promise.all([iniciarJornada(U), iniciarJornada(U)])
+    colaPuntos.encolar(U, [punto('tel-1', 1)])
+    await Promise.all([cerrarJornada(U), cerrarJornada(U)])
+    servidor({ 'POST /Jornadas': propia(), 'POST /posiciones': { jornadaAbierta: true, enVivoHasta: null }, 'POST /cerrar': propia({ cerradaEn: '2026-12-21T20:04:00Z' }) })
+    await Promise.all([sincronizarJornada(U), sincronizarJornada(U), sincronizarJornada(U)])
+    expect(hechos()).toEqual(['POST ', 'POST /tel-1/posiciones', 'POST /tel-1/cerrar'])
+    expect(leerJornada(U).pendientes).toEqual([])
+  })
+
+  it('un inicio que el servidor rechaza siempre no frena la jornada del día siguiente', async () => {
+    mockPedido.mockImplementation(async (_m: string, u: string, b?: { id?: string; iniciadaEn?: string }) => {
+      if (u.endsWith('/Jornadas') && b?.id === 'tel-1') throw new ApiError(400, 'no')
+      return propia({ id: b?.id ?? 'x', iniciadaEn: b?.iniciadaEn })
+    })
+    await iniciarJornada(U)
+    await cerrarJornada(U)
+    await sincronizarJornada(U)
+    expect(leerJornada(U).pendientes.map((p) => p.tipo)).toEqual(['iniciar', 'cerrar'])
+    jest.setSystemTime(LAS_0804 + 24 * 3_600_000 + 60_000)
+    await iniciarJornada(U)
+    await sincronizarJornada(U)
+    expect(leerJornada(U).pendientes).toEqual([])
+  })
+
   it('con la hora del teléfono adelantada el servidor contesta 400: insiste y no pierde la jornada', async () => {
     await iniciarJornada(U)
     colaPuntos.encolar(U, [punto('tel-1', 5)])
@@ -256,6 +314,36 @@ describe('cierre automático (S3)', () => {
   })
 })
 
+describe('cierre automático y servidor que contesta distinto', () => {
+  it('con la hora del teléfono adelantada el servidor la da por abierta: el aviso ya leído no vuelve', async () => {
+    await iniciarJornada(U)
+    servidor({ 'POST /Jornadas': propia() })
+    await sincronizarJornada(U)
+    jest.setSystemTime(Date.parse(CIERRE) + 5_000)
+    expect(leerJornada(U).avisoCierre).not.toBeNull()
+    marcarCierreVisto(U)
+    servidor({ 'POST /visto': undefined, 'GET /actual': actual({ jornada: propia() }) })
+    await refrescarJornada(U)
+    expect(leerJornada(U)).toMatchObject({ jornada: null, avisoCierre: null })
+  })
+
+  it.each([['antes', true], ['después', false]])('el inicio vuelve con otro id (dos teléfonos) y leyó el aviso %s: el "visto" va a ese id', async (_n, vistoAntes) => {
+    await iniciarJornada(U)
+    jest.setSystemTime(Date.parse(CIERRE) + 60_000)
+    cambiarJornada(U, (e) => e)
+    if (vistoAntes) marcarCierreVisto(U)
+    servidor({ 'POST /Jornadas': propia({ id: 'serv-9', cerradaEn: CIERRE, cerradaSola: true }), 'POST /visto': undefined })
+    await sincronizarJornada(U)
+    if (!vistoAntes) marcarCierreVisto(U)
+    await sincronizarJornada(U)
+    expect(hechos()).toEqual(['POST ', 'POST /serv-9/cierre-automatico/visto'])
+    // La respuesta vieja que todavía lo trae pendiente no lo vuelve a mostrar.
+    servidor({ 'GET /actual': actual({ cierreAutomaticoPendiente: { jornadaId: 'serv-9', fecha: '2026-12-21', hora: '21:00' } }) })
+    await refrescarJornada(U)
+    expect(leerJornada(U).avisoCierre).toBeNull()
+  })
+})
+
 describe('cada persona, lo suyo', () => {
   it('lo de una persona no se ve ni se manda con la sesión de otra, y sigue ahí cuando vuelve', async () => {
     await iniciarJornada(U)
@@ -285,4 +373,13 @@ it('"Listo" en el resumen no vuelve a ofrecer iniciar ese mismo día', async () 
   descartarResumen(U)
   expect(leerJornada(U).cierre).toBeNull()
   expect(useUiJornada.getState().soloConsultarEl).toBe('2026-12-21')
+})
+
+it('"Listo" sobre el resumen de ayer no oculta el pedido de iniciar la jornada de hoy', async () => {
+  await iniciarJornada(U)
+  await cerrarJornada(U)
+  jest.setSystemTime(LAS_0804 + 24 * 3_600_000)
+  descartarResumen(U)
+  expect(leerJornada(U).cierre).toBeNull()
+  expect(useUiJornada.getState().soloConsultarEl).toBeNull()
 })

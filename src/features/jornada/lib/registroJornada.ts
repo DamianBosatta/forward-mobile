@@ -1,4 +1,6 @@
 import * as Location from 'expo-location'
+import { logger } from '@/core/utils/logger'
+import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { aPosicion } from '@/features/logistica/gps/lecturas'
 import { INTERVALO_TAREA_MS, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
@@ -39,16 +41,39 @@ export const seRegistraLaJornada = () => registroActivo() !== null
 const intervaloDe = ({ jornada, estado: { ajustes } }: Registro) =>
   (estaEnVivo(jornada.id) ? ajustes.segundosEntrePuntosEnVivo : ajustes.segundosEntrePuntos) * 1000 * MARGEN
 
+const CLAVE_SESION = 'jornada-sesion-desde'
+
+/**
+ * Desde cuándo está en sesión esta persona en este teléfono, en ms. Android puede entregar primero una lectura guardada
+ * de antes, tomada durante la sesión de otra persona. Sin dato (entró con una versión anterior) no se descarta nada.
+ */
+function enSesionDesde(usuarioId: string): number {
+  try {
+    const sesion = JSON.parse(storage.getString(CLAVE_SESION) ?? 'null') as { usuarioId: string; desde: number } | null
+    return sesion?.usuarioId === usuarioId ? sesion.desde : 0
+  } catch {
+    return 0
+  }
+}
+
+function anotarSesion(usuarioId: string): void {
+  try {
+    storage.set(CLAVE_SESION, JSON.stringify({ usuarioId, desde: Date.now() }))
+  } catch (e) {
+    logger.warn('No se pudo anotar desde cuándo está la sesión', e)
+  }
+}
+
 /** Encola las lecturas que tocan, con su hora original. Devuelve si guardó alguna. */
 function guardar(registro: Registro, lecturas: Location.LocationObject[]): boolean {
   const { usuarioId, jornada, estado } = registro
-  const desde = Date.parse(jornada.iniciadaEn)
+  const desde = Math.max(Date.parse(jornada.iniciadaEn), enSesionDesde(usuarioId))
   const hasta = Date.parse(jornada.cierreAutomaticoEl)
   let ultimo = estado.ultimoPunto
   const puntos: PosicionViaje[] = []
   for (const lectura of [...lecturas].sort((a, b) => a.timestamp - b.timestamp)) {
     const en = lectura.timestamp
-    // Android puede entregar primero una lectura vieja, de antes de empezar: no es de esta jornada.
+    // Android puede entregar primero una lectura vieja, de antes de empezar o de entrar: no es de esta jornada.
     if (en < desde || en >= hasta || (ultimo !== null && en - ultimo < intervaloDe(registro))) continue
     const posicion = aPosicion(lectura)
     if (!posicion) continue
@@ -137,12 +162,14 @@ async function alRecibir(lecturas: Location.LocationObject[]): Promise<void> {
   await rafaga(ahora.jornada.id)
 }
 
-registrarConsumidorGps({ nombre: 'jornada', orden: 2, aviso: TEXTOS.avisoGps, activo: seRegistraLaJornada, alRecibir })
+registrarConsumidorGps({ nombre: 'jornada', aviso: TEXTOS.avisoGps, activo: seRegistraLaJornada, alRecibir })
 
 // Cerrar sesión corta el registro y el recordatorio. Lo que no salió queda en la cola de esa persona, para cuando vuelva.
 useAuthStore.subscribe((estado, antes) => {
   const salio = antes.isAuthenticated && !estado.isAuthenticated
   if (!salio && antes.user?.id === estado.user?.id) return
+  const usuarioId = estado.user?.id
+  if (usuarioId && usuarioId !== antes.user?.id) anotarSesion(usuarioId)
   olvidarEnVivo()
   olvidarSinPermiso()
   useUiJornada.getState().limpiar()

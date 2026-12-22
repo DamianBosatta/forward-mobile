@@ -133,7 +133,6 @@ export async function terminarRegistroGps(hojaDeRutaId: string, usuarioId: strin
 
 registrarConsumidorGps({
   nombre: 'viaje',
-  orden: 1,
   aviso: {
     notificationTitle: 'Forward está registrando el viaje',
     notificationBody: 'La oficina ve por dónde va el recorrido.',

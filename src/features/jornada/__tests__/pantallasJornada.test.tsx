@@ -1,12 +1,21 @@
 import React from 'react'
-import { BackHandler, Text, TextInput } from 'react-native'
+import { AppState, BackHandler, Text, TextInput } from 'react-native'
+import * as Location from 'expo-location'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
+import { api } from '@/core/api/client'
+import { logger } from '@/core/utils/logger'
+import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { BotonCerrarJornada, ExigeJornada, FranjaJornada, HojaIniciarJornada, JornadaAlPie, JornadaEnInicio, exigirJornada } from '..'
+import { jornadasApi } from '../contrato'
+import { useEnvioJornada } from '../hooks/useEnvioJornada'
 import { cambiarJornada, leerJornada, type EstadoJornada } from '../lib/estadoJornada'
 import { useUiJornada } from '../lib/uiJornada'
 
+let mockConSenal = true
+jest.mock('@/core/utils/useNetworkStatus', () => ({ useNetworkStatus: () => ({ isConnected: mockConSenal }) }))
 let mockAncho = 390
 jest.mock('@/libs/useResponsive', () => ({
   useResponsive: () => ({ width: mockAncho, height: 800, isTablet: mockAncho >= 600, isTabletLandscape: mockAncho >= 900, scale: (n: number) => n }),
@@ -209,6 +218,148 @@ describe('lo que está a medias no se pierde', () => {
   it('editar una venta que ya existe no pide jornada', () => {
     render(<ExigeJornada exige={false}><Text>EDITAR</Text></ExigeJornada>)
     expect(screen.getByText('EDITAR')).toBeTruthy()
+  })
+})
+
+describe('el inicio queda montado detrás de las pantallas de la jornada', () => {
+  const EntregaAMedias = () => { const [t, setT] = React.useState(''); return <TextInput testID="recibio" value={t} onChangeText={setT} /> }
+  /** Lo que hace la consola del chofer al abrirse con un viaje en curso. */
+  const Consola = () => { useRegistroGps('viaje-1', U, true); return <Text>CONSOLA</Text> }
+  const cargado = () => screen.getByTestId('recibio', { includeHiddenElements: true }).props.value
+
+  it('una entrega a medio cargar no se pierde con el aviso de las 21:00 ni con el pedido del día siguiente', () => {
+    guardar({ jornada: ABIERTA })
+    render(<JornadaEnInicio><EntregaAMedias /></JornadaEnInicio>)
+    fireEvent.changeText(screen.getByTestId('recibio'), 'Persona de prueba')
+    act(() => {
+      jest.setSystemTime(Date.parse('2026-12-22T00:00:30Z'))
+      useUiJornada.getState().avanzarHora()
+      cambiarJornada(U, (e) => e)
+    })
+    expect(screen.queryByTestId('recibio')).toBeNull()
+    fireEvent.press(boton('Entendido'))
+    expect(screen.getByTestId('jornada-inicio')).toBeTruthy()
+    fireEvent.press(boton('Ahora no, solo consultar'))
+    expect(screen.getByTestId('recibio').props.value).toBe('Persona de prueba')
+    act(() => { jest.setSystemTime(Date.parse('2026-12-22T11:00:00Z')); useUiJornada.getState().avanzarHora() })
+    expect(screen.getByTestId('jornada-inicio')).toBeTruthy()
+    expect(cargado()).toBe('Persona de prueba')
+  })
+
+  it('tampoco cuando el servidor avisa por primera vez que hace falta la jornada', () => {
+    guardar({ requiere: false })
+    render(<JornadaEnInicio><EntregaAMedias /></JornadaEnInicio>)
+    fireEvent.changeText(screen.getByTestId('recibio'), 'Persona de prueba')
+    guardar({ requiere: true })
+    expect(screen.getByTestId('jornada-inicio')).toBeTruthy()
+    expect(cargado()).toBe('Persona de prueba')
+  })
+
+  it.each([['con una pantalla de la jornada delante', true], ['sin ella', false]])('al reabrir la app con un viaje en curso, %s, rearma el GPS del viaje', async (_n, requiere) => {
+    guardar({ requiere })
+    storage.set('gps-viaje:activo', JSON.stringify({ hojaDeRutaId: 'viaje-1', usuarioId: U }))
+    const arrancar = Location.startLocationUpdatesAsync as jest.Mock
+    arrancar.mockClear()
+    render(<JornadaEnInicio><Consola /></JornadaEnInicio>)
+    await act(async () => { await jest.advanceTimersByTimeAsync(0) })
+    expect(!!screen.queryByTestId('jornada-inicio')).toBe(requiere)
+    expect(arrancar).toHaveBeenCalled()
+    storage.remove('gps-viaje:activo')
+  })
+
+  it('si se cierra sola con la pregunta de cerrar abierta, la pregunta no reaparece en la jornada siguiente', () => {
+    guardar({ jornada: ABIERTA })
+    render(<Inicio />)
+    fireEvent.press(screen.getByTestId('cerrar-jornada'))
+    expect(screen.getByText('¿Cerrás la jornada?')).toBeTruthy()
+    guardar({ jornada: null, avisoCierre: { jornadaId: 'j1', hora: '21:00' } })
+    fireEvent.press(boton('Entendido'))
+    guardar({ jornada: { ...ABIERTA, id: 'j2' } })
+    expect(screen.getByTestId('cerrar-jornada')).toBeTruthy()
+    expect(screen.queryByText('¿Cerrás la jornada?')).toBeNull()
+  })
+
+  it('después de "Listo" en el resumen de ayer, el inicio pide la jornada de hoy', () => {
+    guardar({ cierre: { id: 'j0', iniciadaEn: '2026-12-20T11:00:00.000Z', cerradaEn: '2026-12-20T21:00:00.000Z', resumen: null } })
+    render(<Inicio />)
+    fireEvent.press(boton('Listo'))
+    expect(screen.getByTestId('jornada-inicio')).toBeTruthy()
+  })
+})
+
+describe('con la app abierta o en segundo plano', () => {
+  const pantalla = AppState as unknown as { currentState: string }
+  const Raiz = () => { useEnvioJornada(); return null }
+  const pasar = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+  const loc = Location as jest.Mocked<typeof Location>
+  let alCambiar: ((estado: string) => void)[] = []
+  let andando = true
+
+  beforeEach(() => {
+    alCambiar = []
+    andando = true
+    pantalla.currentState = 'active'
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, cb: (s: string) => void) => {
+      alCambiar.push(cb)
+      return { remove: () => { alCambiar = alCambiar.filter((c) => c !== cb) } }
+    }) as never)
+    jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('Network request failed'))
+    loc.startLocationUpdatesAsync.mockImplementation(async () => {
+      if (pantalla.currentState !== 'active') throw new Error('Foreground service cannot be started when the application is in the background')
+      andando = true
+    })
+    loc.stopLocationUpdatesAsync.mockImplementation(async () => { andando = false })
+    loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => andando)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+    mockConSenal = true
+    loc.startLocationUpdatesAsync.mockImplementation(async () => {})
+    loc.stopLocationUpdatesAsync.mockImplementation(async () => {})
+    loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => false)
+    loc.hasServicesEnabledAsync.mockImplementation(async () => true)
+  })
+
+  it.each(['active', 'background'])('vuelve la señal con la app en %s después de prender la ubicación: el GPS no se corta y se rearma', async (estado) => {
+    guardar({ jornada: ABIERTA })
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    mockConSenal = false
+    const r = render(<Raiz />)
+    await pasar(10)
+    loc.hasServicesEnabledAsync.mockResolvedValue(true)
+    loc.stopLocationUpdatesAsync.mockClear()
+    pantalla.currentState = estado
+    mockConSenal = true
+    r.rerender(<Raiz />)
+    await pasar(10)
+    expect(andando).toBe(true)
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(estado === 'active' ? 1 : 0)
+    pantalla.currentState = 'active'
+    act(() => alCambiar.forEach((c) => c('active')))
+    await pasar(10)
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(andando).toBe(true)
+    r.unmount()
+  })
+})
+
+describe('lo que queda en el log', () => {
+  const responde = (status: number) => jest.spyOn(global, 'fetch').mockImplementation(async () => new Response('{}', { status }))
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([400, 403, 404, 409, 429, 500, 503])('una consulta en curso que falla con %s no se registra', async (status) => {
+    const logs = (['warn', 'error'] as const).map((n) => jest.spyOn(logger, n).mockImplementation(() => {}))
+    responde(status)
+    await expect(jornadasApi.enVivo('j1')).rejects.toMatchObject({ status })
+    for (const l of logs) expect(l).not.toHaveBeenCalled()
+  })
+
+  it('las demás fallas se siguen registrando', async () => {
+    const error = jest.spyOn(logger, 'error').mockImplementation(() => {})
+    responde(500)
+    await expect(jornadasApi.actual()).rejects.toMatchObject({ status: 500 })
+    await expect(api.get('/api/v1/Productos')).rejects.toMatchObject({ status: 500 })
+    expect(error).toHaveBeenCalledTimes(2)
   })
 })
 

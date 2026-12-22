@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
@@ -70,6 +71,18 @@ const conSenal = () => mockPedido.mockImplementation(async (_m: string, url: str
   }
 })
 const sinSenal = () => mockPedido.mockRejectedValue(new TypeError('Network request failed'))
+const viajando = () => comenzarRegistroGps('viaje-1', U)
+const minuto = (n: number) => LAS_0804 + n * 60_000
+const ultimoAviso = () => loc.startLocationUpdatesAsync.mock.calls.at(-1)?.[1]?.foregroundService
+const pantalla = AppState as unknown as { currentState: string }
+const aSegundoPlano = () => {
+  pantalla.currentState = 'background'
+  loc.startLocationUpdatesAsync.mockImplementation(async () => { throw new Error('Foreground service cannot be started when the application is in the background') })
+}
+const aPrimerPlano = () => {
+  pantalla.currentState = 'active'
+  loc.startLocationUpdatesAsync.mockImplementation(async () => { andando = true })
+}
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: LAS_0804 })
@@ -77,7 +90,7 @@ beforeEach(async () => {
   loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))
   loc.requestForegroundPermissionsAsync.mockResolvedValue(permiso(true))
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => andando)
-  loc.startLocationUpdatesAsync.mockImplementation(async () => { andando = true })
+  aPrimerPlano()
   loc.stopLocationUpdatesAsync.mockImplementation(async () => { andando = false })
   loc.getCurrentPositionAsync.mockImplementation(async () => lectura(Date.now()))
   sale()
@@ -126,8 +139,6 @@ describe('un punto cada 5 minutos (S2)', () => {
 })
 
 describe('quien maneja y vende a la vez (D5)', () => {
-  const viajando = () => comenzarRegistroGps('viaje-1', U)
-
   it('cada lectura va al viaje, y a la jornada cuando le toca', async () => {
     await iniciarJornada(U)
     await viajando()
@@ -165,9 +176,126 @@ describe('quien maneja y vende a la vez (D5)', () => {
     expect(leerPosiciones(U)).toHaveLength(1)
     expect(minutosGuardados()).toEqual([])
   })
+
+  const PASOS = {
+    iniciaViaje: viajando, iniciaJornada: () => iniciarJornada(U),
+    terminaViaje: () => terminarRegistroGps('viaje-1', U), cierraJornada: () => cerrarJornada(U),
+  }
+  it.each<(keyof typeof PASOS)[]>([
+    ['iniciaViaje', 'iniciaJornada', 'terminaViaje', 'cierraJornada'],
+    ['iniciaViaje', 'iniciaJornada', 'cierraJornada', 'terminaViaje'],
+    ['iniciaJornada', 'iniciaViaje', 'terminaViaje', 'cierraJornada'],
+    ['iniciaJornada', 'iniciaViaje', 'cierraJornada', 'terminaViaje'],
+    ['iniciaViaje', 'terminaViaje', 'iniciaJornada', 'cierraJornada'],
+    ['iniciaJornada', 'cierraJornada', 'iniciaViaje', 'terminaViaje'],
+  ])('en el orden %s, %s, %s, %s la tarea corre justo mientras alguno la necesita', async (...orden) => {
+    const abiertos = { Viaje: false, Jornada: false }
+    let m = 0
+    let conViaje = 0
+    let tramosDeJornada = 0
+    for (const paso of orden) {
+      await PASOS[paso]()
+      abiertos[paso.endsWith('Viaje') ? 'Viaje' : 'Jornada'] = paso.startsWith('inicia')
+      expect(andando).toBe(abiertos.Viaje || abiertos.Jornada)
+      if (abiertos.Jornada) tramosDeJornada += 1
+      for (let i = 0; i < 6; i++) {
+        m += 1
+        if (andando) await llegaA(minuto(m))
+        else jest.setSystemTime(minuto(m))
+        if (abiertos.Viaje) conViaje += 1
+      }
+    }
+    expect(leerPosiciones(U)).toHaveLength(conViaje)
+    expect(minutosGuardados().length).toBeGreaterThanOrEqual(tramosDeJornada)
+    expect(andando).toBe(false)
+  })
+
+  it('el chofer solo ve el aviso de siempre; con la jornada abierta, uno que vale para los dos', async () => {
+    await viajando()
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Forward está registrando el viaje', notificationBody: 'La oficina ve por dónde va el recorrido.' })
+    await iniciarJornada(U)
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Recorrido en curso', notificationBody: 'Se guarda tu recorrido.' })
+  })
+
+  it('si el viaje termina en segundo plano, a quien solo vende no le queda el aviso del viaje', async () => {
+    await viajando()
+    await iniciarJornada(U)
+    const visible = ultimoAviso()
+    aSegundoPlano()
+    await terminarRegistroGps('viaje-1', U)
+    expect(andando).toBe(true)
+    expect(JSON.stringify(visible)).not.toMatch(/oficina|viaje/i)
+    aPrimerPlano()
+    await revisarRegistro(U)
+    expect(ultimoAviso()?.notificationTitle).toBe('Jornada en curso')
+  })
+
+  it('un cambio de red en segundo plano, después de apagar y prender la ubicación, no corta el viaje ni la jornada', async () => {
+    await viajando()
+    await iniciarJornada(U)
+    await llegaA(minuto(1))
+    loc.hasServicesEnabledAsync.mockResolvedValue(false)
+    await revisarRegistro(U)
+    loc.hasServicesEnabledAsync.mockResolvedValue(true)
+    aSegundoPlano()
+    await revisarRegistro(U)
+    expect(andando).toBe(true)
+    await llegaA(minuto(7))
+    expect(leerPosiciones(U)).toHaveLength(2)
+    expect(minutosGuardados()).toEqual([1, 7])
+    // Al volver a la app se rearma, que es lo que recupera una tarea arrancada sin proveedor.
+    aPrimerPlano()
+    loc.stopLocationUpdatesAsync.mockClear()
+    await revisarRegistro(U)
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(andando).toBe(true)
+  })
 })
 
 describe('sesión y reinicio', () => {
+  it('con otra persona en el mismo teléfono, nada del viaje ni de la jornada anterior se registra ni se manda', async () => {
+    await viajando()
+    await iniciarJornada(U)
+    await llegaA(minuto(1))
+    sale()
+    await turno()
+    entra('u2')
+    await iniciarJornada('u2')
+    conSenal()
+    mockPedido.mockClear()
+    await llegaA(minuto(7))
+    expect(colaPuntos.leer(U)).toHaveLength(1)
+    expect(leerPosiciones(U)).toHaveLength(1)
+    expect(leerPosiciones('u2')).toEqual([])
+    expect(mockPedido.mock.calls.filter(([, u]) => String(u).includes('hojas-ruta'))).toEqual([])
+  })
+
+  it('al volver a entrar, una lectura tomada durante la sesión de otra persona no es de esta jornada', async () => {
+    await iniciarJornada(U)
+    await llegaA(minuto(1))
+    sale()
+    await turno()
+    jest.setSystemTime(minuto(40))
+    entra('u2')
+    await turno()
+    sale()
+    await turno()
+    jest.setSystemTime(minuto(70))
+    entra(U)
+    await revisarRegistro(U)
+    await tarea({ data: { locations: [lectura(minuto(50))] }, error: null })
+    expect(minutosGuardados()).toEqual([1])
+    await llegaA(minuto(71))
+    expect(minutosGuardados()).toEqual([1, 71])
+  })
+
+  it('sin el dato de cuándo entró (sesión de una versión anterior) no se descarta nada', async () => {
+    await iniciarJornada(U)
+    storage.remove('jornada-sesion-desde')
+    await llegaA(minuto(1))
+    expect(minutosGuardados()).toEqual([1])
+  })
+
   it('cerrar sesión corta el registro y el recordatorio; lo de otra persona no se mezcla', async () => {
     await iniciarJornada(U)
     await llegaA(LAS_0804 + 60_000)
@@ -253,6 +381,20 @@ describe('lecturas más seguidas a pedido del servidor (S6)', () => {
     const alViaje = mockPedido.mock.calls.filter(([, u]) => String(u).includes('hojas-ruta'))
     expect(alViaje).toHaveLength(1)
   })
+})
+
+it('las posiciones del viaje guardadas por la versión anterior se mandan igual', async () => {
+  const vieja = { hojaDeRutaId: 'viaje-9', latitud: -34.5, longitud: -58.5, precisionMetros: 5, velocidadKmh: 0, registradaEn: '2026-12-21T11:00:00.000Z' }
+  storage.set(`posiciones-viaje:${U}`, JSON.stringify([vieja]))
+  storage.set('gps-viaje:activo', JSON.stringify({ hojaDeRutaId: 'viaje-9', usuarioId: U }))
+  andando = true
+  conSenal()
+  await llegaA(minuto(1))
+  const envios = mockPedido.mock.calls.filter(([, u]) => String(u).includes('hojas-ruta/viaje-9'))
+  expect(envios).toHaveLength(1)
+  expect(envios[0][2].posiciones.map((p: { registradaEn: string }) => p.registradaEn)).toEqual([vieja.registradaEn, new Date(minuto(1)).toISOString()])
+  expect(leerPosiciones(U)).toEqual([])
+  expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
 })
 
 it('nunca escribe coordenadas en el log', async () => {

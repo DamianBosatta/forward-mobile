@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import * as Location from 'expo-location'
 import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
@@ -15,23 +16,34 @@ jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }))
 const loc = Location as jest.Mocked<typeof Location>
 
 const activos = { viaje: false, jornada: false }
-const consumidor = (nombre: 'viaje' | 'jornada', orden: number): ConsumidorGps => ({
-  nombre, orden,
+const consumidor = (nombre: 'viaje' | 'jornada'): ConsumidorGps => ({
+  nombre,
   aviso: { notificationTitle: `aviso ${nombre}`, notificationBody: 'cuerpo' },
   activo: () => activos[nombre],
   alRecibir: jest.fn(async () => {}),
 })
-const viaje = consumidor('viaje', 1)
-const jornada = consumidor('jornada', 2)
+const viaje = consumidor('viaje')
+const jornada = consumidor('jornada')
 const lectura = { timestamp: 1, coords: { latitude: -34.123456, longitude: -58.654321 } } as Location.LocationObject
 let andando = false
 const avisos = () => loc.startLocationUpdatesAsync.mock.calls.map(([, o]) => o?.foregroundService?.notificationTitle)
+const COMPARTIDO = 'Recorrido en curso'
+const enPantalla = (estado: 'active' | 'background') => { (AppState as unknown as { currentState: string }).currentState = estado }
+/** Con la app en segundo plano Android rechaza todo arranque, también el de una tarea que ya corre. */
+const aSegundoPlano = () => {
+  enPantalla('background')
+  loc.startLocationUpdatesAsync.mockImplementation(async () => { throw new Error('ForegroundServiceStartNotAllowed') })
+}
+const aPrimerPlano = () => {
+  enPantalla('active')
+  loc.startLocationUpdatesAsync.mockImplementation(async () => { andando = true })
+}
 
 beforeEach(async () => {
   registrarConsumidorGps(jornada)
   registrarConsumidorGps(viaje)
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => andando)
-  loc.startLocationUpdatesAsync.mockImplementation(async () => { andando = true })
+  aPrimerPlano()
   loc.stopLocationUpdatesAsync.mockImplementation(async () => { andando = false })
   activos.viaje = activos.jornada = false
   andando = true
@@ -40,12 +52,12 @@ beforeEach(async () => {
 })
 
 describe('una tarea de GPS para el viaje y la jornada (D5)', () => {
-  it('con los dos a la vez hay una sola tarea, una lectura por minuto y manda el aviso del viaje', async () => {
+  it('con los dos a la vez hay una sola tarea, una lectura por minuto y el aviso no es de ninguno', async () => {
     activos.jornada = true
     await armarTareaGps()
     activos.viaje = true
     await armarTareaGps()
-    expect(avisos()).toEqual(['aviso jornada', 'aviso viaje'])
+    expect(avisos()).toEqual(['aviso jornada', COMPARTIDO])
     for (const [nombre, o] of loc.startLocationUpdatesAsync.mock.calls) {
       expect(nombre).toBe(TAREA_GPS)
       expect(o).toMatchObject({ timeInterval: 60_000, accuracy: 3, distanceInterval: 0 })
@@ -53,12 +65,12 @@ describe('una tarea de GPS para el viaje y la jornada (D5)', () => {
     expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
   })
 
-  it('iniciar la jornada con un viaje en curso no toca la tarea del viaje', async () => {
+  it('iniciar la jornada con un viaje en curso no frena la tarea del viaje: solo le cambia el aviso', async () => {
     activos.viaje = true
     await armarTareaGps()
     activos.jornada = true
     await armarTareaGps()
-    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(avisos()).toEqual(['aviso viaje', COMPARTIDO])
     expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
   })
 
@@ -76,16 +88,41 @@ describe('una tarea de GPS para el viaje y la jornada (D5)', () => {
     expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
   })
 
-  it('en segundo plano Android no deja cambiar el aviso: la tarea del que queda sigue andando', async () => {
+  it('el aviso compartido vale para cualquiera de los dos: no habla del viaje, de la oficina ni de quién lo ve', async () => {
     activos.viaje = activos.jornada = true
     await armarTareaGps()
-    loc.startLocationUpdatesAsync.mockRejectedValueOnce(new Error('ForegroundServiceStartNotAllowed'))
-    activos.viaje = false
+    const aviso = loc.startLocationUpdatesAsync.mock.calls[0][1]?.foregroundService
+    expect(aviso).toEqual({ notificationTitle: COMPARTIDO, notificationBody: 'Se guarda tu recorrido.' })
+  })
+
+  it.each(['viaje', 'jornada'] as const)('en segundo plano Android no deja cambiar el aviso: si termina %s, el otro sigue andando con el compartido', async (primero) => {
+    const otro = primero === 'viaje' ? 'jornada' : 'viaje'
+    activos.viaje = activos.jornada = true
+    await armarTareaGps()
+    aSegundoPlano()
+    activos[primero] = false
     await expect(soltarTareaGps()).resolves.toBeUndefined()
     expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
-    // De vuelta en primer plano, el siguiente intento lo cambia.
+    expect(storage.getString('gps:aviso-activo')).toBe('compartido')
+    // De vuelta en primer plano, el siguiente intento pone el propio.
+    aPrimerPlano()
     await armarTareaGps()
-    expect(avisos().at(-1)).toBe('aviso jornada')
+    expect(avisos().at(-1)).toBe(`aviso ${otro}`)
+  })
+
+  it('reiniciar en segundo plano no frena la tarea: se reinicia una vez al volver a primer plano', async () => {
+    activos.viaje = true
+    await armarTareaGps()
+    aSegundoPlano()
+    await expect(armarTareaGps({ reiniciar: true })).resolves.toBe(false)
+    expect(loc.stopLocationUpdatesAsync).not.toHaveBeenCalled()
+    expect(andando).toBe(true)
+    aPrimerPlano()
+    await expect(armarTareaGps()).resolves.toBe(true)
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    await expect(armarTareaGps()).resolves.toBe(false)
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
+    expect(andando).toBe(true)
   })
 
   it('una tarea que ya estaba andando antes de esta versión es la del viaje: no se toca', async () => {

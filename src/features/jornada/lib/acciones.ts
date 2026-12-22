@@ -1,6 +1,7 @@
 import { Linking } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import * as Location from 'expo-location'
+import { diaArgentina } from '@/core/utils/fecha'
 import { logger } from '@/core/utils/logger'
 import { pedirEncenderUbicacion, pedirPermisoDeAvisos, ubicacionApagada } from '@/features/logistica/gps/permisosGps'
 import { armarTareaGps, soltarTareaGps, tareaArrancadaEnEsteProceso } from '@/features/logistica/gps/tareaCompartida'
@@ -32,8 +33,8 @@ async function ajustarRegistro(usuarioId: string): Promise<void> {
   }
   try {
     const reiniciar = sinProveedor || !tareaArrancadaEnEsteProceso()
-    await armarTareaGps({ reiniciar })
-    if (reiniciar || armadaEn === 0) armadaEn = Date.now()
+    const rearmada = await armarTareaGps({ reiniciar })
+    if (rearmada || armadaEn === 0) armadaEn = Date.now()
     sinProveedor = false
   } catch (e) {
     logger.warn('No se pudo arrancar el GPS de la jornada', e)
@@ -111,16 +112,17 @@ export async function cerrarJornada(usuarioId: string): Promise<void> {
       ...e,
       jornada: null,
       cierre: { id, iniciadaEn, cerradaEn, resumen: null },
-      pendientes: [...e.pendientes.filter((p) => !(p.tipo === 'ubicacion' && p.id === id)), { tipo: 'cerrar', id, cerradaEn }],
+      pendientes: [...e.pendientes, { tipo: 'cerrar', id, cerradaEn }],
     }
   })
   await ajustarRegistro(usuarioId)
 }
 
-/** Leyó el resumen. Ya terminó por hoy: no se le vuelve a ofrecer iniciar en pantalla completa. */
+/** Leyó el resumen. Si es de hoy ya terminó por hoy: no se le vuelve a ofrecer iniciar en pantalla completa. */
 export function descartarResumen(usuarioId: string): void {
+  const { cierre } = leerJornada(usuarioId)
   cambiarJornada(usuarioId, (e) => ({ ...e, cierre: null }))
-  useUiJornada.getState().soloConsultar()
+  if (cierre && diaArgentina(Date.parse(cierre.cerradaEn)) === diaArgentina(Date.now())) useUiJornada.getState().soloConsultar()
 }
 
 export function marcarCierreVisto(usuarioId: string): void {

@@ -78,6 +78,8 @@ export function useEnvioJornada() {
     const sub = AppState.addEventListener('change', (estado) => {
       if (estado !== 'active') return
       useUiJornada.getState().avanzarHora()
+      // Sin esperar al servidor: en segundo plano Android no deja rearmar la tarea y pudo quedar pendiente.
+      void revisarRegistro(usuarioId)
       void correr(true).then(() => (usuarioActual.current === usuarioId ? revisarRegistro(usuarioId) : undefined))
     })
     return () => sub.remove()

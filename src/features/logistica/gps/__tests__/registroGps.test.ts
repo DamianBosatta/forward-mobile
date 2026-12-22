@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
@@ -52,6 +53,7 @@ const conSesion = () => useAuthStore.setState({ user: { id: USUARIO }, isAuthent
 let registrando = false
 
 beforeEach(async () => {
+  ;(AppState as unknown as { currentState: string }).currentState = 'active'
   loc.getForegroundPermissionsAsync.mockReset()
   loc.requestForegroundPermissionsAsync.mockReset()
   loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))

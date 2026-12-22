@@ -49,14 +49,15 @@ function ConAccion({ titulo, texto, accion, onPress }: { titulo: string; texto: 
 export function BotonCerrarJornada() {
   const c = useColors()
   const { usuarioId, jornada } = useJornada()
-  const [preguntando, setPreguntando] = useState(false)
+  // Por jornada: si se cierra sola con la pregunta abierta, no reaparece con la siguiente.
+  const [preguntando, setPreguntando] = useState<string | null>(null)
   if (!usuarioId || !jornada) return null
   const { titulo, texto, confirmar, seguir } = TEXTOS.cierre
-  const cancelar = () => setPreguntando(false)
+  const cancelar = () => setPreguntando(null)
   return (
     <>
-      <Button variant="secundario" label={TEXTOS.enCurso.cerrar} onPress={() => setPreguntando(true)} testID="cerrar-jornada" />
-      <BottomSheet visible={preguntando} onClose={cancelar} accessibilityLabel={titulo}>
+      <Button variant="secundario" label={TEXTOS.enCurso.cerrar} onPress={() => setPreguntando(jornada.id)} testID="cerrar-jornada" />
+      <BottomSheet visible={preguntando === jornada.id} onClose={cancelar} accessibilityLabel={titulo}>
         <View style={{ gap: space[1] }}>
           <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>{titulo}</Text>
           <Text style={[typeScale.cuerpo, { color: c.textSecondary }]}>{texto}</Text>
