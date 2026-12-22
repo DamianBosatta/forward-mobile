@@ -4,6 +4,8 @@ import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
 import { encolarPosiciones, type PosicionEnCola } from './colaPosiciones'
 import { enviarPosicionesPendientes, type ResultadoEnvioPosiciones } from './enviarPosiciones'
+// La jornada usa la misma tarea: tiene que estar registrada aunque Android arranque solo el JS, sin pantallas.
+import '@/features/jornada/lib/registroJornada'
 import { aPosicion } from './lecturas'
 import { pedirPermisoDeAvisos, ubicacionApagada } from './permisosGps'
 import { armarTareaGps, frenarTareaGps, registrarConsumidorGps, soltarTareaGps } from './tareaCompartida'
