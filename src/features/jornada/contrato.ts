@@ -1,48 +1,32 @@
 import { api } from '@/core/api/client'
+import type { components } from '@/libs/api-client/generated/schema'
 import type { PosicionViaje } from '@/libs/api-client/types'
 
 /**
- * Contrato de la jornada del vendedor (`/api/v1/Jornadas`), escrito a mano hasta que el cliente generado lo traiga.
- * Es el único archivo que lo conoce: al regenerar, se reemplaza por esos tipos. Los instantes van en UTC.
+ * Contrato de la jornada del vendedor (`/api/v1/Jornadas`), derivado del generado (`schema.ts`). El esquema marca todo
+ * opcional y su nulabilidad no coincide con la del servidor: se ajusta solo acá. Los instantes van en UTC.
  */
 const BASE = '/api/v1/Jornadas'
 
-export interface ResumenJornada {
-  cantidadVentas: number
-  totalVentas: number
-  cantidadCobros: number
-  totalCobros: number
+type Esquemas = components['schemas']
+
+/** La API escribe todas las propiedades; `N` son las que de verdad pueden venir en null. */
+type Llega<T, N extends keyof T = never> = {
+  [K in keyof T]-?: K extends N ? NonNullable<T[K]> | null : NonNullable<T[K]>
 }
 
-export interface JornadaPropia {
-  id: string
-  iniciadaEn: string
-  cerradaEn: string | null
-  cierreAutomaticoEl: string
-  cerradaSola: boolean
-  conUbicacion: boolean
-  resumen: ResumenJornada
-}
+export type ResumenJornada = Llega<Esquemas['ResumenDeJornadaDto']>
 
-export interface JornadaActual {
-  requiereJornada: boolean
+export type JornadaPropia = Omit<Llega<Esquemas['JornadaPropiaDto'], 'cerradaEn'>, 'resumen'> & { resumen: ResumenJornada }
+
+export type JornadaActual = Omit<Llega<Esquemas['JornadaActualDto']>, 'jornada' | 'cierreAutomaticoPendiente'> & {
   jornada: JornadaPropia | null
-  cierreAutomaticoPendiente: { jornadaId: string; fecha: string; hora: string } | null
-  horaRecordatorio: string
-  segundosEntrePuntos: number
-  segundosEntreConsultasEnVivo: number
-  segundosEntrePuntosEnVivo: number
+  cierreAutomaticoPendiente: Llega<Esquemas['CierreAutomaticoPendienteDto']> | null
 }
 
-export interface EstadoEnVivo {
-  jornadaAbierta: boolean
-  enVivoHasta: string | null
-}
+export type EstadoEnVivo = Llega<Esquemas['EnVivoPropioDto'], 'enVivoHasta'>
 
-export interface RespuestaDePuntos extends EstadoEnVivo {
-  recibidas: number
-  descartadas: number
-}
+export type RespuestaDePuntos = Llega<Esquemas['PosicionesDeJornadaDto'], 'enVivoHasta'>
 
 /** Tope del contrato por llamada. */
 export const MAX_PUNTOS_POR_LOTE = 100
@@ -52,7 +36,7 @@ const TODO_ERROR = Array.from({ length: 200 }, (_, i) => 400 + i)
 
 export const jornadasApi = {
   actual: () => api.get<JornadaActual>(`${BASE}/actual`),
-  iniciar: (cuerpo: { id: string; iniciadaEn: string; conUbicacion: boolean }) => api.post<JornadaPropia>(BASE, cuerpo),
+  iniciar: (cuerpo: Llega<Esquemas['IniciarJornadaCommand']>) => api.post<JornadaPropia>(BASE, cuerpo),
   ubicacion: (id: string, conUbicacion: boolean) => api.put<JornadaPropia>(`${BASE}/${id}/ubicacion`, { conUbicacion }),
   posiciones: (id: string, posiciones: PosicionViaje[]) => api.post<RespuestaDePuntos>(`${BASE}/${id}/posiciones`, { posiciones }),
   enVivo: (id: string) => api.get<EstadoEnVivo>(`${BASE}/${id}/en-vivo`, { estadosEsperados: TODO_ERROR }),
