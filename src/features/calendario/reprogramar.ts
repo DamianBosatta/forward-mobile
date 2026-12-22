@@ -4,6 +4,7 @@ import { fechaCorta } from '@/core/utils/fecha'
 import type { EventoDetalle } from '@/libs/api-client/calendario'
 import { invalidarCalendario } from '@/libs/api-client/invalidaciones'
 import { TIPO, textoSemanal } from './presentacion'
+import { horaDeEvento } from './resumen'
 import { moverDia, nombreLargo } from './semana'
 import type { EventoConTarea } from './tarea'
 
@@ -52,8 +53,6 @@ export function useReprogramar() {
 export const ocurrenciaDe = (e: EventoMovible) =>
   e.fechaOriginal ?? /:(\d{4}-\d{2}-\d{2})$/.exec(e.clave)?.[1] ?? e.fecha
 
-export const horaParaEnviar = (hora: string | null | undefined) => (hora ?? '').slice(0, 5)
-
 /** El viaje que un 409 `TareaEnUnViaje` adjunta. Se reconoce por la forma: el código puede no estar en este build. */
 export function viajeDelError(e: unknown): ViajeDeLaTarea | null {
   const err = e as { status?: number; data?: Partial<ViajeDeLaTarea> } | null
@@ -68,7 +67,7 @@ export const diaEnPalabras = (fecha: string) => nombreLargo(moverDia(fecha, 0)).
 export function subtituloDe(e: EventoMovible): string {
   const d = moverDia(e.fecha, 0)
   const dia = `${d.corto}${nombreLargo(d).slice(d.largo.length)}`
-  const hora = horaParaEnviar(e.hora)
+  const hora = horaDeEvento(e)
   return `${e.tipoTarea ? 'Tarea' : (TIPO[e.tipo] ?? e.tipo)} · ${dia}${hora ? `, ${hora}` : ''}`
 }
 

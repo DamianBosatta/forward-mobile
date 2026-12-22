@@ -8,9 +8,10 @@ import { useEventoCalendario } from '@/libs/api-client/calendario'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { Cuerpo } from './Cuerpo'
 import { esHoraValida } from './presentacion'
+import { horaDeEvento } from './resumen'
 import { SelectorDia } from './SelectorDia'
 import {
-  avisoDeRepeticion, diaEnPalabras, horaParaEnviar, ocurrenciaDe, subtituloDe, useReprogramar, viajeDelError,
+  avisoDeRepeticion, diaEnPalabras, ocurrenciaDe, subtituloDe, useReprogramar, viajeDelError,
   type EventoMovible, type ViajeDeLaTarea,
 } from './reprogramar'
 
@@ -41,14 +42,14 @@ export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje, 
   const detalle = useEventoCalendario(evento.origenId)
   const mover = useReprogramar()
   const [fecha, setFecha] = useState(destino ?? (evento.fecha < hoy ? hoy : evento.fecha))
-  const [hora, setHora] = useState(horaParaEnviar(evento.hora))
+  const [hora, setHora] = useState(horaDeEvento(evento))
   const [motivo, setMotivo] = useState('')
   const horaValida = esHoraValida(hora)
   const viaje = mover.error ? viajeDelError(mover.error) : null
   const sinSenal = !!mover.error && esSinRespuesta(mover.error)
 
   const enviar = () => {
-    const antes = { fecha: evento.fecha, hora: horaParaEnviar(evento.hora) }
+    const antes = { fecha: evento.fecha, hora: horaDeEvento(evento) }
     const fechaOriginal = ocurrenciaDe(evento)
     mover.mutate(
       { id: evento.origenId, fecha, hora, fechaOriginal, ...(motivo.trim() ? { motivo: motivo.trim() } : {}) },

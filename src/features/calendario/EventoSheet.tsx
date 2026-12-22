@@ -18,7 +18,7 @@ import { cobroAbierto, depositoDe, ESTADOS_DE_TAREA, esTareaAsignada, type Estad
 import { useCambiarEstadoTarea } from './api'
 import { Cuerpo } from './Cuerpo'
 import { ReprogramarForm, type Movido } from './ReprogramarForm'
-import { ocurrenciaDe, type DetalleMovible, type ViajeDeLaTarea } from './reprogramar'
+import { diaEnPalabras, ocurrenciaDe, type DetalleMovible, type ViajeDeLaTarea } from './reprogramar'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
@@ -74,7 +74,7 @@ export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar
       ) : null}
       {original !== evento.fecha ? (
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-          {`Reprogramado: el original era el ${nombreLargo(moverDia(original, 0)).toLowerCase()}.`}
+          {`Reprogramado: el original era el ${diaEnPalabras(original)}.`}
         </Text>
       ) : null}
     </>
