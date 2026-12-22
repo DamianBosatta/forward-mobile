@@ -10,7 +10,7 @@ import { Cuerpo } from './Cuerpo'
 import { esHoraValida } from './presentacion'
 import { SelectorDia } from './SelectorDia'
 import {
-  avisoDeRepeticion, horaParaEnviar, ocurrenciaDe, subtituloDe, useReprogramar, viajeDelError,
+  avisoDeRepeticion, diaEnPalabras, horaParaEnviar, ocurrenciaDe, subtituloDe, useReprogramar, viajeDelError,
   type EventoMovible, type ViajeDeLaTarea,
 } from './reprogramar'
 
@@ -31,14 +31,16 @@ interface Props {
   onListo: (movido: Movido) => void
   /** Sin él (sin permiso de viajes), el viaje solo se nombra en el mensaje. */
   onVerViaje?: (viaje: ViajeDeLaTarea) => void
+  /** El día donde se soltó la tarjeta: solo queda confirmar la hora. */
+  destino?: string
 }
 
-/** "Reprogramar": nueva fecha, hora opcional y motivo. */
-export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje }: Props) {
+/** "Reprogramar": nueva fecha, hora opcional y motivo. Con `destino` es la hoja que sigue a un arrastre. */
+export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje, destino }: Props) {
   const c = useColors()
   const detalle = useEventoCalendario(evento.origenId)
   const mover = useReprogramar()
-  const [fecha, setFecha] = useState(evento.fecha < hoy ? hoy : evento.fecha)
+  const [fecha, setFecha] = useState(destino ?? (evento.fecha < hoy ? hoy : evento.fecha))
   const [hora, setHora] = useState(horaParaEnviar(evento.hora))
   const [motivo, setMotivo] = useState('')
   const horaValida = esHoraValida(hora)
@@ -64,8 +66,17 @@ export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje }
     <Cuerpo
       cabecera={(
         <View style={{ gap: space[1] }}>
-          <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{evento.titulo}</Text>
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{subtituloDe(evento)}</Text>
+          <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>
+            {destino ? `Mover «${evento.titulo}»` : evento.titulo}
+          </Text>
+          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
+            {destino ? (
+              <>
+                {`Del ${diaEnPalabras(evento.fecha)} al `}
+                <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{diaEnPalabras(destino)}</Text>
+              </>
+            ) : subtituloDe(evento)}
+          </Text>
         </View>
       )}
       pie={(
@@ -85,7 +96,7 @@ export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje }
           ) : (
             <>
               <Button
-                label={mover.isPending ? 'Moviendo…' : sinSenal ? 'Reintentar' : 'Reprogramar'}
+                label={mover.isPending ? 'Moviendo…' : sinSenal ? 'Reintentar' : destino ? 'Mover' : 'Reprogramar'}
                 disabled={!horaValida || mover.isPending}
                 onPress={enviar}
               />
@@ -95,10 +106,10 @@ export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje }
         </>
       )}
     >
-      <SelectorDia fecha={fecha} onCambiar={(f) => setFecha(f < hoy ? hoy : f)} etiqueta="Nueva fecha" nota="" />
+      {destino ? null : <SelectorDia fecha={fecha} onCambiar={(f) => setFecha(f < hoy ? hoy : f)} etiqueta="Nueva fecha" nota="" />}
       <View style={{ gap: space[1] }}>
         <Field
-          label="Hora (opcional)"
+          label={destino ? 'Hora' : 'Hora (opcional)'}
           value={hora}
           onChangeText={(t) => setHora(enmascararHora(t))}
           placeholder="09:30"
@@ -112,7 +123,7 @@ export function ReprogramarForm({ evento, hoy, onCancelar, onListo, onVerViaje }
           <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todo el día</Text>
         )}
       </View>
-      <Field label="Motivo (opcional)" value={motivo} onChangeText={setMotivo} maxLength={200} />
+      {destino ? null : <Field label="Motivo (opcional)" value={motivo} onChangeText={setMotivo} maxLength={200} />}
       {detalle.data?.recurrencia ? (
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{avisoDeRepeticion(detalle.data.recurrencia)}</Text>
       ) : null}

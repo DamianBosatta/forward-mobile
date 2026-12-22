@@ -23,6 +23,8 @@ import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
 interface Props {
+  /** Se llegó por la acción "Reprogramar" de la tarjeta: abre directo en el formulario. */
+  reprogramarAlAbrir?: boolean
   evento: EventoConTarea
   onCerrar: () => void
   /** Se guardó un evento que no se repite: el calendario pasa a su día (puede haber cambiado). */
@@ -43,8 +45,8 @@ interface Props {
  * editan, se borran y se marcan: el DTO no dice si es editable, y el servidor ya filtró que solo
  * lleguen los que el usuario puede ver (y, por eso, tocar). Cheques y compras son automáticos.
  */
-export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar, hoy, onReprogramado, onVerViaje }: Props) {
-  const [reprogramando, setReprogramando] = useState(false)
+export function EventoSheet({ evento, onCerrar, onMovido, onAbrirVenta, onCobrar, hoy, onReprogramado, onVerViaje, reprogramarAlAbrir = false }: Props) {
+  const [reprogramando, setReprogramando] = useState(reprogramarAlAbrir)
   const reprogramar = () => setReprogramando(true)
   const c = useColors()
   const resumen = resumenDeEvento(evento)
