@@ -16,7 +16,8 @@ import { TopBar, formatImporte, useMenuLeading, useInsetInferior } from '@/core/
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { nombreMes, mesDe } from '@/src/features/reportes/mes'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
-import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
+import { diaArgentina } from '@/core/utils/fecha'
+import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/features/clientes/lib/cliente'
 import { fusionarRecientes, leerRecientes } from '@/features/clientes/lib/recientes'
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
@@ -39,9 +40,6 @@ import {
   TarjetaDeTexto,
   type TonoPunto,
 } from './PiezasDeInicio'
-
-const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 interface Pendiente {
   clave: string
@@ -66,7 +64,6 @@ export function MiDiaScreen() {
   const { isTablet } = useResponsive()
   const user = useAuthStore((s) => s.user)
   const ahora = useAhoraArgentina()
-  const hoy = partesArgentina(ahora)
   const mes = mesDe(ahora)
   const pendientes = usePendientesInicio()
   // Cada endpoint pide su permiso (Ventas:Read el resumen, Clientes:Read los recientes): sin él no se llama (403).
@@ -217,7 +214,7 @@ export function MiDiaScreen() {
     </SeccionDeInicio>
   )
 
-  const fecha = `${DIAS[hoy.diaSemana]} ${hoy.dia} de ${MESES[hoy.mes]}`
+  const fecha = nombreLargo(diaDe(ahora))
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar
