@@ -5,6 +5,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { aPosicion } from '@/features/logistica/gps/lecturas'
 import { INTERVALO_TAREA_MS, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
 import type { PosicionViaje } from '@/libs/api-client/types'
+import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { jornadasApi } from '../contrato'
 import { TEXTOS } from '../textos'
 import { colaPuntos } from './colaPuntos'
@@ -40,9 +41,6 @@ export const seRegistraLaJornada = () => registroActivo() !== null
 
 const intervaloDe = ({ jornada, estado: { ajustes } }: Registro) =>
   (estaEnVivo(jornada.id) ? ajustes.segundosEntrePuntosEnVivo : ajustes.segundosEntrePuntos) * 1000 * MARGEN
-
-/** La misma que admite el servidor al recibir una hora del teléfono. */
-const TOLERANCIA_RELOJ_MS = 2 * 60_000
 
 /** Una hora guardada que todavía no llegó se anotó con el reloj adelantado. */
 const esFutura = (ms: number) => ms > Date.now() + TOLERANCIA_RELOJ_MS

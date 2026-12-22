@@ -154,3 +154,6 @@ export function fechaCorta(valor: string | null | undefined, estilo: EstiloFecha
   if (estilo === 'semanaDiaMes') return `${SEMANA_CORTA[diaSemana]} ${dia}/${mes + 1}`;
   return format(new Date(anio, mes, dia), 'd MMM', { locale: es });
 }
+
+/** Cuánto pueden diferir la hora del teléfono y la del servidor sin tomarse por un reloj mal puesto. */
+export const TOLERANCIA_RELOJ_MS = 2 * 60_000

@@ -8,6 +8,7 @@ import { resolverEstadoVenta } from '@/libs/reglas/estados'
 import { redondear2 } from '@/libs/reglas/dinero'
 import type { AltaVenta, AutoguardadoVenta } from '@/features/venta-nueva/lib/payload'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { cambiarEstado, leerCola, llevaIva, type FaseEnvio, type VentaEnCola } from './cola'
 
 type VistaPreviaLineaDto = components['schemas']['VistaPreviaLineaDto']
@@ -15,8 +16,6 @@ type VistaPreviaLineaDto = components['schemas']['VistaPreviaLineaDto']
 /** `vacia`: no había nada que mandar; `completa`: se resolvió todo lo que esperaba; `sinSenal`: se cortó y se reintenta después. */
 export type ResultadoRonda = 'vacia' | 'completa' | 'sinSenal'
 
-/** La hora del servidor puede estar un poco corrida respecto de la del teléfono. */
-const TOLERANCIA_RELOJ_MS = 2 * 60_000
 const POR_DEFECTO = 'El servidor rechazó la venta.'
 
 /**
