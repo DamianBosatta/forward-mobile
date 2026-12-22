@@ -1,6 +1,7 @@
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { storage } from '@/core/utils/storage'
 import type { JornadaActual, JornadaPropia, ResumenJornada } from '../contrato'
+import { cierreAutomaticoDe } from './horario'
 
 /**
  * La jornada del vendedor en el teléfono: una entrada por usuario en el MMKV cifrado. Es lo que manda sin señal: lo
@@ -98,6 +99,21 @@ const aLocal = ({ id, iniciadaEn, cierreAutomaticoEl, conUbicacion }: JornadaPro
   ({ id, iniciadaEn, cierreAutomaticoEl, conUbicacion })
 
 const segundos = (v: unknown, porDefecto: number) => (typeof v === 'number' && v > 0 ? v : porDefecto)
+
+/**
+ * El inicio que el servidor todavía no conoce se anotó con el reloj adelantado y así no lo va a aceptar, ni los puntos
+ * anteriores a él: pasa a `inicio`, con su cierre automático. Uno ya confirmado no se toca.
+ */
+export const conInicioCorregido = (id: string, inicio: number) => (e: EstadoJornada): EstadoJornada => {
+  const esInicio = (p: Operacion) => p.tipo === 'iniciar' && p.id === id
+  if (e.jornada?.id !== id || !e.pendientes.some(esInicio)) return e
+  const iniciadaEn = new Date(inicio).toISOString()
+  return {
+    ...e,
+    jornada: { ...e.jornada, iniciadaEn, cierreAutomaticoEl: new Date(cierreAutomaticoDe(inicio)).toISOString() },
+    pendientes: e.pendientes.map((p) => (esInicio(p) ? { ...p, iniciadaEn } : p)),
+  }
+}
 
 /** Lo que dijo `GET /actual`. Se aplica solo sin nada pendiente: si no, lo hecho en el teléfono es más nuevo. */
 export const conLoDelServidor = (r: JornadaActual) => (e: EstadoJornada): EstadoJornada => {

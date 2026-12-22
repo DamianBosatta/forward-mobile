@@ -138,6 +138,64 @@ describe('un punto cada 5 minutos (S2)', () => {
   })
 })
 
+describe('reloj del teléfono adelantado y después corregido', () => {
+  /** En el teléfono la lectura se toma unos segundos antes de que llegue. */
+  const llegaConDemora = (ms: number) => { jest.setSystemTime(ms); return tarea({ data: { locations: [lectura(ms - 3_000)] }, error: null }) }
+  const cadaMinuto = async (desde: number, hasta: number) => {
+    for (let m = desde; m <= hasta; m++) await llegaConDemora(minuto(m))
+  }
+  const minutosRedondos = () => minutosGuardados().map(Math.round)
+
+  it('entró con la hora adelantada: corregida, guarda al intervalo normal', async () => {
+    sale()
+    await turno()
+    jest.setSystemTime(minuto(180))
+    entra(U)
+    jest.setSystemTime(minuto(0))
+    await iniciarJornada(U)
+    await cadaMinuto(1, 11)
+    expect(minutosRedondos()).toEqual([1, 6, 11])
+  })
+
+  it('el último punto quedó adelantado: no frena a los siguientes', async () => {
+    await iniciarJornada(U)
+    await llegaConDemora(minuto(181))
+    await cadaMinuto(2, 12)
+    expect(minutosRedondos()).toEqual([2, 7, 12, 181])
+  })
+
+  it('inició con la hora adelantada y sin señal: el inicio que se manda no es posterior a ningún punto', async () => {
+    jest.setSystemTime(minuto(180))
+    await iniciarJornada(U)
+    await cadaMinuto(1, 11)
+    expect(minutosRedondos()).toEqual([1, 6, 11])
+    conSenal()
+    mockPedido.mockClear()
+    await llegaConDemora(minuto(16))
+    const inicio = mockPedido.mock.calls.find(([m, u]) => m === 'POST' && u === '/api/v1/Jornadas')![2]
+    expect(Date.parse(inicio.iniciadaEn)).toBeLessThanOrEqual(Math.min(...puntosEnviados.map((p) => Date.parse(p))))
+    expect(puntosEnviados).toHaveLength(4)
+  })
+
+  it('inició con la hora un día adelantada: el cierre automático vuelve a ser el de hoy', async () => {
+    jest.setSystemTime(minuto(24 * 60))
+    await iniciarJornada(U)
+    await cadaMinuto(1, 1)
+    expect(leerJornada(U).jornada?.cierreAutomaticoEl).toBe(new Date(LAS_21).toISOString())
+    await llegaA(LAS_21)
+    expect(andando).toBe(false)
+  })
+
+  it('un inicio que el servidor ya confirmó no se cambia, y los puntos se guardan igual', async () => {
+    conSenal()
+    await iniciarJornada(U)
+    jest.setSystemTime(minuto(-30))
+    await llegaConDemora(minuto(-29))
+    expect(leerJornada(U).jornada?.iniciadaEn).toBe(new Date(LAS_0804).toISOString())
+    expect(puntosEnviados).toHaveLength(1)
+  })
+})
+
 describe('quien maneja y vende a la vez (D5)', () => {
   it('cada lectura va al viaje, y a la jornada cuando le toca', async () => {
     await iniciarJornada(U)

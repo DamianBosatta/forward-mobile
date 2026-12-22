@@ -9,7 +9,7 @@ import { jornadasApi } from '../contrato'
 import { TEXTOS } from '../textos'
 import { colaPuntos } from './colaPuntos'
 import { desdeLaConsulta, estaEnVivo, olvidarEnVivo } from './enVivo'
-import { cambiarJornada, leerJornada, type EstadoJornada, type JornadaLocal } from './estadoJornada'
+import { cambiarJornada, conInicioCorregido, leerJornada, type EstadoJornada, type JornadaLocal } from './estadoJornada'
 import { cancelarRecordatorio } from './recordatorio'
 import { anotarRespuesta, olvidarSinPermiso, sincronizarJornada } from './sincronizar'
 import { useUiJornada } from './uiJornada'
@@ -41,6 +41,12 @@ export const seRegistraLaJornada = () => registroActivo() !== null
 const intervaloDe = ({ jornada, estado: { ajustes } }: Registro) =>
   (estaEnVivo(jornada.id) ? ajustes.segundosEntrePuntosEnVivo : ajustes.segundosEntrePuntos) * 1000 * MARGEN
 
+/** La misma que admite el servidor al recibir una hora del teléfono. */
+const TOLERANCIA_RELOJ_MS = 2 * 60_000
+
+/** Una hora guardada que todavía no llegó se anotó con el reloj adelantado. */
+const esFutura = (ms: number) => ms > Date.now() + TOLERANCIA_RELOJ_MS
+
 const CLAVE_SESION = 'jornada-sesion-desde'
 
 /**
@@ -66,10 +72,16 @@ function anotarSesion(usuarioId: string): void {
 
 /** Encola las lecturas que tocan, con su hora original. Devuelve si guardó alguna. */
 function guardar(registro: Registro, lecturas: Location.LocationObject[]): boolean {
-  const { usuarioId, jornada, estado } = registro
-  const desde = Math.max(Date.parse(jornada.iniciadaEn), enSesionDesde(usuarioId))
+  const { usuarioId, estado } = registro
+  let { jornada } = registro
+  if (esFutura(Date.parse(jornada.iniciadaEn)) && lecturas.length > 0) {
+    const inicio = Math.min(Date.now(), Math.max(...lecturas.map((l) => l.timestamp)))
+    jornada = cambiarJornada(usuarioId, conInicioCorregido(jornada.id, inicio)).jornada ?? jornada
+  }
+  // Una marca futura no descarta nada: si no, no se guardaría ningún punto hasta que el reloj la alcance.
+  const desde = Math.max(...[Date.parse(jornada.iniciadaEn), enSesionDesde(usuarioId)].filter((m) => !esFutura(m)), 0)
   const hasta = Date.parse(jornada.cierreAutomaticoEl)
-  let ultimo = estado.ultimoPunto
+  let ultimo = estado.ultimoPunto !== null && esFutura(estado.ultimoPunto) ? null : estado.ultimoPunto
   const puntos: PosicionViaje[] = []
   for (const lectura of [...lecturas].sort((a, b) => a.timestamp - b.timestamp)) {
     const en = lectura.timestamp
