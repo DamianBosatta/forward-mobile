@@ -30,7 +30,7 @@ export function SelectorDia({ fecha, onCambiar, etiqueta = 'Día', nota = 'El ca
         {flecha(ChevronLeft, 'Día anterior', -1)}
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{nombreLargo(moverDia(fecha, 0))}</Text>
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{nota}</Text>
+          {nota ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{nota}</Text> : null}
         </View>
         {flecha(ChevronRight, 'Día siguiente', 1)}
       </View>
