@@ -7,7 +7,8 @@ import {
 } from '../tareaCompartida'
 
 jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
+  getProviderStatusAsync: jest.fn(),
   startLocationUpdatesAsync: jest.fn(),
   stopLocationUpdatesAsync: jest.fn(),
   hasStartedLocationUpdatesAsync: jest.fn(),
@@ -39,11 +40,14 @@ const aPrimerPlano = () => {
   loc.startLocationUpdatesAsync.mockImplementation(async () => { andando = true })
 }
 
+const red = (networkAvailable?: boolean) => ({ networkAvailable }) as Location.LocationProviderStatus
+
 beforeEach(async () => {
   registrarConsumidorGps(jornada)
   registrarConsumidorGps(viaje)
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => andando)
   aPrimerPlano()
+  loc.getProviderStatusAsync.mockResolvedValue(red(true))
   loc.stopLocationUpdatesAsync.mockImplementation(async () => { andando = false })
   activos.viaje = activos.jornada = false
   andando = true
@@ -161,5 +165,27 @@ describe('una tarea de GPS para el viaje y la jornada (D5)', () => {
     expect(warn).toHaveBeenCalled()
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/34\.12|58\.65/)
     expect(storage.getString('gps-viaje:activo')).toBeUndefined()
+  })
+})
+
+describe('precisión según la ubicación por red del teléfono', () => {
+  const precision = () => loc.startLocationUpdatesAsync.mock.calls.at(-1)?.[1]?.accuracy
+
+  it.each([
+    ['apagada usa el chip GPS', false, 4],
+    ['prendida sigue balanceada', true, 3],
+    ['sin dato (iOS) sigue balanceada', undefined, 3],
+  ])('%s', async (_caso, networkAvailable, esperada) => {
+    loc.getProviderStatusAsync.mockResolvedValue(red(networkAvailable))
+    activos.jornada = true
+    await armarTareaGps()
+    expect(precision()).toBe(esperada)
+  })
+
+  it('si no se puede preguntar, arranca igual balanceada', async () => {
+    loc.getProviderStatusAsync.mockRejectedValue(new Error('sin proveedor'))
+    activos.jornada = true
+    await expect(armarTareaGps()).resolves.toBe(true)
+    expect(precision()).toBe(3)
   })
 })

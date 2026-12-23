@@ -3,7 +3,7 @@ import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { aPosicion } from '@/features/logistica/gps/lecturas'
-import { INTERVALO_TAREA_MS, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
+import { INTERVALO_TAREA_MS, precisionGps, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
 import type { PosicionViaje } from '@/libs/api-client/types'
 import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { jornadasApi } from '../contrato'
@@ -110,7 +110,7 @@ async function lecturaDeAhora(limiteMs: number): Promise<Location.LocationObject
   try {
     return await Promise.race([
       // Sin diálogos: esto corre con la app en segundo plano.
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }),
+      precisionGps().then((accuracy) => Location.getCurrentPositionAsync({ accuracy, mayShowUserSettingsDialog: false })),
       new Promise<null>((listo) => { corte = setTimeout(() => listo(null), limiteMs) }),
     ])
   } catch {

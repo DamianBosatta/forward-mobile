@@ -13,7 +13,8 @@ import { leerJornada } from '../lib/estadoJornada'
 import { useUiJornada } from '../lib/uiJornada'
 
 jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
+  getProviderStatusAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   startLocationUpdatesAsync: jest.fn(),
@@ -87,6 +88,7 @@ const aPrimerPlano = () => {
 beforeEach(async () => {
   jest.useFakeTimers({ now: LAS_0804 })
   loc.hasServicesEnabledAsync.mockResolvedValue(true)
+  loc.getProviderStatusAsync.mockResolvedValue({ networkAvailable: true } as never)
   loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(true))
   loc.requestForegroundPermissionsAsync.mockResolvedValue(permiso(true))
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => andando)
@@ -426,6 +428,16 @@ describe('lecturas más seguidas a pedido del servidor (S6)', () => {
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(antes.avisos)
     for (const l of logs) expect(l).not.toHaveBeenCalled()
     expect(storage.getAllKeys().map((k) => storage.getString(k)).join()).not.toMatch(/vivo"?:"?\d{4}|enVivoHasta/i)
+  })
+
+  it('con la ubicación por red apagada las pide al chip GPS', async () => {
+    await empezar()
+    loc.getProviderStatusAsync.mockResolvedValue({ networkAvailable: false } as never)
+    enVivoHasta = new Date(LAS_0804 + 10 * 60_000).toISOString()
+    const minuto = llegaA(LAS_0804)
+    await jest.advanceTimersByTimeAsync(59_000)
+    await minuto
+    expect(loc.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 4, mayShowUserSettingsDialog: false })
   })
 
   it('entre puntos pregunta en cada lectura; al terminar vuelve a uno cada 5 minutos', async () => {

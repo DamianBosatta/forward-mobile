@@ -74,9 +74,22 @@ function enFila<T>(paso: () => Promise<T>): Promise<T> {
   return resultado
 }
 
+/**
+ * Balanceada ubica por WiFi y antenas. Con la precisión por ubicación de Google apagada, Android se queda sin ese
+ * proveedor y no entrega ninguna lectura: ahí hace falta el chip GPS. Nunca falla.
+ */
+export async function precisionGps(): Promise<Location.Accuracy> {
+  try {
+    if ((await Location.getProviderStatusAsync()).networkAvailable === false) return Location.Accuracy.High
+  } catch {
+    // Sin el dato se pide como siempre.
+  }
+  return Location.Accuracy.Balanced
+}
+
 async function arrancar({ nombre, aviso }: { nombre: string; aviso: AvisoGps }): Promise<void> {
   await Location.startLocationUpdatesAsync(TAREA_GPS, {
-    accuracy: Location.Accuracy.Balanced,
+    accuracy: await precisionGps(),
     timeInterval: INTERVALO_TAREA_MS,
     distanceInterval: 0,
     pausesUpdatesAutomatically: false,
