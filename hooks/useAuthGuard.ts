@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useRouter, useSegments, useRootNavigationState } from 'expo-router'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { configureApiClient } from '@/core/api/client'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { alRechazarElRefresh, cerrarSesion } from '@/features/auth/lib/cerrarSesion'
+import { configurarClienteDeLaSesion } from '@/features/auth/lib/clienteDeLaSesion'
 
 /**
  * Auth Guard Hook
@@ -23,16 +23,9 @@ export function useAuthGuard() {
   // 1. API Client Configuration
   useEffect(() => {
     if (isAuthenticated && accessToken) {
-      configureApiClient({
-        getToken: () => useAuthStore.getState().accessToken,
-        getRefreshToken: () => useAuthStore.getState().refreshToken,
-        onTokensRefreshed: (tokens) => {
-          useAuthStore.getState().setTokens(tokens)
-        },
-        // Clears the same as a manual logout; only `invalid_grant` also deletes the fingerprint permission that opened
-        // the session (SEG-04).
-        onUnauthorized: alRechazarElRefresh,
-      })
+      // A rejection clears the same as a manual logout; only `invalid_grant` also deletes the fingerprint permission that
+      // opened the session (SEG-04).
+      configurarClienteDeLaSesion(alRechazarElRefresh)
 
       // Background refresh of permissions
       refreshPermissions().catch(err =>

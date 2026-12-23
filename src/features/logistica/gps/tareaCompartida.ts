@@ -164,6 +164,19 @@ interface EventoDeLecturas {
   error: { message: string } | null
 }
 
+/**
+ * Sin pantallas nadie conectó el cliente de la API con la sesión guardada. Se carga recién acá, con la tarea ya definida:
+ * una falla no puede dejarla sin definir ni perder la lectura, que se guarda igual y sale más adelante.
+ */
+async function prepararEnvio(): Promise<void> {
+  try {
+    const { prepararClienteSinPantallas } = require('@/features/auth/lib/clienteDeLaSesion') as typeof import('@/features/auth/lib/clienteDeLaSesion')
+    await prepararClienteSinPantallas()
+  } catch (e) {
+    logger.warn('No se pudo preparar el envío de la ubicación', e)
+  }
+}
+
 /** Reparte cada lectura. Nunca se escriben coordenadas en el log. */
 export async function alRecibirLecturas({ data, error }: EventoDeLecturas): Promise<void> {
   try {
@@ -182,6 +195,7 @@ export async function alRecibirLecturas({ data, error }: EventoDeLecturas): Prom
       await soltarTareaGps()
       return
     }
+    await prepararEnvio()
     const lecturas = data?.locations ?? []
     const resultados = await Promise.allSettled(quienes.map((c) => c.alRecibir(lecturas)))
     for (const r of resultados) if (r.status === 'rejected') logger.warn('No se pudo guardar la lectura del GPS', r.reason)

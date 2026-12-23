@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuthStore, parsePermissionsFromArray } from '../store/auth.store';
-import { configureApiClient, fetchWithTimeout, API_URL } from '@/core/api/client';
+import { fetchWithTimeout, API_URL } from '@/core/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { alRechazarElRefresh, cerrarSesion } from '../lib/cerrarSesion';
+import { configurarClienteDeLaSesion } from '../lib/clienteDeLaSesion';
 import { numeroDeSesion } from '../lib/numeroDeSesion';
 import { anularPermisosPendientes } from '../lib/permisoDeHuella';
 import { esSinRespuesta, esTiempoAgotado, mensajeDeError } from '@/core/api/errores';
@@ -140,14 +141,7 @@ export function useAuth() {
     const sesion = numeroDeSesion();
 
     // Configurar el cliente HTTP
-    configureApiClient({
-      getToken: () => useAuthStore.getState().accessToken,
-      getRefreshToken: () => useAuthStore.getState().refreshToken,
-      onTokensRefreshed: (newTokens) => {
-        useAuthStore.getState().setTokens(newTokens);
-      },
-      onUnauthorized: alRechazarElRefresh,
-    });
+    configurarClienteDeLaSesion(alRechazarElRefresh);
 
     // Cargar perfil y permisos inmediatamente. Sin ellos no hay sesión usable: no se reporta éxito.
     const cargado = await refreshPermissions(tokens.access_token);

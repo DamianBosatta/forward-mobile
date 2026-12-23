@@ -3,6 +3,7 @@
  * signs in again, the old sign-out must not touch the new session: neither on the server nor on the phone. Real hook,
  * auth store and HTTP client; only the phone and the server are doubles.
  */
+import '@/core/api/__testing__/xhrPorFetch'
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'

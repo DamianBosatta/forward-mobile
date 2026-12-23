@@ -1,4 +1,4 @@
-import { api } from '@/core/api/client'
+import { api, type OpcionesGet } from '@/core/api/client'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { leerPosiciones, descartarPosicionesDelViaje, quitarPosiciones, type PosicionEnCola } from './colaPosiciones'
 
@@ -12,6 +12,9 @@ export type ResultadoEnvioPosiciones = 'vacia' | 'completa' | 'quedan' | 'sinSen
 
 /** El viaje no admite más posiciones: reintentar no cambia nada (el contrato manda frenar y descartar). */
 const VIAJE_CERRADO = new Set([403, 404, 409])
+
+/** La lectura llega con la pantalla apagada: el envío no puede esperar un reloj de JS. */
+const SIN_RELOJ = { sinReloj: true } satisfies OpcionesGet
 
 const sinViaje = ({ hojaDeRutaId: _hoja, ...posicion }: PosicionEnCola) => posicion
 
@@ -36,7 +39,7 @@ async function ronda(usuarioId: string, alCerrarViaje: (hojaDeRutaId: string) =>
     const { hojaDeRutaId } = pendientes[0]
     const lote = pendientes.filter((p) => p.hojaDeRutaId === hojaDeRutaId).slice(0, MAX_POSICIONES_POR_LOTE)
     try {
-      await api.post(`/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}/posiciones`, { posiciones: lote.map(sinViaje) })
+      await api.post(`/api/v1/Logistica/hojas-ruta/${hojaDeRutaId}/posiciones`, { posiciones: lote.map(sinViaje) }, SIN_RELOJ)
       quitarPosiciones(usuarioId, lote)
     } catch (e) {
       const status = (e as { status?: unknown } | null)?.status

@@ -10,6 +10,7 @@ jest.mock('@microsoft/signalr', () => {
   return { __b: b, HubConnectionBuilder: jest.fn(() => b), HttpTransportType: {}, LogLevel: { None: 0 } }
 })
 
+import '@/core/api/__testing__/xhrPorFetch'
 import { configureApiClient } from '@/core/api/client'
 import { conexionReal } from '../stockEnVivo'
 
