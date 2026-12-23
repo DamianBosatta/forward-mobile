@@ -10,13 +10,13 @@ import { ExplicacionDeJornada } from './ExplicacionDeJornada'
 import { PantallaDeJornada } from './PantallaDeJornada'
 
 /**
- * Pantalla para vender o cobrar (S1): al entrar sin jornada pide iniciarla. Se decide solo al entrar: si la jornada se
- * cierra con una venta a medias, no se tapa, y lo que frena es el botón de confirmar (`exigirJornada`).
+ * Pantalla para cobrar (S1): al entrar sin jornada pide iniciarla. Se decide solo al entrar: si la jornada se
+ * cierra con un cobro a medias, no se tapa, y lo que frena es el botón de confirmar (`exigirJornada`). "Nueva venta" no
+ * la usa: el tipo se elige adentro y un presupuesto no pide jornada.
  * Lo que ya estaba cargado queda montado detrás: estas pantallas viven en el drawer y desmontarlas lo perdería.
  */
-export function ExigeJornada({ children, exige = true }: { children: React.ReactNode; exige?: boolean }) {
-  const { falta, ahora } = useJornada()
-  const hayQuePedirla = exige && falta
+export function ExigeJornada({ children }: { children: React.ReactNode }) {
+  const { falta: hayQuePedirla, ahora } = useJornada()
   const [entroSinJornada, setEntroSinJornada] = useState(hayQuePedirla)
   useEffect(() => { if (!hayQuePedirla) setEntroSinJornada(false) }, [hayQuePedirla])
   const alEntrar = useCallback(() => setEntroSinJornada(true), [])

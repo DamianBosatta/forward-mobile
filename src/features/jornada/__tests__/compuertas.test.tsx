@@ -68,10 +68,20 @@ describe('sin jornada iniciada', () => {
     expect(mockPost).not.toHaveBeenCalled()
     expect(hoja()).toBe(true)
   })
-  it('un presupuesto tampoco', async () => {
-    await confirmar({ esPedido: false, borrador: { ...borrador, borrador: { id: 'b1' } } })
+  it('un pedido retomado (ya con borrador) tampoco', async () => {
+    await confirmar({ borrador: { ...borrador, borrador: { id: 'b1' } } })
     expect(mockPost).not.toHaveBeenCalled()
     expect(hoja()).toBe(true)
+  })
+  it('un presupuesto se guarda sin pedirla', async () => {
+    await confirmar({ esPedido: false, borrador: { ...borrador, borrador: { id: 'b1' } } })
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/b1/guardar-presupuesto', expect.anything())
+    expect(hoja()).toBe(false)
+  })
+  it('un presupuesto sin borrador (no se pudo crear) también se guarda sin pedirla', async () => {
+    await confirmar({ esPedido: false })
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas', expect.objectContaining({ tipoOperacion: 1 }))
+    expect(hoja()).toBe(false)
   })
   it('editar una venta que ya existe sí', async () => {
     await confirmar({ edicion: { ventaId: 'v1', version: 1 } })

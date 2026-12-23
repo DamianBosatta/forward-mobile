@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
+import { cambiarJornada } from '@/features/jornada/lib/estadoJornada'
+import { useUiJornada } from '@/features/jornada/lib/uiJornada'
 import { VentaNuevaPantalla } from '../components/VentaNuevaPantalla'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { borrarCarritoSinBorrador, leerCarritoSinBorrador, type CarritoSinBorrador } from '../hooks/useBorradorVenta'
@@ -66,6 +68,7 @@ beforeEach(() => {
   useCarritoVenta.setState({ lineas: [] })
   borrarCarritoSinBorrador()
   storage.remove('clientes-recientes:u1')
+  cambiarJornada('u1', (e) => ({ ...e, requiere: false }))
   catalogo = () => Promise.resolve({ items: [pala], hasNextPage: false })
   // Sin señal: el borrador no nace (el POST queda en pausa).
   mockPost.mockReset().mockImplementation(() => new Promise(() => {}))
@@ -119,6 +122,20 @@ describe('venta nueva: el carrito armado sin borrador vuelve al abrirla (MR-02)'
     expect(useCarritoVenta.getState().lineas).toEqual([{ productoId: 'p1', producto: pala, cantidad: 3, descuentoPct: 10 }])
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.objectContaining({ clienteId: 'c7' })))
     expect(leerCarritoSinBorrador()?.valores.items).toEqual([{ productoId: 'p1', cantidad: 3, descuentoPorcentaje: 10 }])
+  })
+
+  it('sin jornada, volver a un presupuesto guardado eligiendo su cliente a mano no la pide (S1)', async () => {
+    cambiarJornada('u1', (e) => ({ ...e, requiere: true, jornada: null }))
+    useUiJornada.getState().limpiar()
+    guardar(guardado)
+    fichaSinSenal()
+    pantalla()
+
+    await userEvent.press(await screen.findByRole('button', { name: 'Elegí el cliente' }))
+    await userEvent.press(screen.getByRole('button', { name: /^Continuar a productos/ }))
+
+    expect(await screen.findByText('Paso 3 de 4')).toBeTruthy()
+    expect(useUiJornada.getState().hojaVisible).toBe(false)
   })
 
   it('con el catálogo truncado, lo que no aparece en él no se saca ni se avisa como dado de baja: vuelve como se guardó', async () => {

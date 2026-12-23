@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { idDeRuta, opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { useIsFocused } from "expo-router/react-navigation"
-import { ExigeJornada } from '@/features/jornada'
 import { VentaNuevaPantalla, type AbrirVenta } from '@/features/venta-nueva/components/VentaNuevaPantalla'
 
 type Params = { borrador?: string; tipo?: string; editar?: string; duplicar?: string; clienteId?: string }
@@ -36,8 +35,6 @@ export default function NuevaVentaRoute() {
   }
   const clave = `${vez}:${params.borrador ?? ''}:${params.editar ?? ''}:${params.duplicar ?? ''}:${params.clienteId ?? ''}`
   return (
-    <ExigeJornada exige={!params.editar}>
-      <VentaNuevaPantalla key={clave} abrir={abrirDesdeParams(params)} clienteId={params.clienteId} alTerminar={alTerminar} activa={activa} />
-    </ExigeJornada>
+    <VentaNuevaPantalla key={clave} abrir={abrirDesdeParams(params)} clienteId={params.clienteId} alTerminar={alTerminar} activa={activa} />
   )
 }
