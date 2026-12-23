@@ -462,6 +462,10 @@ export const CambiarEstadoTareaCommandSchema = z.object({ estado: EstadoTareaSch
 
 export const CambiarEstadoVarianteRequestSchema = z.object({ activo: z.boolean().optional() })
 
+export const CambiarUbicacionDeJornadaCommandSchema = z.object({
+  conUbicacion: z.boolean().optional(),
+})
+
 export const CancelCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
@@ -591,6 +595,8 @@ export const CerrarCajaConArqueoRequestSchema = z.object({
   pendientesVistos: z.number().int().optional(),
   saldoFinalDeclarado: z.number().optional(),
 })
+
+export const CerrarJornadaCommandSchema = z.object({ cerradaEn: z.string().optional() })
 
 export const CerrarSesionRequestSchema = z.object({
   refreshToken: z.string().nullable().optional(),
@@ -1426,6 +1432,12 @@ export const GuardarPresupuestoCommandSchema = z.object({
   version: z.number().int().optional(),
 })
 
+export const IniciarJornadaCommandSchema = z.object({
+  conUbicacion: z.boolean().optional(),
+  id: z.string().optional(),
+  iniciadaEn: z.string().optional(),
+})
+
 export const IniciarPreparacionMasivaRequestSchema = z.object({
   ventaIds: z.array(z.string()).nullable().optional(),
 })
@@ -1759,6 +1771,10 @@ export const PosicionViajeInputSchema = z.object({
   velocidadKmh: z.number().nullable().optional(),
 })
 
+export const RegistrarPosicionesJornadaCommandSchema = z.object({
+  posiciones: z.array(PosicionViajeInputSchema).min(1).nullable().optional(),
+})
+
 export const RegistrarPosicionesViajeCommandSchema = z.object({
   posiciones: z.array(PosicionViajeInputSchema).min(1).nullable().optional(),
 })
@@ -1837,7 +1853,10 @@ export const ReprogramarEntregaCommandSchema = z.object({
 })
 
 export const ReprogramarTareaCommandSchema = z.object({
+  deshacer: z.string().nullable().optional(),
   fecha: z.string().optional(),
+  fechaOriginal: z.string().nullable().optional(),
+  hora: z.string().nullable().optional(),
   motivo: z.string().nullable().optional(),
 })
 

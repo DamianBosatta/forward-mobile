@@ -35136,6 +35136,10 @@ export interface components {
             minutos?: number | null;
             puntoMasCercano?: components["schemas"]["PuntoMasCercano"];
             hueco?: components["schemas"]["Hueco"];
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
         };
         RespuestaDeCercaniaResponse: {
             /** Format: int32 */
