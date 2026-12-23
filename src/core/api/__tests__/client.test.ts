@@ -1,3 +1,4 @@
+import '@/core/api/__testing__/xhrPorFetch'
 import { api, ApiError, attemptRefresh, configureApiClient, fetchWithTimeout, observarLecturas, sondearSenal, tokenFresco } from '@/core/api/client'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))

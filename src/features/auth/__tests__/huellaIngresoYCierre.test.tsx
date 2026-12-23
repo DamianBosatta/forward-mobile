@@ -26,6 +26,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/core/utils/haptics', () => ({ safeHaptics: { impact: jest.fn(), notification: jest.fn(), selection: jest.fn() } }))
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {} } }))
 
+import '@/core/api/__testing__/xhrPorFetch'
 import React from 'react'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

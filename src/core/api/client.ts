@@ -146,14 +146,20 @@ export function configureApiClient(options: {
   _onUnauthorized = options.onUnauthorized
 }
 
+/** Si alguien ya conectó el cliente a una sesión en este proceso. */
+export const clienteConfigurado = (): boolean => _onTokensRefreshed !== null
+
 // ── Refresh Token Flow ───────────────────────────────────────────────────────
 
 /** 4xx = el refresh token ya no sirve; 408 (timeout) y 429 (límite de pedidos) son transitorios: no cierran sesión. */
 export const esRechazoDefinitivoDelRefresh = (status: number): boolean =>
   status >= 400 && status < 500 && status !== 408 && status !== 429
 
-/** `sinReloj`: lo pide un pedido que no puede esperar a que se prenda la pantalla ({@link OpcionesDeTransporte}). */
-export async function attemptRefresh(sinReloj?: boolean): Promise<boolean> {
+/**
+ * Renueva el token. Va siempre sin relojes de JS ({@link OpcionesDeTransporte}): puede salir con la pantalla prendida y
+ * contestarse con ella apagada, y mientras no termina lo esperan todos los pedidos de la sesión.
+ */
+export async function attemptRefresh(): Promise<boolean> {
   const refreshToken = _getRefreshToken?.()
   const sesion = numeroDeSesion()
   // Si ya hay un refresh en curso de esta misma sesión, esperar su resultado (mutex)
@@ -188,7 +194,7 @@ export async function attemptRefresh(sinReloj?: boolean): Promise<boolean> {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body,
-        sinReloj,
+        sinReloj: true,
       })
 
       if (!response.ok) {
@@ -451,12 +457,11 @@ export interface OpcionesGet extends OpcionesPedido {
 export async function reintentarTrasRenovar<T>(
   intento: (esReintento: boolean) => Promise<T>,
   noAutorizado: (resultado: T) => boolean,
-  sinReloj?: boolean,
 ): Promise<T> {
   const sesion = numeroDeSesion()
   const primero = await intento(false)
   if (!noAutorizado(primero)) return primero
-  const refreshed = numeroDeSesion() === sesion && (await attemptRefresh(sinReloj))
+  const refreshed = numeroDeSesion() === sesion && (await attemptRefresh())
   if (!refreshed || numeroDeSesion() !== sesion) throw new ApiError(401, 'Sesión expirada')
   return intento(true)
 }
@@ -475,8 +480,6 @@ async function enviarConRenovacion(url: string, options: OpcionesDeTransporte, h
       return fetchWithTimeout(url, { ...options, headers }, timeoutMs)
     },
     (r) => r.status === 401,
-    // La renovación nunca es un archivo: el `false` de una descarga no la alcanza.
-    options.sinReloj || undefined,
   )
 }
 

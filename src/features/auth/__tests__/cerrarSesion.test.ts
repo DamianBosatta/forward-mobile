@@ -19,6 +19,7 @@ jest.mock('expo-secure-store', () => {
 })
 const mockSecure: Map<string, string> = jest.requireMock('expo-secure-store').__store
 
+import '@/core/api/__testing__/xhrPorFetch'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { persistQueryClientSubscribe } from '@tanstack/react-query-persist-client'
 import { api, configureApiClient } from '@/core/api/client'

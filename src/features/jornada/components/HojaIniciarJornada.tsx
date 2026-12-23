@@ -6,7 +6,7 @@ import { useIniciarJornada } from '../hooks/useIniciarJornada'
 import { useUiJornada } from '../lib/uiJornada'
 import { TEXTOS } from '../textos'
 
-/** La hoja que muestra `exigirJornada` al confirmar una venta o un cobro sin jornada. Montada una vez en `app/_layout`. */
+/** La hoja que muestra `exigirJornada` sin jornada: al arrancar o confirmar un pedido, al pasar un presupuesto a pedido y al cobrar. Montada una vez en `app/_layout`. */
 export function HojaIniciarJornada() {
   const c = useColors()
   const visible = useUiJornada((s) => s.hojaVisible)

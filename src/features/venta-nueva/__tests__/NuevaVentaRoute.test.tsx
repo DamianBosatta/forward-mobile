@@ -2,6 +2,8 @@ import React from 'react'
 import { act, render, screen } from '@testing-library/react-native'
 
 import NuevaVentaRoute from '../../../../app/(tabs)/ventas/nueva'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { cambiarJornada } from '@/features/jornada/lib/estadoJornada'
 
 let mockParams: Record<string, string> = {}
 const mockSetParams = jest.fn()
@@ -27,7 +29,7 @@ jest.mock('@/features/venta-nueva/components/VentaNuevaPantalla', () => {
   }
 })
 
-beforeEach(() => { mockInstancias = 0; mockTerminar = undefined; mockParams = {}; mockSetParams.mockClear() })
+beforeEach(() => { mockInstancias = 0; mockTerminar = undefined; mockParams = {}; mockSetParams.mockClear(); useAuthStore.setState({ user: null }) })
 
 describe('ruta de venta nueva: cada venta, una pantalla limpia', () => {
   it('después de grabar una venta, "Nueva venta" abre una pantalla nueva (no la vieja en Revisar)', () => {
@@ -51,6 +53,14 @@ describe('ruta de venta nueva: cada venta, una pantalla limpia', () => {
     const { rerender } = render(<NuevaVentaRoute />)
     rerender(<NuevaVentaRoute />)
     expect(screen.getByText('pantalla 1')).toBeTruthy()
+  })
+
+  it('sin jornada iniciada la pantalla se abre igual: el tipo se elige adentro', () => {
+    useAuthStore.setState({ user: { id: 'u-sin-jornada', roles: [], permissions: [] } } as never)
+    cambiarJornada('u-sin-jornada', (e) => ({ ...e, requiere: true, jornada: null }))
+    render(<NuevaVentaRoute />)
+    expect(screen.getByText('pantalla 1')).toBeTruthy()
+    expect(screen.queryByTestId('jornada-exigida')).toBeNull()
   })
 
   it('al terminar se limpian los parámetros para que "Nueva venta" no reabra el duplicado', () => {

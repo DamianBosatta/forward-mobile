@@ -140,7 +140,10 @@ registrarConsumidorGps({
   activo: () => {
     const activo = leerActivo()
     if (!activo) return false
-    if (useAuthStore.getState().user?.id === activo.usuarioId) return true
+    const enSesion = useAuthStore.getState().user?.id
+    if (enSesion === activo.usuarioId) return true
+    // Sin sesión no se registra, y tampoco se borra: puede ser que no se haya podido leer.
+    if (!enSesion) return false
     // El viaje es de otra persona: no se registra ni queda esperando.
     storage.remove(CLAVE_ACTIVO)
     return false

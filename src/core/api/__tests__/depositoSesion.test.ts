@@ -1,3 +1,4 @@
+import '@/core/api/__testing__/xhrPorFetch'
 import { api, configureApiClient } from '@/core/api/client'
 import {
   ENCABEZADO_DEPOSITO_SESION,

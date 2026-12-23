@@ -23,7 +23,7 @@ export function useJornada() {
     cierre,
     avisoCierre,
     fallaGps,
-    /** Tiene que iniciarla para vender o cobrar. */
+    /** Has to start it to take a pedido, turn a presupuesto into one, or collect. A presupuesto does not ask for it. */
     falta: requiere && !jornada,
     soloConsulta: soloConsultarEl === diaArgentina(ahora),
   }

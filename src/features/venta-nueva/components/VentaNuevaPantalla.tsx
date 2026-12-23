@@ -21,6 +21,7 @@ import { direccionDeEntrega } from '@/features/clientes/lib/cliente'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { useCabeceraVenta } from '../hooks/useCabeceraVenta'
 import { useConfirmarVenta } from '../hooks/useConfirmarVenta'
+import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { leerCarritoSinBorrador, restaurarCarritoSinBorrador, useBorradorVenta, type CarritoSinBorrador } from '../hooks/useBorradorVenta'
 import { useComisionEstimada } from '../hooks/useComisionEstimada'
 import { aAutoguardado } from '../lib/payload'
@@ -249,6 +250,13 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     if (useDepositoElegidoStore.getState().elegido === null) elegirDeposito(depositoId)
     void b.crear(elegido.id, tipo)
   }
+  // Paso 1: un pedido pide la jornada antes de arrancar (S1), sin crear borrador y con lo elegido en pantalla; un
+  // presupuesto sigue de largo. Volver a lo guardado en el teléfono es retomar: lo frena recién confirmar un pedido.
+  const elegirEnPaso1 = (elegido: ClienteElegido, opciones?: { delUltimo?: boolean }) => {
+    const vuelveLoGuardado = aRestaurar?.clienteId === elegido.id && catalogoCargado
+    if (tipo === 'Pedido' && !vuelveLoGuardado && !exigirJornada()) return
+    empezar(elegido, opciones)
+  }
   useEffect(() => {
     if (!preseleccion.data || preseleccionado.current) return
     preseleccionado.current = true
@@ -349,7 +357,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         cargandoCliente={(!!clienteId && !preseleccionado.current && !preseleccion.isError) || (!!aRestaurar && ((!clienteGuardado && socioARestaurar.isLoading) || catalogoCargando))}
         tipo={tipo}
         onTipo={setTipo}
-        onElegir={empezar}
+        onElegir={elegirEnPaso1}
         onNuevoCliente={() => router.push('/(tabs)/socios/nuevo' as never)}
         onVolver={() => router.back()}
       />

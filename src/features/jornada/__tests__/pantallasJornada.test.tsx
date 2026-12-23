@@ -145,7 +145,7 @@ describe.each(cada)('pantallas de la jornada (%s, %s)', (tema, _equipo, ancho) =
     expect(screen.getByTestId('cerrar-jornada')).toBeTruthy()
   })
 
-  it('la pantalla de vender pide la jornada antes de mostrarse; al iniciarla se abre', async () => {
+  it('la pantalla de cobrar pide la jornada antes de mostrarse; al iniciarla se abre', async () => {
     render(<ExigeJornada><Text>VENTA</Text></ExigeJornada>)
     expect(screen.queryByText('VENTA')).toBeNull()
     fireEvent.press(boton('Ahora no'))
@@ -214,11 +214,6 @@ describe('lo que está a medias no se pierde', () => {
     guardar({ jornada: ABIERTA })
     expect(quitar).toHaveBeenCalled()
     alta.mockRestore()
-  })
-
-  it('editar una venta que ya existe no pide jornada', () => {
-    render(<ExigeJornada exige={false}><Text>EDITAR</Text></ExigeJornada>)
-    expect(screen.getByText('EDITAR')).toBeTruthy()
   })
 })
 

@@ -196,8 +196,8 @@ export function useConfirmarVenta(d: Datos) {
 
   async function confirmar() {
     if (enVuelo.current) return
-    // Vender pide la jornada iniciada (S1); editar una venta que ya existe, no.
-    if (!d.edicion && !exigirJornada()) return
+    // Grabar un pedido (o una venta directa) pide la jornada iniciada (S1); un presupuesto o editar una venta que ya existe, no.
+    if (d.esPedido && !d.edicion && !exigirJornada()) return
     enVuelo.current = true
     setEnviando(true)
     setError(null)

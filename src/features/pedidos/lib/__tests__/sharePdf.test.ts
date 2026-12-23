@@ -3,6 +3,7 @@
  * Verifies: auth header sent, isAvailableAsync guard, reason mapping.
  */
 
+import '@/core/api/__testing__/xhrPorFetch'
 import { sharePdf } from '../sharePdf'
 import { configureApiClient } from '@/core/api/client'
 
