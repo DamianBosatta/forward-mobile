@@ -11,6 +11,7 @@ import type { ClienteNombrable } from '@/features/clientes/lib/cliente'
 import { encolarSiFaltaSenal, llevaIva, loQueVio, totalVisto } from '@/features/venta-sin-senal'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { aAlta, aAutoguardado, errorDeAltaVenta, type Cabecera } from '../lib/payload'
+import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { conClave, crearIntento, nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
 import { motivosAutorizacion } from '../lib/motivosAutorizacion'
 import { esEstadoVenta } from '@/core/constants/estados'
@@ -195,6 +196,8 @@ export function useConfirmarVenta(d: Datos) {
 
   async function confirmar() {
     if (enVuelo.current) return
+    // Vender pide la jornada iniciada (S1); editar una venta que ya existe, no.
+    if (!d.edicion && !exigirJornada()) return
     enVuelo.current = true
     setEnviando(true)
     setError(null)

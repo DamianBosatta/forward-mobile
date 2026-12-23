@@ -11,7 +11,13 @@ import { PuntoDeEstado } from './PuntoDeEstado'
 const ICONO: Record<ClaseDeEvento, LucideIcon> = { tarea: SquareCheck, entrega: Package, cobro: Banknote, empresa: FileText }
 
 /** Un evento en un día de la semana (la web, `TarjetaDeEvento`): ícono, hora y tipo, título, "Para …", importe, depósito y estado. */
-export function TarjetaDeEvento({ evento: e, onPress }: { evento: EventoCalendario; onPress: () => void }) {
+export function TarjetaDeEvento({ evento: e, onPress, onLongPress, onReprogramar }: {
+  evento: EventoCalendario
+  onPress: () => void
+  onLongPress?: () => void
+  /** La acción del lector de pantalla: lo mismo que arrastrar, sin arrastrar. */
+  onReprogramar?: () => void
+}) {
   const c = useColors()
   const r = resumenDeEvento(e)
   const hora = horaDeEvento(e)
@@ -19,6 +25,10 @@ export function TarjetaDeEvento({ evento: e, onPress }: { evento: EventoCalendar
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={500}
+      accessibilityActions={onReprogramar ? [{ name: 'reprogramar', label: 'Reprogramar' }] : undefined}
+      onAccessibilityAction={onReprogramar ? (ev) => { if (ev.nativeEvent.actionName === 'reprogramar') onReprogramar() } : undefined}
       accessibilityRole="button"
       accessibilityLabel={`${e.titulo}, ${r.estado}`}
       accessibilityHint="Abre el detalle del evento"

@@ -11,6 +11,7 @@ import { getNotaEntregaUrl, getVentaPdfUrl, useAnularVenta, useConvertirPresupue
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
 import { esError } from '@/core/api/errores'
+import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { codigoDeVenta, tipoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { useReabrirPresupuesto } from '../hooks/useReabrirPresupuesto'
@@ -41,7 +42,7 @@ export function AccionesDeVenta({ venta, acciones, onAnulada }: Props) {
   const [hoja, setHoja] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const aPedido = () => Alert.alert('Pasar a pedido', MSG_CONVERTIR, [
+  const aPedido = () => exigirJornada() && Alert.alert('Pasar a pedido', MSG_CONVERTIR, [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Pasar a pedido',

@@ -16,6 +16,7 @@ import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useMenuLeading } from '@/core/ui/fw/useMenuLeading'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { diaArgentina, msHastaProximaMedianocheArgentina, partesArgentina } from '@/core/utils/fecha'
+import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { useHojasDeRuta } from '@/libs/api-client/logistica'
 import { DepositoSesion } from '@/features/deposito-sesion'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
@@ -27,8 +28,6 @@ import { DeudoresDeInicio } from './DeudoresDeInicio'
 import { ParaResolver, type FilaParaResolver } from './ParaResolver'
 import { BloqueCargando, ErrorConReintentar, ListaEnTarjeta, SeccionDeInicio, TarjetaDeTexto } from './PiezasDeInicio'
 
-const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const dos = (n: number) => String(n).padStart(2, '0')
 
 /** Inicio de gestión (propuesta de Inicio, frames 6 a 9): el pulso del negocio, los pendientes en "Para resolver" y lo de hoy. */
@@ -56,7 +55,6 @@ export function InicioScreen() {
     const t = setTimeout(() => setAhora(Date.now()), msHastaProximaMedianocheArgentina(ahora))
     return () => clearTimeout(t)
   }, [ahora])
-  const hoy = partesArgentina(ahora)
   const dia = diaArgentina(ahora)
   const recientes = useVentas(
     { pageNumber: 1, pageSize: 6, fechaDesde: dia, fechaHasta: dia },
@@ -114,7 +112,7 @@ export function InicioScreen() {
       <TopBar
         logo
         title={`Hola, ${nombre.split(' ')[0] || ''}`.trim()}
-        subtitle={`${DIAS[hoy.diaSemana]} ${hoy.dia} de ${MESES[hoy.mes]}`}
+        subtitle={nombreLargo(diaDe(ahora))}
         leading={menuLeading}
         actions={[{ icon: Search, accessibilityLabel: 'Buscar', onPress: () => router.push('/buscar') }, accionAvisos]}
       />

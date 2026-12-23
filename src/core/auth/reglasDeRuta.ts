@@ -107,6 +107,8 @@ export const REGLAS_DE_RUTA: readonly ReglaDeRuta[] = [
     pattern: /^\/ventas\/[^/]+\/editar(\/|$)/,
     requiere: { modulo: 'MOD_VENTAS', accion: 'update' },
   },
+  // Las jornadas de los vendedores son una capacidad propia: no alcanza ni hace falta MOD_VENTAS.
+  { prefix: '/ventas/jornadas', requiere: { modulo: 'CAP_VER_JORNADAS' } },
   // /ventas/nueva es alta (Create), igual que POST /api/v1/Ventas.
   { prefix: '/ventas/nueva', requiere: { modulo: 'MOD_VENTAS', accion: 'create' } },
   { prefix: '/ventas', requiere: { modulo: 'MOD_VENTAS' } },

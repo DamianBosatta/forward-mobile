@@ -3,6 +3,7 @@ import ConsolaChoferScreen from './logistica/consola'
 import { InicioScreen } from '@/features/inicio/components/InicioScreen'
 import { InicioDeposito } from '@/features/inicio/components/InicioDeposito'
 import { MiDiaScreen } from '@/features/inicio/components/MiDiaScreen'
+import { JornadaAlPie, JornadaEnInicio } from '@/features/jornada'
 import { varianteDeInicio } from '@/features/inicio/lib/varianteDeInicio'
 import { View } from 'react-native'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
@@ -26,11 +27,15 @@ export default function InicioRoute() {
   // En teléfono, Inicio lleva la barra de accesos rápidos: Nueva venta al centro si puede vender; la del chofer, "Mi ruta" y "Cobros".
   return (
     <ConAccesosRapidos activa="inicio">
-      {/* En tablet "Nueva venta" es la pastilla flotante (accionPrincipal): sin permiso de vender (chofer, depósito) no se dibuja. */}
-      <View style={{ flex: 1 }}>
-        {variante === 'chofer' ? <ConsolaChoferScreen /> : variante === 'gestion' ? <InicioScreen /> : variante === 'deposito' ? <InicioDeposito /> : <MiDiaScreen />}
-        <AccionPrincipalFab seccion="inicio" />
-      </View>
+      <JornadaEnInicio>
+        {/* En tablet "Nueva venta" es la pastilla flotante (accionPrincipal): sin permiso de vender (chofer, depósito) no se dibuja. */}
+        <View style={{ flex: 1 }}>
+          {variante === 'chofer' ? <ConsolaChoferScreen /> : variante === 'gestion' ? <InicioScreen /> : variante === 'deposito' ? <InicioDeposito /> : <MiDiaScreen />}
+          <AccionPrincipalFab seccion="inicio" />
+        </View>
+        {/* Mi día lleva la jornada adentro; los otros inicios (quien vende y además maneja o gestiona), al pie. */}
+        {variante === 'vendedor' ? null : <JornadaAlPie />}
+      </JornadaEnInicio>
     </ConAccesosRapidos>
   )
 }

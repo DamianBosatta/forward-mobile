@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { idDeRuta, opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { useColors } from '@/libs/theme'
+import { ExigeJornada } from '@/features/jornada'
 import { CobroEnPasos } from '@/features/cuentas/components/CobroEnPasos'
 
 /**
@@ -17,7 +18,9 @@ export default function RegistrarCobroScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <CobroEnPasos socioId={socioId || undefined} medioInicial={medio} onVolver={() => router.back()} />
+      <ExigeJornada>
+        <CobroEnPasos socioId={socioId || undefined} medioInicial={medio} onVolver={() => router.back()} />
+      </ExigeJornada>
     </View>
   )
 }

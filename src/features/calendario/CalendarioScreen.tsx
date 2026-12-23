@@ -1,9 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space, typeScale, useColors } from '@/libs/theme'
-import { Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui/fw'
+import { BottomSheet, Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { Esqueletos } from '@/features/clientes/components/Esqueletos'
@@ -22,11 +22,16 @@ import { cargarVista, guardarVista, type Vista } from './vista'
 import { useEntregasDelCalendario } from './entregas'
 import { ControlesCalendario } from './ControlesCalendario'
 import { VistaSemanal } from './VistaSemanal'
+import { TarjetaLevantada, useArrastre } from './ArrastreSemana'
+import { ReprogramarForm } from './ReprogramarForm'
 import { GrillaMensual } from './GrillaMensual'
 import { ListaDeEventos } from './ListaDeEventos'
 import { NuevoEventoSheet, type Precarga } from './NuevoEventoSheet'
 import { NuevaTareaSheet } from './NuevaTareaSheet'
 import { EventoSheet } from './EventoSheet'
+import { AvisoDeMovido } from './AvisoDeMovido'
+import type { Movido } from './ReprogramarForm'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 /** Cuántos días abarca la Agenda, como la web (entra de sobra en el tope de 93 que acepta la API). */
 const DIAS_DE_AGENDA = 30
@@ -50,13 +55,15 @@ interface Props {
   avisosSinLeer?: number
   /** Pasa a la bandeja; sin esto no se muestra el selector. */
   onIrAAvisos?: () => void
+  /** Abre las hojas de ruta ("Ver el viaje"); solo se ofrece con MOD_VIAJES leer. */
+  onVerViajes?: () => void
 }
 
 /**
  * Calendario como la web (CalendarioPage): Semana (por defecto, recordada en el teléfono), Mes, Día o Agenda, con
  * filtros por tipo y depósito y colores por estado. Qué trae lo decide el servidor; acá solo se decide qué se ofrece.
  */
-export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avisosSinLeer, onIrAAvisos }: Props) {
+export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avisosSinLeer, onIrAAvisos, onVerViajes }: Props) {
   const { isTablet, isTabletLandscape } = useResponsive()
   const c = useColors()
   const insets = useSafeAreaInsets()
@@ -78,6 +85,14 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   // La precarga de una venta vale para el primer evento; después, el botón abre uno en blanco.
   const [conPrecarga, setConPrecarga] = useState(precarga ?? null)
   const [abierto, setAbierto] = useState<EventoCalendario | null>(null)
+  const [movido, setMovido] = useState<Movido | null>(null)
+  const [soltado, setSoltado] = useState<{ evento: EventoCalendario; destino: string } | null>(null)
+  const cerrarAviso = useCallback(() => setMovido(null), [])
+  /** Tocar abre el detalle, aunque la vez anterior se haya entrado directo a "Reprogramar". */
+  const abrir = (e: EventoCalendario) => { setAReprogramar(false); setAbierto(e) }
+  const puedeVerViajes = useAuthStore((s) => s.canDo('MOD_VIAJES', 'read'))
+  const verViaje = onVerViajes && puedeVerViajes ? () => { setAbierto(null); setSoltado(null); onVerViajes() } : undefined
+  const quedoMovido = (m: Movido) => { setAbierto(null); setSoltado(null); setElegido(m.fecha); setMovido(m) }
 
   const semana = useMemo(() => semanaDelDia(ancla), [ancla])
   const mes = useMemo(() => mesDelDia(ancla), [ancla])
@@ -115,7 +130,9 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
         : `Desde ${tituloDia(ancla).toLowerCase()}`
 
   // Al abrir, la semana se para en hoy (una sola vez: después manda la persona).
-  const scroll = useRef<ScrollViewInstance>(null)
+  const [aReprogramar, setAReprogramar] = useState(false)
+  const arrastre = useArrastre({ hoy, dias: semana.map((d) => d.fecha), onSoltar: (evento, destino) => setSoltado({ evento, destino }) })
+  const scroll = arrastre.scroll
   const yDeLaVista = useRef(0)
   const yaSeParo = useRef(false)
   const pararEnHoy = (y: number) => {
@@ -140,8 +157,18 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
       <Button label={reintentar.label} variant="secundario" onPress={reintentar.onPress} />
     </View>
   ) : vista === 'semana' ? (
-    <View onLayout={(e) => { yDeLaVista.current = e.nativeEvent.layout.y }}>
-      <VistaSemanal dias={semana} hoy={hoy} porDia={porDia} onAbrir={setAbierto} entregas={entregas} onHoyMedido={pararEnHoy} />
+    <View testID="semana-del-calendario" onLayout={(e) => { yDeLaVista.current = e.nativeEvent.layout.y; arrastre.medirInicio(space[4] + e.nativeEvent.layout.y) }}>
+      <VistaSemanal
+        dias={semana}
+        hoy={hoy}
+        porDia={porDia}
+        onAbrir={abrir}
+        entregas={entregas}
+        onHoyMedido={pararEnHoy}
+        arrastre={arrastre}
+        onReprogramar={(e) => { setAReprogramar(true); setAbierto(e) }}
+        onVerViaje={verViaje}
+      />
     </View>
   ) : vista === 'mes' ? (
     <>
@@ -153,7 +180,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
       dias={Array.from({ length: vista === 'dia' ? 1 : DIAS_DE_AGENDA }, (_, i) => sumarDias(ancla, i))}
       hoy={hoy}
       porDia={porDia}
-      onAbrir={setAbierto}
+      onAbrir={abrir}
       etiqueta={vista === 'dia' ? 'Calendario diario' : 'Agenda'}
     />
   )
@@ -163,29 +190,33 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
       <TopBar title="Calendario" leading={menu} />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
-          <ScrollView ref={scroll} testID="calendario" style={{ flex: 1 }} contentContainerStyle={{ padding: space[4], paddingBottom: space[12] }}>
-            <FormContainer style={{ gap: space[3] }}>
-              {!isTablet && onIrAAvisos ? <CalendarioAvisosTabs actual="calendario" sinLeer={avisosSinLeer} onElegir={onIrAAvisos} /> : null}
-              <ControlesCalendario
-                vista={vista}
-                onVista={elegirVista}
-                titulo={titulo}
-                onMover={mover}
-                onHoy={() => setElegido(null)}
-                ofrecidos={ofrecidos}
-                activos={activos}
-                onAlternar={alternar}
-                depositos={veTodosLosDepositos && depositos.length > 0 ? depositos : null}
-                deposito={deposito}
-                onDeposito={setDeposito}
-              />
-              {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
-              {contenido}
-              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-                Ves tus eventos personales. Los vencimientos de cheques y compras aparecen solo si tu puesto los puede ver.
-              </Text>
-            </FormContainer>
-          </ScrollView>
+          <View ref={arrastre.lista} collapsable={false} style={{ flex: 1 }}>
+            <ScrollView {...arrastre.propsDeLaLista} ref={scroll} testID="calendario" style={{ flex: 1 }} contentContainerStyle={{ padding: space[4], paddingBottom: space[12] }}>
+              <FormContainer style={{ gap: space[3] }}>
+                {!isTablet && onIrAAvisos ? <CalendarioAvisosTabs actual="calendario" sinLeer={avisosSinLeer} onElegir={onIrAAvisos} /> : null}
+                <ControlesCalendario
+                  vista={vista}
+                  onVista={elegirVista}
+                  titulo={titulo}
+                  onMover={mover}
+                  onHoy={() => setElegido(null)}
+                  ofrecidos={ofrecidos}
+                  activos={activos}
+                  onAlternar={alternar}
+                  depositos={veTodosLosDepositos && depositos.length > 0 ? depositos : null}
+                  deposito={deposito}
+                  onDeposito={setDeposito}
+                />
+                {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt || undefined} /> : null}
+                {contenido}
+                <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
+                  Ves tus eventos personales. Los vencimientos de cheques y compras aparecen solo si tu puesto los puede ver.
+                </Text>
+              </FormContainer>
+            </ScrollView>
+            <TarjetaLevantada arrastre={arrastre} />
+          </View>
+          {movido ? <AvisoDeMovido key={movido.deshacer} movido={movido} onCerrar={cerrarAviso} /> : null}
           <View style={{ padding: space[4], paddingBottom: space[4] + insets.bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
             <View style={{ gap: space[2] }}>
               <Button label="Nuevo evento" icon={Plus} onPress={() => setCreando(true)} />
@@ -221,11 +252,27 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
       {abierto ? (
         <EventoSheet
           evento={abierto}
-          onCerrar={() => setAbierto(null)}
+          reprogramarAlAbrir={aReprogramar}
+          onCerrar={() => { setAbierto(null); setAReprogramar(false) }}
           onMovido={(fecha) => { setAbierto(null); setElegido(fecha) }}
           onAbrirVenta={onAbrirVenta}
           onCobrar={onCobrar}
+          hoy={hoy}
+          onReprogramado={(m) => { setAReprogramar(false); quedoMovido(m) }}
+          onVerViaje={verViaje}
         />
+      ) : null}
+      {soltado ? (
+        <BottomSheet visible onClose={() => setSoltado(null)} accessibilityLabel={`Mover ${soltado.evento.titulo}`}>
+          <ReprogramarForm
+            evento={soltado.evento}
+            destino={soltado.destino}
+            hoy={hoy}
+            onCancelar={() => setSoltado(null)}
+            onListo={quedoMovido}
+            onVerViaje={verViaje}
+          />
+        </BottomSheet>
       ) : null}
     </View>
   )

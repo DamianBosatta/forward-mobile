@@ -141,12 +141,50 @@ export const AdjustStockCommandSchema = z.object({
   tipoMovimiento: TipoMovimientoStockSchema.optional(),
 })
 
+export const ChequeDetalleItemSchema = z.object({
+  banco: z.string().min(1).nullable().optional(),
+  fechaEmision: z.string().optional(),
+  fechaPago: z.string().optional(),
+  imagenUrl: z.string().nullable().optional(),
+  monto: z.number().gt(0).optional(),
+  numero: z.string().min(1).nullable().optional(),
+  titular: z.string().min(1).nullable().optional(),
+})
+
+export const LineaCobroEntregaInputSchema = z.object({
+  cheques: z.array(ChequeDetalleItemSchema).nullable().optional(),
+  fotoUrl: z.string().nullable().optional(),
+  medioPagoId: z.string().optional(),
+  monto: z.number().optional(),
+})
+
+export const AgregarCobroTardioCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  clienteId: z.string().optional(),
+  lineas: z.array(LineaCobroEntregaInputSchema).nullable().optional(),
+  paradaId: z.string().nullable().optional(),
+})
+
+export const AgregarEntregaTardiaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  evidenciaUrl: z.string().nullable().optional(),
+  nombreReceptor: z.string().nullable().optional(),
+  observaciones: z.string().nullable().optional(),
+  ventaId: z.string().optional(),
+})
+
 export const AgregarParadaRequestSchema = z.object({ ventaId: z.string().optional() })
 
 export const AgregarProveedorAProductoCommandSchema = z.object({
   codigoProveedor: z.string().max(100).nullable().optional(),
   esHabitual: z.boolean().optional(),
   socioId: z.string().optional(),
+})
+
+export const AgregarVisitaTardiaCommandSchema = z.object({
+  claveIdempotencia: z.string().nullable().optional(),
+  clienteId: z.string().optional(),
+  observaciones: z.string().max(500).nullable().optional(),
 })
 
 export const SentidoAjusteCuentaSchema = z.enum(['AFavor', 'EnContra'])
@@ -160,6 +198,18 @@ export const AjustarCuentaSocioCommandSchema = z.object({
   sentido: SentidoAjusteCuentaSchema.optional(),
   socioId: z.string().optional(),
   tipoCuenta: TipoCuentaSocioSchema.optional(),
+})
+
+export const CambioCantidadDtoSchema = z.object({
+  detalleId: z.string().optional(),
+  nuevaCantidad: z.number().optional(),
+})
+
+export const AjustarPedidoEnViajeCommandSchema = z.object({
+  cambios: z.array(CambioCantidadDtoSchema).min(1).nullable().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
+  motivo: z.string().min(1).max(500).nullable().optional(),
+  version: z.number().int().optional(),
 })
 
 export const AjustarStockFiscalCommandSchema = z.object({
@@ -412,6 +462,10 @@ export const CambiarEstadoTareaCommandSchema = z.object({ estado: EstadoTareaSch
 
 export const CambiarEstadoVarianteRequestSchema = z.object({ activo: z.boolean().optional() })
 
+export const CambiarUbicacionDeJornadaCommandSchema = z.object({
+  conUbicacion: z.boolean().optional(),
+})
+
 export const CancelCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
@@ -542,6 +596,8 @@ export const CerrarCajaConArqueoRequestSchema = z.object({
   saldoFinalDeclarado: z.number().optional(),
 })
 
+export const CerrarJornadaCommandSchema = z.object({ cerradaEn: z.string().optional() })
+
 export const CerrarSesionRequestSchema = z.object({
   refreshToken: z.string().nullable().optional(),
 })
@@ -557,23 +613,6 @@ export const ChangePasswordCommandSchema = z.object({
   currentPassword: z.string().min(1).nullable().optional(),
   email: z.string().min(1).nullable().optional(),
   newPassword: z.string().nullable().optional(),
-})
-
-export const ChequeDetalleItemSchema = z.object({
-  banco: z.string().min(1).nullable().optional(),
-  fechaEmision: z.string().optional(),
-  fechaPago: z.string().optional(),
-  imagenUrl: z.string().nullable().optional(),
-  monto: z.number().gt(0).optional(),
-  numero: z.string().min(1).nullable().optional(),
-  titular: z.string().min(1).nullable().optional(),
-})
-
-export const LineaCobroEntregaInputSchema = z.object({
-  cheques: z.array(ChequeDetalleItemSchema).nullable().optional(),
-  fotoUrl: z.string().nullable().optional(),
-  medioPagoId: z.string().optional(),
-  monto: z.number().optional(),
 })
 
 export const CobrarParadaCobroCommandSchema = z.object({
@@ -601,9 +640,20 @@ export const ConciliarPagoCommandSchema = z.object({
   usuarioGeneradorId: z.string().optional(),
 })
 
+export const AccionPrecioVentaSchema = z.enum(['Actualizar', 'Mantener'])
+
+export const EleccionDePrecioSchema = z.object({
+  accion: AccionPrecioVentaSchema.optional(),
+  precioVentaActual: z.number().optional(),
+  precioVentaActualizado: z.number().optional(),
+  productoId: z.string().optional(),
+})
+
 export const ConfirmarCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   compraId: z.string().optional(),
+  costosRevisados: z.boolean().optional(),
+  eleccionesDePrecio: z.array(EleccionDePrecioSchema).nullable().optional(),
   usuarioId: z.string().optional(),
 })
 
@@ -632,6 +682,8 @@ export const ConfirmarTransferenciaStockCommandSchema = z.object({
 export const ConfirmarYRecibirCompraCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   comprobante: ComprobanteCompraInputSchema.optional(),
+  costosRevisados: z.boolean().optional(),
+  eleccionesDePrecio: z.array(EleccionDePrecioSchema).nullable().optional(),
   fechaFacturaProveedor: z.string().nullable().optional(),
   gastosOperativos: z.number().nullable().optional(),
   version: z.number().int().nullable().optional(),
@@ -1188,11 +1240,6 @@ export const EditarTransferenciaStockCommandSchema = z.object({
   version: z.number().int().nullable().optional(),
 })
 
-export const CambioCantidadDtoSchema = z.object({
-  detalleId: z.string().optional(),
-  nuevaCantidad: z.number().optional(),
-})
-
 export const EditarVentaDepositoCommandSchema = z.object({
   cambios: z.array(CambioCantidadDtoSchema).min(1).nullable().optional(),
   motivo: z.string().min(1).max(500).nullable().optional(),
@@ -1383,6 +1430,12 @@ export const GuardarPresupuestoCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   ventaId: z.string().optional(),
   version: z.number().int().optional(),
+})
+
+export const IniciarJornadaCommandSchema = z.object({
+  conUbicacion: z.boolean().optional(),
+  id: z.string().optional(),
+  iniciadaEn: z.string().optional(),
 })
 
 export const IniciarPreparacionMasivaRequestSchema = z.object({
@@ -1718,6 +1771,10 @@ export const PosicionViajeInputSchema = z.object({
   velocidadKmh: z.number().nullable().optional(),
 })
 
+export const RegistrarPosicionesJornadaCommandSchema = z.object({
+  posiciones: z.array(PosicionViajeInputSchema).min(1).nullable().optional(),
+})
+
 export const RegistrarPosicionesViajeCommandSchema = z.object({
   posiciones: z.array(PosicionViajeInputSchema).min(1).nullable().optional(),
 })
@@ -1793,6 +1850,14 @@ export const ReprogramarEntregaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   nuevaFechaEntrega: z.string().optional(),
   ventaId: z.string().optional(),
+})
+
+export const ReprogramarTareaCommandSchema = z.object({
+  deshacer: z.string().nullable().optional(),
+  fecha: z.string().optional(),
+  fechaOriginal: z.string().nullable().optional(),
+  hora: z.string().nullable().optional(),
+  motivo: z.string().nullable().optional(),
 })
 
 export const ResolverNotaCreditoCommandSchema = z.object({

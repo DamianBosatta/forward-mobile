@@ -30,6 +30,7 @@ export default function CalendarioRoute() {
       nuevo={nuevo === '1'}
       avisosSinLeer={sinLeer}
       onIrAAvisos={() => router.push('/avisos' as never)}
+      onVerViajes={() => router.push('/(tabs)/logistica/hojas')}
       precarga={precarga}
       onAbrirVenta={(id) => router.push({ pathname: '/(tabs)/ventas/[id]', params: { id } })}
       onCobrar={(socioId) => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId } })}

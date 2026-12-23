@@ -13,7 +13,8 @@ import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
-import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
+import { diaArgentina } from '@/core/utils/fecha'
+import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { puedeAbrir } from '@/core/auth/reglasDeRuta'
 import { permisosDesde } from '@/features/auth/lib/permisos'
 import { DepositoSesion } from '@/features/deposito-sesion'
@@ -21,9 +22,6 @@ import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useDashboardResumen } from '../api/queries'
 import { ParaPrepararInicio } from './ParaPrepararInicio'
 import { BloqueCargando, ErrorConReintentar, FilaDeInicio, HeroCargando, HeroDeInicio, ListaEnTarjeta, SeccionDeInicio } from './PiezasDeInicio'
-
-const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 /**
  * Inicio de depósito (dirección A, "Depósito / preparación"): lo que el depósito resuelve con sus permisos de hoy,
@@ -38,7 +36,6 @@ export function InicioDeposito() {
   const insetInferior = useInsetInferior()
   const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
   const ahora = useAhoraArgentina()
-  const hoy = partesArgentina(ahora)
   const veStock = canDo('MOD_STOCK', 'read')
   const veCompras = canDo('MOD_COMPRAS', 'read')
   // Lo mismo que abre el tablero de picking (MOD_VIAJES + operar depósito o armar viajes): sin eso no se ofrece ni se consulta.
@@ -109,7 +106,7 @@ export function InicioDeposito() {
       <TopBar
         logo
         title={`Hola, ${nombre}`.trim()}
-        subtitle={`${DIAS[hoy.diaSemana]} ${hoy.dia} de ${MESES[hoy.mes]}`}
+        subtitle={nombreLargo(diaDe(ahora))}
         leading={menu}
         actions={[{ icon: Search, accessibilityLabel: 'Buscar', onPress: () => router.push('/buscar') }, accionAvisos]}
       />
