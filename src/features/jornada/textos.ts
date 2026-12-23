@@ -52,7 +52,7 @@ export const TEXTOS = {
     texto: (hora: string) => `Tu jornada se cerró sola a las ${hora}. Acordate de cerrarla al terminar.`,
     entendido: 'Entendido',
   },
-  avisoGps: { notificationTitle: 'Jornada en curso', notificationBody: 'Se guarda tu recorrido.' },
+  avisoGps: { notificationTitle: 'Recorrido en curso', notificationBody: 'Se guarda tu recorrido.' },
   recordatorio: {
     titulo: 'Cerrá tu jornada',
     texto: (horaDeCierre: string) => `Sigue abierta. A las ${horaDeCierre} se cierra sola.`,

@@ -295,7 +295,7 @@ describe('quien maneja y vende a la vez (D5)', () => {
     expect(JSON.stringify(visible)).not.toMatch(/oficina|viaje/i)
     aPrimerPlano()
     await revisarRegistro(U)
-    expect(ultimoAviso()?.notificationTitle).toBe('Jornada en curso')
+    expect(ultimoAviso()?.notificationTitle).toBe('Recorrido en curso')
   })
 
   it('un cambio de red en segundo plano, después de apagar y prender la ubicación, no corta el viaje ni la jornada', async () => {
