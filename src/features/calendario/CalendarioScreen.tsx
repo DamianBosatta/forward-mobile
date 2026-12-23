@@ -157,7 +157,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
       <Button label={reintentar.label} variant="secundario" onPress={reintentar.onPress} />
     </View>
   ) : vista === 'semana' ? (
-    <View onLayout={(e) => { yDeLaVista.current = e.nativeEvent.layout.y }}>
+    <View testID="semana-del-calendario" onLayout={(e) => { yDeLaVista.current = e.nativeEvent.layout.y; arrastre.medirInicio(space[4] + e.nativeEvent.layout.y) }}>
       <VistaSemanal
         dias={semana}
         hoy={hoy}

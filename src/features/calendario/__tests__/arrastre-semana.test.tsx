@@ -14,7 +14,8 @@ const mockSize = { width: 390, isTablet: false, isTabletLandscape: false }
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => mockSize }))
 // La lista empieza arriba de todo y mide 800: así la posición del dedo es la posición dentro de la semana.
-jest.mock('../medir', () => ({ medir: (_ref: unknown, listo: (y: number, alto: number) => void) => listo(0, 800) }))
+let mockArriba = 0
+jest.mock('../medir', () => ({ medir: (_ref: unknown, listo: (y: number, alto: number) => void) => listo(mockArriba, 800) }))
 jest.mock('@/core/api/client', () => ({
   API_URL: 'http://api.test',
   ApiError: jest.requireActual('@/core/api/client').ApiError,
@@ -69,6 +70,7 @@ type Mando = { handlers: { onStart?: (e: never) => void; onUpdate?: (e: never) =
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockArriba = 0
   Object.assign(mockSize, { width: 390, isTablet: false, isTabletLandscape: false })
   useThemeStore.setState({ mode: 'light' })
   useAuthStore.setState({ user: { id: 'u1', username: 'g', roles: ['Empleado'], permissions: [{ module: 'MOD_VIAJES', canRead: true }] } as never })
@@ -123,6 +125,18 @@ describe('Arrastrar en la semana', () => {
     act(() => mando.handlers.onUpdate!({ absoluteY: PASADO } as never))
 
     expect(screen.getByText('Día pasado')).toBeOnTheScreen()
+  })
+
+  it('con la barra de arriba, los filtros y la lista corrida, cae en el día que está bajo el dedo', async () => {
+    mockArriba = 105
+    await pintar()
+    fireEvent(screen.getByTestId('semana-del-calendario'), 'layout', { nativeEvent: { layout: { x: 0, y: 184, width: 300, height: 900 } } })
+    fireEvent.scroll(screen.getByTestId('calendario'), { nativeEvent: { contentOffset: { x: 0, y: 50 } } })
+    // Relleno de la lista 16 + filtros 184 + mitad del sábado 450, menos lo corrido 50, más la barra 105.
+    arrastrarHasta(705)
+    fireEvent.press(await screen.findByRole('button', { name: 'Mover' }))
+
+    await waitFor(() => expect(mockPost.mock.calls[0][1]).toMatchObject({ fecha: '2026-10-10' }))
   })
 
   it('tocar sigue abriendo el detalle', async () => {

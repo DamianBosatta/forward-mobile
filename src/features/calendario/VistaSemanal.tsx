@@ -28,7 +28,7 @@ interface Props {
 export function VistaSemanal({ dias, hoy, porDia, onAbrir, entregas, onHoyMedido, arrastre, onReprogramar, onVerViaje }: Props) {
   const c = useColors()
   return (
-    <View ref={arrastre.semana} collapsable={false} accessibilityLabel="Calendario semanal" style={{ gap: space[2] }}>
+    <View accessibilityLabel="Calendario semanal" style={{ gap: space[2] }}>
       {dias.map((d) => {
         const delDia = porDia.get(d.fecha) ?? []
         const marca = entregas?.(d.fecha)

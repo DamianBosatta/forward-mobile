@@ -28,11 +28,12 @@ interface Opciones {
 export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
   const scroll = useRef<ScrollViewInstance>(null)
   const lista = useRef<ViewInstance>(null)
-  const semana = useRef<ViewInstance>(null)
+  /** Dónde empieza la semana dentro de lo que se desplaza. Por layout y no con `measure`: en el teléfono la ref de la semana llega vacía. */
+  const inicio = useRef(0)
   const zonas = useRef(new Map<string, ZonaDeDia>())
   const desplazado = useRef(0)
   const altos = useRef({ contenido: 0, lista: 0 })
-  const geo = useRef({ listaArriba: 0, listaAbajo: 0, semana: 0, desplazadoAlMedir: 0 })
+  const geo = useRef({ listaArriba: 0, listaAbajo: 0 })
   const dedo = useRef(0)
   const origen = useRef<EventoCalendario | null>(null)
   const destino = useRef<string | null>(null)
@@ -55,8 +56,9 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
 
   const actualizar = () => {
     const g = geo.current
+    if (!g.listaAbajo) return // todavía sin medir
     y.value = dedo.current - g.listaArriba - 30
-    const enSemana = dedo.current - g.semana + (desplazado.current - g.desplazadoAlMedir)
+    const enSemana = dedo.current - g.listaArriba + desplazado.current - inicio.current
     const dia = diaBajoElDedo([...zonas.current.values()].filter((z) => dias.includes(z.fecha)), enSemana)
     if (dia === destino.current || !origen.current) return
     destino.current = dia
@@ -76,13 +78,14 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
   }
 
   return {
-    scroll, lista, semana, levantado, motivo, hoy, y,
+    scroll, lista, levantado, motivo, hoy, y,
     propsDeLaLista: {
       scrollEnabled: !levantado,
       scrollEventThrottle: CUADRO_MS,
       onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { desplazado.current = e.nativeEvent.contentOffset.y },
       onContentSizeChange: (_ancho: number, alto: number) => { altos.current.contenido = alto },
     },
+    medirInicio: (top: number) => { inicio.current = top },
     medirDia: (fecha: string, top: number, alto: number) => { zonas.current.set(fecha, { fecha, top, alto }) },
     mostrarMotivo: (e: EventoCalendario) => {
       const texto = motivoParaNoMover(e)
@@ -101,7 +104,6 @@ export function useArrastre({ hoy, dias, onSoltar }: Opciones) {
         altos.current.lista = alto
         y.value = dedo.current - arriba - 30
       })
-      medir(semana, (arriba) => { geo.current.semana = arriba; geo.current.desplazadoAlMedir = desplazado.current })
       setLevantado({ evento: e, destino: e.fecha })
       parar()
       reloj.current = setInterval(correrSiHaceFalta, CUADRO_MS)
