@@ -123,6 +123,15 @@ const enCola = (prefijo: string) => {
   return clave ? (JSON.parse(disco().get(clave)!) as unknown[]).length : 0
 }
 
+const store = () => (require('@/features/auth/store/auth.store') as typeof import('@/features/auth/store/auth.store')).useAuthStore
+/** Otra persona entra en el mismo teléfono, con la app abierta. */
+const entraOtraPersona = () => store().setState({
+  user: { id: 'u2', username: 'beto', roles: [], permissions: [] } as never, accessToken: 'b1', refreshToken: 's1', isAuthenticated: true,
+})
+
+// The first load compiles every module and takes seconds: it does not count against the first test.
+beforeAll(() => { arrancar() }, 60_000)
+
 beforeEach(() => {
   mockDisco.clear()
   mockKeystore.roto = false
@@ -161,6 +170,25 @@ describe('S3: la lectura llega con la app cerrada y la sesión guardada', () => 
     // S3.6: la app figura en primer plano y ni la renovación ni el envío usan fetch.
     expect(pedidosPorFetch).toEqual([])
   })
+
+  it('viaje y jornada reciben 401 a la vez: el par nuevo ya está en el disco cuando sale cada reintento', async () => {
+    vigente = 'otro'
+    guardarSesion({ accessToken: 'a-vencido', refreshToken: 'r1' })
+    guardarViaje()
+    guardarJornada()
+    const reintentos: { url: string; enviado: string; enDisco: string }[] = []
+    instalarRed((p) => {
+      const enviado = p.encabezados.authorization
+      if (!p.url.endsWith('/connect/token') && enviado !== 'Bearer a-vencido') {
+        reintentos.push({ url: p.url, enviado, enDisco: `Bearer ${String(sesionGuardada()?.accessToken)}` })
+      }
+      return servidor(p)
+    })
+    arrancar()
+    await llega(10)
+    for (const ruta of [DEL_VIAJE, DE_LA_JORNADA]) expect(reintentos.some((r) => r.url.endsWith(ruta))).toBe(true)
+    for (const r of reintentos) expect(r.enviado).toBe(r.enDisco)
+  })
 })
 
 describe('S3.2: sin sesión guardada o con el almacén ilegible', () => {
@@ -185,6 +213,55 @@ describe('S3.2: sin sesión guardada o con el almacén ilegible', () => {
     await llega(10)
     expect([...pedidosPorXhr, ...pedidosPorFetch]).toEqual([])
     expect(disco()).toEqual(antes)
+  })
+
+  it('si el almacén se vuelve legible en el mismo proceso, sigue sin mandar ni tocar nada; el proceso siguiente manda con la sesión guardada', async () => {
+    guardarSesion({ accessToken: 'a1', refreshToken: 'r1' })
+    guardarViaje()
+    guardarJornada()
+    const antes = new Map(disco())
+    mockKeystore.roto = true
+    arrancar()
+    await llega(10)
+    mockKeystore.roto = false
+    await llega(16)
+    expect([...pedidosPorXhr, ...pedidosPorFetch]).toEqual([])
+    expect(disco()).toEqual(antes)
+    arrancar()
+    await llega(22)
+    expect(aceptados(DEL_VIAJE)).toEqual(['Bearer a1'])
+    expect(aceptados(DE_LA_JORNADA)).toEqual(['Bearer a1'])
+  })
+})
+
+describe('cambia la persona', () => {
+  it('queda un viaje guardado sin nadie en sesión y entra otra persona: el viaje se suelta y nada sale con su token', async () => {
+    guardarViaje()
+    arrancar()
+    await llega(10)
+    expect(disco().has('gps-viaje:activo')).toBe(true)
+    entraOtraPersona()
+    await llega(16)
+    expect(disco().has('gps-viaje:activo')).toBe(false)
+    expect([...pedidosPorXhr, ...pedidosPorFetch]).toEqual([])
+  })
+
+  it('entre el 401 y el reintento: el punto queda en la cola de quien lo registró y no sale con el token de la otra persona', async () => {
+    vigente = 'otro'
+    guardarSesion({ accessToken: 'a-vencido', refreshToken: 'r1' })
+    guardarViaje()
+    arrancar()
+    alRenovar = () => {
+      store().getState().logout()
+      entraOtraPersona()
+      return { status: 200, cuerpo: { access_token: 'a9', refresh_token: 'r9' } }
+    }
+    await llega(10)
+    expect(refrescos).toEqual(['r1'])
+    expect(pedidosPorXhr.filter((p) => p.url.endsWith(DEL_VIAJE)).map((p) => p.encabezados.authorization)).toEqual(['Bearer a-vencido'])
+    expect(enCola(`posiciones-viaje:${U}`)).toBe(1)
+    expect(estadoDeSesion()).toMatchObject({ user: { id: 'u2' }, accessToken: 'b1', refreshToken: 's1' })
+    expect(sesionGuardada()).toMatchObject({ user: { id: 'u2' }, accessToken: 'b1', refreshToken: 's1' })
   })
 })
 
@@ -224,6 +301,22 @@ describe('S3.3: la renovación falla sin pantallas', () => {
     await llega(16)
     expect([enCola('posiciones-viaje'), enCola('puntos-jornada')]).toEqual([0, 0])
     expect(estadoDeSesion().accessToken).toBe(vigente)
+  })
+
+  // Only `invalid_grant` says the refresh token is dead. A proxy or a WAF can answer any other 4xx once.
+  it.each<[string, RespuestaFalsa]>([
+    ['un 403 de un proxy', { status: 403, cuerpo: '<html>portal</html>' }], ['un 404 vacío', { status: 404 }], ['un 401 vacío', { status: 401 }],
+    ['un 400 que no es invalid_grant', { status: 400, cuerpo: { error: 'invalid_request' } }],
+  ])('%s no da por muerto el refresh token: la lectura siguiente, en el mismo proceso, vuelve a probar y sale todo', async (_, falla) => {
+    alRenovar = () => falla
+    arrancar()
+    await llega(10)
+    expect([enCola('posiciones-viaje'), enCola('puntos-jornada')]).toEqual([1, 1])
+    sesionIntacta()
+    alRenovar = () => undefined
+    await llega(16)
+    expect([enCola('posiciones-viaje'), enCola('puntos-jornada')]).toEqual([0, 0])
+    expect(sesionGuardada()).toMatchObject({ isAuthenticated: true, accessToken: vigente, refreshToken: refreshVigente })
   })
 })
 

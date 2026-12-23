@@ -35,14 +35,15 @@ export function configurarClienteDeLaSesion(
   })
 }
 
-/** The refresh token the server rejected while there were no screens. In memory: a new process may try it once more. */
+/** The refresh token the server answered `invalid_grant` to without screens. In memory: a new process may try it once more. */
 let rechazado: string | null = null
 
 /**
  * Android can start only the JS to deliver a location: no screen mounts and nobody configures the client. A rejected
  * renewal closes nothing here (without the app's query client a logout would leave its cache on disk): the points stay
- * queued, that refresh token is not sent again, and the app closes the session when it opens and configures the client
- * its own way. If someone already configured it, this does nothing.
+ * queued and the app closes the session when it opens and configures the client its own way. Only after `invalid_grant`
+ * that refresh token is not sent again: any other 4xx may come from a proxy, so the next reading tries once more. If
+ * someone already configured it, this does nothing.
  */
 export async function prepararClienteSinPantallas(): Promise<void> {
   if (clienteConfigurado()) return
@@ -52,7 +53,7 @@ export async function prepararClienteSinPantallas(): Promise<void> {
     if (clienteConfigurado()) return
   }
   configurarClienteDeLaSesion(
-    () => { rechazado = refreshGuardado() },
+    ({ invalidGrant }) => { if (invalidGrant) rechazado = refreshGuardado() },
     () => (refreshGuardado() === rechazado ? null : refreshGuardado()),
   )
 }

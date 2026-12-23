@@ -35,8 +35,27 @@ const refrescos = () => pedidosPorXhr.filter((p) => p.url.endsWith('/connect/tok
 const enDisco = () => (JSON.parse(storage.getString('forward-auth-secure-v2') ?? 'null') as { state: Record<string, unknown> } | null)?.state
 const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 const asentar = () => act(async () => { await dejarCorrer(); await new Promise((r) => setTimeout(r, 20)); await dejarCorrer() })
-const RECHAZO: RespuestaFalsa = { status: 400, cuerpo: { error: 'invalid_grant' } }
-const RENOVADO: RespuestaFalsa = { status: 200, cuerpo: { access_token: 'a2', refresh_token: 'r2' } }
+const RECHAZO = { status: 400, cuerpo: { error: 'invalid_grant' } }
+const RENOVADO = { status: 200, cuerpo: { access_token: 'a2', refresh_token: 'r2' } }
+
+/** A renewal the server has not answered yet: `contestar` delivers the answer. */
+const renovacionEnVuelo = ({ status, cuerpo }: { status: number; cuerpo: unknown }) => {
+  let contestar = () => {}
+  const Original = global.XMLHttpRequest
+  global.XMLHttpRequest = class {
+    onload?: () => void
+    status = status
+    responseText = JSON.stringify(cuerpo)
+    open() {}
+    setRequestHeader() {}
+    getAllResponseHeaders() { return '' }
+    send() { contestar = () => this.onload?.() }
+  } as never
+  const renovacion = attemptRefresh()
+  global.XMLHttpRequest = Original
+  return { renovacion, contestar: () => contestar() }
+}
+const OTRA_PERSONA = { user: { ...PERFIL, id: 'u2', username: 'beto' } as never, accessToken: 'b1', refreshToken: 's1', isAuthenticated: true }
 
 /** The client as a new process leaves it: connected to nobody. */
 const procesoNuevo = () => configureApiClient({ getToken: () => null, getRefreshToken: () => null, onTokensRefreshed: null as never, onUnauthorized: null as never })
@@ -71,25 +90,33 @@ describe('S3.3: the app opens after a renewal rejected without screens', () => {
     // `r1` was already rejected in this process by the test above.
     useAuthStore.setState({ refreshToken: 'r5' })
     await prepararClienteSinPantallas()
-    let contestar = () => {}
-    const Original = global.XMLHttpRequest
-    global.XMLHttpRequest = class {
-      onload?: () => void
-      status = 400
-      responseText = JSON.stringify({ error: 'invalid_grant' })
-      open() {}
-      setRequestHeader() {}
-      getAllResponseHeaders() { return '' }
-      send() { contestar = () => this.onload?.() }
-    } as never
-    const renovacion = attemptRefresh()
-    global.XMLHttpRequest = Original
+    const { renovacion, contestar } = renovacionEnVuelo(RECHAZO)
     renderHook(() => useAuthGuard(), { wrapper })
     contestar()
     await act(async () => { expect(await renovacion).toBe(false) })
     await asentar()
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
   })
+
+  it.each([['accepted', RENOVADO], ['rejected', RECHAZO]])(
+    'a renewal in flight without screens that is %s after a logout and the login of another person leaves the new session alone', async (_, respuesta) => {
+      useAuthStore.setState({ refreshToken: 'r6' })
+      await prepararClienteSinPantallas()
+      const { renovacion, contestar } = renovacionEnVuelo(respuesta)
+      const alRechazar = jest.fn()
+      useAuthStore.getState().logout()
+      configurarClienteDeLaSesion(alRechazar)
+      useAuthStore.setState(OTRA_PERSONA)
+      contestar()
+      expect(await renovacion).toBe(false)
+      expect(alRechazar).not.toHaveBeenCalled()
+      expect(useAuthStore.getState()).toMatchObject({ user: { id: 'u2' }, accessToken: 'b1', refreshToken: 's1', isAuthenticated: true })
+      expect(enDisco()).toMatchObject({ user: { id: 'u2' }, accessToken: 'b1', refreshToken: 's1' })
+
+      expect(await attemptRefresh()).toBe(true)
+      expect(refrescos()).toEqual(['s1'])
+      expect(enDisco()).toMatchObject({ user: { id: 'u2' }, accessToken: 'a2', refreshToken: 'r2' })
+    })
 })
 
 describe('S3.1: the app start and the sign-in behave as before', () => {
@@ -129,7 +156,10 @@ describe('S3.1: the app start and the sign-in behave as before', () => {
   })
 })
 
-it('the renewed pair reaches the disk even if a listener of the session throws', async () => {
+it('the renewed pair reaches the disk even if a listener of the session throws, exactly as the store writes it', async () => {
+  useAuthStore.getState().setTokens({ accessToken: 'a2', refreshToken: 'r2' })
+  const comoLaTienda = storage.getString('forward-auth-secure-v2')
+  useAuthStore.setState({ accessToken: 'a1', refreshToken: 'r1' })
   configurarClienteDeLaSesion(jest.fn())
   const soltar = useAuthStore.subscribe(() => { throw new Error('oyente roto') })
   try {
@@ -138,4 +168,29 @@ it('the renewed pair reaches the disk even if a listener of the session throws',
     soltar()
   }
   expect(enDisco()).toMatchObject({ accessToken: 'a2', refreshToken: 'r2', isAuthenticated: true, user: { id: 'u1' } })
+  expect(storage.getString('forward-auth-secure-v2')).toBe(comoLaTienda)
+})
+
+it.each([
+  ['logs out', () => useAuthStore.getState().logout(), { accessToken: null, refreshToken: null, isAuthenticated: false }],
+  ['opens another session', () => useAuthStore.setState(OTRA_PERSONA), { accessToken: 'b1', refreshToken: 's1', isAuthenticated: true }],
+])('if a listener %s during the renewal and a later one throws, that stays on disk and not the renewed pair', async (_, accion, queda) => {
+  configurarClienteDeLaSesion(jest.fn())
+  let hecho = false
+  const soltar = [
+    useAuthStore.subscribe(() => {
+      if (hecho) return
+      hecho = true
+      accion()
+    }),
+    useAuthStore.subscribe(() => { throw new Error('oyente roto') }),
+  ]
+  try {
+    await attemptRefresh()
+  } finally {
+    soltar.forEach((s) => s())
+  }
+  expect(hecho).toBe(true)
+  expect(useAuthStore.getState()).toMatchObject(queda)
+  expect(enDisco()).toMatchObject(queda)
 })
