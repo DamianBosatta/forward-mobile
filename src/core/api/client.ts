@@ -5,6 +5,7 @@ import { mmkvPersister } from '@/core/query/persistConfig'
 import { CATALOGO_DE_ERRORES, type CodigoError } from '@/libs/api-client/generated/codigos-error'
 import { numeroDeSesion } from '@/features/auth/lib/numeroDeSesion'
 import { ponerEncabezadoDepositoDeSesion } from './depositoSesion'
+import { pedirSinReloj, vaSinReloj, type OpcionesDeTransporte } from './pedidoSinReloj'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // API Client Base
@@ -151,7 +152,8 @@ export function configureApiClient(options: {
 export const esRechazoDefinitivoDelRefresh = (status: number): boolean =>
   status >= 400 && status < 500 && status !== 408 && status !== 429
 
-export async function attemptRefresh(): Promise<boolean> {
+/** `sinReloj`: lo pide un pedido que no puede esperar a que se prenda la pantalla ({@link OpcionesDeTransporte}). */
+export async function attemptRefresh(sinReloj?: boolean): Promise<boolean> {
   const refreshToken = _getRefreshToken?.()
   const sesion = numeroDeSesion()
   // Si ya hay un refresh en curso de esta misma sesión, esperar su resultado (mutex)
@@ -186,6 +188,7 @@ export async function attemptRefresh(): Promise<boolean> {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body,
+        sinReloj,
       })
 
       if (!response.ok) {
@@ -289,8 +292,8 @@ export function sondearSenal(limiteMs: number): Promise<boolean> {
   return fetchWithTimeout(`${API_URL}/health`, {}, limiteMs).then(() => true, () => false)
 }
 
-/** The one fetch with timeout: every request of the app (login and permissions included) goes through it. */
-export function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<Response> {
+/** `fetch` cortado a los `timeoutMs` con un reloj de JS. */
+function fetchConReloj(url: string, options: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
@@ -303,16 +306,28 @@ export function fetchWithTimeout(url: string, options: RequestInit = {}, timeout
     else delLlamador.addEventListener('abort', cancelar)
   }
 
-  const pedido = fetch(url, { ...options, signal: controller.signal })
+  return fetch(url, { ...options, signal: controller.signal })
     .finally(() => {
       clearTimeout(timeoutId)
       delLlamador?.removeEventListener('abort', cancelar)
     })
+}
+
+/**
+ * The one fetch with timeout: every request of the app (login and permissions included) goes through it. With the app in
+ * the background, or when the caller asks for it (`sinReloj`), a text request takes the path that needs no JS timer.
+ */
+export function fetchWithTimeout(
+  url: string, { sinReloj, ...options }: OpcionesDeTransporte = {}, timeoutMs: number = REQUEST_TIMEOUT_MS,
+): Promise<Response> {
+  const pedido = vaSinReloj({ sinReloj, body: options.body })
+    ? pedirSinReloj(url, options, timeoutMs)
+    : fetchConReloj(url, options, timeoutMs)
 
   if ((options.method ?? 'GET') === 'GET' && timeoutMs === REQUEST_TIMEOUT_MS) {
     const alTerminar = [..._oyentesDeLecturas].map((oyente) => oyente())
     const avisar = (fin: FinDeLectura) => alTerminar.forEach((terminar) => terminar(fin))
-    pedido.then(() => avisar('respondio'), () => avisar(delLlamador?.aborted ? 'cancelada' : 'sinRespuesta'))
+    pedido.then(() => avisar('respondio'), () => avisar(options.signal?.aborted ? 'cancelada' : 'sinRespuesta'))
   }
   return pedido
 }
@@ -414,7 +429,7 @@ export function leerError(cuerpo: unknown, status: number): ApiError {
 // ── Core fetch con auth ──────────────────────────────────────────────────────
 
 /** Las de fetch más un plazo propio para el request (MR-05: la subida de una foto con poca señal). */
-export interface OpcionesPedido extends RequestInit {
+export interface OpcionesPedido extends OpcionesDeTransporte {
   /** Cuánto se espera la respuesta antes de cortar. Sin él, los 15 s de siempre (`REQUEST_TIMEOUT_MS`). */
   plazoMs?: number
 }
@@ -436,11 +451,12 @@ export interface OpcionesGet extends OpcionesPedido {
 export async function reintentarTrasRenovar<T>(
   intento: (esReintento: boolean) => Promise<T>,
   noAutorizado: (resultado: T) => boolean,
+  sinReloj?: boolean,
 ): Promise<T> {
   const sesion = numeroDeSesion()
   const primero = await intento(false)
   if (!noAutorizado(primero)) return primero
-  const refreshed = numeroDeSesion() === sesion && (await attemptRefresh())
+  const refreshed = numeroDeSesion() === sesion && (await attemptRefresh(sinReloj))
   if (!refreshed || numeroDeSesion() !== sesion) throw new ApiError(401, 'Sesión expirada')
   return intento(true)
 }
@@ -449,7 +465,7 @@ export async function reintentarTrasRenovar<T>(
  * The one place that sends an authenticated request and, on a 401, renews the token once (mutex shared with every
  * caller) and retries with it. If the renewal fails it throws ApiError(401). Returns the final response, ok or not.
  */
-async function enviarConRenovacion(url: string, options: RequestInit, headers: Headers, timeoutMs?: number): Promise<Response> {
+async function enviarConRenovacion(url: string, options: OpcionesDeTransporte, headers: Headers, timeoutMs?: number): Promise<Response> {
   // El mismo id en el reintento: es el mismo pedido (TZ-01). Uno puesto a mano por quien llama no se pisa.
   if (!headers.has(ENCABEZADO_CORRELACION)) headers.set(ENCABEZADO_CORRELACION, nuevoIdDeCorrelacion())
   return reintentarTrasRenovar(
@@ -459,6 +475,8 @@ async function enviarConRenovacion(url: string, options: RequestInit, headers: H
       return fetchWithTimeout(url, { ...options, headers }, timeoutMs)
     },
     (r) => r.status === 401,
+    // La renovación nunca es un archivo: el `false` de una descarga no la alcanza.
+    options.sinReloj || undefined,
   )
 }
 
@@ -470,7 +488,8 @@ export async function descargarConAuth(url: string, options: RequestInit = {}): 
   const headers = new Headers(options.headers)
   const token = _getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  return enviarConRenovacion(url, options, headers, DESCARGA_TIMEOUT_MS)
+  // `sinReloj: false`: quien llama lee un archivo, y ese camino solo trae texto.
+  return enviarConRenovacion(url, { ...options, sinReloj: false }, headers, DESCARGA_TIMEOUT_MS)
 }
 
 async function fetchWithAuth<T>(
@@ -568,7 +587,7 @@ export const api = {
       (json, status) => unwrapConSobre<T, S>(json, status),
     )) ?? { data: undefined as T, sobre: null },
 
-  put: <T>(endpoint: string, body?: unknown, options: RequestInit = {}) =>
+  put: <T>(endpoint: string, body?: unknown, options: OpcionesPedido = {}) =>
     fetchWithAuth<T>(endpoint, {
       ...options,
       method: 'PUT',

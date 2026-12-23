@@ -103,32 +103,60 @@ function guardar(registro: Registro, lecturas: Location.LocationObject[]): boole
   return true
 }
 
-const espera = (ms: number) => new Promise<void>((listo) => { setTimeout(listo, ms) })
+/** Una ráfaga en curso. Con la pantalla apagada ningún reloj de JS corre: lo que espera termina recién al cortarla. */
+interface Rafaga {
+  cortada: boolean
+  /** Se cumple al cortarla. */
+  corte: Promise<void>
+  cortar: () => void
+}
 
-async function lecturaDeAhora(limiteMs: number): Promise<Location.LocationObject | null> {
-  let corte: ReturnType<typeof setTimeout> | undefined
+let enCurso: Rafaga | null = null
+
+function empezarRafaga(): Rafaga {
+  let soltar = () => {}
+  const rafaga: Rafaga = {
+    cortada: false,
+    corte: new Promise<void>((listo) => { soltar = listo }),
+    cortar: () => { rafaga.cortada = true; soltar() },
+  }
+  return rafaga
+}
+
+/** Termina la ráfaga en curso, esté esperando lo que esté: no guarda nada más y ya puede empezar otra. */
+function cortarRafaga(): void {
+  enCurso?.cortar()
+  enCurso = null
+}
+
+/** Espera `ms`, o hasta que se corte la ráfaga. */
+async function espera(ms: number, { corte }: Rafaga): Promise<void> {
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([new Promise<void>((listo) => { reloj = setTimeout(listo, ms) }), corte])
+  clearTimeout(reloj)
+}
+
+async function lecturaDeAhora(limiteMs: number, rafaga: Rafaga): Promise<Location.LocationObject | null> {
   try {
     return await Promise.race([
       // Sin diálogos: esto corre con la app en segundo plano.
       precisionGps().then((accuracy) => Location.getCurrentPositionAsync({ accuracy, mayShowUserSettingsDialog: false })),
-      new Promise<null>((listo) => { corte = setTimeout(() => listo(null), limiteMs) }),
+      espera(limiteMs, rafaga).then(() => null),
     ])
   } catch {
     return null
-  } finally {
-    clearTimeout(corte)
   }
 }
 
-let enRafaga = false
-
 /**
  * Lecturas más seguidas hasta la próxima de la tarea. Se piden desde acá, sin rearmar la tarea: en segundo plano Android
- * no lo permite, y además no cambia nada de lo que se ve en el teléfono.
+ * no lo permite, y además no cambia nada de lo que se ve en el teléfono. Con la pantalla apagada no hay relojes que las
+ * pidan: la próxima lectura de la tarea la corta, y mientras tanto se guarda una por cada lectura de la tarea.
  */
 async function rafaga(jornadaId: string): Promise<void> {
-  if (enRafaga) return
-  enRafaga = true
+  if (enCurso) return
+  const esta = empezarRafaga()
+  enCurso = esta
   try {
     const empezo = Date.now()
     for (let n = 1; ; n++) {
@@ -137,15 +165,18 @@ async function rafaga(jornadaId: string): Promise<void> {
       const paso = antes.estado.ajustes.segundosEntrePuntosEnVivo * 1000
       const turno = empezo + n * paso
       if (turno > empezo + INTERVALO_TAREA_MS - paso / 2) return
-      await espera(Math.max(0, turno - Date.now()))
+      await espera(Math.max(0, turno - Date.now()), esta)
+      if (esta.cortada) return
       const registro = registroActivo()
       if (registro?.jornada.id !== jornadaId || !estaEnVivo(jornadaId)) return
-      const lectura = await lecturaDeAhora(paso)
+      const lectura = await lecturaDeAhora(paso, esta)
+      if (esta.cortada) return
       const ahora = registroActivo()
       if (lectura && ahora?.jornada.id === jornadaId && guardar(ahora, [lectura])) await sincronizarJornada(ahora.usuarioId)
+      if (esta.cortada) return
     }
   } finally {
-    enRafaga = false
+    if (enCurso === esta) enCurso = null
   }
 }
 
@@ -164,6 +195,7 @@ async function consultar({ usuarioId, jornada, estado }: Registro): Promise<void
 }
 
 async function alRecibir(lecturas: Location.LocationObject[]): Promise<void> {
+  cortarRafaga()
   const registro = registroActivo()
   if (!registro) return
   if (guardar(registro, lecturas)) {
@@ -187,6 +219,7 @@ useAuthStore.subscribe((estado, antes) => {
   if (!salio && antes.user?.id === estado.user?.id) return
   const usuarioId = estado.user?.id
   if (usuarioId && usuarioId !== antes.user?.id) anotarSesion(usuarioId)
+  cortarRafaga()
   olvidarEnVivo()
   olvidarSinPermiso()
   useUiJornada.getState().limpiar()

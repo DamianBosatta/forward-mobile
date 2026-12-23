@@ -2,6 +2,7 @@ import React from 'react'
 import { AppState, BackHandler, Text, TextInput } from 'react-native'
 import * as Location from 'expo-location'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { instalarRed } from '@/core/api/__testing__/pantallaApagada'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { api } from '@/core/api/client'
 import { logger } from '@/core/utils/logger'
@@ -294,8 +295,10 @@ describe('con la app abierta o en segundo plano', () => {
   const loc = Location as jest.Mocked<typeof Location>
   let alCambiar: ((estado: string) => void)[] = []
   let andando = true
+  const { fetch: fetchReal, XMLHttpRequest: xhrReal } = global
 
   beforeEach(() => {
+    instalarRed(() => 'sinRed')
     alCambiar = []
     andando = true
     pantalla.currentState = 'active'
@@ -313,6 +316,7 @@ describe('con la app abierta o en segundo plano', () => {
   })
   afterEach(() => {
     jest.restoreAllMocks()
+    Object.assign(global, { fetch: fetchReal, XMLHttpRequest: xhrReal })
     mockConSenal = true
     loc.startLocationUpdatesAsync.mockImplementation(async () => {})
     loc.stopLocationUpdatesAsync.mockImplementation(async () => {})
@@ -344,8 +348,16 @@ describe('con la app abierta o en segundo plano', () => {
 })
 
 describe('lo que queda en el log', () => {
-  const responde = (status: number) => jest.spyOn(global, 'fetch').mockImplementation(async () => new Response('{}', { status }))
-  afterEach(() => jest.restoreAllMocks())
+  // La jornada no pide con `fetch` (ver `pedidoSinReloj`): se contesta igual por los dos caminos.
+  const { fetch: fetchReal, XMLHttpRequest: xhrReal } = global
+  const responde = (status: number) => {
+    instalarRed(() => ({ status, cuerpo: {} }))
+    jest.spyOn(global, 'fetch').mockImplementation(async () => new Response('{}', { status }))
+  }
+  afterEach(() => {
+    jest.restoreAllMocks()
+    Object.assign(global, { fetch: fetchReal, XMLHttpRequest: xhrReal })
+  })
 
   it.each([400, 403, 404, 409, 429, 500, 503])('una consulta en curso que falla con %s no se registra', async (status) => {
     const logs = (['warn', 'error'] as const).map((n) => jest.spyOn(logger, n).mockImplementation(() => {}))
