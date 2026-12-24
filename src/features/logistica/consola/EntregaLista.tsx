@@ -58,7 +58,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
               <Check size={52} color={c.lime} strokeWidth={3} />
             </View>
-            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, color: c.ink, textAlign: 'center' }}>Entrega lista</Text>
+            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: 42, color: c.ink, textAlign: 'center' }}>Entrega lista</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.ink, textAlign: 'center' }}>{parada.clienteNombre}</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink, textAlign: 'center' }}>
               {`${textoPiezas(piezas)} · cobrado ${formatImporte(cobrado)}`}
@@ -73,8 +73,8 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             {sigue ? (
               <View accessibilityLabel="Próxima parada" style={{ gap: space[1] }}>
                 <Text style={{ ...typeScale.etiqueta, color: c.textSecondary, textTransform: 'uppercase' }}>{tituloDeLoQueSigue}</Text>
-                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.clienteNombre}</Text>
-                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.direccion}</Text> : null}
+                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.direccion || sigue.clienteNombre}</Text>
+                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.clienteNombre}</Text> : null}
               </View>
             ) : (
               <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{TEXTO_ULTIMA_PARADA}</Text>
