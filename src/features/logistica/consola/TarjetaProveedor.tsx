@@ -4,6 +4,8 @@ import { Check, Truck } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { esperaDeshacer, hayReporteEsperando, leerCola, useSaleDetras } from '@/features/logistica/cola'
 import {
   PARADA_PROVEEDOR_HECHA, PARADA_PROVEEDOR_NO_HECHA, PARADA_PROVEEDOR_PENDIENTE,
   claveParadaProveedorHecha, montoAPagar, tareaDeProveedor, type ParadaProveedor,
@@ -25,10 +27,15 @@ interface Props {
  * A supplier stop inside the route (T13/S20): same position and numbering as the client stops, with its own look
  * (truck icon, "Proveedor" chip). "Pagar" shows the typed amount as a reminder: the app registers no payment.
  * "Hecha" sends one key per stop and ignores a second tap while it is in flight.
+ * What the stop has waiting in the queue goes out first. "Hecha" itself is never queued: if a "Deshacer" of the arrival
+ * cannot go out, it is not sent (the server would ignore that undo afterwards) and the driver taps again. An arrival
+ * does not stop it: the server takes it late. Neither does a report of another stop: the undo may wait behind it for long.
  */
 export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, onDeshacerLlegada }: Props) {
   const c = useColors()
   const marcar = useMarcarParadaProveedorHecha()
+  const usuarioId = useAuthStore((s) => s.user?.id) ?? ''
+  const { ordenando, vaDetras } = useSaleDetras(usuarioId)
   const ocupada = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const monto = montoAPagar(parada)
@@ -41,6 +48,12 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, on
     ocupada.current = true
     setError(null)
     try {
+      const detras = await vaDetras(parada.id)
+      const cola = leerCola(usuarioId)
+      if (detras && !hayReporteEsperando(cola) && esperaDeshacer(cola, parada.id)) {
+        setError('Falta enviar el "Deshacer" de la llegada a esta parada. Tocá Hecha de nuevo en un rato.')
+        return
+      }
       await marcar.mutateAsync({ hojaDeRutaId, paradaProveedorId: parada.id, cuerpo: { claveIdempotencia: claveParadaProveedorHecha(parada.id) } })
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo marcar la parada como hecha.'))
@@ -78,7 +91,7 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, on
           label="Hecha"
           icon={Check}
           accessibilityLabel={`Marcar como hecha: ${tarea} en ${parada.proveedorNombre}`}
-          loading={marcar.isPending}
+          loading={ordenando || marcar.isPending}
           onPress={alHecha}
         />
       ) : null}

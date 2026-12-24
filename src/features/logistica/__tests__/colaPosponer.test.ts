@@ -111,17 +111,16 @@ describe('when the server does not take it', () => {
     expect(leerCola(USUARIO)).toEqual([expect.objectContaining({ estado: expect.objectContaining({ tipo: 'esperando', fallosDelTope: 0 }) })])
   })
 
-  it('the server fails on it: the other stops go out in the same round; the delivery of its own stop waits behind, in order', async () => {
+  it('the server fails on it: everything else goes out in the same round, also the delivery of its own stop, and it keeps waiting', async () => {
     mockPost.mockImplementation((u: string) => (u.endsWith('/posponer') ? Promise.reject(rechazo(500)) : Promise.resolve({})))
     posponer({}, 1000)
     encolarAccion(USUARIO, entrega(), 2000)
     encolarAccion(USUARIO, cobro(), 3000)
     // `sinSenal`: something is still waiting, so the sender schedules another round.
     await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('sinSenal')
-    expect(urls()).toEqual(['/paradas/p1/posponer', '/paradas-cobro/pc1/cobrar'])
+    expect(urls()).toEqual(['/paradas/p1/posponer', '/paradas/p1/entregar', '/paradas-cobro/pc1/cobrar'])
     expect(leerCola(USUARIO)).toEqual([
       expect.objectContaining({ tipo: 'posponer', estado: { tipo: 'esperando', intentos: 1, fallosDelTope: 1 } }),
-      expect.objectContaining({ tipo: 'entrega', estado: { tipo: 'esperando', intentos: 0 } }),
     ])
   })
 

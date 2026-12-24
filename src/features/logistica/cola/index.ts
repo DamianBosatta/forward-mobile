@@ -2,7 +2,7 @@
 export { encolarAccion, leerCola, olvidarRevisarDeParada, quitarDeCola, resuelveParada, type AccionEnCola, type DatosAccion, type CuerpoNoEntrega } from './colaConsola'
 export { encolarPosponer } from './encolarPosponer'
 export { encolarLlegada, encolarDeshacerLlegada } from './encolarLlegada'
-export { esperaDeParada, llegadaEnPantalla } from './llegadas'
+export { esperaDeshacer, hayReporteEsperando, llegadaEnPantalla } from './llegadas'
 export { useSaleDetras } from './useSaleDetras'
 export { enviarPendientesConsola, type ResultadoRonda } from './enviarConsola'
 export { useColaConsola, useEnvioConsolaSinSenal } from './useColaConsola'

@@ -5,7 +5,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cambiarEstado, encolarAccion, leerCola, quitarDeCola, resuelveParada, type DatosAccion } from '../cola/colaConsola'
 import { encolarDeshacerLlegada, encolarLlegada } from '../cola/encolarLlegada'
 import { encolarPosponer } from '../cola/encolarPosponer'
-import { enviarPendientesConsola } from '../cola/enviarConsola'
+import { enviarPendientesConsola, saleDetras } from '../cola/enviarConsola'
 import { llegadaEnPantalla } from '../cola/llegadas'
 import { queEs } from '../cola/PildoraColaConsola'
 import { useHojaRutaGuardada, type ActiveHojaRuta } from '../store/hojaRutaGuardada.store'
@@ -33,6 +33,10 @@ const entrega = (paradaId: string, ahora: number) => encolarAccion(USUARIO, {
   cuerpo: { claveIdempotencia: `e-${paradaId}` }, cobrado: 0, conDevolucion: false,
 } as DatosAccion, ahora)
 const rechazo = (status: number, codigo?: string) => new ApiError(status, 'rechazado', [], codigo as never)
+/** The 15 s time limit of `api`: the request is aborted. */
+const seCuelga = () => new Promise((_, rechazar) => {
+  setTimeout(() => rechazar(Object.assign(new Error('Aborted'), { name: 'AbortError' })), 15_000)
+})
 const urls = () => mockPost.mock.calls.map(([u]) => (u as string).replace(HOJA, ''))
 const iso = (ms: number) => new Date(ms).toISOString()
 
@@ -60,21 +64,31 @@ describe('what goes to the server', () => {
 })
 
 describe('order per stop', () => {
-  it('arrive, postpone, arrive again and deliver go out in that order', async () => {
-    llegar(['p1'], 1000); posponer('p1', 2000); llegar(['p1'], 3000); entrega('p1', 4000)
-    await enviarPendientesConsola(USUARIO)
-    expect(urls()).toEqual(['/llegadas', '/paradas/p1/posponer', '/llegadas', '/paradas/p1/entregar'])
+  it('mark, undo, mark, postpone, mark again and deliver go out in that order', async () => {
+    llegar(['p1', 'p2'], 1000); deshacer(['p1', 'p2'], 2000); llegar(['p1', 'p2'], 3000); posponer('p1', 4000)
+    entrega('p2', 5000); llegar(['p1'], 6000); entrega('p1', 7000)
+    await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
+    expect(urls()).toEqual(['/llegadas', '/llegadas/deshacer', '/llegadas', '/paradas/p1/posponer', '/paradas/p2/entregar', '/llegadas', '/paradas/p1/entregar'])
+    expect(leerCola(USUARIO)).toEqual([])
   })
 
-  it('a postponement the server fails on holds the newer arrival of its stop, not the other stops', async () => {
+  it('a report queued while the arrival of its stop is on its way goes out behind it, once', async () => {
+    llegar(['p1', 'p2'], 1000)
+    const ronda = enviarPendientesConsola(USUARIO)
+    entrega('p2', 2000)
+    await ronda
+    expect(urls()).toEqual(['/llegadas', '/paradas/p2/entregar'])
+  })
+
+  it('a postponement the server fails on holds the newer arrival of its stop, never a delivery', async () => {
     mockPost.mockImplementation((u: string) => (u.endsWith('/p1/posponer') ? Promise.reject(rechazo(500)) : Promise.resolve([])))
     posponer('p1', 1000); llegar(['p1', 'p2'], 2000); entrega('p2', 3000); entrega('p3', 4000)
     await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('sinSenal')
-    // p2 waits too: its arrival travels with p1's.
-    expect(urls()).toEqual(['/paradas/p1/posponer', '/paradas/p3/entregar'])
+    // The arrival of p2 travels with p1's, so it waits; the delivery of p2 does not.
+    expect(urls()).toEqual(['/paradas/p1/posponer', '/paradas/p2/entregar', '/paradas/p3/entregar'])
     mockPost.mockReset().mockResolvedValue([])
     await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
-    expect(urls()).toEqual(['/paradas/p1/posponer', '/llegadas', '/paradas/p2/entregar'])
+    expect(urls()).toEqual(['/paradas/p1/posponer', '/llegadas'])
   })
 })
 
@@ -93,31 +107,71 @@ describe('a failed arrival never costs a delivery', () => {
   const llegadasQueFallan = (e: unknown) =>
     mockPost.mockImplementation((u: string) => (u.endsWith('/llegadas') ? Promise.reject(e) : Promise.resolve({})))
 
-  it('the server fails on it twice with a delivery behind: it is dropped and the delivery goes out', async () => {
+  it.each([
+    ['arrival', '/llegadas', () => llegar(['p1'], 1000)],
+    ['undo', '/llegadas/deshacer', () => deshacer(['p1'], 1000)],
+    ['postponement', '/paradas/p1/posponer', () => posponer('p1', 1000)],
+  ])('the %s hangs: the delivery leaves in the same round, after one 15 s time limit, and the action keeps waiting', async (_que, ruta, encolar) => {
+    jest.useFakeTimers()
+    try {
+      mockPost.mockImplementation((u: string) => (u.endsWith(ruta) ? seCuelga() : Promise.resolve({})))
+      const a = encolar()
+      entrega('p1', 2000)
+      const ronda = enviarPendientesConsola(USUARIO)
+      await jest.advanceTimersByTimeAsync(14_999)
+      expect(urls()).toEqual([ruta])
+      await jest.advanceTimersByTimeAsync(1)
+      expect(urls()).toEqual([ruta, '/paradas/p1/entregar'])
+      await expect(ronda).resolves.toBe('sinSenal')
+      expect(leerCola(USUARIO)).toEqual([{ ...a, estado: { tipo: 'esperando', intentos: 1, fallosDelTope: 1 } }])
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('the server fails on it: the delivery goes out, and its time is kept and sent later', async () => {
     llegadasQueFallan(rechazo(503))
     llegar(['p1'], 1000); entrega('p1', 2000)
-    await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('sinSenal')
+    for (let i = 0; i < 3; i++) await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('sinSenal')
+    expect(urls()).toEqual(['/llegadas', '/paradas/p1/entregar', '/llegadas', '/llegadas'])
+    mockPost.mockReset().mockResolvedValue([])
     await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
-    expect(urls()).toEqual(['/llegadas', '/llegadas', '/paradas/p1/entregar'])
-    expect(leerCola(USUARIO)).toEqual([])
+    expect(mockPost.mock.calls).toEqual([[`${HOJA}/llegadas`, { paradaIds: ['p1'], llegoEn: iso(1000) }]])
   })
 
-  it('also when the delivery waits behind it through another stop of the visit', async () => {
-    mockPost.mockImplementation((u: string) => (u.endsWith('/posponer') ? Promise.reject(rechazo(500)) : Promise.resolve([])))
-    posponer('p1', 1000); llegar(['p1', 'p2'], 2000); entrega('p2', 3000)
-    await enviarPendientesConsola(USUARIO)
-    await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
-    expect(urls().slice(1)).toEqual(['/paradas/p1/posponer', '/llegadas', '/paradas/p2/entregar'])
-  })
-
-  it('without a delivery behind, or without an answer from the server, its time is kept and it keeps trying', async () => {
-    llegadasQueFallan(rechazo(503))
-    llegar(['p1'], 1000)
+  it('a postponement behind a failing arrival is not lost when the other stop of the visit is delivered', async () => {
+    llegadasQueFallan(rechazo(500))
+    llegar(['p1', 'p2'], 1000); posponer('p1', 2000); entrega('p2', 3000)
     for (let i = 0; i < 3; i++) await enviarPendientesConsola(USUARIO)
-    entrega('p1', 2000)
-    llegadasQueFallan(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
-    await enviarPendientesConsola(USUARIO)
-    expect(leerCola(USUARIO).map((a) => a.tipo)).toEqual(['llegada', 'entrega'])
+    expect(urls()).toEqual(['/llegadas', '/paradas/p2/entregar', '/llegadas', '/llegadas'])
+    expect(leerCola(USUARIO).map((a) => a.tipo)).toEqual(['llegada', 'posponer'])
+    mockPost.mockReset().mockResolvedValue([])
+    await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
+    expect(urls()).toEqual(['/llegadas', '/paradas/p1/posponer'])
+  })
+
+  it('a postponement that fails again and again with a report behind each time is not lost: same key and time once it works', async () => {
+    mockPost.mockImplementation((u: string) => (u.endsWith('/posponer') ? Promise.reject(rechazo(500)) : Promise.resolve([])))
+    const { cuerpo } = posponer('p1', 1000)
+    llegar(['p1', 'p2', 'p3'], 2000)
+    for (const p of ['p2', 'p3']) { entrega(p, 3000); await enviarPendientesConsola(USUARIO) }
+    expect(urls()).toEqual(['/paradas/p1/posponer', '/paradas/p2/entregar', '/paradas/p1/posponer', '/paradas/p3/entregar'])
+    mockPost.mockReset().mockResolvedValue([])
+    await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('completa')
+    expect(mockPost.mock.calls[0]).toEqual([`${HOJA}/paradas/p1/posponer`, cuerpo])
+    expect(urls()).toEqual(['/paradas/p1/posponer', '/llegadas'])
+  })
+
+  it('without network, or with the session expired, nothing goes out and the order stays', async () => {
+    for (const e of [new TypeError('Network request failed'), rechazo(401)]) {
+      llegadasQueFallan(e)
+      llegar(['p1'], 1000); entrega('p1', 2000)
+      await expect(enviarPendientesConsola(USUARIO)).resolves.toBe('sinSenal')
+      expect(urls()).toEqual(['/llegadas'])
+      expect(leerCola(USUARIO).map((a) => a.tipo)).toEqual(['llegada', 'entrega'])
+      for (const a of leerCola(USUARIO)) quitarDeCola(USUARIO, a.clave)
+      mockPost.mockClear()
+    }
   })
 
   it('at the cap it is dropped and lets the delivery out', async () => {
@@ -140,6 +194,35 @@ describe('a failed arrival never costs a delivery', () => {
     const [a, b] = [llegar(['p1'], 1000), deshacer(['p1'], 2000)]
     expect([a, b].map(resuelveParada)).toEqual([false, false])
     expect([a, b].map(queEs)).toEqual(['¡Llegué!', 'Deshacer la llegada'])
+  })
+})
+
+describe('a report about to go straight to the server (`saleDetras`)', () => {
+  const fallan = (e: unknown) => mockPost.mockRejectedValue(e)
+
+  it('nothing waiting, or what waited went out first: it goes straight', async () => {
+    await expect(saleDetras(USUARIO, 'p1')).resolves.toBe(false)
+    expect(mockPost).not.toHaveBeenCalled()
+    deshacer(['p1'], 1000)
+    await expect(saleDetras(USUARIO, 'p1')).resolves.toBe(false)
+    expect(urls()).toEqual(['/llegadas/deshacer'])
+  })
+
+  it('without network it waits in the queue, behind', async () => {
+    fallan(new TypeError('Network request failed'))
+    llegar(['p1'], 1000)
+    await expect(saleDetras(USUARIO, 'p1')).resolves.toBe(true)
+  })
+
+  it('the server fails on what waited: it goes straight, and the next one does not wait for it again', async () => {
+    fallan(rechazo(500))
+    llegar(['p1', 'p2'], 1000); posponer('p1', 2000)
+    await expect(saleDetras(USUARIO, 'p1')).resolves.toBe(false)
+    expect(urls()).toEqual(['/llegadas'])
+    await expect(saleDetras(USUARIO, 'p1')).resolves.toBe(false)
+    await expect(saleDetras(USUARIO, 'p2')).resolves.toBe(false)
+    expect(mockPost).toHaveBeenCalledTimes(1)
+    expect(leerCola(USUARIO)).toHaveLength(2)
   })
 })
 

@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { ApiError } from '@/core/api/client'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { encolarAccion, encolarDeshacerLlegada, encolarLlegada, leerCola, quitarDeCola } from '../cola'
 import { HojaDeRutaVista } from '../consola/HojaDeRutaVista'
 import { idDeItem, resumenRuta } from '../consola/hojaDeRuta'
 import { paradasProveedorDe, type ParadaProveedor } from '../consola/paradaProveedor'
@@ -123,6 +125,62 @@ describe.each(TEMAS)('paradas de proveedor en la consola (%s)', (tema) => {
     fireEvent.press(screen.getByLabelText('Marcar como hecha: Retirar mercadería en Fragancias del Sur S.A.'))
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2))
     expect(mockPost.mock.calls[1][1]).toEqual(mockPost.mock.calls[0][1])
+  })
+
+  describe('con algo de esa parada esperando en la cola', () => {
+    const HOJA = '/api/v1/Logistica/hojas-ruta/h1'
+    const visita = { hojaDeRutaId: 'h1', paradaIds: ['pp1'], clienteNombre: 'Fragancias del Sur S.A.' }
+    const hecha = () => fireEvent.press(screen.getByLabelText('Marcar como hecha: Retirar mercadería en Fragancias del Sur S.A.'))
+    const urls = () => mockPost.mock.calls.map(([u]) => (u as string).replace(HOJA, ''))
+    beforeEach(() => {
+      useAuthStore.setState({ user: { id: 'u1' } } as never)
+      for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
+    })
+    afterEach(() => useAuthStore.setState({ user: null } as never))
+
+    it('el "Deshacer" de la llegada sale antes que "Hecha"', async () => {
+      mockPost.mockResolvedValue([])
+      encolarDeshacerLlegada('u1', visita)
+      pintar([RETIRAR])
+      hecha()
+      await waitFor(() => expect(urls()).toEqual(['/llegadas/deshacer', '/paradas-proveedor/pp1/hecha']))
+      expect(leerCola('u1')).toEqual([])
+    })
+
+    it('si el "Deshacer" no puede salir, "Hecha" no se manda, lo dice y se puede volver a tocar', async () => {
+      mockPost.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValue([])
+      encolarDeshacerLlegada('u1', visita)
+      pintar([RETIRAR])
+      hecha()
+      expect(await screen.findByText(/Falta enviar el "Deshacer"/)).toBeTruthy()
+      expect(urls()).toEqual(['/llegadas/deshacer'])
+      hecha()
+      await waitFor(() => expect(urls().slice(1)).toEqual(['/llegadas/deshacer', '/paradas-proveedor/pp1/hecha']))
+    })
+
+    it.each([
+      ['un "Deshacer" en el que falla el servidor', () => encolarDeshacerLlegada('u1', visita), new ApiError(500, 'x', [])],
+      ['una llegada que no sale (el servidor la acepta tarde)', () => encolarLlegada('u1', visita), new TypeError('Network request failed')],
+    ])('%s no retiene "Hecha" y sigue esperando', async (_caso, encolar, falla) => {
+      mockPost.mockImplementation((u: string) => (u.includes('/llegadas') ? Promise.reject(falla) : Promise.resolve({})))
+      encolar()
+      pintar([RETIRAR])
+      hecha()
+      await waitFor(() => expect(urls().at(-1)).toBe('/paradas-proveedor/pp1/hecha'))
+      expect(leerCola('u1')).toHaveLength(1)
+    })
+
+    it('la entrega de otra parada en la que falla el servidor no retiene "Hecha", aunque el "Deshacer" espere detrás', async () => {
+      mockPost.mockImplementation((u: string) => (u.includes('/entregar') ? Promise.reject(new ApiError(500, 'x', [])) : Promise.resolve([])))
+      encolarAccion('u1', {
+        clave: 'k9', hojaDeRutaId: 'h1', paradaId: 'p9', clienteNombre: 'A', tipo: 'entrega', cuerpo: { claveIdempotencia: 'k9' } as never, cobrado: 0, conDevolucion: false,
+      }, 1)
+      encolarDeshacerLlegada('u1', visita, 2)
+      pintar([RETIRAR])
+      hecha()
+      await waitFor(() => expect(urls().at(-1)).toBe('/paradas-proveedor/pp1/hecha'))
+      expect(leerCola('u1')).toHaveLength(2)
+    })
   })
 
   it('sin poder reportar (solo lectura) no hay botón "Hecha"', () => {

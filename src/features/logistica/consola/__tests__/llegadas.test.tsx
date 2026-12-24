@@ -1,7 +1,7 @@
 import React from 'react'
 import { Linking, StyleSheet } from 'react-native'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, userEvent } from '@testing-library/react-native'
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -148,17 +148,17 @@ describe('"¡Llegué!" on the trip', () => {
 })
 
 describe('an arrival the server cannot take', () => {
-  it('does not stop the delivery of its stop: it is stored behind it', async () => {
+  it('does not hold the report of its stop: it goes straight and the arrival keeps waiting', async () => {
     await abrirViaje()
     await userEvent.press(screen.getByLabelText('¡Llegué!'))
     await userEvent.press(await screen.findByLabelText('No pude entregar'))
     await userEvent.press(screen.getByLabelText('Cerrado o sin nadie'))
     act(() => onlineManager.setOnline(true))
-    mockPost.mockRejectedValue(new ApiError(503, 'No disponible'))
+    mockPost.mockImplementation((u: string) => (u.endsWith('/llegadas') ? Promise.reject(new ApiError(503, 'No disponible')) : Promise.resolve({})))
     await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
-    expect(await screen.findByText(/Guardado sin señal/)).toBeTruthy()
-    expect(mockPost.mock.calls.map(([u]) => u)).toEqual(['/api/v1/Logistica/hojas-ruta/h1/llegadas'])
-    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['llegada', 'noEntrega'])
+    const HOJA = '/api/v1/Logistica/hojas-ruta/h1'
+    await waitFor(() => expect(mockPost.mock.calls.map(([u]) => u)).toEqual([`${HOJA}/llegadas`, `${HOJA}/reportar-parada`]))
+    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['llegada'])
   })
 })
 

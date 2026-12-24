@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { uploadFotoEntrega } from '@/libs/api-client/media'
 import { clasificarFalloEntrega } from '../consola/entrega'
 import { cambiarEstado, fijarFotoSubida, leerCola, quitarDeCola, resuelveParada, type AccionEnCola } from './colaConsola'
-import { esperaDeParada, siguienteEnSalir, tieneReporteDetras } from './llegadas'
+import { hayReporteEsperando, retieneReporte, siguienteEnSalir } from './llegadas'
 import { useHojaRutaGuardada } from '../store/hojaRutaGuardada.store'
 import { existeFotoPendiente, uriDeFotoPendiente } from './fotoPendiente'
 import { olvidarClaveDeParada, usoDeAccion } from './clavesDeParada'
@@ -84,8 +84,9 @@ let enCurso: Promise<ResultadoRonda> | null = null
  * Un rechazo del servidor no se reintenta: la acción queda "para revisar" y la ronda sigue con la próxima. Lo mismo
  * pasa al fallo número `TOPE_DE_INTENTOS` que cuenta para el tope (`fallosDelTopeTras`): deja de trabar a las de atrás.
  * Lo que no resuelve la parada ("Volver más tarde", "¡Llegué!" y su "Deshacer") nunca queda para revisar: si el servidor
- * falla, la ronda sigue con las otras paradas (`siguienteEnSalir`: las de la misma esperan detrás, en orden) y se reintenta
- * en la ronda siguiente; si lo rechaza, llega al tope o el servidor falla dos veces con un reporte esperando detrás, se descarta y sale lo que esperaba detrás.
+ * falla o no contesta a tiempo, la ronda sigue y los reportes salen igual, también el de esa parada; solo lo que tampoco
+ * resuelve la parada espera detrás, en orden (`siguienteEnSalir`). Se reintenta en la ronda siguiente; si el servidor lo
+ * rechaza o llega al tope, se descarta.
  * Dos rondas a la vez comparten el mismo envío: una acción nunca sale dos veces en paralelo.
  */
 export function enviarPendientesConsola(usuarioId: string, deps: Dependencias = {}): Promise<ResultadoRonda> {
@@ -96,13 +97,14 @@ export function enviarPendientesConsola(usuarioId: string, deps: Dependencias = 
 /**
  * For a report about to go straight to the server: must it wait in the queue instead? On one stop everything reaches the
  * server in order, so an arrival, its undo or a postponement of that stop still waiting goes out first. It is sent here
- * (with signal it takes one request); if it could not go out, or a delivery waits ahead, the report is queued behind it.
+ * (with signal it takes one request); if there is no way out, or a delivery waits ahead, the report is queued behind it.
+ * What the server already failed on, or did not answer in time, is not waited for (`retieneReporte`).
  */
 export async function saleDetras(usuarioId: string, paradaId: string, deps: Dependencias = {}): Promise<boolean> {
-  if (!esperaDeParada(leerCola(usuarioId), paradaId)) return false
-  if (leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando' && resuelveParada(a))) return true
+  if (!retieneReporte(leerCola(usuarioId), paradaId)) return false
+  if (hayReporteEsperando(leerCola(usuarioId))) return true
   await enviarPendientesConsola(usuarioId, deps)
-  return esperaDeParada(leerCola(usuarioId), paradaId)
+  return retieneReporte(leerCola(usuarioId), paradaId)
 }
 
 /** El estado guardado de una acción, para comparar (`null`: ya no está en la cola). */
@@ -130,16 +132,14 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
 /**
  * A transient failure (of the delivery or of its photo upload): counts the attempt and keeps it waiting (`false`: the
  * round ends), or at the cap leaves it for review so it does not block the queue (`true`). A postponement only ends the
- * round when nothing else could go out either (no network, session expired), and at the cap it is dropped. So does an arrival.
- * With a report waiting behind it, neither gets to the cap: the second time the server answers with a failure it is dropped.
+ * round when nothing else could go out either (no network, session expired), and at the cap it is dropped. So does an arrival
+ * or its undo. The count kept here is also what lets the reports of its stop go ahead of it (`retieneReporte`).
  */
 function fallaTransitoria(usuarioId: string, deps: Dependencias, a: AccionEnCola, e: unknown): boolean {
   const previo = a.estado.tipo === 'esperando' ? a.estado : undefined
   const intentos = (previo?.intentos ?? 0) + 1
   const fallosDelTope = fallosDelTopeTras(previo?.fallosDelTope, e)
-  const respondio = typeof (e as { status?: unknown } | null)?.status === 'number' && detieneEnElTope(e)
-  const dejaPasar = !resuelveParada(a) && respondio && fallosDelTope >= 2 && tieneReporteDetras(leerCola(usuarioId), a)
-  if (fallosDelTope < TOPE_DE_INTENTOS && !dejaPasar) {
+  if (fallosDelTope < TOPE_DE_INTENTOS) {
     cambiarEstado(usuarioId, a.clave, { tipo: 'esperando', intentos, fallosDelTope })
     return !resuelveParada(a) && detieneEnElTope(e)
   }
