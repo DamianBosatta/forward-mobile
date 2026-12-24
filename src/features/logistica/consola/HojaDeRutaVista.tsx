@@ -28,6 +28,12 @@ interface Props {
   puedeReportar: boolean
   /** "¡Llegué!": abre la pantalla de la parada. */
   onLlegue: (p: ParadaDto) => void
+  /** "¡Llegué!" at a collection that comes next: stores the time and opens its screen. */
+  onLlegueCobro?: (p: ParadaCobro) => void
+  /** The collection to go to once the deliveries are done, when the collections are a section of their own at the end. */
+  cobroAlFinal?: ParadaCobro
+  /** "¡Llegué!" at a supplier that comes next: stores the time; its card shows it. */
+  onLlegueProveedor?: (p: ParadaProveedor) => void
   onComoLlegar: (p: ParadaDto) => void
   /** "Ir" cuando la próxima parada es un cobro (solo con el orden compartido). */
   onComoLlegarCobro?: (p: ParadaCobro) => void
@@ -62,7 +68,7 @@ interface Props {
 }
 
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
-export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, onDeshacerLlegada, cobroPedido, onCobroPedidoAbierto, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
+export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onLlegueCobro, cobroAlFinal, onLlegueProveedor, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, onDeshacerLlegada, cobroPedido, onCobroPedidoAbierto, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const { proxima, proximaCobro, proximaProveedor, despues, pospuestas, reportadas } = resumen
@@ -81,6 +87,13 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   // Cada parada es su propia tarjeta (radio fila, sin sombra ni borde), separadas por 8.
   const lista = { gap: space[2] }
   const puedeLlegar = !!proxima && !soloLectura && puedeReportar
+  const cobroQueSigue = proximaCobro?.cobro ?? (hayProxima ? undefined : cobroAlFinal)
+  // The same button for whichever stop comes next. A supplier has no screen to open, so once marked its card says it all.
+  const alLlegar = !puedeCobrarAhora ? undefined
+    : proxima ? () => onLlegue(proxima.parada)
+    : cobroQueSigue ? onLlegueCobro && (() => onLlegueCobro(cobroQueSigue))
+    : proximaProveedor && !proximaProveedor.proveedor.llegadaMarcadaEn ? onLlegueProveedor && (() => onLlegueProveedor(proximaProveedor.proveedor))
+    : undefined
   // Con el orden compartido los cobros pendientes son parte de la lista: la ruta termina cuando no queda ninguna parada.
   const cobrosPendientes = resumen.mixto ? 0 : (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
 
@@ -226,17 +239,17 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
           </>
         )}
       </ScrollView>
-      {hayProxima || pie ? (
+      {hayProxima || cobroQueSigue || pie ? (
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
           <View style={{ gap: space[3], ...columna }}>
-            {hayProxima ? (
+            {hayProxima || cobroQueSigue ? (
               <View style={{ flexDirection: 'row', gap: space[3] }}>
-                <View style={{ width: puedeLlegar ? 112 : undefined, flex: puedeLlegar ? undefined : 1 }}>
-                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaProveedor ? onComoLlegarProveedor?.(proximaProveedor.proveedor) : proximaCobro && onComoLlegarCobro?.(proximaCobro.cobro))} />
+                <View style={{ width: alLlegar ? 112 : undefined, flex: alLlegar ? undefined : 1 }}>
+                  <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaProveedor ? onComoLlegarProveedor?.(proximaProveedor.proveedor) : cobroQueSigue && onComoLlegarCobro?.(cobroQueSigue))} />
                 </View>
-                {puedeLlegar ? (
+                {alLlegar ? (
                   <View style={{ flex: 1 }}>
-                    <Button size="xl" variant="listo" icon={Check} label="¡Llegué!" onPress={() => onLlegue(proxima.parada)} />
+                    <Button size="xl" variant="listo" icon={Check} label="¡Llegué!" onPress={alLlegar} />
                   </View>
                 ) : null}
               </View>
