@@ -169,7 +169,7 @@ describe('S1: "Siguiente entrega"', () => {
     useLogisticaStore.getState().setActiveTripId('h1')
     pintar(hoja())
     await entregar()
-    expect(leerCola('u1')).toHaveLength(1)
+    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['llegada', 'entrega'])
     await userEvent.press(screen.getByLabelText('Siguiente entrega'))
     expect(abiertas()).toEqual([guia('Av. del Valle 89')])
   })

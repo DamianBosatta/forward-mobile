@@ -9,6 +9,7 @@ import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { EscanearEtiqueta } from './EscanearEtiqueta'
 import { urlLlamar } from './hojaDeRuta'
+import { LlegasteA } from './LlegasteA'
 import { piezasDeParada, textoPiezas, tituloPieza } from './piezasParada'
 
 interface Props {
@@ -21,13 +22,15 @@ interface Props {
   onVolverMasTarde?: () => void
   /** "Llamar cliente": marca `parada.telefono`; sin número válido el botón queda apagado y dice por qué. */
   onLlamarCliente?: () => void
+  /** "Deshacer" de "Llegaste HH:MM" (`parada.llegadaMarcadaEn`). */
+  onDeshacerLlegada?: () => void
 }
 
 /**
  * Lámina chofer-02-llegue: qué se entrega acá. La lista de piezas es una ayuda visual: tildarlas o no
  * no cambia lo que se manda (el primario "Entregué todo" no pregunta por piezas sin tildar).
  */
-export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntregar, onVolverMasTarde, onLlamarCliente }: Props) {
+export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntregar, onVolverMasTarde, onLlamarCliente, onDeshacerLlegada }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
@@ -53,6 +56,7 @@ export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntrega
       <View accessibilityLabel="Llegué" style={{ flex: 1, backgroundColor: c.bg }}>
         <TopBar title={parada.clienteNombre} subtitle={parada.direccion} leading={{ kind: 'atras', onPress: onVolver }} />
         <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4], ...columna }}>
+          <LlegasteA llegada={parada.llegadaMarcadaEn} onDeshacer={onDeshacerLlegada} />
           <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text }}>
             {piezas.total > 0 ? `Tenés ${textoPiezas(piezas.total)} para entregar acá` : 'Entregá el pedido acá'}
           </Text>

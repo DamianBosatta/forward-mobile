@@ -5,6 +5,8 @@ import * as Notifications from 'expo-notifications'
 import { ConfirmModal } from '@/core/ui/ConfirmModal'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
+import { atenderAvisoDeLlegada, esAvisoDeLlegada } from '@/features/logistica/llegada/avisoDeLlegada'
+import { esChofer } from '@/src/components/layout/menuModules'
 import { useMarcarAvisosLeidos } from '@/libs/api-client/notificaciones'
 import { rutaAlTocarAviso } from './bandeja'
 import { explicacionDePushVista, marcarExplicacionDePushVista } from './explicacionVista'
@@ -19,7 +21,8 @@ export const RUTA_BANDEJA = '/avisos'
  * con sesión); si todavía no hay permiso, antes de pedirlo muestra una tarjeta que dice para qué son los avisos
  * (SEG-15; sale una sola vez por teléfono: al cerrarla, con cualquier botón, no vuelve), intenta la baja al cerrarla, muestra los push que llegan con la app abierta
  * (refrescando el badge) y, al tocar uno, hace lo mismo que tocar el aviso en la bandeja: lo marca
- * leído y lleva a la pantalla de su acción, o a la bandeja si mobile no la tiene.
+ * leído y lleva a la pantalla de su acción, o a la bandeja si mobile no la tiene. El aviso de llegada a una parada
+ * va al viaje del chofer.
  */
 export function PushDeAvisos() {
   const autenticado = useAuthStore((s) => s.isAuthenticated && !!s.accessToken)
@@ -74,6 +77,12 @@ export function PushDeAvisos() {
   }, [qc])
 
   const abrir = useCallback((respuesta: Notifications.NotificationResponse) => {
+    // "¿Llegaste a…?" lo arma este teléfono: no está en la bandeja y tiene sus propios botones.
+    if (esAvisoDeLlegada(respuesta)) {
+      const { canDo, hasCapability } = useAuthStore.getState()
+      if (atenderAvisoDeLlegada(respuesta)) router.navigate(esChofer(canDo, hasCapability) ? '/(tabs)' : '/(tabs)/logistica/consola')
+      return
+    }
     // El push que abrió la app llega por getLastNotificationResponseAsync y a veces también por el
     // listener: se atiende una sola vez.
     const id = respuesta.notification.request.identifier

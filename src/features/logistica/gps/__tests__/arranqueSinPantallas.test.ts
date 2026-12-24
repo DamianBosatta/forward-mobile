@@ -42,7 +42,15 @@ jest.mock('expo-location', () => ({
   hasStartedLocationUpdatesAsync: jest.fn(async () => true),
   hasServicesEnabledAsync: jest.fn(async () => true),
 }))
+const mockAvisos = { mostrar: jest.fn(async (_n: { content: { title: string } }) => 'x') }
 jest.mock('expo-notifications', () => ({
+  AndroidImportance: { HIGH: 4 },
+  AndroidNotificationVisibility: { PRIVATE: 2 },
+  setNotificationChannelAsync: jest.fn(async () => null),
+  setNotificationCategoryAsync: jest.fn(async () => null),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  dismissNotificationAsync: jest.fn(async () => {}),
+  scheduleNotificationAsync: (n: never) => mockAvisos.mostrar(n),
   cancelScheduledNotificationAsync: jest.fn(async () => {}),
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }))
@@ -188,6 +196,50 @@ describe('S3: la lectura llega con la app cerrada y la sesión guardada', () => 
     await llega(10)
     for (const ruta of [DEL_VIAJE, DE_LA_JORNADA]) expect(reintentos.some((r) => r.url.endsWith(ruta))).toBe(true)
     for (const r of reintentos) expect(r.enviado).toBe(r.enDisco)
+  })
+})
+
+describe('aviso de llegada con la app cerrada', () => {
+  /** `llega` reads at (-34.1, -58.6): the first stop is right there. */
+  const guardarHoja = () => disco().set('forward-hoja-ruta-guardada', JSON.stringify({
+    version: 1,
+    state: { guardadaEl: null, hoja: { id: VIAJE, estado: 2, detalles: [{ id: 'p1', orden: 1, estado: 1, clienteId: 'c', clienteNombre: 'Abel', direccion: 'Luro 1', latitud: -34.1, longitud: -58.6 }] } },
+  }))
+  beforeEach(() => { mockAvisos.mostrar.mockClear() })
+
+  it('avisa una sola vez aunque cada lectura arranque la app de nuevo, y la posición del viaje sale igual', async () => {
+    guardarSesion({ accessToken: 'a1', refreshToken: 'r1' })
+    guardarViaje()
+    guardarHoja()
+    arrancar()
+    await llega(10)
+    arrancar()
+    await llega(11)
+    expect(mockAvisos.mostrar.mock.calls.map(([n]) => n.content.title)).toEqual(['¿Llegaste a Luro 1?'])
+    // The second start does not take the first one's notice down.
+    expect((require('expo-notifications') as { dismissNotificationAsync: jest.Mock }).dismissNotificationAsync).not.toHaveBeenCalled()
+    expect(aceptados(DEL_VIAJE)).toHaveLength(2)
+  })
+
+  it('si el aviso falla, las posiciones del viaje y de la jornada salen igual', async () => {
+    mockAvisos.mostrar.mockRejectedValueOnce(new Error('nativo'))
+    guardarSesion({ accessToken: 'a1', refreshToken: 'r1' })
+    guardarViaje()
+    guardarJornada()
+    guardarHoja()
+    arrancar()
+    await llega(10)
+    expect([aceptados(DEL_VIAJE).length, aceptados(DE_LA_JORNADA).length]).toEqual([1, 1])
+  })
+
+  it('con la jornada de un vendedor y sin viaje no avisa nada', async () => {
+    guardarSesion({ accessToken: 'a1', refreshToken: 'r1' })
+    guardarJornada()
+    guardarHoja()
+    arrancar()
+    await llega(10)
+    expect(mockAvisos.mostrar).not.toHaveBeenCalled()
+    expect(aceptados(DE_LA_JORNADA)).toHaveLength(1)
   })
 })
 

@@ -5,6 +5,7 @@ import { zustandStorage } from '@/core/utils/storage'
 import { diaArgentina } from '@/core/utils/fecha'
 import type { HojaRutaDetalleDto, ParadaDto } from '@/libs/api-client/types'
 import { EstadoParada } from '@/libs/api-client/types'
+import type { components } from '@/libs/api-client/generated/schema'
 
 // Local extension of ParadaDto with the delivery state the driver console writes for optimistic UI updates.
 type ParadaConEstado = ParadaDto & {
@@ -25,6 +26,8 @@ export const CLAVE_HOJA_GUARDADA = 'forward-hoja-ruta-guardada'
  */
 const VERSION_HOJA_GUARDADA = 1
 
+type Llegada = components['schemas']['LlegadaDeParadaDto']
+
 interface HojaGuardadaState {
   /** The open trip (stops, clients, addresses) kept on the phone so the console works offline after any restart or OTA. */
   hoja: ActiveHojaRuta | null
@@ -36,6 +39,8 @@ interface HojaGuardadaState {
   guardar: (hoja: ActiveHojaRuta) => void
   borrar: () => void
   updateStopStatus: (paradaId: string, payload: { delivered: boolean; observations?: string; reason?: string }) => void
+  /** The arrivals the server kept (`null`: none), for deliveries, collections and suppliers of that trip. */
+  fijarLlegadas: (hojaDeRutaId: string, llegadas: Llegada[]) => void
 }
 
 /**
@@ -62,6 +67,14 @@ export const useHojaRutaGuardada = create<HojaGuardadaState>()(
         parada.estado = payload.delivered ? EstadoParada.Entregado : EstadoParada.NoEntregado
         parada.motivoRechazo = payload.reason ?? ''
         if (payload.observations !== undefined) parada.observaciones = payload.observations
+      }),
+      fijarLlegadas: (hojaDeRutaId, llegadas) => set((state) => {
+        if (state.hoja?.id !== hojaDeRutaId) return
+        const { detalles, paradasCobro, paradasProveedor } = state.hoja
+        for (const p of [...(detalles ?? []), ...(paradasCobro ?? []), ...(paradasProveedor ?? [])]) {
+          const llegada = llegadas.find((l) => l.paradaId === p.id)
+          if (llegada) p.llegadaMarcadaEn = llegada.llegadaMarcadaEn ?? null
+        }
       }),
     })),
     {

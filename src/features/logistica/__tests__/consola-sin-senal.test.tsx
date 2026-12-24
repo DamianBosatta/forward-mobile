@@ -24,7 +24,7 @@ const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
   ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
-  api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => mockPost(url, body) },
+  api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => (url.endsWith('/llegadas') ? Promise.resolve([]) : mockPost(url, body)) }, // "¡Llegué!" (its own tests: llegadas.test)
 }))
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -107,6 +107,9 @@ async function cerrarListo() {
   await userEvent.press(screen.getByLabelText('Siguiente entrega'))
 }
 
+/** The reports of the queue: what "¡Llegué!" leaves in it is checked in llegadas.test. */
+const reportes = () => leerCola('u1').filter((a) => a.tipo !== 'llegada')
+
 beforeEach(() => {
   jest.clearAllMocks()
   useLogisticaStore.getState().reset()
@@ -156,7 +159,7 @@ describe('Consola del chofer sin señal', () => {
     await screen.findByLabelText('Entrega lista')
     expect(mockPost).not.toHaveBeenCalled()
     expect(screen.getByText('Entrega guardada en el teléfono. Se manda sola cuando haya señal.')).toBeTruthy()
-    const cola = leerCola('u1')
+    const cola = reportes()
     expect(cola).toHaveLength(1)
     expect(cola[0]).toMatchObject({
       tipo: 'entrega', hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Abel', estado: { tipo: 'esperando', intentos: 0 },
@@ -171,7 +174,7 @@ describe('Consola del chofer sin señal', () => {
     await confirmarEntrega()
     await cerrarListo()
     expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
-    expect(screen.getByLabelText('1 acción esperando señal')).toBeTruthy()
+    expect(screen.getByLabelText('2 acciones esperando señal')).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Ver las acciones esperando señal'))
     const hoja = await screen.findByLabelText('Acciones esperando señal')
     expect(within(hoja).getByText('Entrega y cobro')).toBeTruthy()
@@ -208,10 +211,10 @@ describe('Consola del chofer sin señal', () => {
     await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
     expect(mockPost).not.toHaveBeenCalled()
     expect(await screen.findByText(/Guardado sin señal/)).toBeTruthy()
-    expect(leerCola('u1')).toEqual([
+    expect(reportes()).toEqual([
       expect.objectContaining({ tipo: 'noEntrega', paradaId: 'p1', cuerpo: expect.objectContaining({ entregado: false, motivoRechazo: 'Cerrado o sin nadie' }) }),
     ])
-    expect(await screen.findByLabelText('1 acción esperando señal')).toBeTruthy()
+    expect(await screen.findByLabelText('2 acciones esperando señal')).toBeTruthy()
     expect(screen.queryByLabelText('¡Llegué!')).toBeTruthy() // la próxima parada pasa a ser la de Chela
     expect(screen.getByText('Chela')).toBeTruthy()
   })
@@ -224,7 +227,7 @@ describe('Consola del chofer sin señal', () => {
     await confirmarEntrega()
     await cerrarListo()
     expect(llamadasA(ENTREGAR)).toHaveLength(1)
-    expect(leerCola('u1')).toEqual([])
+    expect(reportes()).toEqual([])
     expect(screen.queryByLabelText(/esperando señal/)).toBeNull()
   })
 
@@ -239,7 +242,7 @@ describe('Consola del chofer sin señal', () => {
     await confirmarEntrega()
     await screen.findByLabelText('Entrega lista')
     expect(llamadasA(ENTREGAR)).toHaveLength(0)
-    expect(leerCola('u1').map((a) => a.paradaId)).toEqual(['p0', 'p1'])
+    expect(reportes().map((a) => a.paradaId)).toEqual(['p0', 'p1'])
   })
 
   it('si el pedido no llega aunque el teléfono crea tener señal, la entrega también queda guardada', async () => {
@@ -249,7 +252,7 @@ describe('Consola del chofer sin señal', () => {
     await alResumen('Abel', false)
     await confirmarEntrega()
     await screen.findByLabelText('Entrega lista')
-    expect(leerCola('u1')).toHaveLength(1)
+    expect(reportes()).toHaveLength(1)
     expect(screen.getByText('Entrega guardada en el teléfono. Se manda sola cuando haya señal.')).toBeTruthy()
   })
 
@@ -260,7 +263,7 @@ describe('Consola del chofer sin señal', () => {
     await alResumen('Abel', false)
     await confirmarEntrega()
     await screen.findByLabelText('Entrega lista')
-    const cola = leerCola('u1')
+    const cola = reportes()
     expect(cola).toHaveLength(1)
     expect(cola[0].clave).toBe((llamadasA(ENTREGAR)[0][1] as { claveIdempotencia: string }).claveIdempotencia)
   })
@@ -291,7 +294,7 @@ describe('Consola del chofer sin señal', () => {
     await alResumen('Abel', false)
     await confirmarEntrega()
     await waitFor(() => expect(llamadasA(ENTREGAR)).toHaveLength(1))
-    await waitFor(() => expect(leerCola('u1')).toEqual([]))
+    await waitFor(() => expect(reportes()).toEqual([]))
   })
 
   describe('remito photo without signal (MR-05)', () => {
@@ -311,7 +314,7 @@ describe('Consola del chofer sin señal', () => {
       await confirmarEntrega()
       await screen.findByLabelText('Entrega lista')
       expect(mockPost).not.toHaveBeenCalled()
-      const [a] = leerCola('u1')
+      const [a] = reportes()
       expect(a).toMatchObject({ tipo: 'entrega', paradaId: 'p1', estado: { tipo: 'esperando', intentos: 0 }, fotoRemitoPendiente: expect.any(String) })
       expect(a.tipo === 'entrega' && a.cuerpo.evidenciaUrl).toBeFalsy()
       await cerrarListo()
@@ -322,7 +325,7 @@ describe('Consola del chofer sin señal', () => {
     it('without any photo it still says "Falta la foto del remito" and does not close', async () => {
       await sinCobroAlCierre(true)
       expect(screen.getByText('Falta la foto del remito')).toBeTruthy()
-      expect(leerCola('u1')).toEqual([])
+      expect(reportes()).toEqual([])
     })
 
     it('online the photo is uploaded at once and the delivery goes straight out with its URL (unchanged)', async () => {
@@ -335,7 +338,7 @@ describe('Consola del chofer sin señal', () => {
       await screen.findByLabelText('Entrega lista')
       expect(mockPost.mock.calls.map(([u]) => u)).toEqual([SUBIR, ENTREGAR])
       expect(llamadasA(ENTREGAR)[0][1]).toMatchObject({ evidenciaUrl: REMITO_URL })
-      expect(leerCola('u1')).toEqual([])
+      expect(reportes()).toEqual([])
     })
 
     it('online but the upload gets no answer: the photo stays on the phone and the delivery is queued', async () => {
@@ -346,7 +349,7 @@ describe('Consola del chofer sin señal', () => {
       await confirmarEntrega()
       await screen.findByLabelText('Entrega lista')
       expect(llamadasA(ENTREGAR)).toHaveLength(0)
-      expect(leerCola('u1')).toEqual([expect.objectContaining({ paradaId: 'p1', fotoRemitoPendiente: expect.any(String) })])
+      expect(reportes()).toEqual([expect.objectContaining({ paradaId: 'p1', fotoRemitoPendiente: expect.any(String) })])
     })
   })
 })

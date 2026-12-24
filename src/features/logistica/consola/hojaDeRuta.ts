@@ -28,10 +28,10 @@ export type ItemRuta = ParadaNumerada | CobroNumerado | ProveedorNumerado
 export const idDeItem = (i: ItemRuta): string => ('cobro' in i ? i.cobro.id : 'proveedor' in i ? i.proveedor.id : i.parada.id)
 
 /** A stop of any kind, with or without its number in the route. */
-type ParadaDeCualquierTipo = { parada: ParadaDto } | { cobro: ParadaCobro } | { proveedor: ParadaProveedor }
+export type ParadaDeCualquierTipo = { parada: ParadaDto } | { cobro: ParadaCobro } | { proveedor: ParadaProveedor }
 
 /** Where to go for a route item: the address (delivery, cobro) or the supplier's address. */
-const dondeDeItem = (i: ParadaDeCualquierTipo): string =>
+export const dondeDeItem = (i: ParadaDeCualquierTipo): string =>
   'cobro' in i ? (i.cobro.direccion ?? i.cobro.clienteNombre)
   : 'proveedor' in i ? (i.proveedor.direccion ?? i.proveedor.proveedorNombre)
   : i.parada.direccion
@@ -87,6 +87,10 @@ const reportada = (p: ParadaDto) => p.estado === EstadoParada.Entregado || p.est
 const proveedorHecho = (p: ParadaProveedor) => p.estado === PARADA_PROVEEDOR_HECHA || p.estado === PARADA_PROVEEDOR_NO_HECHA
 const cobroHecho = (p: ParadaCobro) => p.estado === PARADA_COBRO_COBRADA || p.estado === PARADA_COBRO_NO_COBRADA
 
+/** Is that stop already resolved, whatever its kind and how it ended? */
+export const paradaHecha = (i: ParadaDeCualquierTipo): boolean =>
+  ('cobro' in i ? cobroHecho(i.cobro) : 'proveedor' in i ? proveedorHecho(i.proveedor) : reportada(i.parada))
+
 /**
  * ¿Hay que mezclar entregas y cobros en una sola lista? Solo cuando comparten un orden (juntos sus `orden` son
  * exactamente 1..N+M, sin repetir: lo que manda el servidor nuevo) Y algún cobro va antes de alguna entrega. Con los
@@ -116,9 +120,8 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
   const todas: ItemRuta[] = mixto
     ? [...entregas, ...cobros.map((cobro) => ({ cobro, numero: cobro.orden })), ...proveedores.map((proveedor) => ({ proveedor, numero: proveedor.orden }))].sort((a, b) => a.numero - b.numero)
     : entregas
-  const estaHecha = (i: ItemRuta) => ('cobro' in i ? cobroHecho(i.cobro) : 'proveedor' in i ? proveedorHecho(i.proveedor) : reportada(i.parada))
-  const pendientes = todas.filter((i) => !estaHecha(i))
-  const hechas = todas.filter(estaHecha)
+  const pendientes = todas.filter((i) => !paradaHecha(i))
+  const hechas = todas.filter(paradaHecha)
   // Dos o más pedidos del mismo cliente y dirección son una visita: el 2.º no se habilita hasta cerrar el 1.º.
   const gruposBase = agruparParadasPorCliente(entregas.filter((i): i is ParadaNumerada => 'parada' in i)).filter((g) => g.miembros.length > 1)
   const grupoDeParada = new Map(gruposBase.flatMap((g) => g.miembros.map((m) => [m.parada.id, g] as const)))
@@ -214,22 +217,32 @@ interface Punto {
   longitud?: number | null
 }
 
-/** "lat,lng" del punto del mapa; `null` sin punto válido. Sin ubicar como en el backend (`CoordenadasArgentina.SinUbicar`): falta una coordenada o alguna es 0. */
-function puntoDelMapa({ latitud, longitud }: Punto): string | null {
+export interface PuntoDelMapa {
+  latitud: number
+  longitud: number
+}
+
+/** El punto del mapa; `null` sin punto válido. Sin ubicar como en el backend (`CoordenadasArgentina.SinUbicar`): falta una coordenada o alguna es 0. */
+function puntoDelMapa({ latitud, longitud }: Punto): PuntoDelMapa | null {
   if (typeof latitud !== 'number' || typeof longitud !== 'number') return null
   if (!(Math.abs(latitud) <= 90) || !(Math.abs(longitud) <= 180) || latitud === 0 || longitud === 0) return null
-  return `${latitud},${longitud}`
+  return { latitud, longitud }
 }
+
+/** El punto del mapa de una parada; `null` si no está ubicada. */
+export const puntoDeItem = (i: ParadaDeCualquierTipo): PuntoDelMapa | null =>
+  puntoDelMapa('cobro' in i ? i.cobro : 'proveedor' in i ? i.proveedor : i.parada)
+
+const comoDestino = (p: PuntoDelMapa | null) => (p ? `${p.latitud},${p.longitud}` : null)
 
 /** A dónde guía Google Maps para una parada: su punto del mapa; sin punto, la dirección escrita. */
 export function destinoDeGuia(i: ParadaDeCualquierTipo): string {
-  const lugar: Punto = 'cobro' in i ? i.cobro : 'proveedor' in i ? i.proveedor : i.parada
-  return puntoDelMapa(lugar) ?? dondeDeItem(i)
+  return comoDestino(puntoDeItem(i)) ?? dondeDeItem(i)
 }
 
 /** El depósito DEL VIAJE (nunca el del perfil). `null`: la hoja no lo trae y no se ofrece volver. */
 export function destinoDelDeposito(viaje: { depositoDireccion?: string | null; depositoLatitud?: number | null; depositoLongitud?: number | null }): string | null {
-  return puntoDelMapa({ latitud: viaje.depositoLatitud, longitud: viaje.depositoLongitud }) ?? (viaje.depositoDireccion?.trim() || null)
+  return comoDestino(puntoDelMapa({ latitud: viaje.depositoLatitud, longitud: viaje.depositoLongitud })) ?? (viaje.depositoDireccion?.trim() || null)
 }
 
 /**

@@ -6,6 +6,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { uploadFotoEntrega } from '@/libs/api-client/media'
 import { clasificarFalloEntrega } from '../consola/entrega'
 import { cambiarEstado, fijarFotoSubida, leerCola, quitarDeCola, resuelveParada, type AccionEnCola } from './colaConsola'
+import { esperaDeParada, siguienteEnSalir, tieneReporteDetras } from './llegadas'
+import { useHojaRutaGuardada } from '../store/hojaRutaGuardada.store'
 import { existeFotoPendiente, uriDeFotoPendiente } from './fotoPendiente'
 import { olvidarClaveDeParada, usoDeAccion } from './clavesDeParada'
 
@@ -58,8 +60,21 @@ function mandar(a: AccionEnCola): Promise<unknown> {
     case 'noCobroParada': return api.post(`${hoja}/paradas-cobro/${a.paradaId}/no-cobrada`, { ...a.cuerpo, ...resuelta })
     // As stored, without `resueltaEn`: the time is already in `pasoEn` and the body is the key's fingerprint.
     case 'posponer': return api.post(`${hoja}/${a.deCobro ? 'paradas-cobro' : 'paradas'}/${a.paradaId}/posponer`, a.cuerpo)
+    // As stored: `llegoEn` is the time of the tap, however late it goes out.
+    case 'llegada': return api.post(`${hoja}/llegadas`, a.cuerpo)
+    case 'deshacerLlegada': return api.post(`${hoja}/llegadas/deshacer`, a.cuerpo)
     default: return api.post(`${hoja}/reportar-parada`, { hojaDeRutaId: a.hojaDeRutaId, paradaId: a.paradaId, ...a.cuerpo, ...resuelta })
   }
+}
+
+/**
+ * The arrivals the server kept, into the saved trip: the mark stays on screen (or leaves) when its action leaves the
+ * queue, even if the signal drops before the trip is asked for again. A postponement clears the mark on the server.
+ */
+function guardarLlegadas(a: AccionEnCola, respuesta: unknown): void {
+  const { fijarLlegadas } = useHojaRutaGuardada.getState()
+  if (a.tipo === 'posponer') fijarLlegadas(a.hojaDeRutaId, [{ paradaId: a.paradaId, llegadaMarcadaEn: null }])
+  else if ((a.tipo === 'llegada' || a.tipo === 'deshacerLlegada') && Array.isArray(respuesta)) fijarLlegadas(a.hojaDeRutaId, respuesta)
 }
 
 let enCurso: Promise<ResultadoRonda> | null = null
@@ -68,13 +83,26 @@ let enCurso: Promise<ResultadoRonda> | null = null
  * Manda lo que espera, en orden de llegada (FIFO), una por vez. Si se corta la señal deja el resto como estaba.
  * Un rechazo del servidor no se reintenta: la acción queda "para revisar" y la ronda sigue con la próxima. Lo mismo
  * pasa al fallo número `TOPE_DE_INTENTOS` que cuenta para el tope (`fallosDelTopeTras`): deja de trabar a las de atrás.
- * Un "Volver más tarde" nunca traba ni queda para revisar: si el servidor falla, la ronda sigue con la próxima y él
- * espera la ronda siguiente; si lo rechaza o llega al tope, se descarta.
+ * Lo que no resuelve la parada ("Volver más tarde", "¡Llegué!" y su "Deshacer") nunca queda para revisar: si el servidor
+ * falla, la ronda sigue con las otras paradas (`siguienteEnSalir`: las de la misma esperan detrás, en orden) y se reintenta
+ * en la ronda siguiente; si lo rechaza, llega al tope o el servidor falla dos veces con un reporte esperando detrás, se descarta y sale lo que esperaba detrás.
  * Dos rondas a la vez comparten el mismo envío: una acción nunca sale dos veces en paralelo.
  */
 export function enviarPendientesConsola(usuarioId: string, deps: Dependencias = {}): Promise<ResultadoRonda> {
   enCurso ??= ronda(usuarioId, deps).finally(() => { enCurso = null })
   return enCurso
+}
+
+/**
+ * For a report about to go straight to the server: must it wait in the queue instead? On one stop everything reaches the
+ * server in order, so an arrival, its undo or a postponement of that stop still waiting goes out first. It is sent here
+ * (with signal it takes one request); if it could not go out, or a delivery waits ahead, the report is queued behind it.
+ */
+export async function saleDetras(usuarioId: string, paradaId: string, deps: Dependencias = {}): Promise<boolean> {
+  if (!esperaDeParada(leerCola(usuarioId), paradaId)) return false
+  if (leerCola(usuarioId).some((a) => a.estado.tipo === 'esperando' && resuelveParada(a))) return true
+  await enviarPendientesConsola(usuarioId, deps)
+  return esperaDeParada(leerCola(usuarioId), paradaId)
 }
 
 /** El estado guardado de una acción, para comparar (`null`: ya no está en la cola). */
@@ -88,7 +116,7 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
   const resueltas = new Map<string, string>()
   // Se relee la cola en cada vuelta: lo que se encola (o se reintenta) durante la ronda también sale, en orden.
   for (;;) {
-    const a = leerCola(usuarioId).find((x) => x.estado.tipo === 'esperando' && resueltas.get(x.clave) !== JSON.stringify(x.estado))
+    const a = siguienteEnSalir(leerCola(usuarioId), (x) => resueltas.get(x.clave) === JSON.stringify(x.estado))
     if (!a) {
       if (leerCola(usuarioId).some((x) => x.estado.tipo === 'esperando')) return 'sinSenal'
       return resueltas.size ? 'completa' : 'vacia'
@@ -102,13 +130,16 @@ async function ronda(usuarioId: string, deps: Dependencias): Promise<ResultadoRo
 /**
  * A transient failure (of the delivery or of its photo upload): counts the attempt and keeps it waiting (`false`: the
  * round ends), or at the cap leaves it for review so it does not block the queue (`true`). A postponement only ends the
- * round when nothing else could go out either (no network, session expired), and at the cap it is dropped.
+ * round when nothing else could go out either (no network, session expired), and at the cap it is dropped. So does an arrival.
+ * With a report waiting behind it, neither gets to the cap: the second time the server answers with a failure it is dropped.
  */
 function fallaTransitoria(usuarioId: string, deps: Dependencias, a: AccionEnCola, e: unknown): boolean {
   const previo = a.estado.tipo === 'esperando' ? a.estado : undefined
   const intentos = (previo?.intentos ?? 0) + 1
   const fallosDelTope = fallosDelTopeTras(previo?.fallosDelTope, e)
-  if (fallosDelTope < TOPE_DE_INTENTOS) {
+  const respondio = typeof (e as { status?: unknown } | null)?.status === 'number' && detieneEnElTope(e)
+  const dejaPasar = !resuelveParada(a) && respondio && fallosDelTope >= 2 && tieneReporteDetras(leerCola(usuarioId), a)
+  if (fallosDelTope < TOPE_DE_INTENTOS && !dejaPasar) {
     cambiarEstado(usuarioId, a.clave, { tipo: 'esperando', intentos, fallosDelTope })
     return !resuelveParada(a) && detieneEnElTope(e)
   }
@@ -157,8 +188,9 @@ async function conFotoSubida(usuarioId: string, deps: Dependencias, a: AccionEnC
 async function despachar(usuarioId: string, deps: Dependencias, pendiente: AccionEnCola): Promise<boolean> {
   const a = await conFotoSubida(usuarioId, deps, pendiente)
   if (typeof a === 'boolean') return a
+  let respuesta: unknown
   try {
-    await mandar(a)
+    respuesta = await mandar(a)
   } catch (e) {
     if (esTransitoria(e)) return fallaTransitoria(usuarioId, deps, a, e)
     // Ya estaba registrada (un intento anterior llegó, quizás sin que se viera la respuesta): cuenta como enviada.
@@ -181,6 +213,7 @@ async function despachar(usuarioId: string, deps: Dependencias, pendiente: Accio
     if (uso && (codigo === 'ClaveIdempotenciaConOtroCuerpo' || codigo === 'Duplicado')) olvidarClaveDeParada(usuarioId, uso, a.clave)
     return paraRevisar(usuarioId, deps, a, mensajeDelServidor(e, 'El servidor rechazó el reporte.'))
   }
+  guardarLlegadas(a, respuesta)
   quitarDeCola(usuarioId, a.clave)
   deps.alEnviar?.(a.hojaDeRutaId)
   return true

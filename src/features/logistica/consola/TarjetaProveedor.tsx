@@ -8,6 +8,7 @@ import {
   PARADA_PROVEEDOR_HECHA, PARADA_PROVEEDOR_NO_HECHA, PARADA_PROVEEDOR_PENDIENTE,
   claveParadaProveedorHecha, montoAPagar, tareaDeProveedor, type ParadaProveedor,
 } from './paradaProveedor'
+import { LlegasteA } from './LlegasteA'
 import { useMarcarParadaProveedorHecha } from './useMarcarParadaProveedorHecha'
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   numero: number
   /** Only the driver of the trip marks it, and only once the trip is on its way. */
   puedeMarcar: boolean
+  /** "Deshacer" of "Llegaste HH:MM" (marked from the arrival notice). */
+  onDeshacerLlegada?: (paradaId: string) => void
 }
 
 /**
@@ -23,7 +26,7 @@ interface Props {
  * (truck icon, "Proveedor" chip). "Pagar" shows the typed amount as a reminder: the app registers no payment.
  * "Hecha" sends one key per stop and ignores a second tap while it is in flight.
  */
-export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar }: Props) {
+export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, onDeshacerLlegada }: Props) {
   const c = useColors()
   const marcar = useMarcarParadaProveedorHecha()
   const ocupada = useRef(false)
@@ -68,6 +71,7 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar }: 
       {detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{detalle}</Text> : null}
       {monto != null && pendiente ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Recordatorio: el pago no se registra desde acá.</Text> : null}
       {parada.estado === PARADA_PROVEEDOR_NO_HECHA && parada.motivo ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{parada.motivo}</Text> : null}
+      {pendiente ? <LlegasteA llegada={parada.llegadaMarcadaEn} onDeshacer={onDeshacerLlegada && (() => onDeshacerLlegada(parada.id))} /> : null}
       {error ? <Text accessibilityRole="alert" style={{ ...typeScale.secundario, color: c.danger }}>{error}</Text> : null}
       {pendiente && puedeMarcar ? (
         <Button

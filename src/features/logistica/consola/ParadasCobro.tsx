@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { HandCoins } from 'lucide-react-native'
@@ -16,7 +16,9 @@ import { useMediosCobroChofer } from '@/libs/api-client/logistica'
 import { encolarAccion, olvidarRevisarDeParada } from '../cola/colaConsola'
 import { claveDeParada, olvidarClaveDeParada, usoCobro } from '../cola/clavesDeParada'
 import { useColaConsola } from '../cola/useColaConsola'
+import { useSaleDetras } from '../cola/useSaleDetras'
 import { conAccionesCobroEnCola } from '../cola/conAccionesEnCola'
+import { llegadaEnPantalla } from '../cola/llegadas'
 import { ChipPospuesta } from './ChipPospuesta'
 import { ParadaCobroPantalla, lineasParaEnviar, type ResultadoParadaCobro } from './ParadaCobroPantalla'
 import { montoDeLinea, type LineaCobroForm } from './entrega'
@@ -38,6 +40,10 @@ interface Props {
   onPosponer?: (id: string) => void
   /** Antes de iniciar el recorrido (o en solo lectura) se ven, pero no se reportan. */
   puedeReportar: boolean
+  onDeshacerLlegada?: (paradaId: string) => void
+  /** Un cobro que hay que abrir solo (el chofer tocó el aviso de llegada); `onPedidaAbierta` avisa que ya se atendió. */
+  pedida?: string | null
+  onPedidaAbierta?: () => void
 }
 
 const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
@@ -48,7 +54,7 @@ const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
  * chip "Solo cobro". Cobrar y "No cobré" usan la cola sin señal de la consola (misma FIFO), con la clave de idempotencia
  * del cobro guardada por parada: reintentar manda la misma clave. Una parada pendiente no frena el finalizar el viaje.
  */
-export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, onPosponer, puedeReportar }: Props) {
+export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, onPosponer, puedeReportar, onDeshacerLlegada, pedida, onPedidaAbierta }: Props) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const qc = useQueryClient()
@@ -59,13 +65,27 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
   // Los medios se piden apenas se ve la sección: así un cobro sin señal los encuentra ya guardados.
   useMediosCobroChofer(puedeReportar && paradas.length > 0)
   const ocupada = useRef(false)
+  // Lo que esa parada tenía esperando (una llegada, un "Volver más tarde") sale antes que el cobro.
+  const { ordenando, vaDetras } = useSaleDetras(usuarioId)
   const [abierta, setAbierta] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoParadaCobro | null>(null)
 
+  useEffect(() => {
+    if (!pedida) return
+    onPedidaAbierta?.()
+    // Un cobro a medio cargar no se pierde: solo se deja la pantalla que ya terminó.
+    if (abierta && !resultado) return
+    setError(null)
+    setResultado(null)
+    setAbierta(pedida)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedida])
+
   if (paradas.length === 0) return null
   // Lo cobrado o cerrado sin señal ya cuenta como hecho aunque el servidor todavía no lo sepa.
-  const lista = conAccionesCobroEnCola(paradas, items.filter((a) => a.hojaDeRutaId === hojaDeRutaId))
+  const deEsteViaje = items.filter((a) => a.hojaDeRutaId === hojaDeRutaId)
+  const lista = conAccionesCobroEnCola(paradas, deEsteViaje)
   const total = totalParadas ?? paradasDeEntrega + lista.length
   const numeroDe = (id: string, i: number) => numeros?.get(id) ?? paradasDeEntrega + i + 1
   const seleccionada = lista.findIndex((p) => p.id === abierta)
@@ -93,7 +113,7 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
     try {
       cuerpo = cuerpoCon(claveDe(parada.id))
       // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
-      if (!onlineManager.isOnline()) { guardar(cuerpo); return }
+      if (!onlineManager.isOnline() || await vaDetras(parada.id)) { guardar(cuerpo); return }
       await cobrar.mutateAsync({ hojaDeRutaId, paradaCobroId: parada.id, cuerpo })
       olvidarClave(parada.id)
       // The server has it now: whatever of this stop was left for review is stale and must not block closing (RED-01).
@@ -127,7 +147,7 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
       setResultado({ tipo: 'noCobrada', motivo: texto, guardada: true })
     }
     try {
-      if (!onlineManager.isOnline()) { guardar(); return }
+      if (!onlineManager.isOnline() || await vaDetras(parada.id)) { guardar(); return }
       await noCobrar.mutateAsync({ hojaDeRutaId, paradaCobroId: parada.id, cuerpo: { motivo } })
       olvidarRevisarDeParada(usuarioId, { tipo: 'noCobroParada', hojaDeRutaId, paradaId: parada.id })
       setResultado({ tipo: 'noCobrada', motivo: texto, guardada: false })
@@ -142,15 +162,16 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
   const pantalla = seleccionada >= 0 ? (
     <ParadaCobroPantalla
       key={lista[seleccionada].id}
-      parada={lista[seleccionada]}
+      parada={{ ...lista[seleccionada], llegadaMarcadaEn: llegadaEnPantalla(lista[seleccionada].id, lista[seleccionada].llegadaMarcadaEn, deEsteViaje) }}
       numero={numeroDe(lista[seleccionada].id, seleccionada)}
       total={total}
-      enviando={cobrar.isPending || noCobrar.isPending}
+      enviando={ordenando || cobrar.isPending || noCobrar.isPending}
       error={error}
       resultado={resultado}
       onCerrar={cerrar}
       onCobrar={(form) => alCobrar(lista[seleccionada], form)}
       onNoCobre={(m) => alNoCobrar(lista[seleccionada], m)}
+      onDeshacerLlegada={onDeshacerLlegada && puedeReportar && lista[seleccionada].estado === PARADA_COBRO_PENDIENTE ? () => onDeshacerLlegada(lista[seleccionada].id) : undefined}
       onVolverMasTarde={filas && onPosponer && puedeReportar && lista[seleccionada].estado === PARADA_COBRO_PENDIENTE
         ? () => { const id = lista[seleccionada].id; cerrar(); onPosponer(id) }
         : undefined}

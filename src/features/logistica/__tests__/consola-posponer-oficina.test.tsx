@@ -68,6 +68,8 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => onlineManager.setOnline(true)) })
 
+/** What "¡Llegué!" leaves in the queue is checked in llegadas.test. */
+const postergaciones = () => leerCola('u1').filter((a) => a.tipo === 'posponer')
 const pospuestas = () => useParadasPospuestas.getState().porHoja.h1?.pospuestas ?? {}
 
 describe('"Volver más tarde" reaches the office', () => {
@@ -77,7 +79,7 @@ describe('"Volver más tarde" reaches the office', () => {
     if (!conSenal) act(() => onlineManager.setOnline(false))
     await userEvent.press(screen.getByLabelText('¡Llegué!'))
     await userEvent.press(await screen.findByText('Volver más tarde'))
-    const cola = leerCola('u1')
+    const cola = postergaciones()
     expect(cola).toEqual([expect.objectContaining({
       tipo: 'posponer', deCobro: false, hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Cliente p1',
       cuerpo: { claveIdempotencia: cola[0].clave, pasoEn: new Date(pospuestas().p1).toISOString() },
@@ -85,15 +87,15 @@ describe('"Volver más tarde" reaches the office', () => {
     expect(await screen.findByText('Para volver más tarde (1)')).toBeTruthy()
     expect(screen.getByText('0 de 2 entregadas')).toBeTruthy()
     expect(screen.queryByText(/Guardado sin señal/)).toBeNull()
-    // With signal it goes out by itself: nothing is announced as waiting for signal.
-    expect(screen.queryAllByLabelText('1 acción esperando señal')).toHaveLength(conSenal ? 0 : 1)
+    // With signal it goes out by itself: nothing is announced as waiting for signal. Without it, the arrival waits too.
+    expect(screen.queryAllByLabelText('2 acciones esperando señal')).toHaveLength(conSenal ? 0 : 1)
   })
 
   it('a collection stop: the action is marked as a collection', async () => {
     pintar(hoja({ detalles: [entrega('p1', 1, 'Calle A 1', 2), entrega('p3', 3, 'Calle C 3')] }))
     await userEvent.press(await screen.findByLabelText('Cobrar en Av. Cobro 2'))
     await userEvent.press(await screen.findByText('Volver más tarde'))
-    const cola = leerCola('u1')
+    const cola = postergaciones()
     expect(cola).toEqual([expect.objectContaining({
       tipo: 'posponer', deCobro: true, hojaDeRutaId: 'h1', paradaId: 'pc1', clienteNombre: 'Don Pepe',
       cuerpo: { claveIdempotencia: cola[0].clave, pasoEn: new Date(pospuestas().pc1).toISOString() },
@@ -109,7 +111,7 @@ describe('"Volver más tarde" reaches the office', () => {
       fireEvent.press(boton)
       fireEvent.press(boton)
     })
-    expect(leerCola('u1')).toHaveLength(1)
+    expect(postergaciones()).toHaveLength(1)
   })
 
   const posponerLaPrimera = async () => {
@@ -146,7 +148,7 @@ describe('"Volver más tarde" reaches the office', () => {
     await userEvent.press(await screen.findByLabelText('¡Llegué!'))
     await userEvent.press(await screen.findByText('Volver más tarde'))
     await userEvent.press(await screen.findByLabelText('Ir ahora a la parada 1: Calle A 1'))
-    expect(leerCola('u1')).toHaveLength(1)
+    expect(postergaciones()).toHaveLength(1)
     expect(mockPost).not.toHaveBeenCalled()
   })
 
@@ -186,7 +188,7 @@ describe('"Volver más tarde" reaches the office', () => {
 
   const enEspera = () => encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Cliente p1', deCobro: false })
 
-  it('a postponement still waiting does not force a later delivery of that stop into the queue', async () => {
+  it('a postponement still waiting goes out before the later arrival and delivery of that stop', async () => {
     mockPost.mockResolvedValue({ paradaId: 'p1', repetida: false })
     enEspera()
     pintar()
@@ -200,8 +202,9 @@ describe('"Volver más tarde" reaches the office', () => {
     await userEvent.type(screen.getByLabelText('Quién recibió'), 'Abel')
     await confirmarEntrega()
     await screen.findByLabelText('Entrega lista')
-    expect(mockPost.mock.calls.map(([u]) => u)).toEqual(['/api/v1/Logistica/hojas-ruta/h1/paradas/p1/entregar'])
-    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['posponer'])
+    const deLaHoja = mockPost.mock.calls.map(([u]) => (u as string).replace('/api/v1/Logistica/hojas-ruta/h1', ''))
+    expect(deLaHoja).toEqual(['/paradas/p1/posponer', '/llegadas', '/paradas/p1/entregar'])
+    expect(leerCola('u1')).toEqual([])
   })
 
   it('a postponement still waiting does not block closing the trip', async () => {

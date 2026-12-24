@@ -28,6 +28,7 @@ import { ApiError } from '@/core/api/client'
 import { TOPE_DE_INTENTOS } from '@/core/utils/colasSinSenal'
 import { cambiarEstado, encolarAccion, leerCola, reintentarAccion } from '../cola/colaConsola'
 import { encolarPosponer } from '../cola/encolarPosponer'
+import { encolarLlegada } from '../cola/encolarLlegada'
 import { useEnvioConsolaSinSenal } from '../cola'
 
 /**
@@ -57,13 +58,13 @@ beforeEach(() => {
 })
 
 describe('useEnvioConsolaSinSenal', () => {
-  it('a postponement the server keeps failing on, waiting for its retry, does not hold a delivery queued afterwards', async () => {
+  it('a postponement the server keeps failing on, waiting for its retry, does not hold a delivery of another stop queued afterwards', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] })
     try {
-      const posponer = '/api/v1/Logistica/hojas-ruta/h1/paradas/p1/posponer'
+      const posponer = '/api/v1/Logistica/hojas-ruta/h1/paradas/p2/posponer'
       let anda = false
       post.mockImplementation((u: string) => (u === posponer && !anda ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve({})))
-      encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Abel', deCobro: false })
+      encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p2', clienteNombre: 'Abel', deCobro: false })
       renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
       await conexion(true)
       await drenar()
@@ -86,6 +87,19 @@ describe('useEnvioConsolaSinSenal', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it('an arrival queued while a postponement waits for its retry goes out at once', async () => {
+    post.mockImplementation((u: string) => (u.endsWith('/posponer') ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve([])))
+    encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p2', clienteNombre: 'Abel', deCobro: false })
+    const { unmount } = renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
+    await conexion(true)
+    await drenar()
+    act(() => { encolarLlegada('u1', { hojaDeRutaId: 'h1', paradaIds: ['p1'], clienteNombre: 'Abel' }) })
+    await drenar()
+    expect(post.mock.calls.some(([u]) => u === '/api/v1/Logistica/hojas-ruta/h1/llegadas')).toBe(true)
+    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['posponer'])
+    unmount()
   })
 
   it('no manda nada mientras no hay señal y lo manda una sola vez, con su clave, cuando vuelve', async () => {
