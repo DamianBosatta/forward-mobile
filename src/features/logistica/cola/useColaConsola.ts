@@ -4,7 +4,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
-import { parsearCola, resuelveParada, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
+import { leerCola, parsearCola, resuelveParada, suscribirCola, textoDeCola, type AccionEnCola } from './colaConsola'
 import { enviarPendientesConsola } from './enviarConsola'
 import { invalidarPorCambioDeHojaDeRuta } from '@/libs/api-client/invalidaciones'
 
@@ -60,14 +60,22 @@ export function useEnvioConsolaSinSenal() {
   }, [usuarioId, qc])
 
   const hayEsperando = esperando.length > 0
-  // A delivery queued while only a "Volver más tarde" was waiting for its retry goes out at once too.
+  // Something new queued while a "Volver más tarde" or an arrival was waiting for its retry goes out at once too. Behind
+  // a delivery it does not: the server already failed on it (or there is no way out) and its retry sends everything.
   const hayQueResolver = esperando.some(resuelveParada)
+  const ultima = hayQueResolver ? undefined : esperando[esperando.length - 1]?.clave
+  const anterior = useRef<{ usuarioId?: string; hayQueResolver: boolean }>({ hayQueResolver: false })
   useEffect(() => {
-    if (isConnected === false || !hayEsperando) return
+    // The last report left and only visit actions already tried wait: nothing new to send. The round that sent it schedules their retry;
+    // sending now would spend one more of their attempts (`TOPE_DE_INTENTOS`) for each delivery.
+    const soloSalioElReporte = anterior.current.usuarioId === usuarioId && anterior.current.hayQueResolver && !hayQueResolver
+      && leerCola(usuarioId ?? '').every((a) => a.estado.tipo !== 'esperando' || a.estado.intentos > 0)
+    anterior.current = { usuarioId, hayQueResolver }
+    if (isConnected === false || !hayEsperando || soloSalioElReporte) return
     // Volvió la señal (o llegó una acción nueva): se manda ya, sin esperar el reintento.
     fallos.current = 0
     void enviar()
-  }, [isConnected, hayEsperando, hayQueResolver, enviar])
+  }, [usuarioId, isConnected, hayEsperando, hayQueResolver, ultima, enviar])
 
   // Cambiar de usuario o cerrar sesión (y desmontar) corta el reintento y la cuenta de fallos: son de la cola de quien se fue.
   useEffect(() => () => {

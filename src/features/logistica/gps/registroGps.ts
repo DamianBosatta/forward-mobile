@@ -6,6 +6,7 @@ import { encolarPosiciones, type PosicionEnCola } from './colaPosiciones'
 import { enviarPosicionesPendientes, type ResultadoEnvioPosiciones } from './enviarPosiciones'
 // La jornada usa la misma tarea: tiene que estar registrada aunque Android arranque solo el JS, sin pantallas.
 import '@/features/jornada/lib/registroJornada'
+import { avisarSiLlego } from '../llegada/avisoDeLlegada'
 import { aPosicion } from './lecturas'
 import { pedirPermisoDeAvisos, ubicacionApagada } from './permisosGps'
 import { armarTareaGps, frenarTareaGps, registrarConsumidorGps, soltarTareaGps } from './tareaCompartida'
@@ -156,7 +157,10 @@ registrarConsumidorGps({
       return posicion ? [{ ...posicion, hojaDeRutaId: activo.hojaDeRutaId }] : []
     })
     encolarPosiciones(activo.usuarioId, posiciones)
+    // Antes de mandar: sin señal también se avisa. Si falla, el registro del viaje sigue igual.
+    const aviso = avisarSiLlego(activo.usuarioId, activo.hojaDeRutaId, posiciones).catch((e) => logger.warn('No se pudo revisar la llegada', e))
     await enviarPosiciones(activo.usuarioId)
+    await aviso
   },
 })
 

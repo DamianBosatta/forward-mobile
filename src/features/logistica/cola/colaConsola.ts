@@ -25,6 +25,10 @@ export interface CuerpoNoEntrega {
 /** Body of `POST …/paradas/{id}/posponer` and `…/paradas-cobro/{id}/posponer`: both fields always travel. */
 export type CuerpoPosponer = { [K in keyof components['schemas']['PosponerParadaCommand']]-?: string }
 
+/** Bodies of `POST …/llegadas` and `…/llegadas/deshacer`: every field always travels. */
+export interface CuerpoLlegada { paradaIds: string[]; llegoEn: string }
+export type CuerpoDeshacerLlegada = Pick<CuerpoLlegada, 'paradaIds'>
+
 interface Comun {
   /** Identifica la acción en la cola. En una entrega es su `claveIdempotencia` (D2): la misma entrega es siempre la misma clave. */
   clave: string
@@ -50,6 +54,12 @@ export type DatosAccion =
    * `deCobro`: `paradaId` is a `paradaCobroId`. The body is sent as stored: `pasoEn` is part of the key's fingerprint.
    */
   | (Comun & { tipo: 'posponer'; deCobro: boolean; cuerpo: CuerpoPosponer })
+  /**
+   * "¡Llegué!" and its "Deshacer". They resolve nothing. `paradaId` is the first stop of the visit; the body has them all,
+   * deliveries, collections or suppliers. `llegoEn` is the time of the tap.
+   */
+  | (Comun & { tipo: 'llegada'; cuerpo: CuerpoLlegada })
+  | (Comun & { tipo: 'deshacerLlegada'; cuerpo: CuerpoDeshacerLlegada })
 
 export type EstadoAccion =
   /**
@@ -63,24 +73,30 @@ export type EstadoAccion =
 export type AccionEnCola = DatosAccion & { encoladaEn: number; estado: EstadoAccion }
 
 /**
- * Does this action resolve its stop? Everything but a postponement does. Whoever asks "is there something queued?" to
- * hold a delivery, block closing the trip or say "Guardado sin señal" asks this first: a postponement holds nothing.
+ * Does this action resolve its stop? A postponement, an arrival and its undo do not. Whoever asks "is there something
+ * queued?" to block closing the trip or say "Guardado sin señal" asks this first.
  */
-export const resuelveParada = (a: Pick<DatosAccion, 'tipo'>): boolean => a.tipo !== 'posponer'
+export const resuelveParada = (a: Pick<DatosAccion, 'tipo'>): boolean => familia(a.tipo) !== 'visita'
 
 const claveDeCola = (usuarioId: string) => `consola-sin-senal:${usuarioId}`
 const oyentes = new Set<() => void>()
 
 /** The types this version knows how to send. Adding one keeps the queues already saved on the phones readable. */
-const TIPOS: readonly unknown[] = ['entrega', 'noEntrega', 'cobroParada', 'noCobroParada', 'posponer'] satisfies DatosAccion['tipo'][]
+const TIPOS: readonly unknown[] = ['entrega', 'noEntrega', 'cobroParada', 'noCobroParada', 'posponer', 'llegada', 'deshacerLlegada'] satisfies DatosAccion['tipo'][]
 
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** An arrival without its stops cannot be sent, ordered or shown. */
+const esCuerpoDeLlegada = (tipo: unknown, cuerpo: Record<string, unknown>) =>
+  (tipo !== 'llegada' && tipo !== 'deshacerLlegada')
+  || (Array.isArray(cuerpo.paradaIds) && cuerpo.paradaIds.every((id) => typeof id === 'string')
+    && (tipo === 'deshacerLlegada' || typeof cuerpo.llegoEn === 'string'))
 
 /** Una entrada guardada que se puede mandar sin romper. */
 const esAccion = (v: unknown): v is AccionEnCola =>
   esObjeto(v) && typeof v.clave === 'string' && !!v.clave && typeof v.encoladaEn === 'number'
   && typeof v.hojaDeRutaId === 'string' && typeof v.paradaId === 'string'
-  && TIPOS.includes(v.tipo) && esObjeto(v.cuerpo)
+  && TIPOS.includes(v.tipo) && esObjeto(v.cuerpo) && esCuerpoDeLlegada(v.tipo, v.cuerpo)
   && esObjeto(v.estado) && (v.estado.tipo === 'revisar' || (v.estado.tipo === 'esperando' && typeof v.estado.intentos === 'number'))
   && (v.fotoRemitoPendiente === undefined || typeof v.fotoRemitoPendiente === 'string')
 
@@ -123,10 +139,13 @@ export function suscribirCola(oyente: () => void): () => void {
 
 /**
  * An entrega and its aviso resolve the same stop; a cobro and a "No cobré" resolve the same collection stop. A
- * postponement is a visit: it never replaces what was left for review, nor is it replaced.
+ * postponement and an arrival are the visit: they never replace what was left for review, nor are they replaced.
  */
-const familia = (tipo: DatosAccion['tipo']) =>
-  (tipo === 'posponer' ? 'visita' : tipo === 'cobroParada' || tipo === 'noCobroParada' ? 'cobro' : 'entrega')
+const FAMILIA = {
+  entrega: 'entrega', noEntrega: 'entrega', cobroParada: 'cobro', noCobroParada: 'cobro',
+  posponer: 'visita', llegada: 'visita', deshacerLlegada: 'visita',
+} as const satisfies Record<DatosAccion['tipo'], string>
+const familia = (tipo: DatosAccion['tipo']) => FAMILIA[tipo]
 
 type Parada = Pick<DatosAccion, 'tipo' | 'hojaDeRutaId' | 'paradaId'>
 

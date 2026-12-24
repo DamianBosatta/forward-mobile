@@ -28,7 +28,8 @@ import { ApiError } from '@/core/api/client'
 import { TOPE_DE_INTENTOS } from '@/core/utils/colasSinSenal'
 import { cambiarEstado, encolarAccion, leerCola, reintentarAccion } from '../cola/colaConsola'
 import { encolarPosponer } from '../cola/encolarPosponer'
-import { useEnvioConsolaSinSenal } from '../cola'
+import { encolarLlegada } from '../cola/encolarLlegada'
+import { enviarPendientesConsola, useEnvioConsolaSinSenal } from '../cola'
 
 /**
  * Envío de la cola de la consola (chofer-01-viaje--sin-senal): con señal manda lo que espera, en orden y una sola vez;
@@ -57,13 +58,13 @@ beforeEach(() => {
 })
 
 describe('useEnvioConsolaSinSenal', () => {
-  it('a postponement the server keeps failing on, waiting for its retry, does not hold a delivery queued afterwards', async () => {
+  it('a postponement the server keeps failing on, waiting for its retry, does not hold a delivery of another stop queued afterwards', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] })
     try {
-      const posponer = '/api/v1/Logistica/hojas-ruta/h1/paradas/p1/posponer'
+      const posponer = '/api/v1/Logistica/hojas-ruta/h1/paradas/p2/posponer'
       let anda = false
       post.mockImplementation((u: string) => (u === posponer && !anda ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve({})))
-      encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p1', clienteNombre: 'Abel', deCobro: false })
+      encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p2', clienteNombre: 'Abel', deCobro: false })
       renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
       await conexion(true)
       await drenar()
@@ -86,6 +87,40 @@ describe('useEnvioConsolaSinSenal', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it('a delivery leaving ahead of a failing arrival does not spend an extra attempt of that arrival', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] })
+    try {
+      const llegadas = '/api/v1/Logistica/hojas-ruta/h1/llegadas'
+      post.mockImplementation((u: string) => (u === llegadas ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve({})))
+      encolarLlegada('u1', { hojaDeRutaId: 'h1', paradaIds: ['p1'], clienteNombre: 'Abel' }, 1000)
+      encolar()
+      renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
+      await conexion(true)
+      await drenar()
+      await drenar()
+      expect(post.mock.calls.map(([u]) => u)).toEqual([llegadas, entregar])
+      // Its own retry is still scheduled.
+      await act(async () => { jest.advanceTimersByTime(15_000) })
+      await drenar()
+      expect(post.mock.calls.map(([u]) => u)).toEqual([llegadas, entregar, llegadas])
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('an arrival queued while a postponement waits for its retry goes out at once', async () => {
+    post.mockImplementation((u: string) => (u.endsWith('/posponer') ? Promise.reject(new ApiError(500, 'Error', [])) : Promise.resolve([])))
+    encolarPosponer('u1', { hojaDeRutaId: 'h1', paradaId: 'p2', clienteNombre: 'Abel', deCobro: false })
+    const { unmount } = renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
+    await conexion(true)
+    await drenar()
+    act(() => { encolarLlegada('u1', { hojaDeRutaId: 'h1', paradaIds: ['p1'], clienteNombre: 'Abel' }) })
+    await drenar()
+    expect(post.mock.calls.some(([u]) => u === '/api/v1/Logistica/hojas-ruta/h1/llegadas')).toBe(true)
+    expect(leerCola('u1').map((a) => a.tipo)).toEqual(['posponer'])
+    unmount()
   })
 
   it('no manda nada mientras no hay señal y lo manda una sola vez, con su clave, cuando vuelve', async () => {
@@ -111,6 +146,23 @@ describe('useEnvioConsolaSinSenal', () => {
     await conexion(true)
     await drenar()
     expect(leerCola('u1')).toEqual([expect.objectContaining({ clave: 'mobile-k1', estado: { tipo: 'esperando', intentos: 1, fallosDelTope: 0 } })])
+  })
+
+  it('una llegada que entra a la cola justo cuando sale la última entrega se manda igual', async () => {
+    let soltar: (v: unknown) => void = () => undefined
+    post.mockImplementation((u: string) => (u === entregar ? new Promise((r) => { soltar = r }) : Promise.resolve([])))
+    encolar()
+    renderHook(() => useEnvioConsolaSinSenal(), { wrapper: envoltura })
+    await conexion(true)
+    await drenar()
+    await act(async () => {
+      soltar({})
+      await enviarPendientesConsola('u1')
+      encolarLlegada('u1', { hojaDeRutaId: 'h1', paradaIds: ['p2'], clienteNombre: 'B' })
+    })
+    await drenar()
+    expect(post.mock.calls.map(([u]) => u)).toEqual([entregar, '/api/v1/Logistica/hojas-ruta/h1/llegadas'])
+    expect(leerCola('u1')).toEqual([])
   })
 
   it('Reintentar mientras la ronda manda otra acción: la detenida por el tope sale de nuevo, una vez y con la misma clave, sin esperar a que cambie la señal', async () => {

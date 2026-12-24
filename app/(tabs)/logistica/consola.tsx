@@ -25,14 +25,14 @@ import { RouteSelector } from '@/features/logistica/components/RouteSelector'
 import { AvisoHojaGuardada } from '@/features/logistica/components/AvisoHojaGuardada'
 import { HojaDeRutaVista } from '@/features/logistica/consola/HojaDeRutaVista'
 import { paradasCobroDe } from '@/features/cobros/paradaCobro'
-import { paradasProveedorDe } from '@/features/logistica/consola/paradaProveedor'
 import { avisoDeFinalizar, paradasCobroSinResolver } from '@/features/logistica/consola/avisoFinalizar'
 import { ReportarParada, type Resultado } from '@/features/logistica/consola/ReportarParada'
 import { LlegueParada } from '@/features/logistica/consola/LlegueParada'
 import { EntregaLista } from '@/features/logistica/consola/EntregaLista'
 import { AvisadoVentas } from '@/features/logistica/consola/AvisadoVentas'
 import { ColaConsola, encolarPosponer, resuelveParada, useColaConsola } from '@/features/logistica/cola'
-import { conAccionesCobroEnCola, conAccionesEnCola } from '@/features/logistica/cola/conAccionesEnCola'
+import { callarAvisoDeLlegada, deshacerLlegada, marcarLlegada, rutaEnElTelefono } from '@/features/logistica/consola/llegadaDeParada'
+import { AbreParadaPedida } from '@/features/logistica/llegada/AbreParadaPedida'
 import { PermisoGps } from '@/features/logistica/gps/PermisoGps'
 import { AvisoBateria } from '@/features/logistica/gps/AvisoBateria'
 import { terminarRegistroGps } from '@/features/logistica/gps/registroGps'
@@ -40,7 +40,7 @@ import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
-import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, siguienteParada, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
+import { avisoDePosponer, idDeItem, siguienteParada, destinoDeGuia, destinoDelDeposito, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -99,6 +99,8 @@ export default function ConsolaChoferScreen() {
   const [guardado, setGuardado] = useState(false)
   /** Cierre de "No pude entregar": `claveCola` es la de la cola si quedó en el teléfono por falta de señal. */
   const [avisado, setAvisado] = useState<{ claveCola: string | null } | null>(null)
+  /** El cobro que hay que abrir porque el chofer tocó el aviso de llegada. */
+  const [cobroPedido, setCobroPedido] = useState<string | null>(null)
   const [notaCargando, setNotaCargando] = useState(false)
   /** La última parada que dejó "para más tarde", con su viaje: de ahí sale el aviso de cuál es la próxima. */
   const [recienPospuesta, setRecienPospuesta] = useState<{ hojaId: string; paradaId: string } | null>(null)
@@ -245,12 +247,10 @@ export default function ConsolaChoferScreen() {
   // Actions left for review were not sent either (RED-01): the pill retries or discards them before the trip closes.
   const enRevision = reportes.length - esperando
   const sinMandar = esperando + enRevision
-  const detalles = conAccionesEnCola((viaje.detalles ?? []) as ParadaDto[], deEsteViaje)
   const paradasCobro = paradasCobroDe(viaje)
   // Lo cobrado sin señal también cuenta como hecho: la próxima parada sale de la lista ya con eso aplicado.
-  const cobrosConCola = paradasCobro ? conAccionesCobroEnCola(paradasCobro, deEsteViaje) : []
-  const paradasProveedor = paradasProveedorDe(viaje) ?? []
-  const resumen = resumenRuta(detalles, cobrosConCola, ordenLocal ?? SIN_ORDEN_LOCAL, paradasProveedor)
+  // Lo mismo con "¡Llegué!" y su "Deshacer".
+  const { detalles, cobros: cobrosConCola, proveedores: paradasProveedor, resumen } = rutaEnElTelefono(viaje, deEsteViaje, ordenLocal)
   const finalizada = esEstadoHojaRuta(viaje.estado, 'Finalizada')
   // Documentada (confirmada con remitos, sin salir) se inicia igual que Programada.
   const programada = esEstadoHojaRuta(viaje.estado, 'Programada', 'Documentada')
@@ -273,6 +273,7 @@ export default function ConsolaChoferScreen() {
     // A second tap before the screen repaints is the same visit: the store already has it and this render does not.
     if (useParadasPospuestas.getState().porHoja[viaje.id]?.pospuestas[paradaId] !== ordenLocal?.pospuestas[paradaId]) return
     const ahora = Date.now()
+    callarAvisoDeLlegada(usuarioId, viaje, paradaId)
     useParadasPospuestas.getState().posponer(viaje.id, paradaId, ahora)
     setRecienPospuesta({ hojaId: viaje.id, paradaId })
     setLlegue(null)
@@ -290,6 +291,22 @@ export default function ConsolaChoferScreen() {
     if (!puedePosponer) return
     useParadasPospuestas.getState().irAhora(viaje.id, paradaId)
     setRecienPospuesta(null)
+  }
+
+  const deshacer = (paradaId: string) => {
+    safeHaptics.impact('light')
+    deshacerLlegada(usuarioId, viaje, paradaId)
+  }
+  // El aviso "¿Llegaste a…?" ya marcó la hora: acá solo se abre esa parada. Un reporte a medio cargar no se pierde.
+  const abrirPedida = (paradaId: string) => {
+    if (!puedePosponer || reportando) return
+    setErrorReporte(null)
+    setRecienPospuesta(null)
+    setLista(null)
+    setAvisado(null)
+    const item = [resumen.proxima, ...resumen.despues, ...resumen.pospuestas].find((i) => i && idDeItem(i) === paradaId)
+    if (item && 'parada' in item) setLlegue({ parada: item.parada, numero: item.numero })
+    else if (cobrosConCola.some((p) => p.id === paradaId)) { setLlegue(null); setCobroPedido(paradaId) }
   }
 
   const compartirManifiesto = async () => {
@@ -310,9 +327,36 @@ export default function ConsolaChoferScreen() {
     if (!r.ok) setAviso(r.message)
   }
 
-  const abrir = (url: string | null) => {
+  const abrir = async (url: string | null) => {
     if (!url) return
-    Linking.openURL(url).catch(() => setAviso('No se pudo abrir esa aplicación en el equipo.'))
+    try {
+      await Linking.openURL(url)
+    } catch {
+      setAviso('No se pudo abrir esa aplicación en el equipo.')
+    }
+  }
+
+  // S1/S2: primero se cierra la pantalla y después se abre la guía: si Google Maps no abre, el chofer ya está en la
+  // próxima parada y ve el aviso del viaje.
+  const siguiente = siguienteParada(resumen, cobrosConCola)
+  const deposito = destinoDelDeposito(viaje)
+  const pasoQueSigue = (cerrar: () => void) => {
+    const guiar = (destino: string) => {
+      cerrar()
+      setAviso(null)
+      abrir(urlComoLlegar(destino, { guiar: true }))
+    }
+    return {
+      siguiente,
+      onCerrar: cerrar,
+      onSiguiente: () => { if (siguiente) guiar(destinoDeGuia(siguiente)) },
+      onDeposito: deposito ? () => guiar(deposito) : undefined,
+      onTermine: () => {
+        cerrar()
+        // Con acciones sin mandar el servidor rechazaría el cierre: el pie muestra cuántas faltan.
+        if (sinMandar === 0) setFinalizando(true)
+      },
+    }
   }
 
   const accionViaje = async (accion: 'iniciar' | 'finalizar') => {
@@ -429,27 +473,34 @@ export default function ConsolaChoferScreen() {
           cabecera={cabecera}
           avisos={avisos}
           onLlegue={(p) => {
+            if (puedePosponer) marcarLlegada(usuarioId, viaje, p.id)
             setErrorReporte(null)
             setRecienPospuesta(null)
             setLlegue({ parada: p, numero: resumen.proxima?.numero ?? 0 })
           }}
-          onComoLlegar={(p) => abrir(urlComoLlegar(p.direccion))}
-          onComoLlegarCobro={(p) => abrir(urlComoLlegar(p.direccion ?? p.clienteNombre))}
-          onComoLlegarProveedor={(p) => abrir(urlComoLlegar(p.direccion ?? p.proveedorNombre))}
+          onComoLlegar={(parada) => abrir(urlComoLlegar(destinoDeGuia({ parada }), { guiar: true }))}
+          onComoLlegarCobro={(cobro) => abrir(urlComoLlegar(destinoDeGuia({ cobro }), { guiar: true }))}
+          onComoLlegarProveedor={(proveedor) => abrir(urlComoLlegar(destinoDeGuia({ proveedor }), { guiar: true }))}
           onLlamar={(p) => abrir(urlLlamar(p.telefono))}
           puedeLlamar={(p) => urlLlamar(p.telefono) !== null}
           onNota={compartirNota}
           notaCargando={notaCargando}
           onIrAhora={puedePosponer ? irAhora : undefined}
           onPosponerCobro={puedePosponer ? (paradaCobroId) => posponer(paradaCobroId, true) : undefined}
+          onDeshacerLlegada={puedePosponer ? deshacer : undefined}
+          cobroPedido={cobroPedido}
+          onCobroPedidoAbierto={() => setCobroPedido(null)}
           pie={pie}
           refrescando={revisando}
           onRefrescar={revisar}
         />
+        <AbreParadaPedida hojaId={viaje.id} onAbrir={abrirPedida} />
         {llegue ? (
           <LlegueParada
             key={llegue.parada.id}
-            parada={llegue.parada}
+            // La hora de llegada es la de ahora (marcada, deshecha), no la que tenía al abrirse.
+            parada={detalles.find((p) => p.id === llegue.parada.id) ?? llegue.parada}
+            onDeshacerLlegada={puedePosponer ? () => deshacer(llegue.parada.id) : undefined}
             onLlamarCliente={() => abrir(urlLlamar(llegue.parada.telefono))}
             onVolver={() => setLlegue(null)}
             onVolverMasTarde={puedePosponer ? () => posponer(llegue.parada.id) : undefined}
@@ -485,17 +536,11 @@ export default function ConsolaChoferScreen() {
             piezas={lista.piezas}
             hechas={resumen.entregadas}
             total={resumen.total}
-            siguiente={siguienteParada(resumen, cobrosConCola)}
-            onSiguiente={() => setLista(null)}
             claveCola={lista.claveCola}
-            onTermine={() => {
-              setLista(null)
-              // Con acciones sin mandar el servidor rechazaría el cierre: el pie muestra cuántas faltan.
-              if (sinMandar === 0) setFinalizando(true)
-            }}
+            {...pasoQueSigue(() => setLista(null))}
           />
         ) : null}
-        {avisado ? <AvisadoVentas claveCola={avisado.claveCola} onVolver={() => setAvisado(null)} /> : null}
+        {avisado ? <AvisadoVentas claveCola={avisado.claveCola} {...pasoQueSigue(() => setAvisado(null))} /> : null}
         <BottomSheet visible={finalizando} onClose={() => setFinalizando(false)} accessibilityLabel="Cerrar viaje">
           <Text style={{ ...typeScale.seccion, color: c.text }}>¿Cerrar el viaje?</Text>
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Todas las paradas están reportadas. El viaje queda cerrado.</Text>

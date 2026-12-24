@@ -23,7 +23,7 @@ const entrega = (clave: string): DatosAccion => ({
 
 const pintar = (claveCola?: string | null) =>
   render(
-    <EntregaLista parada={PARADA} cobrado={1000} piezas={2} hechas={1} total={2} siguiente={null} onSiguiente={jest.fn()} onTermine={jest.fn()} claveCola={claveCola} />,
+    <EntregaLista parada={PARADA} cobrado={1000} piezas={2} hechas={1} total={2} siguiente={null} onSiguiente={jest.fn()} onCerrar={jest.fn()} onTermine={jest.fn()} claveCola={claveCola} />,
   )
 
 beforeEach(() => {
@@ -76,7 +76,7 @@ describe('EntregaLista: aviso de la entrega guardada (F702)', () => {
 })
 
 describe('AvisadoVentas: aviso guardado (F702)', () => {
-  const aviso = (clave: string | null) => render(<AvisadoVentas claveCola={clave} onVolver={jest.fn()} />)
+  const aviso = (clave: string | null) => render(<AvisadoVentas claveCola={clave} siguiente={null} onSiguiente={jest.fn()} onCerrar={jest.fn()} onTermine={jest.fn()} />)
 
   it('en la cola dice que está en el teléfono; al mandarse, que ya se mandó', async () => {
     encolarAccion(USUARIO, entrega('k-1'), 1000)

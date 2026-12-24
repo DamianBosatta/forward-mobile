@@ -46,6 +46,21 @@ describe.each(['light', 'dark'] as const)('pantalla Llegué (%s)', (tema) => {
   })
 })
 
+describe('encabezado de "Llegué"', () => {
+  beforeEach(() => conTema('light'))
+  const textos = () => screen.getAllByText(/Rivadavia|Don Pepe/).map((t) => t.props.children)
+
+  it('la dirección va primero y el cliente debajo', () => {
+    render(<LlegueParada parada={parada} onVolver={jest.fn()} onEntregueTodo={jest.fn()} onNoPudeEntregar={jest.fn()} />)
+    expect(textos()).toEqual(['Av. Rivadavia 7420', 'Almacén Don Pepe'])
+  })
+
+  it('sin dirección queda el cliente una sola vez', () => {
+    render(<LlegueParada parada={{ ...parada, direccion: '' }} onVolver={jest.fn()} onEntregueTodo={jest.fn()} onNoPudeEntregar={jest.fn()} />)
+    expect(textos()).toEqual(['Almacén Don Pepe'])
+  })
+})
+
 describe('Button size', () => {
   it('md conserva el alto de siempre (48) y xl llega a 72', () => {
     conTema('light')

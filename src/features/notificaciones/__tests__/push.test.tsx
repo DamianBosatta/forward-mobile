@@ -26,7 +26,8 @@ jest.mock('@/core/api/client', () => ({
   },
 }))
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockNavigate = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }))
 
 const mockConstants = {
   executionEnvironment: 'standalone',
@@ -62,6 +63,7 @@ jest.mock('expo-notifications', () => ({
   },
   getLastNotificationResponseAsync: () => mockUltimaRespuesta(),
   clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+  dismissNotificationAsync: jest.fn(async () => undefined),
 }))
 
 const respuesta = (id: string, data: unknown) => ({
@@ -354,6 +356,51 @@ describe('Tocar un push', () => {
 
     expect(mockAlTocar).toBeNull()
     expect(mockPush).not.toHaveBeenCalled()
+  })
+})
+
+describe('Tocar el aviso de llegada a una parada', () => {
+  const aviso = (actionIdentifier: string) => ({
+    actionIdentifier,
+    ...respuesta('llegada-a-parada', { tipo: 'llegada-a-parada', aviso: 'a1', usuarioId: 'u1', hojaId: 'h1', paradaId: 'p1' }),
+  })
+  const entrar = (permissions: unknown[]) => {
+    iniciarSesion()
+    act(() => useAuthStore.setState({ user: { id: 'u1', username: 'c', roles: [], permissions } } as never))
+  }
+
+  it('lleva al chofer a su viaje, sin pasar por la bandeja ni marcar un aviso leído', async () => {
+    entrar([{ module: 'MOD_VIAJES', canRead: true, canUpdate: true }])
+    mockUltimaRespuesta.mockResolvedValue(aviso('llegue'))
+    pintar()
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/(tabs)'))
+    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockPost.mock.calls.filter(([u]) => String(u).includes('leid'))).toEqual([])
+  })
+
+  it('a quien no es chofer lo lleva a la consola del viaje', async () => {
+    entrar([{ module: 'MOD_VIAJES', canRead: true, canUpdate: true }, { module: 'MOD_VENTAS', canRead: true, canCreate: true }])
+    pintar()
+    await waitFor(() => expect(mockAlTocar).not.toBeNull())
+    act(() => mockAlTocar!(aviso('llegue')))
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/logistica/consola')
+  })
+
+  it('"Todavía no" no navega', async () => {
+    entrar([])
+    pintar()
+    await waitFor(() => expect(mockAlTocar).not.toBeNull())
+    act(() => mockAlTocar!(aviso('todaviaNo')))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('el recordatorio de la jornada, que no trae datos, sigue llevando a la bandeja', async () => {
+    iniciarSesion()
+    pintar()
+    await waitFor(() => expect(mockAlTocar).not.toBeNull())
+    act(() => mockAlTocar!(respuesta('jornada-recordatorio', undefined)))
+    expect(mockPush).toHaveBeenCalledWith('/avisos')
   })
 })
 

@@ -6,7 +6,7 @@ import type { ParadaDto } from '@/libs/api-client/types'
 import type { CuerpoEntregaParada } from '@/libs/api-client/logistica'
 import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { claveDeParada, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, resuelveParada, usoAviso, usoEntrega } from '@/features/logistica/cola'
+import { claveDeParada, encolarAccion, leerCola, olvidarClaveDeParada, olvidarRevisarDeParada, resuelveParada, usoAviso, usoEntrega, useSaleDetras } from '@/features/logistica/cola'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { clasificarFalloEntrega } from './entrega'
 import { piezasDeParada } from './piezasParada'
@@ -51,6 +51,8 @@ export function useConfirmarReporte(ctx: ContextoDeReporte) {
   const claveAvisoDe = (paradaId: string) => claveDeParada(usuarioId, usoAviso(paradaId))
   // Guarda síncrona: un doble toque llega antes de que `isPending` se vea en pantalla.
   const reportandoYa = useRef(false)
+  // Lo que esa parada tenía esperando (una llegada, un "Volver más tarde") sale antes que el reporte.
+  const { ordenando, vaDetras } = useSaleDetras(usuarioId)
 
   const guardarEntrega = (hojaDeRutaId: string, parada: ParadaDto, cuerpo: CuerpoEntregaParada, cobrado: number, fotoRemitoPendiente?: string) =>
     encolarAccion(usuarioId, {
@@ -72,9 +74,10 @@ export function useConfirmarReporte(ctx: ContextoDeReporte) {
         // Sin señal no se llama al servidor: queda en el teléfono con la misma clave y sale sola al volver.
         // F503: con entregas ya esperando en la cola también se encola, detrás de ellas: si se mandara directo
         // adelantaría a las anteriores (la cola sale en orden, una por vez).
-        // Un "Volver más tarde" esperando no cuenta: no retiene una entrega, y si llega después el servidor lo descarta.
+        // Una llegada o un "Volver más tarde" de esta parada sale antes (`vaDetras`); los de otras paradas no la retienen.
         // MR-05: con la foto del remito todavía en el teléfono también se encola: la cola la sube y después manda la entrega.
         const guardada = !!r.fotoRemitoPendiente || !onlineManager.isOnline() || leerCola(usuarioId).some((a) => resuelveParada(a) && a.estado.tipo === 'esperando')
+          || await vaDetras(parada.id)
         if (guardada) guardarEntrega(hojaDeRutaId, parada, cuerpo, cobrado, r.fotoRemitoPendiente)
         else {
           await entregar.mutateAsync({ hojaDeRutaId: hojaDeRutaId, paradaId: parada.id, cuerpo })
@@ -128,7 +131,7 @@ export function useConfirmarReporte(ctx: ContextoDeReporte) {
     }
     try {
       cuerpo = cuerpoCon(claveAvisoDe(parada.id))
-      if (!onlineManager.isOnline()) {
+      if (!onlineManager.isOnline() || await vaDetras(parada.id)) {
         guardarNoEntrega(cuerpo)
         return
       }
@@ -151,5 +154,5 @@ export function useConfirmarReporte(ctx: ContextoDeReporte) {
     }
   }
 
-  return { confirmar, enviando: reportar.isPending || entregar.isPending }
+  return { confirmar, enviando: ordenando || reportar.isPending || entregar.isPending }
 }

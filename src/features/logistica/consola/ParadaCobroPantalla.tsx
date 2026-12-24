@@ -7,6 +7,7 @@ import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useMediosCobroChofer } from '@/libs/api-client/logistica'
 import { MOTIVOS_NO_COBRO, type MotivoNoCobro, type ParadaCobro } from '@/features/cobros/paradaCobro'
 import { CobroEnEntrega } from './CobroEnEntrega'
+import { LlegasteA } from './LlegasteA'
 import { armarLinea, type LineaCobroForm } from './entrega'
 import { razonCobro } from './pasosEntrega'
 
@@ -28,6 +29,8 @@ interface Props {
   onNoCobre: (motivo: MotivoNoCobro) => void
   /** "Volver más tarde": la parada sigue pendiente en la ruta. Solo con el orden compartido y permiso para reportar. */
   onVolverMasTarde?: () => void
+  /** "Deshacer" de "Llegaste HH:MM" (`parada.llegadaMarcadaEn`). */
+  onDeshacerLlegada?: () => void
 }
 
 /** El monto como se escribe en el campo (coma decimal): `85000` o `85000,5`. */
@@ -38,7 +41,7 @@ const comoCampo = (n: number) => String(n).replace('.', ',')
  * mercadería, el cobro con las mismas líneas de la entrega (sin "No paga") y, aparte, "No cobré" con su motivo obligatorio.
  * Monta una vez por parada: el estado arranca limpio. El envío (con o sin señal) lo resuelve quien la abre.
  */
-export function ParadaCobroPantalla({ parada, numero, total, enviando, error, resultado, onCerrar, onCobrar, onNoCobre, onVolverMasTarde }: Props) {
+export function ParadaCobroPantalla({ parada, numero, total, enviando, error, resultado, onCerrar, onCobrar, onNoCobre, onVolverMasTarde, onDeshacerLlegada }: Props) {
   const c = useColors()
   const columna = useColumnaDeFormulario()
   const medios = useMediosCobroChofer(true)
@@ -97,6 +100,7 @@ export function ParadaCobroPantalla({ parada, numero, total, enviando, error, re
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{parada.direccion ?? parada.clienteNombre}</Text>
             {parada.direccion ? <Text style={{ ...typeScale.cuerpoDestacado, color: c.textSecondary }}>{parada.clienteNombre}</Text> : null}
           </View>
+          <LlegasteA llegada={parada.llegadaMarcadaEn} onDeshacer={onDeshacerLlegada} />
           <Notice tone="info" title="No llevás mercadería.">Pasás solo a cobrar.</Notice>
           <View accessibilityLabel="Montos de la parada" style={{ gap: space[1] }}>
             {parada.montoAcordado ? (

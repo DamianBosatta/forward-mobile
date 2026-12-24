@@ -18,7 +18,7 @@ const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
   ...jest.requireActual('@/core/api/client'),
   API_URL: 'http://api.test',
-  api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => mockPost(url, body) },
+  api: { get: (url: string) => mockGet(url), post: (url: string, body?: unknown) => (url.endsWith('/llegadas') ? Promise.resolve([]) : mockPost(url, body)) }, // "¡Llegué!" (its own tests: llegadas.test)
 }))
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({
@@ -109,7 +109,7 @@ describe('Consola del chofer: hoja de ruta', () => {
     await userEvent.press(await screen.findByLabelText('Cómo llegar'))
     const mapa = String(abrir.mock.calls[0][0])
     expect(mapa).toContain(encodeURIComponent('Juan B. Justo 6376'))
-    expect(mapa).toMatch(Platform.OS === 'ios' ? /^maps:/ : /google\.com\/maps\/dir/)
+    expect(mapa).toMatch(/google\.com\/maps\/dir.*dir_action=navigate/)
     await userEvent.press(screen.getByLabelText('Llamar'))
     expect(abrir).toHaveBeenLastCalledWith('tel:1145678900')
   })

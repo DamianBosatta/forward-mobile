@@ -3,10 +3,10 @@ import { Modal, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
+import { Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
-import type { SiguienteParada } from './hojaDeRuta'
+import { PasoSiguiente, TEXTO_ULTIMA_PARADA, type PropsDePaso } from './PasoSiguiente'
 import { textoPiezas } from './piezasParada'
 import { useEntregaGuardada, type EstadoEntregaGuardada } from '../hooks/useEntregaGuardada'
 
@@ -18,17 +18,15 @@ const AVISO_GUARDADA: Record<EstadoEntregaGuardada, string> = {
   descartada: 'Entrega descartada: no se mandó.',
 }
 
-interface Props {
+interface Props extends PropsDePaso {
   parada: ParadaDto
   /** Lo que se cobró en esta parada (0 si quedó todo en la cuenta). */
   cobrado: number
   piezas: number
   hechas: number
   total: number
-  /** La próxima parada pendiente, entrega o cobro; `null` si era la última. */
-  siguiente: SiguienteParada
-  onSiguiente: () => void
-  onTermine: () => void
+  /** Cierra la pantalla sin abrir el mapa ("Atrás" del teléfono). */
+  onCerrar: () => void
   /** Clave de cola de la entrega guardada en el teléfono (sin señal); el aviso sigue su estado. `null`: se mandó con señal. */
   claveCola?: string | null
 }
@@ -37,7 +35,7 @@ interface Props {
  * Lámina chofer-06: la entrega quedó registrada. Muestra lo que se llevó la parada, el avance del
  * viaje y la próxima parada, con un solo botón grande. Vibra una vez al aparecer (éxito).
  */
-export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente, onSiguiente, onTermine, claveCola = null }: Props) {
+export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente, onSiguiente, onDeposito, onTermine, onCerrar, claveCola = null }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
@@ -52,7 +50,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
     safeHaptics.notification('success')
   }, [])
   return (
-    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={siguiente ? onSiguiente : onTermine}>
+    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={siguiente ? onCerrar : onTermine} testID="entrega-lista-modal">
       <View accessibilityLabel="Entrega lista" style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, padding: space[4], gap: space[4], justifyContent: 'center', ...columna }}>
           {/* Tarjeta teal ("hecho"): disco ink con tilde lime, todo el texto en ink. */}
@@ -60,7 +58,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
               <Check size={52} color={c.lime} strokeWidth={3} />
             </View>
-            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, color: c.ink, textAlign: 'center' }}>Entrega lista</Text>
+            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: 42, color: c.ink, textAlign: 'center' }}>Entrega lista</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.ink, textAlign: 'center' }}>{parada.clienteNombre}</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink, textAlign: 'center' }}>
               {`${textoPiezas(piezas)} · cobrado ${formatImporte(cobrado)}`}
@@ -75,17 +73,17 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             {sigue ? (
               <View accessibilityLabel="Próxima parada" style={{ gap: space[1] }}>
                 <Text style={{ ...typeScale.etiqueta, color: c.textSecondary, textTransform: 'uppercase' }}>{tituloDeLoQueSigue}</Text>
-                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.clienteNombre}</Text>
-                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.direccion}</Text> : null}
+                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.direccion || sigue.clienteNombre}</Text>
+                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.clienteNombre}</Text> : null}
               </View>
             ) : (
-              <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Era la última parada del viaje.</Text>
+              <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{TEXTO_ULTIMA_PARADA}</Text>
             )}
           </View>
         </View>
         <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
-          <View style={columna ?? undefined}>
-            <Button size="xl" label={esCobro || esProveedor ? 'Siguiente parada' : siguiente ? 'Siguiente entrega' : 'Terminé el viaje'} onPress={siguiente ? onSiguiente : onTermine} />
+          <View style={{ gap: space[2], ...columna }}>
+            <PasoSiguiente siguiente={siguiente} onSiguiente={onSiguiente} onDeposito={onDeposito} onTermine={onTermine} />
           </View>
         </View>
       </View>

@@ -14842,6 +14842,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Logistica/hojas-ruta/{id}/llegadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MarcarLlegadasCommand"];
+                    "text/json": components["schemas"]["MarcarLlegadasCommand"];
+                    "application/*+json": components["schemas"]["MarcarLlegadasCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                        "application/json": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                        "text/json": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/hojas-ruta/{id}/llegadas/deshacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DeshacerLlegadasCommand"];
+                    "text/json": components["schemas"]["DeshacerLlegadasCommand"];
+                    "application/*+json": components["schemas"]["DeshacerLlegadasCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                        "application/json": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                        "text/json": components["schemas"]["LlegadaDeParadaDtoIReadOnlyListResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Logistica/hojas-ruta/{id}/recalcular": {
         parameters: {
             query?: never;
@@ -15182,6 +15272,80 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Logistica/viajes/{id}/tramos/calles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CallesDelTramoDtoResponse"];
+                        "application/json": components["schemas"]["CallesDelTramoDtoResponse"];
+                        "text/json": components["schemas"]["CallesDelTramoDtoResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -27958,6 +28122,25 @@ export interface components {
             readonly hasNextPage?: boolean;
             items?: components["schemas"]["CajaCerradaDto"][] | null;
         };
+        CalleDelTramoDto: {
+            nombre: string;
+            /** Format: int32 */
+            metros: number;
+        };
+        CallesDelTramoDto: {
+            disponible: boolean;
+            calles: components["schemas"]["CalleDelTramoDto"][];
+        };
+        CallesDelTramoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["CallesDelTramoDto"];
+            codigo?: string | null;
+        };
         CambiarDireccionEntregaDepositoCommand: {
             /** Format: uuid */
             ventaId?: string;
@@ -30234,6 +30417,9 @@ export interface components {
             chequeId?: string;
             motivo?: string | null;
         };
+        DeshacerLlegadasCommand: {
+            paradaIds?: string[] | null;
+        };
         DespacharExpresoCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -30289,6 +30475,33 @@ export interface components {
         };
         /** @enum {string} */
         DesvioStockFiscal: "Ninguno" | "SuperaAlReal" | "Negativo";
+        DetalleDelViajeDto: {
+            /** Format: date-time */
+            inicioEn: string;
+            /** Format: date-time */
+            finEn?: string | null;
+            /** Format: date-time */
+            calculadoHasta: string;
+            vencido: boolean;
+            salidaDeposito?: components["schemas"]["MomentoDelViajeDto"] | null;
+            llegadaDeposito?: components["schemas"]["MomentoDelViajeDto"] | null;
+            /** Format: int32 */
+            metros?: number | null;
+            conHuecos: boolean;
+            tiempos: components["schemas"]["TiemposDelViajeDto"];
+            visitas: components["schemas"]["VisitaDelViajeDto"][];
+            tramos: components["schemas"]["TramoDelViajeDto"][];
+        };
+        DetencionDelTramoDto: {
+            /** Format: double */
+            latitud: number;
+            /** Format: double */
+            longitud: number;
+            /** Format: date-time */
+            desdeEn: string;
+            /** Format: date-time */
+            hastaEn: string;
+        };
         DeudaSocioDto: {
             /** Format: uuid */
             socioId: string;
@@ -30968,6 +31181,8 @@ export interface components {
         EstadoNotaCredito: "Solicitada" | "Emitida" | "Rechazada";
         /** @enum {string} */
         EstadoOcurrenciaEvento: "Pagado" | "Omitido";
+        /** @enum {string} */
+        EstadoOtraParada: "Pendiente" | "Hecha" | "NoHecha";
         /** @enum {string} */
         EstadoPagoVenta: "Historica" | "Pendiente" | "Parcial" | "Pagada" | "Saldada";
         /** @enum {string} */
@@ -31769,6 +31984,11 @@ export interface components {
             motivoNoAceptaAgregados?: string | null;
             telefonoEmpresa?: string | null;
             advertenciaDeCarga?: string | null;
+            depositoDireccion?: string | null;
+            /** Format: double */
+            depositoLatitud?: number | null;
+            /** Format: double */
+            depositoLongitud?: number | null;
         };
         HojaRutaListItemDto: {
             /** Format: uuid */
@@ -31812,6 +32032,12 @@ export interface components {
             desde?: string;
             /** Format: date-time */
             hasta?: string;
+        };
+        HuecoDelTramoDto: {
+            /** Format: date-time */
+            desdeEn: string;
+            /** Format: date-time */
+            hastaEn: string;
         };
         ImportacionResumenDto: {
             /** Format: uuid */
@@ -32348,6 +32574,22 @@ export interface components {
         ListaSurtidoTransferenciasPdfRequest: {
             transferenciaIds?: string[] | null;
         };
+        LlegadaDeParadaDto: {
+            /** Format: uuid */
+            paradaId: string;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
+        };
+        LlegadaDeParadaDtoIReadOnlyListResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["LlegadaDeParadaDto"][] | null;
+            codigo?: string | null;
+        };
         MarcaDto: {
             nombre?: string | null;
             /** Format: int32 */
@@ -32355,6 +32597,11 @@ export interface components {
         };
         /** @enum {string} */
         MarcaNovedad: "Ninguna" | "PrecioNuevo" | "Nuevo" | "SinStock";
+        MarcarLlegadasCommand: {
+            paradaIds?: string[] | null;
+            /** Format: date-time */
+            llegoEn?: string | null;
+        };
         MarcarNotificacionesLeidasCommand: {
             ids?: string[] | null;
             tipo?: components["schemas"]["TipoNotificacion"];
@@ -32464,6 +32711,11 @@ export interface components {
             canDelete?: boolean;
             /** Format: uuid */
             origenPuestoId?: string | null;
+        };
+        MomentoDelViajeDto: {
+            /** Format: date-time */
+            en: string;
+            horaExacta: boolean;
         };
         MotivoAgrupadoDto: {
             motivo?: string | null;
@@ -32945,6 +33197,25 @@ export interface components {
         OrigenMovimientoCaja: "Otro" | "CobroCliente" | "PagoProveedor" | "Rendicion" | "Transferencia" | "Manual";
         /** @enum {string} */
         OrigenTalonarioRemito: "Autoimpresor" | "Imprenta";
+        OtraParadaDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: components["schemas"]["TipoOtraParada"];
+            /** Format: int32 */
+            orden: number;
+            nombre: string;
+            direccion?: string | null;
+            /** Format: double */
+            latitud?: number | null;
+            /** Format: double */
+            longitud?: number | null;
+            estado: components["schemas"]["EstadoOtraParada"];
+            motivo?: string | null;
+            /** Format: date-time */
+            resueltaEn?: string | null;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
+        };
         PagarComisionVendedorCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -33167,6 +33438,8 @@ export interface components {
             ultimaVisitaPospuestaEn?: string | null;
             /** Format: int32 */
             visitasPospuestas?: number;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
         };
         ParadaDeViajeDto: {
             pedidos?: components["schemas"]["PedidoDeParadaDto"][] | null;
@@ -33182,6 +33455,8 @@ export interface components {
             motivo?: string | null;
             /** Format: date-time */
             resueltaEn?: string | null;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
             horarioDelDia?: components["schemas"]["HorarioDelDiaDto"] | null;
             /** Format: date-time */
             ultimaVisitaPospuestaEn?: string | null;
@@ -33284,6 +33559,8 @@ export interface components {
             ultimaVisitaPospuestaEn?: string | null;
             /** Format: int32 */
             visitasPospuestas?: number;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
         };
         ParadaProveedorDto: {
             /** Format: uuid */
@@ -33310,6 +33587,8 @@ export interface components {
             motivo?: string | null;
             /** Format: date-time */
             resueltaEn?: string | null;
+            /** Format: date-time */
+            llegadaMarcadaEn?: string | null;
             /** Format: uuid */
             eventoCalendarioId?: string | null;
             /** Format: date-time */
@@ -34153,6 +34432,20 @@ export interface components {
             latitud: number;
             /** Format: double */
             longitud: number;
+        };
+        PuntoDelRecorridoDto: {
+            /** Format: double */
+            latitud: number;
+            /** Format: double */
+            longitud: number;
+            /** Format: date-time */
+            registradaEn: string;
+            /** Format: double */
+            velocidadKmh?: number | null;
+            /** Format: float */
+            precisionMetros?: number | null;
+            /** Format: date-time */
+            recibidaEn?: string | null;
         };
         PuntoDescuentoDto: {
             /** Format: date */
@@ -35447,6 +35740,7 @@ export interface components {
             /** Format: double */
             duracionSegundos?: number | null;
             tramosSegundos?: number[] | null;
+            tramosMetros?: number[] | null;
         };
         RutaPorCallesDtoResponse: {
             /** Format: int32 */
@@ -35524,7 +35818,9 @@ export interface components {
             viaje: components["schemas"]["ViajeResumenDto"];
             depositoUbicacion?: components["schemas"]["UbicacionDeDepositoDto"];
             paradas: components["schemas"]["ParadaDeViajeDto"][];
-            recorrido: components["schemas"]["PosicionDto"][];
+            otrasParadas: components["schemas"]["OtraParadaDto"][];
+            recorrido: components["schemas"]["PuntoDelRecorridoDto"][];
+            detalle?: components["schemas"]["DetalleDelViajeDto"] | null;
         };
         SeguimientoViajeDtoResponse: {
             /** Format: int32 */
@@ -35655,6 +35951,14 @@ export interface components {
             monto?: number | null;
             /** Format: date */
             fecha?: string | null;
+        };
+        SinSenalDelTramoDto: {
+            /** Format: date-time */
+            desdeEn: string;
+            /** Format: date-time */
+            hastaEn: string;
+            /** Format: date-time */
+            llegaronEn: string;
         };
         SkippedItem: {
             /** Format: uuid */
@@ -36237,6 +36541,32 @@ export interface components {
             /** Format: int32 */
             factor: number;
         };
+        TiemposDelTramoDto: {
+            /** Format: int32 */
+            duracion: number;
+            /** Format: int32 */
+            manejando: number;
+            /** Format: int32 */
+            parado: number;
+            /** Format: int32 */
+            sinDatos: number;
+        };
+        TiemposDelViajeDto: {
+            /** Format: int32 */
+            duracion: number;
+            /** Format: int32 */
+            manejando: number;
+            /** Format: int32 */
+            enParadas: number;
+            /** Format: int32 */
+            paradoEnCamino: number;
+            /** Format: int32 */
+            sinDatos: number;
+            /** Format: int32 */
+            depositoAntes: number;
+            /** Format: int32 */
+            depositoDespues: number;
+        };
         /** @enum {string} */
         TipoAjusteManualVendedor: "Credito" | "Debito";
         /** @enum {string} */
@@ -36308,6 +36638,8 @@ export interface components {
         TipoOferta: "Porcentaje" | "PrecioFijo";
         /** @enum {string} */
         TipoOperacionVenta: "Presupuesto" | "Pedido";
+        /** @enum {string} */
+        TipoOtraParada: "Cobro" | "Proveedor" | "Visita";
         /** @enum {string} */
         TipoRemito: "Venta" | "Traslado";
         /** @enum {string} */
@@ -36396,6 +36728,39 @@ export interface components {
             desdeIndice?: number;
             /** Format: int32 */
             hastaIndice?: number;
+        };
+        TramoDelViajeDto: {
+            /** Format: int32 */
+            desdeOrden?: number | null;
+            /** Format: int32 */
+            hastaOrden?: number | null;
+            vuelta: boolean;
+            enCurso: boolean;
+            mismoLugar: boolean;
+            enPlan: boolean;
+            /** Format: date-time */
+            desdeEn: string;
+            /** Format: date-time */
+            hastaEn: string;
+            /** Format: int32 */
+            primerPunto?: number | null;
+            /** Format: int32 */
+            ultimoPunto?: number | null;
+            /** Format: int32 */
+            metros?: number | null;
+            conHuecos: boolean;
+            /** Format: int32 */
+            puntos: number;
+            /** Format: int32 */
+            puntosEsperados: number;
+            tiempos: components["schemas"]["TiemposDelTramoDto"];
+            /** Format: double */
+            velocidadMediaKmh?: number | null;
+            /** Format: double */
+            velocidadMaximaKmh?: number | null;
+            detenciones: components["schemas"]["DetencionDelTramoDto"][];
+            huecos: components["schemas"]["HuecoDelTramoDto"][];
+            sinSenal: components["schemas"]["SinSenalDelTramoDto"][];
         };
         TransferenciaEfectivoDto: {
             /** Format: uuid */
@@ -38005,6 +38370,20 @@ export interface components {
         };
         /** @enum {string} */
         VisibilidadEvento: "Personal" | "Administracion";
+        VisitaDelViajeDto: {
+            /** Format: int32 */
+            orden: number;
+            /** Format: int32 */
+            ordenReal: number;
+            /** Format: date-time */
+            llegadaEn: string;
+            /** Format: date-time */
+            salidaEn?: string | null;
+            horaExacta: boolean;
+            /** Format: int32 */
+            metrosAlMarcar?: number | null;
+            dentroDelHorario?: boolean | null;
+        };
         VistaPreviaConfirmacionCompraDto: {
             productos: components["schemas"]["CambioDePrecioDto"][];
             /** Format: int32 */

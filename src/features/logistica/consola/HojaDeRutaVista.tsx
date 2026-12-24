@@ -41,6 +41,11 @@ interface Props {
   onIrAhora?: (id: string) => void
   /** "Volver más tarde" en la pantalla de un cobro de la lista mezclada. */
   onPosponerCobro?: (id: string) => void
+  /** "Deshacer" de "Llegaste HH:MM" en un cobro o un proveedor. */
+  onDeshacerLlegada?: (paradaId: string) => void
+  /** El cobro que pidió abrir el aviso de llegada. */
+  cobroPedido?: string | null
+  onCobroPedidoAbierto?: () => void
   /** Progreso y total a cobrar del día, arriba de la próxima parada. */
   cabecera?: React.ReactNode
   /** Avisos (sin señal, hoja ajena…), entre la cabecera y la parada. */
@@ -57,7 +62,7 @@ interface Props {
 }
 
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
-export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
+export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, onDeshacerLlegada, cobroPedido, onCobroPedidoAbierto, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
   const { bottom } = useSafeAreaInsets()
   const { proxima, proximaCobro, proximaProveedor, despues, pospuestas, reportadas } = resumen
@@ -79,8 +84,11 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   // Con el orden compartido los cobros pendientes son parte de la lista: la ruta termina cuando no queda ninguna parada.
   const cobrosPendientes = resumen.mixto ? 0 : (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
 
+  const deshacer = puedeCobrarAhora ? onDeshacerLlegada : undefined
+  const pedido = { onDeshacerLlegada: deshacer, pedida: cobroPedido, onPedidaAbierta: onCobroPedidoAbierto }
+
   const tarjetaProveedor = (i: ProveedorNumerado) =>
-    hojaDeRutaId ? <TarjetaProveedor key={i.proveedor.id} hojaDeRutaId={hojaDeRutaId} parada={i.proveedor} numero={i.numero} puedeMarcar={puedeCobrarAhora} /> : null
+    hojaDeRutaId ? <TarjetaProveedor key={i.proveedor.id} hojaDeRutaId={hojaDeRutaId} parada={i.proveedor} numero={i.numero} puedeMarcar={puedeCobrarAhora} onDeshacerLlegada={deshacer} /> : null
 
   const filaDe = (i: ItemRuta, abrir?: (id: string) => void) =>
     'proveedor' in i ? tarjetaProveedor(i) : 'cobro' in i ? (
@@ -207,12 +215,13 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             puedeReportar={puedeCobrarAhora}
             filas={({ abrir }) => cuerpo(abrir)}
             onPosponer={onPosponerCobro}
+            {...pedido}
           />
         ) : (
           <>
             {cuerpo()}
             {hojaDeRutaId && paradasCobro && paradasCobro.length > 0 ? (
-              <ParadasCobro hojaDeRutaId={hojaDeRutaId} paradas={paradasCobro} paradasDeEntrega={resumen.total} puedeReportar={puedeCobrarAhora} />
+              <ParadasCobro hojaDeRutaId={hojaDeRutaId} paradas={paradasCobro} paradasDeEntrega={resumen.total} puedeReportar={puedeCobrarAhora} {...pedido} />
             ) : null}
           </>
         )}

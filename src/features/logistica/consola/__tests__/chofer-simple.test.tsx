@@ -388,7 +388,7 @@ describe('S19 pantallas nuevas', () => {
     fireEvent.press(si)
     await waitFor(() => expect(llamadasA(ENTREGAR).length).toBe(1))
   })
-  it('después de No pude entregar: "Listo, avisamos a Ventas" y Volver al viaje', async () => {
+  it('después de No pude entregar: "Listo, avisamos a Ventas" y "Siguiente entrega"', async () => {
     pintar(hoja(P1))
     await userEvent.press(await screen.findByLabelText('¡Llegué!'))
     await userEvent.press(await screen.findByLabelText('No pude entregar'))
@@ -396,7 +396,7 @@ describe('S19 pantallas nuevas', () => {
     await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
     expect(await screen.findByText('Listo, avisamos a Ventas')).toBeTruthy()
     expect(screen.getByText('Lo reprograman. Seguís con la próxima parada.')).toBeTruthy()
-    await userEvent.press(screen.getByLabelText('Volver al viaje'))
+    await userEvent.press(screen.getByLabelText('Siguiente entrega'))
     await waitFor(() => expect(screen.queryByText('Listo, avisamos a Ventas')).toBeNull())
   })
 })
