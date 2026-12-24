@@ -27,8 +27,11 @@ export type ItemRuta = ParadaNumerada | CobroNumerado | ProveedorNumerado
 /** Id of the stop behind a route item, whatever its kind. */
 export const idDeItem = (i: ItemRuta): string => ('cobro' in i ? i.cobro.id : 'proveedor' in i ? i.proveedor.id : i.parada.id)
 
+/** A stop of any kind, with or without its number in the route. */
+type ParadaDeCualquierTipo = { parada: ParadaDto } | { cobro: ParadaCobro } | { proveedor: ParadaProveedor }
+
 /** Where to go for a route item: the address (delivery, cobro) or the supplier's address. */
-const dondeDeItem = (i: ItemRuta): string =>
+const dondeDeItem = (i: ParadaDeCualquierTipo): string =>
   'cobro' in i ? (i.cobro.direccion ?? i.cobro.clienteNombre)
   : 'proveedor' in i ? (i.proveedor.direccion ?? i.proveedor.proveedorNombre)
   : i.parada.direccion
@@ -206,9 +209,36 @@ export function siguienteParada(resumen: ResumenRuta, cobros: readonly ParadaCob
   return cobro ? { cobro, numero: null } : null
 }
 
-/** Abre el mapa del teléfono con el camino hasta la dirección de la parada. */
-export function urlComoLlegar(direccion: string): string {
+interface Punto {
+  latitud?: number | null
+  longitud?: number | null
+}
+
+/** "lat,lng" del punto del mapa; `null` sin punto válido. Sin ubicar como en el backend (`CoordenadasArgentina.SinUbicar`): falta una coordenada o alguna es 0. */
+function puntoDelMapa({ latitud, longitud }: Punto): string | null {
+  if (typeof latitud !== 'number' || typeof longitud !== 'number') return null
+  if (!(Math.abs(latitud) <= 90) || !(Math.abs(longitud) <= 180) || latitud === 0 || longitud === 0) return null
+  return `${latitud},${longitud}`
+}
+
+/** A dónde guía Google Maps para una parada: su punto del mapa; sin punto, la dirección escrita. */
+export function destinoDeGuia(i: ParadaDeCualquierTipo): string {
+  const lugar: Punto = 'cobro' in i ? i.cobro : 'proveedor' in i ? i.proveedor : i.parada
+  return puntoDelMapa(lugar) ?? dondeDeItem(i)
+}
+
+/** El depósito DEL VIAJE (nunca el del perfil). `null`: la hoja no lo trae y no se ofrece volver. */
+export function destinoDelDeposito(viaje: { depositoDireccion?: string | null; depositoLatitud?: number | null; depositoLongitud?: number | null }): string | null {
+  return puntoDelMapa({ latitud: viaje.depositoLatitud, longitud: viaje.depositoLongitud }) ?? (viaje.depositoDireccion?.trim() || null)
+}
+
+/**
+ * Abre el mapa del teléfono con el camino hasta el destino. Con `guiar`, abre Google Maps ya navegando (en los dos
+ * sistemas: el enlace universal de Google, con `dir_action=navigate` y sin origen, sale desde donde está el camión).
+ */
+export function urlComoLlegar(direccion: string, { guiar = false }: { guiar?: boolean } = {}): string {
   const destino = encodeURIComponent(direccion.trim())
+  if (guiar) return `https://www.google.com/maps/dir/?api=1&destination=${destino}&travelmode=driving&dir_action=navigate`
   return Platform.OS === 'ios'
     ? `maps://?daddr=${destino}`
     : `https://www.google.com/maps/dir/?api=1&destination=${destino}`

@@ -40,7 +40,7 @@ import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
-import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, siguienteParada, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
+import { SIN_ORDEN_LOCAL, avisoDePosponer, resumenRuta, siguienteParada, destinoDeGuia, destinoDelDeposito, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -310,9 +310,36 @@ export default function ConsolaChoferScreen() {
     if (!r.ok) setAviso(r.message)
   }
 
-  const abrir = (url: string | null) => {
+  const abrir = async (url: string | null) => {
     if (!url) return
-    Linking.openURL(url).catch(() => setAviso('No se pudo abrir esa aplicación en el equipo.'))
+    try {
+      await Linking.openURL(url)
+    } catch {
+      setAviso('No se pudo abrir esa aplicación en el equipo.')
+    }
+  }
+
+  // S1/S2: primero se cierra la pantalla y después se abre la guía: si Google Maps no abre, el chofer ya está en la
+  // próxima parada y ve el aviso del viaje.
+  const siguiente = siguienteParada(resumen, cobrosConCola)
+  const deposito = destinoDelDeposito(viaje)
+  const pasoQueSigue = (cerrar: () => void) => {
+    const guiar = (destino: string) => {
+      cerrar()
+      setAviso(null)
+      abrir(urlComoLlegar(destino, { guiar: true }))
+    }
+    return {
+      siguiente,
+      onCerrar: cerrar,
+      onSiguiente: () => { if (siguiente) guiar(destinoDeGuia(siguiente)) },
+      onDeposito: deposito ? () => guiar(deposito) : undefined,
+      onTermine: () => {
+        cerrar()
+        // Con acciones sin mandar el servidor rechazaría el cierre: el pie muestra cuántas faltan.
+        if (sinMandar === 0) setFinalizando(true)
+      },
+    }
   }
 
   const accionViaje = async (accion: 'iniciar' | 'finalizar') => {
@@ -485,17 +512,11 @@ export default function ConsolaChoferScreen() {
             piezas={lista.piezas}
             hechas={resumen.entregadas}
             total={resumen.total}
-            siguiente={siguienteParada(resumen, cobrosConCola)}
-            onSiguiente={() => setLista(null)}
             claveCola={lista.claveCola}
-            onTermine={() => {
-              setLista(null)
-              // Con acciones sin mandar el servidor rechazaría el cierre: el pie muestra cuántas faltan.
-              if (sinMandar === 0) setFinalizando(true)
-            }}
+            {...pasoQueSigue(() => setLista(null))}
           />
         ) : null}
-        {avisado ? <AvisadoVentas claveCola={avisado.claveCola} onVolver={() => setAvisado(null)} /> : null}
+        {avisado ? <AvisadoVentas claveCola={avisado.claveCola} {...pasoQueSigue(() => setAvisado(null))} /> : null}
         <BottomSheet visible={finalizando} onClose={() => setFinalizando(false)} accessibilityLabel="Cerrar viaje">
           <Text style={{ ...typeScale.seccion, color: c.text }}>¿Cerrar el viaje?</Text>
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>Todas las paradas están reportadas. El viaje queda cerrado.</Text>

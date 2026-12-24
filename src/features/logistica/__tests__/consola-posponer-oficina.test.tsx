@@ -170,7 +170,7 @@ describe('"Volver más tarde" reaches the office', () => {
     pintar(h)
     await entregarLaPrimera()
     expect(screen.getByText(titulo)).toBeTruthy()
-    expect(screen.queryByText('Era la última parada del viaje.')).toBeNull()
+    expect(screen.queryByText('Era la última parada. Cerrá el viaje cuando llegues al depósito, así queda guardada la vuelta.')).toBeNull()
     await userEvent.press(screen.getByLabelText('Siguiente parada'))
     expect(screen.queryByLabelText('Entrega lista')).toBeNull()
     expect(screen.queryByText('¿Cerrar el viaje?')).toBeNull()
@@ -180,7 +180,7 @@ describe('"Volver más tarde" reaches the office', () => {
   it('with no stop left it says it was the last one', async () => {
     pintar(hoja({ detalles: [entrega('p1', 1, 'Calle A 1')], paradasCobro: [{ ...COBRO, estado: 2 }] }))
     await entregarLaPrimera()
-    expect(screen.getByText('Era la última parada del viaje.')).toBeTruthy()
+    expect(screen.getByText('Era la última parada. Cerrá el viaje cuando llegues al depósito, así queda guardada la vuelta.')).toBeTruthy()
     expect(screen.getByLabelText('Terminé el viaje')).toBeTruthy()
   })
 
