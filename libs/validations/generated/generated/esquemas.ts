@@ -1194,6 +1194,10 @@ export const DeshacerDebitoChequeCommandSchema = z.object({
   motivo: z.string().max(500).nullable().optional(),
 })
 
+export const DeshacerLlegadasCommandSchema = z.object({
+  paradaIds: z.array(z.string()).min(1).nullable().optional(),
+})
+
 export const DespacharExpresoCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   numeroGuia: z.string().min(1).max(80).nullable().optional(),
@@ -1453,6 +1457,11 @@ export const ListaSurtidoPdfRequestSchema = z.object({
 
 export const ListaSurtidoTransferenciasPdfRequestSchema = z.object({
   transferenciaIds: z.array(z.string()).nullable().optional(),
+})
+
+export const MarcarLlegadasCommandSchema = z.object({
+  llegoEn: z.string().nullable().optional(),
+  paradaIds: z.array(z.string()).min(1).nullable().optional(),
 })
 
 export const MarcarNotificacionesLeidasCommandSchema = z.object({
