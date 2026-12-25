@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join, resolve } from 'path'
+import { Truck } from 'lucide-react-native'
 import { themeColors } from '@/libs/theme'
 import { AVISO_POR_TIPO, GRUPOS_DE_AVISOS, estiloDeGrupo, esAvisoFiscal, RUTA_POR_DESTINO, avisoDeTipo, grupoDeTipo, rutaDeAccion, type AccionDestino } from '../avisos'
 
@@ -65,6 +66,12 @@ describe('avisos del servidor', () => {
     expect(valoresDelEnum('AccionDestino')).toContain('FotosDelDia')
     expect(rutaDeAccion({ destino: 'FotosDelDia', entidadId: 'linea-1', etiqueta: 'Ver foto' })).toBeNull()
     expect(rutaDeAccion({ destino: 'FotosDelDia', entidadId: null, etiqueta: 'Ver foto' })).toBeNull()
+  })
+
+  it('el viaje sin ubicación (31) se nombra como en la web, con el camión, y es del área Ventas', () => {
+    expect(avisoDeTipo('ViajeSinUbicacion')).toEqual({ etiqueta: 'Viaje sin ubicación', Icono: Truck })
+    expect(grupoDeTipo('ViajeSinUbicacion')).toBe('Ventas')
+    expect(esAvisoFiscal('ViajeSinUbicacion')).toBe(false)
   })
 
   it('una ficha lleva a su id y sin id no navega', () => {

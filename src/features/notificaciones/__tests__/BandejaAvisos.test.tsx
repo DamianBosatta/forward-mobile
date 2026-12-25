@@ -43,6 +43,11 @@ const TALONARIO = aviso({
 })
 const LEIDO = aviso({ id: 'n3', tipo: 'ResumenSemanal', titulo: 'Tu semana', mensaje: '3 vencimientos', leida: true, fechaCreacion: '2026-10-02T21:10:00Z' })
 
+const VIAJE = aviso({
+  id: 'n5', tipo: 'ViajeSinUbicacion', titulo: 'Viaje HR-12 sin ubicación', mensaje: 'No manda su ubicación.',
+  accion: { destino: 'Viaje', entidadId: 'h-7', etiqueta: 'Ver viaje' },
+})
+
 const urls = () => mockGet.mock.calls.map(([u]) => String(u))
 
 function pintar() {
@@ -106,6 +111,13 @@ describe('Bandeja de avisos', () => {
     expect(mockPost).toHaveBeenCalledWith('/api/v1/Notificaciones/marcar-leidas', { ids: ['n1'] })
     expect(mockPush).toHaveBeenCalledWith('/ventas/v-9')
     expect(within(screen.getByLabelText('Venta A00421 autorizada, sin leer')).getByText('Ver venta')).toBeTruthy()
+  })
+
+  it('tocar el aviso de viaje sin ubicación abre la consola con ese viaje', async () => {
+    mockGet.mockResolvedValue({ items: [VIAJE], noLeidas: 1, hayMas: false })
+    pintar()
+    await userEvent.press(await screen.findByLabelText('Viaje HR-12 sin ubicación, sin leer'))
+    expect(mockPush).toHaveBeenCalledWith('/logistica/consola?id=h-7')
   })
 
   it('un aviso que se resuelve en la web lo dice y no navega', async () => {
