@@ -136,7 +136,9 @@ registrarConsumidorGps({
   nombre: 'viaje',
   aviso: {
     notificationTitle: 'Viaje en curso',
-    notificationBody: 'Se guarda tu recorrido. La oficina lo ve.',
+    // Fijo y cierto en los dos casos: con la ubicación apagada en segundo plano no corre JS y el texto no se puede cambiar.
+    // La condición va primero porque Android corta la línea al final.
+    notificationBody: 'Con la ubicación prendida, la oficina ve tu recorrido.',
   },
   activo: () => {
     const activo = leerActivo()

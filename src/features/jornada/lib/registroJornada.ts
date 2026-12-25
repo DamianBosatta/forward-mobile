@@ -3,11 +3,10 @@ import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { aPosicion } from '@/features/logistica/gps/lecturas'
-import { INTERVALO_TAREA_MS, precisionGps, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
+import { AVISO_COMPARTIDO, INTERVALO_TAREA_MS, precisionGps, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
 import type { PosicionViaje } from '@/libs/api-client/types'
 import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { jornadasApi } from '../contrato'
-import { TEXTOS } from '../textos'
 import { colaPuntos } from './colaPuntos'
 import { desdeLaConsulta, estaEnVivo, olvidarEnVivo } from './enVivo'
 import { cambiarJornada, conInicioCorregido, leerJornada, type EstadoJornada, type JornadaLocal } from './estadoJornada'
@@ -211,7 +210,7 @@ async function alRecibir(lecturas: Location.LocationObject[]): Promise<void> {
   await rafaga(ahora.jornada.id)
 }
 
-registrarConsumidorGps({ nombre: 'jornada', aviso: TEXTOS.avisoGps, activo: seRegistraLaJornada, alRecibir })
+registrarConsumidorGps({ nombre: 'jornada', aviso: AVISO_COMPARTIDO, activo: seRegistraLaJornada, alRecibir })
 
 // Cerrar sesión corta el registro y el recordatorio. Lo que no salió queda en la cola de esa persona, para cuando vuelva.
 useAuthStore.subscribe((estado, antes) => {

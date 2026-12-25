@@ -27366,7 +27366,7 @@ export interface components {
         /** @enum {string} */
         AccionAuditoria: "Otorgo" | "Quito" | "Modifico" | "Creo" | "Anulo";
         /** @enum {string} */
-        AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva" | "FotosDelDia";
+        AccionDestino: "Cheques" | "Venta" | "VentasPendientesAutorizacion" | "Caja" | "Socios" | "SolicitudesSocio" | "Importaciones" | "Picking" | "Compra" | "Calendario" | "Inventario" | "ConfiguracionFacturacion" | "PosicionIva" | "FotosDelDia" | "Viaje";
         /** @enum {string} */
         AccionMasivaProducto: "Activar" | "Desactivar" | "AjustarMarkup" | "AumentarCosto";
         /** @enum {string} */
@@ -36633,7 +36633,7 @@ export interface components {
         /** @enum {string} */
         TipoMovimientoStockFiscal: "CompraFacturada" | "AnulacionCompra" | "DevolucionProveedor" | "VentaFacturada" | "AnulacionFactura" | "NotaCredito" | "NotaDebito" | "AjusteManual" | "AnulacionDevolucionProveedor" | "AnulacionNotaCredito";
         /** @enum {string} */
-        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre" | "TransferenciaDelChofer" | "ChequeFechaDeCobro" | "ChequeSeVence";
+        TipoNotificacion: "CajaSinCerrar" | "PedidoEditadoPorDeposito" | "SocioProvisorioPorVencer" | "SocioDesactivadoAutomaticamente" | "SolicitudCambioSocio" | "SolicitudCambioResuelta" | "ImportacionCompletada" | "VentaNoEntregada" | "PresupuestoPorVencer" | "ChequePorVencer" | "VentaRechazadaAutorizacion" | "VentaPendienteAutorizacion" | "VentaAutorizada" | "PagoProveedorPorVencer" | "PagoProveedorVencido" | "VentaRegularizadaPorCobro" | "VencimientoCalendario" | "RecordatorioPersonal" | "ResumenSemanal" | "ResumenMensual" | "EntregasPasadasAlProximoDia" | "FiscalSuperaStockReal" | "TalonarioRemitoPorVencer" | "TalonarioRemitoPorAgotarse" | "RemitosSinFacturaAntesDelCierre" | "RemitosEntregadosSinFactura" | "RemitosSinFacturaAlCierre" | "TransferenciaDelChofer" | "ChequeFechaDeCobro" | "ChequeSeVence" | "ViajeSinUbicacion";
         /** @enum {string} */
         TipoOferta: "Porcentaje" | "PrecioFijo";
         /** @enum {string} */

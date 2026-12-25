@@ -1,6 +1,6 @@
 /**
  * Qué hace tocar un aviso según su `accion` (`AccionDestino`), para cada destino que emite el
- * servidor (forward-system: `AccionDestino.cs`; los 14 se usan en algún emisor). La tabla de abajo
+ * servidor (forward-system: `AccionDestino.cs`; los 15 se usan en algún emisor). La tabla de abajo
  * es la decisión escrita: si el contrato suma un destino, el `it.each` sobre el `schema.ts`
  * generado falla hasta que se decida acá.
  */
@@ -30,11 +30,12 @@ const ESPERADO: Record<AccionDestino, string> = {
   ConfiguracionFacturacion: 'web',
   PosicionIva: 'web',
   FotosDelDia: 'web',
+  Viaje: '/logistica/consola?id=id-1',
 }
 
 describe('destinoDelAviso', () => {
-  it('el contrato tiene los 14 destinos que emite el servidor', () => {
-    expect(DESTINOS).toHaveLength(14)
+  it('el contrato tiene los 15 destinos que emite el servidor', () => {
+    expect(DESTINOS).toHaveLength(15)
   })
 
   it.each(DESTINOS)('%s: navega a su pantalla de mobile o dice que se abre desde la web', (destino) => {
@@ -46,6 +47,7 @@ describe('destinoDelAviso', () => {
 
   it('una ficha sin id no navega ni promete la web: no hay adónde ir', () => {
     expect(destinoDelAviso({ destino: 'Venta', entidadId: null, etiqueta: 'Ver venta' })).toEqual({ tipo: 'ninguno' })
+    expect(destinoDelAviso({ destino: 'Viaje', entidadId: null, etiqueta: 'Ver viaje' })).toEqual({ tipo: 'ninguno' })
   })
 
   it('un aviso sin acción es solo informativo', () => {

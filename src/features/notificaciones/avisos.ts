@@ -45,6 +45,7 @@ export const AVISO_POR_TIPO: Record<TipoNotificacion, { etiqueta: string; Icono:
   RemitosEntregadosSinFactura: { etiqueta: 'Remitos entregados sin factura', Icono: Receipt },
   RemitosSinFacturaAlCierre: { etiqueta: 'Remitos sin facturar al cierre del mes', Icono: FileWarning },
   TransferenciaDelChofer: { etiqueta: 'Transferencia del chofer a confirmar', Icono: ArrowLeftRight },
+  ViajeSinUbicacion: { etiqueta: 'Viaje sin ubicación', Icono: Truck },
 }
 
 export const GRUPOS_DE_AVISOS = ['Ventas', 'Cobros y pagos', 'Calendario', 'Facturación y stock', 'Clientes y cargas'] as const
@@ -63,6 +64,7 @@ export const GRUPO_POR_TIPO: Record<TipoNotificacion, GrupoDeAvisos> = {
   PedidoEditadoPorDeposito: 'Ventas',
   PresupuestoPorVencer: 'Ventas',
   EntregasPasadasAlProximoDia: 'Ventas',
+  ViajeSinUbicacion: 'Ventas',
   ChequePorVencer: 'Cobros y pagos',
   ChequeFechaDeCobro: 'Cobros y pagos',
   ChequeSeVence: 'Cobros y pagos',
@@ -141,6 +143,8 @@ export const RUTA_POR_DESTINO: Record<AccionDestino, (id: string | null) => stri
   ConfiguracionFacturacion: () => null, // Talonarios y CAI se cargan desde la web.
   PosicionIva: () => null, // La posición de IVA es de la web.
   FotosDelDia: () => null, // La página de fotos del día (y la foto del aviso de transferencia) es solo de la web.
+  // The console with that trip, as opened from the trip list: read-only for anyone but its driver.
+  Viaje: (id) => (id ? `/logistica/consola?id=${encodeURIComponent(id)}` : null),
 }
 
 export function rutaDeAccion(accion: AccionSugerida | null | undefined): string | null {

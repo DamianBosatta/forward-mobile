@@ -87,6 +87,14 @@ describe('al iniciar el recorrido', () => {
     }))
   })
 
+  it('el aviso fijo sigue siendo cierto con la ubicación apagada: lo primero que dice es la condición', async () => {
+    await comenzarRegistroGps(HOJA, USUARIO)
+    expect(loc.startLocationUpdatesAsync.mock.calls.at(-1)?.[1]?.foregroundService).toEqual({
+      notificationTitle: 'Viaje en curso',
+      notificationBody: 'Con la ubicación prendida, la oficina ve tu recorrido.',
+    })
+  })
+
   it('sin permiso ni forma de pedirlo no arranca, no falla y el viaje sigue', async () => {
     loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false, false))
     await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('sinPermiso')

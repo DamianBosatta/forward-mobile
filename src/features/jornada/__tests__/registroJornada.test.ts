@@ -282,9 +282,9 @@ describe('quien maneja y vende a la vez (D5)', () => {
 
   it('el chofer solo ve el aviso de siempre; con la jornada abierta, uno que vale para los dos', async () => {
     await viajando()
-    expect(ultimoAviso()).toEqual({ notificationTitle: 'Viaje en curso', notificationBody: 'Se guarda tu recorrido. La oficina lo ve.' })
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Viaje en curso', notificationBody: 'Con la ubicación prendida, la oficina ve tu recorrido.' })
     await iniciarJornada(U)
-    expect(ultimoAviso()).toEqual({ notificationTitle: 'Recorrido en curso', notificationBody: 'Se guarda tu recorrido.' })
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Recorrido en curso', notificationBody: 'Con la ubicación prendida se guarda tu recorrido.' })
   })
 
   it('si el viaje termina en segundo plano, a quien solo vende no le queda el aviso del viaje', async () => {
@@ -297,7 +297,7 @@ describe('quien maneja y vende a la vez (D5)', () => {
     expect(JSON.stringify(visible)).not.toMatch(/oficina|viaje/i)
     aPrimerPlano()
     await revisarRegistro(U)
-    expect(ultimoAviso()?.notificationTitle).toBe('Recorrido en curso')
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Recorrido en curso', notificationBody: 'Con la ubicación prendida se guarda tu recorrido.' })
   })
 
   it('un cambio de red en segundo plano, después de apagar y prender la ubicación, no corta el viaje ni la jornada', async () => {
