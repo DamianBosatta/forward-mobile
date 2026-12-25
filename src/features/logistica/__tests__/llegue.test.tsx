@@ -59,6 +59,12 @@ describe('encabezado de "Llegué"', () => {
     render(<LlegueParada parada={{ ...parada, direccion: '' }} onVolver={jest.fn()} onEntregueTodo={jest.fn()} onNoPudeEntregar={jest.fn()} />)
     expect(textos()).toEqual(['Almacén Don Pepe'])
   })
+
+  it('la dirección y el cliente usan hasta dos líneas para no cortarse', () => {
+    render(<LlegueParada parada={parada} onVolver={jest.fn()} onEntregueTodo={jest.fn()} onNoPudeEntregar={jest.fn()} />)
+    expect(screen.getByRole('header', { name: 'Av. Rivadavia 7420' }).props.numberOfLines).toBe(2)
+    expect(screen.getByText('Almacén Don Pepe').props.numberOfLines).toBe(2)
+  })
 })
 
 describe('Button size', () => {
