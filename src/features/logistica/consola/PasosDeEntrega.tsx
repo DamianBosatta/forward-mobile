@@ -9,8 +9,9 @@ interface Props {
 }
 
 /**
- * Los pasos de la entrega como segmentos bajo la barra superior (chofer-03 a chofer-05): hechos en teal, el actual en ink
- * y los que faltan en `surfaceAlt`. Es un refuerzo visual: "Paso N de M" ya está escrito en el subtítulo de la barra.
+ * Los pasos de la entrega como segmentos bajo la barra superior (chofer-03 a chofer-05): hechos en teal, el actual en el
+ * color del texto (se ve en claro y en oscuro) y los que faltan en `surfaceAlt`. Es un refuerzo visual: "Paso N de M" ya
+ * está escrito en el subtítulo de la barra.
  */
 export function PasosDeEntrega({ numero, total }: Props) {
   const c = useColors()
@@ -24,7 +25,7 @@ export function PasosDeEntrega({ numero, total }: Props) {
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
-          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, backgroundColor: i + 1 < numero ? c.teal : i + 1 === numero ? c.ink : c.surfaceAlt }}
+          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, backgroundColor: i + 1 < numero ? c.teal : i + 1 === numero ? c.text : c.surfaceAlt }}
         />
       ))}
     </View>
