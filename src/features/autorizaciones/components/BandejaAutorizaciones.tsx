@@ -17,7 +17,7 @@ import { filtrosConConteo, motivosDe, pideRazon, tieneMotivo, type ClaveMotivo }
 import { DecisionSheet, type Decision } from './DecisionSheet'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 /** Total de la bandeja: solo si todas las ventas son de la misma moneda; si no, no hay una cifra honesta. */
 export function totalDeBandeja(lista: VentaPendienteAutorizacion[]): number | null {

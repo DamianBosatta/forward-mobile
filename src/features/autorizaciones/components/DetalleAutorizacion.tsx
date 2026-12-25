@@ -20,7 +20,7 @@ import { estimarTotales, leerAjustes } from '../lib/ajustes'
 import { ClienteParaAutorizar } from './ClienteParaAutorizar'
 import { clienteDeBandeja } from './BandejaAutorizaciones'
 import { DecisionSheet, type Decision } from './DecisionSheet'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 /** El servidor manda el estado como número o como nombre según el endpoint. */
 const POR_AUTORIZAR = ['9', 'PendienteAutorizacion']

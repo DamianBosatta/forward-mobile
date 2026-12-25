@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Field, MarcaDeCasilla, Notice, formatImporte } from '@/core/ui/fw'

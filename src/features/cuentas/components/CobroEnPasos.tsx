@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { ChevronRight, Plus, X } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'

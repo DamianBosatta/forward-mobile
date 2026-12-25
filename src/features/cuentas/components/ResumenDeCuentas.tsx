@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { radii, space } from '@/libs/theme'
 import { formatImporte } from '@/core/ui/fw'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 interface Props {
   /** Suma de todo el filtro que da el servidor (solo en la página 1); sin ella no hay resumen: no se suma en el teléfono. */

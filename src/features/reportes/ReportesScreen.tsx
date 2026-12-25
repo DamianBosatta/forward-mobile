@@ -7,7 +7,7 @@ import { BottomSheet, FormContainer, Notice, TopBar, TotalsRow, formatImporte, u
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/core/auth/store/auth.store'

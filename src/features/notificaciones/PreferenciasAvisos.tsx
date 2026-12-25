@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { FilaInterruptor, FormContainer, IconoEnCuadro, Notice, TopBar, useInsetInferior } from '@/core/ui/fw'
 import { useActualizarPreferenciasAvisos, usePreferenciasAvisos, type PreferenciaAviso } from '@/libs/api-client/notificaciones'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { GRUPOS_DE_AVISOS, avisoDeTipo, esAvisoFiscal, grupoDeTipo } from './avisos'
 
 const mensajeDe = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto)

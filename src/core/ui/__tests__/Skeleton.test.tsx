@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react-native'
 import { useThemeStore } from '@/libs/theme'
 import { Skeleton } from '../Skeleton'
 import { Esqueletos as DesdeEstados } from '../estados'
-import { Esqueletos as DesdeClientes } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos as DesdeClientes } from '@/core/ui/estados/Esqueletos'
 
 describe.each(['light', 'dark'] as const)('Skeleton (%s)', (modo) => {
   beforeEach(() => {

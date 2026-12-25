@@ -7,7 +7,7 @@ import { AvisoPagadoAlChofer, Button, Notice, PieFijo, TotalsRow } from '@/core/
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
-import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'

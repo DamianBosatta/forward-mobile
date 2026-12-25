@@ -12,7 +12,7 @@ import { useUsuarios } from '@/libs/api-client/admin'
 import type { UserListDto } from '@/libs/api-client/types'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
-import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { iniciales } from '@/core/utils/texto'
 
