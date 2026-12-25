@@ -135,6 +135,20 @@ beforeEach(() => {
 })
 
 describe('Paso 2: devoluciones', () => {
+  it('el encabezado lleva la dirección como título y el cliente en la línea de abajo', async () => {
+    pintar(hoja(P1))
+    await abrir()
+    expect(screen.getByRole('header', { name: 'Tarantino 1898' })).toBeTruthy()
+    expect(screen.getByText('Paso 2 de 4 · Devoluciones · Abel')).toBeTruthy()
+  })
+
+  it('sin dirección cargada el título es el cliente y no se repite abajo', async () => {
+    pintar(hoja({ ...P1, direccion: '' }))
+    await abrir()
+    expect(screen.getByRole('header', { name: 'Abel' })).toBeTruthy()
+    expect(screen.getByText('Paso 2 de 4 · Devoluciones')).toBeTruthy()
+  })
+
   it('pregunta primero y no avanza hasta que el chofer elige: sin botón Continuar', async () => {
     pintar(hoja(P1))
     await abrir()
