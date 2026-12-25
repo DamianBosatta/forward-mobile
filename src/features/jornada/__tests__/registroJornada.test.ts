@@ -282,7 +282,7 @@ describe('quien maneja y vende a la vez (D5)', () => {
 
   it('el chofer solo ve el aviso de siempre; con la jornada abierta, uno que vale para los dos', async () => {
     await viajando()
-    expect(ultimoAviso()).toEqual({ notificationTitle: 'Viaje en curso', notificationBody: 'Se guarda tu recorrido. La oficina lo ve.' })
+    expect(ultimoAviso()).toEqual({ notificationTitle: 'Viaje en curso', notificationBody: 'Con la ubicación prendida, la oficina ve tu recorrido.' })
     await iniciarJornada(U)
     expect(ultimoAviso()).toEqual({ notificationTitle: 'Recorrido en curso', notificationBody: 'Se guarda tu recorrido.' })
   })
