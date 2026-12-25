@@ -142,6 +142,13 @@ describe('Paso 2: devoluciones', () => {
     expect(screen.getByText('Paso 2 de 4 · Devoluciones · Abel')).toBeTruthy()
   })
 
+  it('con la letra grande el encabezado usa hasta dos líneas: el cliente no se corta', async () => {
+    pintar(hoja(P1))
+    await abrir()
+    expect(screen.getByRole('header', { name: 'Tarantino 1898' }).props.numberOfLines).toBe(2)
+    expect(screen.getByText('Paso 2 de 4 · Devoluciones · Abel').props.numberOfLines).toBe(2)
+  })
+
   it('sin dirección cargada el título es el cliente y no se repite abajo', async () => {
     pintar(hoja({ ...P1, direccion: '' }))
     await abrir()

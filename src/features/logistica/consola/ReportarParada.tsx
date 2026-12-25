@@ -202,6 +202,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
     <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={atras}>
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <TopBar
+          lineasMultiples
           title={entregado ? parada.direccion || parada.clienteNombre : 'No pude entregar'}
           subtitle={entregado
             ? `Paso ${pos.numero} de ${pos.total} · ${TITULO_PASO[paso]}${parada.direccion ? ` · ${parada.clienteNombre}` : ''}`
