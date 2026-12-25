@@ -19,7 +19,7 @@ import { diaArgentina, msHastaProximaMedianocheArgentina, partesArgentina } from
 import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { useHojasDeRuta } from '@/libs/api-client/logistica'
 import { DepositoSesion } from '@/features/deposito-sesion'
-import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
+import { useAccionAvisos } from '@/features/notificaciones'
 import { clienteDeVenta } from '../lib/clienteDeVenta'
 import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useCifrasGenerales, useDashboardResumen } from '../api/queries'

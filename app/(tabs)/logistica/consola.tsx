@@ -48,7 +48,7 @@ import { sharePdf } from '@/features/pedidos/lib/sharePdf'
 import { diaArgentina, parseDateSafe, partesArgentina } from '@/core/utils/fecha'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { invalidarLogistica } from '@/libs/api-client/invalidaciones'
-import { useAccionAvisos } from '@/core/navigation/useAccionAvisos'
+import { useAccionAvisos } from '@/features/notificaciones'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
 const horaDe = (ms: number) => {
