@@ -478,6 +478,16 @@ export default function ConsolaChoferScreen() {
             setRecienPospuesta(null)
             setLlegue({ parada: p, numero: resumen.proxima?.numero ?? 0 })
           }}
+          cobroAlFinal={puedePosponer && siguiente && 'cobro' in siguiente ? siguiente.cobro : undefined}
+          onLlegueCobro={puedePosponer ? (p) => {
+            marcarLlegada(usuarioId, viaje, p.id)
+            setRecienPospuesta(null)
+            setCobroPedido(p.id)
+          } : undefined}
+          onLlegueProveedor={puedePosponer ? (p) => {
+            marcarLlegada(usuarioId, viaje, p.id)
+            setRecienPospuesta(null)
+          } : undefined}
           onComoLlegar={(parada) => abrir(urlComoLlegar(destinoDeGuia({ parada }), { guiar: true }))}
           onComoLlegarCobro={(cobro) => abrir(urlComoLlegar(destinoDeGuia({ cobro }), { guiar: true }))}
           onComoLlegarProveedor={(proveedor) => abrir(urlComoLlegar(destinoDeGuia({ proveedor }), { guiar: true }))}

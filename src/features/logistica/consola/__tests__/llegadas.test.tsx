@@ -83,7 +83,7 @@ beforeEach(() => {
   useParadaPedida.getState().olvidar()
   for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
   mockPost.mockReset().mockResolvedValue([])
-  jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
+  jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined as never)
 })
 afterEach(() => onlineManager.setOnline(true))
 /** The trip query is paused offline: the first load has signal. */
@@ -144,6 +144,67 @@ describe('"¡Llegué!" on the trip', () => {
     const h = hoja({ detalles: [parada('p1', 1, { ...mismo, llegadaMarcadaEn: LLEGO }), parada('p2', 2, { ...mismo, llegadaMarcadaEn: '2026-12-24T10:00:00Z' })] }) as never
     deshacerLlegada('u1', h, 'p1')
     expect(cola()).toEqual([['deshacerLlegada', ['p1']]])
+  })
+})
+
+describe.each(TEMAS)('"¡Llegué!" at a collection or a supplier that comes next (%s)', (tema) => {
+  const HECHA = [parada('p1', 1, { estado: 2 })]
+  const PROVEEDOR = { id: 's1', orden: 2, estado: 1, proveedorNombre: 'Molino', direccion: 'Luro 9', tarea: 1 }
+  const conCobro = (o: Record<string, unknown> = {}) => hoja({ detalles: HECHA, paradasCobro: [COBRO], ...o })
+  const conProveedor = (o: Record<string, unknown> = {}) => hoja({ detalles: HECHA, paradasProveedor: [PROVEEDOR], ...o })
+  beforeEach(() => conTema(tema))
+
+  it('a collection stores the time of the tap and opens its screen, with "Deshacer"', async () => {
+    await abrirViaje(conCobro(), () => screen.findByLabelText('Cobrar en Luro 1'))
+    await userEvent.press(screen.getByLabelText('Cómo llegar'))
+    expect(jest.mocked(Linking.openURL).mock.calls.at(-1)?.[0]).toContain('Luro')
+    const antes = Date.now()
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(cola()).toEqual([['llegada', ['c1']]])
+    expect(['0', '1'].map((m) => `Llegaste ${formatToLocalTime(new Date(antes + Number(m) * 60_000).toISOString(), 'HH:mm')}`)).toContain(screen.getByText(/^Llegaste/).props.children)
+    await userEvent.press(screen.getByLabelText('Deshacer la llegada'))
+    expect(cola().at(-1)).toEqual(['deshacerLlegada', ['c1']])
+  })
+
+  it('a collection between deliveries (shared order) has it too, and "Ir" goes to that collection', async () => {
+    await abrirViaje(hoja({ detalles: [parada('p1', 1, { estado: 2 }), parada('p2', 3)], paradasCobro: [COBRO] }), () => screen.findByLabelText('Cobrar en Luro 1'))
+    await userEvent.press(screen.getByLabelText('Cómo llegar'))
+    expect(jest.mocked(Linking.openURL).mock.calls.at(-1)?.[0]).toContain('Luro')
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(cola()).toEqual([['llegada', ['c1']]])
+    expect(screen.getByText(/^Llegaste/)).toBeTruthy()
+  })
+
+  it('with the collections at the end, the button is of the delivery until the deliveries are done', async () => {
+    await abrirViaje(conCobro({ detalles: [parada('p1', 1)] }))
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(cola()).toEqual([['llegada', ['p1']]])
+  })
+
+  it('a collection already marked keeps its first time: the button only opens it, as in a delivery', async () => {
+    await abrirViaje(conCobro({ paradasCobro: [{ ...COBRO, llegadaMarcadaEn: LLEGO }] }), () => screen.findByLabelText('Cobrar en Luro 1'))
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(screen.getByText('Llegaste 10:42')).toBeTruthy()
+    expect(cola()).toEqual([])
+  })
+
+  it('a supplier shows the time on its card; the button leaves and comes back with "Deshacer"', async () => {
+    await abrirViaje(conProveedor(), () => screen.findByText('Luro 9'))
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(cola()).toEqual([['llegada', ['s1']]])
+    expect(screen.getByText(/^Llegaste/)).toBeTruthy()
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    await userEvent.press(screen.getByLabelText('Deshacer la llegada'))
+    expect(screen.getByLabelText('¡Llegué!')).toBeTruthy()
+  })
+
+  it.each([['someone else drives the trip', { choferId: 'u2' }], ['the trip has not started', { estado: 1 }]])('no button when %s', async (_caso, o) => {
+    const vista = await abrirViaje(conCobro(o), () => screen.findByText('Nora'))
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    vista.unmount()
+    useHojaRutaGuardada.getState().borrar()
+    await abrirViaje(conProveedor(o), () => screen.findByText('Luro 9'))
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
   })
 })
 
