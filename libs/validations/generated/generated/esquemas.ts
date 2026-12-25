@@ -103,6 +103,7 @@ export const TipoNotificacionSchema = z.enum([
   'TransferenciaDelChofer',
   'ChequeFechaDeCobro',
   'ChequeSeVence',
+  'ViajeSinUbicacion',
 ])
 
 export const PreferenciaToastDtoSchema = z.object({
