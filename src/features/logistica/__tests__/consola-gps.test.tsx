@@ -95,7 +95,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     expect(loc.startLocationUpdatesAsync.mock.calls[0][1]).toEqual(expect.objectContaining({
       timeInterval: 60_000,
       accuracy: 3,
-      foregroundService: expect.objectContaining({ notificationTitle: 'Forward está registrando el viaje' }),
+      foregroundService: expect.objectContaining({ notificationTitle: 'Viaje en curso' }),
     }))
     expect(await screen.findByLabelText('Cerrar viaje')).toBeTruthy()
     expect(screen.queryByLabelText('Activar ubicación')).toBeNull()
