@@ -18,6 +18,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
+import { HojaCerrarSesion } from '@/features/cuenta/components/HojaCerrarSesion'
 import { MENU, MI_CUENTA, esRutaActiva, menuVisible, type MenuItem } from './menuModules'
 
 /**
@@ -53,6 +54,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
   const { isAuthenticated, user } = useAuthStore(useShallow((s) => ({ isAuthenticated: s.isAuthenticated, user: s.user })))
   const deposito = useDepositoPropioNombre()
   const { cerrarSesion } = useCerrarSesion()
+  const [confirmarSalida, setConfirmarSalida] = React.useState(false)
   const isDrawerOpen = useDrawerStatus() === 'open'
   const reducido = useReducedMotion()
   const entrada = useSharedValue(0)
@@ -201,10 +203,11 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
           oscuro={isTablet}
           onPress={() => {
             safeHaptics.impact('light')
-            void cerrarSesion()
+            setConfirmarSalida(true)
           }}
         />
       </View>
+      <HojaCerrarSesion visible={confirmarSalida} onCancelar={() => setConfirmarSalida(false)} onConfirmar={() => { setConfirmarSalida(false); void cerrarSesion() }} />
     </Animated.View>
   )
 }

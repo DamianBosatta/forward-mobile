@@ -153,13 +153,28 @@ describe('CustomDrawerContent — recorte al alcance aprobado', () => {
     expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones)
   })
 
-  it('"Cerrar sesión" va al pie y cierra la sesión con la función de siempre', async () => {
+  it('"Cerrar sesión" va al pie, pide confirmar y recién ahí cierra la sesión con la función de siempre', async () => {
     mockCerrarSesion.mockClear()
     render(<CustomDrawerContent {...props()} />)
 
     await userEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(screen.getByText('Se cierra aquí y en los demás dispositivos; en la web puede seguir abierta unos minutos.')).toBeTruthy()
+    expect(mockCerrarSesion).not.toHaveBeenCalled()
+
+    await userEvent.press(screen.getByTestId('confirmar-cerrar-sesion'))
     expect(mockCerrarSesion).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('confirmar-cerrar-sesion')).toBeNull()
     expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('Cancelar en la confirmación deja la sesión abierta', async () => {
+    mockCerrarSesion.mockClear()
+    render(<CustomDrawerContent {...props()} />)
+
+    await userEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await userEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByTestId('confirmar-cerrar-sesion')).toBeNull()
+    expect(mockCerrarSesion).not.toHaveBeenCalled()
   })
 
   it('ninguna entrada del menú navega a una ruta fuera de alcance', async () => {
