@@ -126,6 +126,16 @@ describe.each(TEMAS)('Tarea nueva (%s)', (tema) => {
     expect(await screen.findByText(/No se pudo guardar la tarea|boom/)).toBeTruthy()
   })
 
+  it('el evento nuevo hace scroll y "Guardar evento" queda fijo abajo, siempre a la vista', async () => {
+    pintar()
+    await userEvent.press(await screen.findByLabelText('Nuevo evento'))
+    const scroll = screen.UNSAFE_getAllByType(require('react-native').ScrollView).slice(-1)[0]
+    expect(within(scroll).getByLabelText('Título')).toBeTruthy()
+    expect(within(scroll).getByLabelText('Descripción (opcional)')).toBeTruthy()
+    expect(within(scroll).queryByLabelText('Guardar evento')).toBeNull()
+    expect(screen.getByLabelText('Guardar evento')).toBeTruthy()
+  })
+
   it('el evento nuevo suma monto estimado, "Todos los meses" y, solo con CAP_VER_TESORERIA, Administración', async () => {
     permisos(['CAP_VER_TESORERIA'])
     mockPost.mockResolvedValue('id')
