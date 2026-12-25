@@ -141,8 +141,14 @@ export default function ConsolaChoferScreen() {
   useEffect(() => {
     if (!remota.data) return
     guardarHoja(remota.data)
+    // Un viaje cerrado se muestra pero no queda fijado: si no, tapa al que esté en curso y no se vuelven a pedir los de hoy.
+    if (!id && esEstadoHojaRuta(remota.data.estado, 'Finalizada', 'Cancelada')) {
+      setRutaElegida(remota.data.id ?? null)
+      setActiveTripId(null)
+      return
+    }
     setActiveTripId(remota.data.id ?? null)
-  }, [remota.data, guardarHoja, setActiveTripId])
+  }, [remota.data, id, guardarHoja, setActiveTripId])
 
   const cola = useColaConsola()
   const usuarioId = user?.id ?? ''
