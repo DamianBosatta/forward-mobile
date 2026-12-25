@@ -96,7 +96,7 @@ describe('una tarea de GPS para el viaje y la jornada (D5)', () => {
     activos.viaje = activos.jornada = true
     await armarTareaGps()
     const aviso = loc.startLocationUpdatesAsync.mock.calls[0][1]?.foregroundService
-    expect(aviso).toEqual({ notificationTitle: COMPARTIDO, notificationBody: 'Se guarda tu recorrido.' })
+    expect(aviso).toEqual({ notificationTitle: COMPARTIDO, notificationBody: 'Con la ubicación prendida se guarda tu recorrido.' })
   })
 
   it.each(['viaje', 'jornada'] as const)('en segundo plano Android no deja cambiar el aviso: si termina %s, el otro sigue andando con el compartido', async (primero) => {

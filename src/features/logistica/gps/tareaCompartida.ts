@@ -27,9 +27,9 @@ interface AvisoGps {
 
 /**
  * Con el viaje y la jornada a la vez el aviso no es de ninguno: si uno termina con la app en segundo plano, Android no
- * deja cambiarlo y tiene que seguir siendo cierto para el que queda.
+ * deja cambiarlo y tiene que seguir siendo cierto para el que queda. La jornada sola usa el mismo.
  */
-const AVISO_COMPARTIDO: AvisoGps = { notificationTitle: 'Recorrido en curso', notificationBody: 'Se guarda tu recorrido.' }
+export const AVISO_COMPARTIDO: AvisoGps = { notificationTitle: 'Recorrido en curso', notificationBody: 'Con la ubicación prendida se guarda tu recorrido.' }
 
 export interface ConsumidorGps {
   nombre: 'viaje' | 'jornada'
