@@ -8,7 +8,7 @@
  */
 import { validarCondicionesPagoCliente } from '@/libs/reglas/socios'
 import type { components } from '@/libs/api-client/generated/schema'
-import type { TipoCondicionPago } from './cliente'
+import type { TipoCondicionPago } from '@/core/utils/cliente'
 
 export type CondicionPagoDto = components['schemas']['CondicionPagoDto']
 export type CondicionPagoClienteDto = components['schemas']['CondicionPagoClienteDto']

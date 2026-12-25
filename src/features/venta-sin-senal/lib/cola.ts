@@ -6,7 +6,7 @@ import { errorDeAltaVenta, type AltaVenta } from '@/features/venta-nueva/lib/pay
 import { precioServidor, type LineaCarrito } from '@/features/venta-nueva/lib/carrito'
 import { totalesEstimados } from '@/features/venta-nueva/lib/avisos'
 import type { BorradorConocido } from '@/features/venta-nueva/lib/descartarSiNoCambio'
-import type { ClienteNombrable } from '@/features/clientes/lib/cliente'
+import type { ClienteNombrable } from '@/core/utils/cliente'
 import type { EstadoVentaNombre } from '@/core/constants/estados'
 
 /**

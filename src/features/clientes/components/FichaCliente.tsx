@@ -29,7 +29,7 @@ import { Accion, Dato } from '@/features/socios/components/PiezasDeFicha'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
 import { urlLlamar, urlWhatsApp } from '../lib/contacto'
-import { direccionDeEntrega, nombreDelCliente, textoCondicionPago } from '../lib/cliente'
+import { direccionDeEntrega, nombreDelCliente, textoCondicionPago } from '@/core/utils/cliente'
 
 export const AVISO_CONDICION_PAGO = 'Solo la cambia quien puede autorizar ventas'
 

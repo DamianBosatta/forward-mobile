@@ -17,7 +17,7 @@ import { HorarioEntregaEditor } from './HorarioEntregaEditor'
 import { Esqueletos, FORMULARIO_CARGANDO } from './Esqueletos'
 import { CondicionesPagoClienteEditor } from './CondicionesPagoClienteEditor'
 import { GestionDelCliente } from './GestionDelCliente'
-import { CONDICIONES_IVA } from '../lib/cliente'
+import { CONDICIONES_IVA } from '@/core/utils/cliente'
 
 
 export const AYUDA_PROVISORIA = 'Para no perder la venta: el CUIT y los datos que falten se completan después. Mientras tanto el cliente queda provisorio.'

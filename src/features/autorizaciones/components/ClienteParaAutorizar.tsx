@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatImporte } from '@/core/ui/fw'
 import type { SocioDetailDto } from '@/libs/api-client/types'
-import { textoCondicionPago, type CondicionPago } from '@/features/clientes/lib/cliente'
+import { textoCondicionPago, type CondicionPago } from '@/core/utils/cliente'
 import { CreditoDelCliente, Fila, type DatosDeCredito } from '@/features/clientes/components/CreditoDelCliente'
 
 /**

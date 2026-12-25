@@ -10,7 +10,7 @@ import { BottomSheet, CampoBuscador, Notice, Segmented, StatusChip, pesoSemibold
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useCartera } from '../hooks/useCartera'
-import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '../lib/cliente'
+import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
 import { aElegido, fusionarRecientes, guardarReciente, leerRecientes, quitarReciente, type ClienteElegido } from '../lib/recientes'
 
 export type TipoDocumento = 'Presupuesto' | 'Pedido'

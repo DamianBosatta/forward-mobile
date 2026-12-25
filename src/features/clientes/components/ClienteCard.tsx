@@ -5,7 +5,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
-import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '../lib/cliente'
+import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
 import { ChipAntiguedadDeuda } from '@/features/cuentas/components/ChipAntiguedadDeuda'
 import { chipAntiguedadDeuda } from '@/features/cuentas/lib/antiguedadDeuda'
 

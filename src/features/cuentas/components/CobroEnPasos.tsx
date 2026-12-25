@@ -9,7 +9,7 @@ import { AvisoPagadoAlChofer, Button, Field, FormContainer, Notice, PieFijo, Top
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
+import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
 import { useMediosOperables } from '../hooks/useMediosOperables'

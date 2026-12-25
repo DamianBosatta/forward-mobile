@@ -14,7 +14,7 @@ import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { FiltrosCartera, SIN_FILTROS, type FiltrosDeCartera } from '@/features/clientes/components/FiltrosCartera'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
-import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
+import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { MarcaRadio } from './MarcaRadio'
 import { aElegido, fusionarRecientes, guardarReciente, leerRecientes, quitarReciente, type ClienteElegido } from '@/features/clientes/lib/recientes'
 
