@@ -18,6 +18,20 @@ export default tseslint.config(
   },
   // Test wrappers and mocks are not components: hook-call placement is not meaningful there.
   { files: ['**/__tests__/**', '**/__mocks__/**', '**/*.test.{ts,tsx}'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
+  // Layers: shared code (libs, core, hooks) never depends on a feature. Tests may, to check the two together.
+  // It reads import and export statements only: require() and import() are not seen.
+  {
+    files: ['libs/**/*.{ts,tsx}', 'src/core/**/*.{ts,tsx}', 'hooks/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/__mocks__/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '^(@/(src/)?|\\.{1,2}/(.*/)?)features(/|$)',
+          message: 'libs, core and hooks cannot import from features: move the shared code to libs/ or src/core/, or let the feature register it.',
+        }],
+      }],
+    },
+  },
   // BASELINE (COD-03): hook dependency findings that existed when ESLint was added. They are warnings, not
   // fixed here because changing effect dependencies changes behavior. Fix one by one and delete its line.
   {
