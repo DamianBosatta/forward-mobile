@@ -2,7 +2,7 @@ import { useQuery, useInfiniteQuery, type InfiniteData } from '@tanstack/react-q
 import { api } from '@/core/api/client'
 import { conservaLoGuardado } from '@/core/api/errores'
 import type { components } from '@/libs/api-client/generated/schema'
-import type { RangoDeDias } from '../lib/periodo'
+import { cuentasKeys } from '@/libs/api-client/cuentas'
 import type {
   CuentaCorrienteResumenDto,
   MovimientoCuentaDto,
@@ -11,6 +11,7 @@ import type {
   MovimientoSocioDto,
   MovimientoSocioDtoPaginatedResponse,
   TipoCuentaSocio,
+  RangoDeDias,
 } from '@/libs/api-client/types'
 
 // ─── Re-exports for consumers that import from this module directly ────────────
@@ -26,19 +27,6 @@ export type {
 export type CuentaCorrienteResumen = CuentaCorrienteResumenDto
 export type MovimientoCuentaDetalle = MovimientoCuentaDto
 export type GetMovimientosCuentaResponse = GetMovimientosCuentaDto
-
-// ─── Query Keys ───────────────────────────────────────────────────────────────
-
-export const cuentasKeys = {
-  all: ['cuentas-corrientes'] as const,
-  lists: () => [...cuentasKeys.all, 'list'] as const,
-  propias: (activo?: boolean) => [...cuentasKeys.lists(), 'propias', activo] as const,
-  movimientos: (id: string, rango?: RangoDeDias) => [...cuentasKeys.all, 'detail', id, 'movimientos', rango ?? null] as const,
-  movimientosSocio: (socioId: string, cuenta: 'ambas' | TipoCuentaSocio, rango?: RangoDeDias) =>
-    [...cuentasKeys.all, 'socio', socioId, 'movimientos', cuenta, rango ?? null] as const,
-  deudasResumen: () => [...cuentasKeys.all, 'deudas', 'resumen'] as const,
-  estadoSocio: (socioId: string) => [...cuentasKeys.all, 'estado-cuenta', socioId] as const,
-}
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 

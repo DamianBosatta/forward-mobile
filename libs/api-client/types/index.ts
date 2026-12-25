@@ -475,6 +475,12 @@ export type MedioPago = 'Efectivo' | 'Transferencia' | 'Tarjeta'
 /** Cuenta del socio a la que va un cobro o pago: Tst o Normal. Mobile no la manda; la elige el servidor. */
 export type TipoCuentaSocio = components['schemas']['TipoCuentaSocio']
 
+/** Días calendario argentinos (YYYY-MM-DD), inclusive, como los interpreta el servidor. */
+export interface RangoDeDias {
+  desde: string
+  hasta: string
+}
+
 export interface Pago {
   id: string
   fecha: string

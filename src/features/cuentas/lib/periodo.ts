@@ -1,4 +1,5 @@
 import { diaArgentina, partesArgentina } from '@/core/utils/fecha'
+import type { RangoDeDias } from '@/libs/api-client/types'
 
 /** Período del filtro de movimientos de una cuenta corriente. `null` = sin filtro (todo el historial). */
 export type PeriodoDeCuenta = 'mesActual' | 'mesAnterior' | 'ultimos90'
@@ -8,12 +9,6 @@ export const PERIODOS_DE_CUENTA: { valor: PeriodoDeCuenta; label: string }[] = [
   { valor: 'mesAnterior', label: 'Mes anterior' },
   { valor: 'ultimos90', label: 'Últimos 90 días' },
 ]
-
-/** Días calendario argentinos (YYYY-MM-DD), inclusive, como los interpreta el servidor. */
-export interface RangoDeDias {
-  desde: string
-  hasta: string
-}
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 const dos = (n: number) => String(n).padStart(2, '0')

@@ -8,7 +8,7 @@ import type {
   CuentaCorrienteResumenDto, GetMovimientosCuentaDto, ImputacionMovimientoDto, MovimientoSocioDtoPaginatedResponse, SocioDetailDto, TipoCuentaSocio,
 } from '@/libs/api-client/types'
 import type { components } from '@/libs/api-client/generated/schema'
-import { cuentasKeys } from './queries'
+import { cuentasKeys } from '@/libs/api-client/cuentas'
 import type { CobroPayload } from '../lib/cobro'
 import { invalidarPorMovimientoDeDinero } from '@/libs/api-client/invalidaciones'
 
