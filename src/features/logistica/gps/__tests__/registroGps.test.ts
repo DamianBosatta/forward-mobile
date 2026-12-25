@@ -83,7 +83,7 @@ describe('al iniciar el recorrido', () => {
     expect(loc.startLocationUpdatesAsync).toHaveBeenCalledWith(TAREA_GPS, expect.objectContaining({
       accuracy: Location.Accuracy.Balanced,
       timeInterval: 60_000,
-      foregroundService: expect.objectContaining({ notificationTitle: 'Forward está registrando el viaje' }),
+      foregroundService: expect.objectContaining({ notificationTitle: 'Viaje en curso' }),
     }))
   })
 

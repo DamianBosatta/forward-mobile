@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useThemeStore, useColors, radii, space, typeScale, type ThemeMode } from '../../../libs/theme'
 import { ConfirmModal } from '@/core/ui'
 import { iniciales } from '@/core/utils/texto'
-import { BottomSheet, Button, FilaDeAjuste, FilaInterruptor, Notice, Segmented, TopBar, useMenuLeading, type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
+import { Button, FilaDeAjuste, FilaInterruptor, Notice, Segmented, TopBar, useMenuLeading, type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { API_URL, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
 import { FilaDeUsuarios } from '@/features/perfil/components/FilaDeUsuarios'
 import { lineasDeIdentidad } from '@/features/perfil/lib/identidad'
@@ -15,6 +15,7 @@ import { useCerrarSesion } from '@/features/cuenta/hooks/useCerrarSesion'
 import { apagarHuella, type ResultadoDeApagar } from '@/features/auth/lib/permisoDeHuella'
 import { isBiometricLoginEnabled, isBiometricsAvailable } from '@/features/auth/utils/biometrics'
 import { HojaActivarHuella } from '@/features/cuenta/components/HojaActivarHuella'
+import { HojaCerrarSesion } from '@/features/cuenta/components/HojaCerrarSesion'
 
 const THEME_OPTIONS: SegmentedOption<ThemeMode>[] = [
   { value: 'light', label: 'Claro' },
@@ -212,12 +213,7 @@ export default function PerfilScreen() {
         onActivada={huellaActivada}
       />
       {/* Propuesta Cuenta, frame 3: la confirmación pasa a hoja desde abajo, con el mismo texto. */}
-      <BottomSheet visible={confirmarSalida} onClose={() => setConfirmarSalida(false)} accessibilityLabel="Cerrar sesión">
-        <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>Cerrar sesión</Text>
-        <Text style={[typeScale.cuerpo, { color: c.text }]}>Se cierra aquí y en los demás dispositivos; en la web puede seguir abierta unos minutos.</Text>
-        <Button testID="confirmar-cerrar-sesion" size="lg" label="Cerrar sesión" variant="peligro" icon={LogOut} onPress={() => { setConfirmarSalida(false); void salir() }} />
-        <Button label="Cancelar" variant="secundario" size="lg" onPress={() => setConfirmarSalida(false)} />
-      </BottomSheet>
+      <HojaCerrarSesion visible={confirmarSalida} onCancelar={() => setConfirmarSalida(false)} onConfirmar={() => { setConfirmarSalida(false); void salir() }} />
       <ConfirmModal
         visible={entornoPendiente !== null}
         title="Cambiar de servidor"

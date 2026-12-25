@@ -7,6 +7,7 @@ import { useCrearEvento } from '@/libs/api-client/calendario'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { hasCapability } from '@/features/auth/lib/capabilities'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { Cuerpo } from './Cuerpo'
 import { SelectorDia } from './SelectorDia'
 import { DIAS_SEMANA, MAX_DESCRIPCION, MAX_TITULO, TIPOS_MANUALES, diaDeLaSemana, esHoraValida, textoSemanal, type TipoManual } from './presentacion'
 
@@ -90,123 +91,134 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
 
   return (
     <BottomSheet visible onClose={onCerrar} accessibilityLabel="Nuevo evento">
-      <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>Agendar</Text>
-      {precarga?.origen ? (
-        <Notice tone="info">
-          {precarga.ventaId
-            ? `Queda agendado desde la venta ${precarga.origen}: el título y la descripción ya están cargados.`
-            : `Viene de la venta ${precarga.origen}: el título y la descripción ya están cargados.`}
-        </Notice>
-      ) : null}
-      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Tipo de evento</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Tipo de evento" style={{ gap: space[2] }}>
-        {TIPOS_MANUALES.map((t) => {
-          const activo = t.value === tipo
-          return (
-            <Pressable
-              key={t.value}
-              onPress={() => setTipo(t.value)}
-              accessibilityRole="radio"
-              accessibilityLabel={t.label}
-              accessibilityState={{ checked: activo }}
-              android_ripple={{ color: c.surface2 }}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.campo, borderWidth: activo ? 2 : 1, borderColor: activo ? c.brand : c.borderStrong, backgroundColor: activo ? c.brandSoft : c.surface }}
-            >
-              {activo ? <Check size={18} color={c.brandInk} strokeWidth={2.5} /> : null}
-              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{t.label}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
-      <Field label="Título" value={titulo} onChangeText={setTitulo} maxLength={MAX_TITULO} />
-      <SelectorDia fecha={fecha} onCambiar={setFecha} />
-      <Field
-        label="Hora (opcional)"
-        value={hora}
-        onChangeText={(t) => setHora(enmascararHora(t))}
-        placeholder="09:30"
-        keyboardType="number-pad"
-        maxLength={5}
-        help="Sin hora, es de todo el día."
-        error={horaValida ? undefined : 'Escribí la hora como 09:30.'}
-      />
-      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Se repite</Text>
-      <Segmented<Repite>
-        accessibilityLabel="Se repite"
-        value={repite}
-        onChange={setRepite}
-        options={[
-          { value: 'no', label: 'Una vez' },
-          { value: 'semanal', label: 'Todas las semanas' },
-          { value: 'mensual', label: 'Todos los meses' },
-          { value: 'anual', label: 'Todos los años' },
-        ]}
-      />
-      {repite === 'semanal' ? (
-        <>
-          <View accessibilityLabel="Días de la semana" style={{ flexDirection: 'row', gap: space[1] }}>
-            {DIAS_SEMANA.map((d) => {
-              const activo = diasElegidos.includes(d.valor)
-              return (
-                <Pressable
-                  key={d.valor}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={d.largo}
-                  accessibilityState={{ checked: activo }}
-                  onPress={() => alternarDia(d.valor)}
-                  android_ripple={{ color: c.surface2 }}
-                  style={{
-                    flex: 1,
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: radii.campo,
-                    borderWidth: activo ? 2 : 1,
-                    borderColor: activo ? c.brand : c.borderStrong,
-                    backgroundColor: activo ? c.brandSoft : c.surface,
-                    flexDirection: 'row',
-                    gap: 2,
-                  }}
-                >
-                  {activo ? <Check size={14} color={c.brandInk} strokeWidth={2.5} /> : null}
-                  <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{d.corto}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{textoSemanal(diasElegidos)}</Text>
-        </>
-      ) : null}
-      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Avisarme</Text>
-      <Segmented<Aviso>
-        accessibilityLabel="Avisarme"
-        value={aviso}
-        onChange={setAviso}
-        options={[
-          { value: '0', label: 'El mismo día' },
-          { value: '1', label: '1 día antes' },
-          { value: '3', label: '3 días antes' },
-        ]}
-      />
-      <Field label="Monto estimado (opcional)" prefijo="$" alignRight keyboardType="decimal-pad" placeholder="0,00" value={monto} onChangeText={setMonto} error={montoValido ? undefined : 'El monto no puede ser negativo.'} />
-      <Field label="Descripción (opcional)" value={descripcion} onChangeText={setDescripcion} maxLength={MAX_DESCRIPCION} />
-      {puedeAdministracion ? (
-        <>
-          <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Quién lo ve</Text>
-          <Segmented<Visibilidad>
-            accessibilityLabel="Quién lo ve"
-            value={visibilidad}
-            onChange={setVisibilidad}
-            options={[
-              { value: 'Personal', label: 'Solo yo' },
-              { value: 'Administracion', label: 'Administración' },
-            ]}
-          />
-        </>
-      ) : null}
-      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{visibilidad === 'Administracion' && puedeAdministracion ? 'Lo ve la gestión de la empresa.' : 'Lo ves solo vos.'}</Text>
-      {error ? <Notice tone="peligro">{error}</Notice> : null}
-      <Button label="Guardar evento" disabled={!titulo.trim() || !horaValida || !montoValido} loading={crear.isPending} onPress={guardar} />
+      <Cuerpo
+        cabecera={
+          <>
+            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>Agendar</Text>
+            {precarga?.origen ? (
+              <Notice tone="info">
+                {precarga.ventaId
+                  ? `Queda agendado desde la venta ${precarga.origen}: el título y la descripción ya están cargados.`
+                  : `Viene de la venta ${precarga.origen}: el título y la descripción ya están cargados.`}
+              </Notice>
+            ) : null}
+          </>
+        }
+        pie={
+          <>
+            {error ? <Notice tone="peligro">{error}</Notice> : null}
+            <Button label="Guardar evento" disabled={!titulo.trim() || !horaValida || !montoValido} loading={crear.isPending} onPress={guardar} />
+          </>
+        }
+      >
+        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Tipo de evento</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Tipo de evento" style={{ gap: space[2] }}>
+          {TIPOS_MANUALES.map((t) => {
+            const activo = t.value === tipo
+            return (
+              <Pressable
+                key={t.value}
+                onPress={() => setTipo(t.value)}
+                accessibilityRole="radio"
+                accessibilityLabel={t.label}
+                accessibilityState={{ checked: activo }}
+                android_ripple={{ color: c.surface2 }}
+                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.campo, borderWidth: activo ? 2 : 1, borderColor: activo ? c.brand : c.borderStrong, backgroundColor: activo ? c.brandSoft : c.surface }}
+              >
+                {activo ? <Check size={18} color={c.brandInk} strokeWidth={2.5} /> : null}
+                <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{t.label}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+        <Field label="Título" value={titulo} onChangeText={setTitulo} maxLength={MAX_TITULO} />
+        <SelectorDia fecha={fecha} onCambiar={setFecha} />
+        <Field
+          label="Hora (opcional)"
+          value={hora}
+          onChangeText={(t) => setHora(enmascararHora(t))}
+          placeholder="09:30"
+          keyboardType="number-pad"
+          maxLength={5}
+          help="Sin hora, es de todo el día."
+          error={horaValida ? undefined : 'Escribí la hora como 09:30.'}
+        />
+        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Se repite</Text>
+        <Segmented<Repite>
+          accessibilityLabel="Se repite"
+          value={repite}
+          onChange={setRepite}
+          options={[
+            { value: 'no', label: 'Una vez' },
+            { value: 'semanal', label: 'Todas las semanas' },
+            { value: 'mensual', label: 'Todos los meses' },
+            { value: 'anual', label: 'Todos los años' },
+          ]}
+        />
+        {repite === 'semanal' ? (
+          <>
+            <View accessibilityLabel="Días de la semana" style={{ flexDirection: 'row', gap: space[1] }}>
+              {DIAS_SEMANA.map((d) => {
+                const activo = diasElegidos.includes(d.valor)
+                return (
+                  <Pressable
+                    key={d.valor}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={d.largo}
+                    accessibilityState={{ checked: activo }}
+                    onPress={() => alternarDia(d.valor)}
+                    android_ripple={{ color: c.surface2 }}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: radii.campo,
+                      borderWidth: activo ? 2 : 1,
+                      borderColor: activo ? c.brand : c.borderStrong,
+                      backgroundColor: activo ? c.brandSoft : c.surface,
+                      flexDirection: 'row',
+                      gap: 2,
+                    }}
+                  >
+                    {activo ? <Check size={14} color={c.brandInk} strokeWidth={2.5} /> : null}
+                    <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{d.corto}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{textoSemanal(diasElegidos)}</Text>
+          </>
+        ) : null}
+        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Avisarme</Text>
+        <Segmented<Aviso>
+          accessibilityLabel="Avisarme"
+          value={aviso}
+          onChange={setAviso}
+          options={[
+            { value: '0', label: 'El mismo día' },
+            { value: '1', label: '1 día antes' },
+            { value: '3', label: '3 días antes' },
+          ]}
+        />
+        <Field label="Monto estimado (opcional)" prefijo="$" alignRight keyboardType="decimal-pad" placeholder="0,00" value={monto} onChangeText={setMonto} error={montoValido ? undefined : 'El monto no puede ser negativo.'} />
+        <Field label="Descripción (opcional)" value={descripcion} onChangeText={setDescripcion} maxLength={MAX_DESCRIPCION} />
+        {puedeAdministracion ? (
+          <>
+            <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Quién lo ve</Text>
+            <Segmented<Visibilidad>
+              accessibilityLabel="Quién lo ve"
+              value={visibilidad}
+              onChange={setVisibilidad}
+              options={[
+                { value: 'Personal', label: 'Solo yo' },
+                { value: 'Administracion', label: 'Administración' },
+              ]}
+            />
+          </>
+        ) : null}
+        <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{visibilidad === 'Administracion' && puedeAdministracion ? 'Lo ve la gestión de la empresa.' : 'Lo ves solo vos.'}</Text>
+      </Cuerpo>
     </BottomSheet>
   )
 }
