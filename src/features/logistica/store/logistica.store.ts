@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { immer } from 'zustand/middleware/immer';
+import { registrarLimpiezaDeSesion } from '@/core/auth/lib/limpiezasDeSesion';
 import { zustandStorageMudadoDesde } from '@/core/utils/storage';
 
 import { useHojaRutaGuardada, type ActiveHojaRuta } from './hojaRutaGuardada.store';
@@ -63,3 +64,10 @@ export const useLogisticaStore = create<LogisticaState>()(
   )
 );
 
+// Logout deletes the trip: the open one in memory, its saved id and the saved sheet, in that order. `app/_layout.tsx`
+// imports this file so it is registered on every start, not only when the console opens.
+registrarLimpiezaDeSesion(() => {
+  useLogisticaStore.getState().reset();
+  return useLogisticaStore.persist.clearStorage();
+});
+registrarLimpiezaDeSesion(() => useHojaRutaGuardada.persist.clearStorage());

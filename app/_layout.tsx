@@ -10,6 +10,8 @@ import { useAuthGuard } from '../hooks/useAuthGuard'
 import { useGuardDeRuta } from '@/core/auth/useGuardDeRuta'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { conectarCierreDeSesion } from '@/core/auth/lib/cerrarSesion'
+// Registers what logout deletes of the trip. It goes here because every logout starts from this layout or below it.
+import '@/features/logistica/store/logistica.store'
 import { deleteStoredPassword } from '@/core/auth/utils/biometrics'
 import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry } from '@/core/utils/sentryPrivacidad'
 import { integracionDeRutas, iniciarMedicionDeConexion } from '@/core/observability/medicionPantallas'

@@ -2,12 +2,11 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { Persister } from '@tanstack/react-query-persist-client'
 import type { RechazoDelRefresh } from '@/core/api/client'
 import { olvidarFiltros } from '@/core/hooks/useFiltroPersistente'
-import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
-import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { estadoDelAlmacen } from '@/core/utils/storage'
 import { useAuthStore } from '../store/auth.store'
 import { useOfertaDeHuella } from '../store/ofertaDeHuella.store'
 import { forgetBiometricLogin, forgetPermission } from '../utils/biometrics'
+import { limpiezasDeSesion } from './limpiezasDeSesion'
 import { darPorTerminadaLaSesion } from './numeroDeSesion'
 
 /**
@@ -59,9 +58,9 @@ async function borrarDatosDeLaSesion({ forzado, permisoDeOrigen }: OpcionesDeCie
     cacheDeLaApp.queryClient.clear()
     await cacheDeLaApp.persister.removeClient()
   }
-  useLogisticaStore.getState().reset()
-  await useLogisticaStore.persist.clearStorage()
-  await useHojaRutaGuardada.persist.clearStorage()
+  // What the features registered: today, the active trip (`features/logistica/store/logistica.store.ts`).
+  // One at a time and in order; one that fails rejects the logout and stops what follows.
+  for (const limpiar of limpiezasDeSesion()) await limpiar()
   olvidarFiltros()
   useOfertaDeHuella.getState().descartar()
   if (!forzado) return
