@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, render, screen } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { descartarAccion, encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../../cola/colaConsola'
 import { enviarPendientesConsola } from '../../cola/enviarConsola'

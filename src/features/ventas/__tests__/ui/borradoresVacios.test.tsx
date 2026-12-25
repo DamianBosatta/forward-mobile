@@ -4,7 +4,7 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { guardarBorrador } from '@/core/borradores/almacen'
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { cambiarEstado, encolarVenta } from '@/features/venta-sin-senal'
 import { CLAVE_VENTA_EN_CURSO, anotarCreacion } from '@/features/venta-nueva/lib/ventaEnCurso'
 import { ventasKeys } from '@/libs/api-client/ventas'

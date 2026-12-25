@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { BotonCatalogoPdf } from '../components/BotonCatalogoPdf'
 import { MODAL_FADE_MS } from '../components/GenerandoCatalogoModal'
 import { novedadesDesde } from '../lib/presentacion'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // T11 (S6): el catálogo en PDF del teléfono tiene las mismas opciones que la web (catalogo-client.tsx + OpcionesPdf.tsx)
 // y manda los mismos parámetros a GET /api/v1/catalogo/pdf; el archivo se comparte con el panel del sistema (WhatsApp).

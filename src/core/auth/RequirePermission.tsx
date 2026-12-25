@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useColors } from '@/libs/theme'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Alert } from 'react-native'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { cambiarEstado, encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../cola/colaConsola'
 import { ColaConsola } from '../cola/PildoraColaConsola'
 import { useColaConsola } from '../cola/useColaConsola'

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { api } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 const mockDisco = new Map<string, string>()
 jest.mock('@/core/utils/storage', () => ({

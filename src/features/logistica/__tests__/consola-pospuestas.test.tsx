@@ -1,7 +1,7 @@
 import React from 'react'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'

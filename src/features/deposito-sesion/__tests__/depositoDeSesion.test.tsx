@@ -2,7 +2,7 @@ import React from 'react'
 import { act, render, renderHook, screen, userEvent, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import type { AltaVenta } from '@/features/venta-nueva/lib/payload'
 

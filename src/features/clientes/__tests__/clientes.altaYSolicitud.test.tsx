@@ -8,7 +8,7 @@ const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id
 import { FichaCliente } from '../components/FichaCliente'
 import { SOLICITUD_ENVIADA } from '../components/SolicitudCambio'
 import { api } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
 
 let mockId: string | undefined

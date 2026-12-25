@@ -4,7 +4,7 @@ import { act, render, screen, userEvent } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import CatalogoConsultaScreen from '../../../../app/(tabs)/inventario/index'
 import { fichaDeCatalogo } from '../testing/fichasDeCatalogo'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // PR 1.2 — escáner. La cámara está simulada: un botón que "lee" mockCodigos, uno tras otro
 // en el mismo instante (como la cámara real, que dispara varias lecturas por segundo).

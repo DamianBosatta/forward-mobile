@@ -6,7 +6,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import ClaveRoute from '../../../../app/(tabs)/perfil/clave'
 
 const mockPost = jest.fn()

@@ -3,7 +3,7 @@ import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerPosiciones, descartarPosicionesDelViaje } from '../colaPosiciones'
 import { MAX_POSICIONES_POR_LOTE } from '../enviarPosiciones'
 import {

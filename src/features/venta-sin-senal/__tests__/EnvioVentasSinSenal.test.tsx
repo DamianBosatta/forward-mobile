@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, waitFor } from '@testing-library/react-native'
 import { api } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { AltaVenta } from '@/features/venta-nueva/lib/payload'
 
 const mockDisco = new Map<string, string>()

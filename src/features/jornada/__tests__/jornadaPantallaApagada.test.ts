@@ -6,7 +6,7 @@ import {
   dejarCorrer, instalarRed, pedidosPorFetch, pedidosPorXhr, seguir, type PedidoFalso, type RespuestaFalsa,
 } from '@/core/api/__testing__/pantallaApagada'
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { TAREA_GPS } from '@/features/logistica/gps/registroGps'
 import { iniciarJornada } from '../lib/acciones'
 import { colaPuntos } from '../lib/colaPuntos'

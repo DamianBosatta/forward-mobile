@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useIniciarBorradorVenta } from '@/libs/api-client/ventas'
 import { borrarCarritoSinBorrador, leerCarritoSinBorrador, useBorradorVenta } from '../hooks/useBorradorVenta'
 import { aAutoguardado, type AutoguardadoVenta } from '../lib/payload'

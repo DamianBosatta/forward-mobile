@@ -9,8 +9,8 @@ import { Alert } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, API_URL, setApiUrl } from '@/core/api/client'
-import { useAuth } from '@/features/auth/hooks/useAuth'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuth } from '@/core/auth/hooks/useAuth'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useCerrarSesion } from '../hooks/useCerrarSesion'
 
 const mockReplace = jest.fn()

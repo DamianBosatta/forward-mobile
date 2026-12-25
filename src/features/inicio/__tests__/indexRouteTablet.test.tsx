@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { themeColors } from '@/libs/theme'
 import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import InicioRoute from '../../../../app/(tabs)/index'
 
 const mockPush = jest.fn()

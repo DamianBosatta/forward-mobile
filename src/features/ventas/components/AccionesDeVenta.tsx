@@ -6,7 +6,7 @@ import { CreditCard, FileText, MessageCircle, type LucideIcon } from 'lucide-rea
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, formatImporte, pesoSemibold, useInsetInferior } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { getNotaEntregaUrl, getVentaPdfUrl, useAnularVenta, useConvertirPresupuesto } from '@/libs/api-client/ventas'
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'

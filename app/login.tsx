@@ -9,7 +9,7 @@ import { FONT, radii, useColors, space, typeScale } from '../libs/theme'
 import { useResponsive } from '../libs/useResponsive'
 import { Button, Notice, PieFijo, Segmented, type SegmentedOption } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
-import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useAuth } from '@/core/auth/hooks/useAuth'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { useTecladoVisible } from '@/core/utils/useTecladoVisible'
 import {
@@ -20,10 +20,10 @@ import {
   isBiometricsAvailable,
   readPermission,
   takeReactivateNotice,
-} from '@/features/auth/utils/biometrics'
-import { servidorSinHuella } from '@/features/auth/lib/permisoDeHuella'
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { useOfertaDeHuella } from '@/features/auth/store/ofertaDeHuella.store'
+} from '@/core/auth/utils/biometrics'
+import { servidorSinHuella } from '@/core/auth/lib/permisoDeHuella'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { useOfertaDeHuella } from '@/core/auth/store/ofertaDeHuella.store'
 import { logger } from '@/core/utils/logger'
 import { API_URL, setApiUrl, ENV_PROD, ENV_LOCAL } from '@/libs/api-client'
 

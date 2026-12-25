@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { iniciarJornada } from '../lib/acciones'
 
 /** "Iniciar jornada": espera mientras el teléfono pregunta los permisos. */

@@ -3,7 +3,7 @@ import { render, screen, userEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import CatalogoConsultaScreen from '../../../../app/(tabs)/inventario/index'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { fichaDeCatalogo, paginaDeCatalogo } from '../testing/fichasDeCatalogo'
 import { novedadesDesde } from '../lib/presentacion'
 import { formatImporte } from '@/core/ui/fw'

@@ -31,7 +31,7 @@ import { NuevaTareaSheet } from './NuevaTareaSheet'
 import { EventoSheet } from './EventoSheet'
 import { AvisoDeMovido } from './AvisoDeMovido'
 import type { Movido } from './ReprogramarForm'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /** Cuántos días abarca la Agenda, como la web (entra de sobra en el tope de 93 que acepta la API). */
 const DIAS_DE_AGENDA = 30

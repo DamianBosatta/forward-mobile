@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
 import { refrescarJornada, revisarRegistro } from '../lib/acciones'
 import { colaPuntos } from '../lib/colaPuntos'

@@ -170,7 +170,7 @@ interface EventoDeLecturas {
  */
 async function prepararEnvio(): Promise<void> {
   try {
-    const { prepararClienteSinPantallas } = require('@/features/auth/lib/clienteDeLaSesion') as typeof import('@/features/auth/lib/clienteDeLaSesion')
+    const { prepararClienteSinPantallas } = require('@/core/auth/lib/clienteDeLaSesion') as typeof import('@/core/auth/lib/clienteDeLaSesion')
     await prepararClienteSinPantallas()
   } catch (e) {
     logger.warn('No se pudo preparar el envío de la ubicación', e)

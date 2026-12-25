@@ -4,7 +4,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
 import { formatToLocalTime } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useHojaRutaGuardada } from '@/features/logistica/store/hojaRutaGuardada.store'
 import { useParadasPospuestas } from '@/features/logistica/store/paradasPospuestas.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'

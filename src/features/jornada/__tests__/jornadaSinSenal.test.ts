@@ -1,7 +1,7 @@
 import * as Location from 'expo-location'
 import { ApiError } from '@/core/api/client'
 import { logger } from '@/core/utils/logger'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { cerrarJornada, descartarResumen, iniciarJornada, marcarCierreVisto, refrescarJornada, revisarRegistro } from '../lib/acciones'
 import { colaPuntos } from '../lib/colaPuntos'
 import { cambiarJornada, leerJornada } from '../lib/estadoJornada'

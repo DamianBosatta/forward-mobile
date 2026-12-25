@@ -6,7 +6,7 @@ import {
   elegirDepositoDeSesion,
   limpiarDepositoDeSesion,
 } from '@/core/api/depositoSesion'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // El encabezado X-Deposito-Sesion, con las reglas de la web (forward-frontend packages/api-client/src/tests/deposito-sesion.test.ts).
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))

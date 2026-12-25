@@ -12,7 +12,7 @@ import { create } from 'zustand'
 // ── Importar la lógica pura para testear ──────────────────────────────────────
 // Testeamos parsePermissionsFromArray directamente (función pura)
 // y las acciones del store con una instancia in-memory (sin persist)
-import { parsePermissionsFromArray } from '@/src/features/auth/store/auth.store'
+import { parsePermissionsFromArray } from '@/src/core/auth/store/auth.store'
 import type { AppRole, AppModule, ModulePermission } from '@/libs/api-client/types'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ describe('parsePermissionsFromArray', () => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tests de lógica del store (in-memory, sin persist)
-// canDo sin atajo por rol, sobre el store real: features/auth/__tests__/permisos-sin-rol.test.tsx (L-12).
+// canDo sin atajo por rol, sobre el store real: core/auth/__tests__/permisos-sin-rol.test.tsx (L-12).
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface SimpleAuthState {

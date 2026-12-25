@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // La ruta ventas/index muestra la lista nueva a cualquier usuario (sin switch). El bloque Pendientes de enviar (V9) mira la conexión.
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn(() => () => undefined) }))

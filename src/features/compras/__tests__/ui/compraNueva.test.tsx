@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@tes
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CompraNueva } from '../../components/CompraNueva'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { tomarAviso } from '../../lib/confirmar-y-recibir'
 
 const mockGet = jest.fn()

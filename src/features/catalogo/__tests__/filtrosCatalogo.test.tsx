@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import CatalogoConsultaScreen from '../../../../app/(tabs)/inventario/index'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { fichaDeCatalogo, paginaDeCatalogo } from '../testing/fichasDeCatalogo'
 
 // R19: filtros "Con oferta" y "Línea / Familia" del catálogo. Pantalla real, react-query real,

@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, screen, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { leerBorrador } from '@/core/borradores/almacen'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'

@@ -3,7 +3,7 @@ import { render, screen, userEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import StockScreen from '../../../../app/(tabs)/inventario/stock'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/features/deposito-sesion'
 
 // Vista Stock (láminas ModStock y TabStock): solo ver. Pantalla real con react-query real; solo el transporte HTTP es falso.

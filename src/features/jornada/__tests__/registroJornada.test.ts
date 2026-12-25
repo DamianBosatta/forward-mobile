@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerPosiciones } from '@/features/logistica/gps/colaPosiciones'
 import { comenzarRegistroGps, terminarRegistroGps, TAREA_GPS } from '@/features/logistica/gps/registroGps'
 import { cerrarJornada, iniciarJornada, revisarRegistro } from '../lib/acciones'
@@ -366,7 +366,7 @@ describe('sesión y reinicio', () => {
       guardado.set('forward-auth-secure-v2', JSON.stringify({ state: { isAuthenticated: true, user }, version: 0 }))
       guardado.set('jornada-sesion-desde', JSON.stringify({ usuarioId: U, desde: 1 }))
       require('../lib/registroJornada')
-      const auth = require('@/features/auth/store/auth.store') as typeof import('@/features/auth/store/auth.store')
+      const auth = require('@/core/auth/store/auth.store') as typeof import('@/core/auth/store/auth.store')
       expect(auth.useAuthStore.getState().user?.id).toBe(U)
       expect(guardado.getString('jornada-sesion-desde')).toBe(JSON.stringify({ usuarioId: U, desde: 1 }))
     })

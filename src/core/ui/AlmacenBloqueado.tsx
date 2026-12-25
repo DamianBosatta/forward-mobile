@@ -11,7 +11,7 @@ import {
   type MotivoDeBloqueo,
   type ResultadoDelReinicio,
 } from '@/core/utils/storage'
-import { cerrarSesion } from '@/features/auth/lib/cerrarSesion'
+import { cerrarSesion } from '@/core/auth/lib/cerrarSesion'
 import { ConfirmModal } from './ConfirmModal'
 import { Button } from './fw/Button'
 import { EstadoDePantalla } from './fw/EstadoDePantalla'

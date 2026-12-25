@@ -9,8 +9,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { cerrarSesion as cerrarSesionEnElTelefono } from '@/features/auth/lib/cerrarSesion'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { cerrarSesion as cerrarSesionEnElTelefono } from '@/core/auth/lib/cerrarSesion'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { themeColors } from '@/libs/theme'
 import PerfilScreen from '../../../../app/(tabs)/perfil'
 
@@ -50,12 +50,12 @@ jest.mock('expo-updates', () => ({
 const mockHuella = { disponible: true, prendida: true }
 const mockApagar = jest.fn()
 const mockActivar = jest.fn()
-jest.mock('@/features/auth/utils/biometrics', () => ({
+jest.mock('@/core/auth/utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockHuella.disponible,
   isBiometricLoginEnabled: async () => mockHuella.prendida,
   forgetBiometricLogin: async () => {},
 }))
-jest.mock('@/features/auth/lib/permisoDeHuella', () => ({
+jest.mock('@/core/auth/lib/permisoDeHuella', () => ({
   apagarHuella: (u: string) => mockApagar(u),
   activarHuella: (c: unknown) => mockActivar(c),
 }))

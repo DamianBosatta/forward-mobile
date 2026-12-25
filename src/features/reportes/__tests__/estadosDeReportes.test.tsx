@@ -5,7 +5,7 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { ReportesScreen } from '../ReportesScreen'
 
 const mockGet = jest.fn()

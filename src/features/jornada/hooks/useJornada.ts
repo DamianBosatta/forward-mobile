@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { diaArgentina } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerJornada, suscribirJornada, textoDeJornada } from '../lib/estadoJornada'
 import { useUiJornada } from '../lib/uiJornada'
 

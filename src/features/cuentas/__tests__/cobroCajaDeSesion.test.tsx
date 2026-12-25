@@ -5,7 +5,7 @@ import { RegistrarCobro } from '../components/RegistrarCobro'
 import { api } from '@/core/api/client'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/core/api/depositoSesion'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { estadoDeCuenta, fichaConCuentas } from '../__testing__/servidor'
 

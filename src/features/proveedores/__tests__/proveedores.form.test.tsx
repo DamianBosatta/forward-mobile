@@ -5,7 +5,7 @@ import { ProveedorForm } from '@/features/proveedores/components/ProveedorForm'
 // The legacy single-page form (edit, and the engine rules of the alta): the route now opens the step-by-step alta.
 const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { api } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 const mockReplace = jest.fn()

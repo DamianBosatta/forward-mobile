@@ -3,7 +3,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Alert } from 'react-native'
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import PerfilScreen from '../../../../app/(tabs)/perfil'
 
 const mockPost = jest.fn()
@@ -29,7 +29,7 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.4.0' } } }))
 const mockHuella = { disponible: true, prendida: true }
-jest.mock('@/features/auth/utils/biometrics', () => ({
+jest.mock('@/core/auth/utils/biometrics', () => ({
   isBiometricsAvailable: async () => mockHuella.disponible,
   isBiometricLoginEnabled: async () => mockHuella.prendida,
 }))

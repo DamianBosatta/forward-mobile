@@ -8,7 +8,7 @@ const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id
 import { AVISO_CAMPOS_SENSIBLES } from '../components/ClienteForm'
 import { api } from '@/core/api/client'
 import { themeColors } from '@/libs/theme'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../__testing__/ayuda'
 
 let mockId: string | undefined

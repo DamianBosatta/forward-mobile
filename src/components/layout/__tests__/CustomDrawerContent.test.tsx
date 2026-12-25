@@ -8,7 +8,7 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import CustomDrawerContent from '../CustomDrawerContent'
-import { permisosDesde } from '@/features/auth/lib/permisos'
+import { permisosDesde } from '@/core/auth/lib/permisos'
 
 const mockPush = jest.fn()
 const mockCanDo = jest.fn()
@@ -32,10 +32,10 @@ jest.mock('@/features/cuenta/hooks/useCerrarSesion', () => ({ useCerrarSesion: (
 jest.mock('@/core/auth/RequirePermission', () => ({
   usePermissions: () => ({ canDo: mockCanDo }),
 }))
-jest.mock('@/features/auth/hooks/useAuth', () => ({
+jest.mock('@/core/auth/hooks/useAuth', () => ({
   useAuth: () => ({ refreshPermissions: jest.fn(), logout: jest.fn() }),
 }))
-jest.mock('@/features/auth/store/auth.store', () => ({
+jest.mock('@/core/auth/store/auth.store', () => ({
   useAuthStore: (seleccion?: (s: unknown) => unknown) => {
     const estado = { isAuthenticated: true, user: { nombre: 'Emanuel', apellido: 'Parraquini', roles: mockRoles, permissions: mockPermisos, depositoNombre: 'Depósito Haedo' } }
     return seleccion ? seleccion(estado) : estado

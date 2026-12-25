@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { permisosDesde } from '@/features/auth/lib/permisos'
+import { permisosDesde } from '@/core/auth/lib/permisos'
 import { destinoDeRuta, puedeAbrirPantalla } from '../rutasDeLaApp'
 
 const APP = path.resolve(__dirname, '../../../../app')

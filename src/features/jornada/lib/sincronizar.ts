@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { MAX_PUNTOS_POR_LOTE, jornadasApi, type EstadoEnVivo } from '../contrato'
 import { colaPuntos, type PuntoEnCola } from './colaPuntos'
 import { anotarEnVivo } from './enVivo'

@@ -1,5 +1,5 @@
 import * as Location from 'expo-location'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
 import { encolarPosiciones, type PosicionEnCola } from './colaPosiciones'

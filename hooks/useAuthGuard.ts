@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useRouter, useSegments, useRootNavigationState } from 'expo-router'
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { useAuth } from '@/features/auth/hooks/useAuth'
-import { alRechazarElRefresh, cerrarSesion } from '@/features/auth/lib/cerrarSesion'
-import { configurarClienteDeLaSesion } from '@/features/auth/lib/clienteDeLaSesion'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { useAuth } from '@/core/auth/hooks/useAuth'
+import { alRechazarElRefresh, cerrarSesion } from '@/core/auth/lib/cerrarSesion'
+import { configurarClienteDeLaSesion } from '@/core/auth/lib/clienteDeLaSesion'
 
 /**
  * Auth Guard Hook

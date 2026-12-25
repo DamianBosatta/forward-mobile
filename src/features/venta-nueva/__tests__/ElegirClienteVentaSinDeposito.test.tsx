@@ -2,7 +2,7 @@ import React from 'react'
 import { render, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ENCABEZADO_DEPOSITO_SESION, elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/core/api/depositoSesion'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { ElegirClienteVenta } from '../components/ElegirClienteVenta'
 
 // La venta nueva busca clientes y recientes SIN el depósito de la sesión, como la web (venta-form.tsx:229, 236):

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { invalidarPorCambioDeVenta } from '@/libs/api-client/invalidaciones'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { api } from '@/core/api/client'
 import { useDescartarBorradorVenta, type BorradorVenta } from '@/libs/api-client/ventas'

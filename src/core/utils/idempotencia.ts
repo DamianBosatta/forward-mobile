@@ -1,5 +1,5 @@
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /** Clave de idempotencia de una operación (forward-system): única por intento del usuario, < 200 caracteres. */
 export const nuevaClaveIdempotencia = () =>

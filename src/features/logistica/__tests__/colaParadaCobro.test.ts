@@ -1,5 +1,5 @@
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import {
   encolarAccion, leerCola, quitarDeCola, type DatosAccion,

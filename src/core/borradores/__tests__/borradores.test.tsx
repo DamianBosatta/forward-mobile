@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { borrarBorrador, borrarBorradoresDelUsuario, guardarBorrador, leerBorrador, VIGENCIA_BORRADOR_MS } from '../almacen'
 import { useBorradorLocal } from '../useBorradorLocal'

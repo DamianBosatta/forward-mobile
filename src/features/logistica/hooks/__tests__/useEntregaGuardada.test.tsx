@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { descartarAccion, encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../../cola/colaConsola'
 import { enviarPendientesConsola } from '../../cola/enviarConsola'
 import { useEntregaGuardada } from '../useEntregaGuardada'

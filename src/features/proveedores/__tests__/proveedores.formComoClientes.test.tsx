@@ -8,7 +8,7 @@ const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as 
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR } from '../lib/proveedor'
 import { api } from '@/core/api/client'
 import { radii, themeColors } from '@/libs/theme';
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 let mockId: string | undefined

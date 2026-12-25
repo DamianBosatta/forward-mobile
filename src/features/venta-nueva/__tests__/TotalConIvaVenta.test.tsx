@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-lib
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerCola } from '@/features/venta-sin-senal'
 import { storage } from '@/core/utils/storage'
 import { VentaNuevaPantalla } from '../components/VentaNuevaPantalla'

@@ -1,5 +1,5 @@
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import {
   cambiarEstado, descartarAccion, encolarAccion, leerCola, olvidarRevisarDeParada, quitarDeCola, reintentarAccion, suscribirCola, textoDeCola, type DatosAccion,
 } from '../cola/colaConsola'

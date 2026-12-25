@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { onlineManager } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerCola } from '@/features/venta-sin-senal/lib/cola'
 import { useColaDelUsuario } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'
 import { descartarConReintento } from '@/features/venta-nueva/lib/descartarConReintento'

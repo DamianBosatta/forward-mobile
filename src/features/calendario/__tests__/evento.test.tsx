@@ -2,7 +2,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { CalendarioScreen } from '../CalendarioScreen'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { calendarioKeys } from '@/libs/api-client/calendario'
 
 const mockGet = jest.fn()

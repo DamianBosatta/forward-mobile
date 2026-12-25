@@ -8,7 +8,7 @@ import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayu
 import { cajaActivaDe, estadoDeCuenta, fichaConCuentas } from '../../__testing__/servidor'
 import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { registrarAnfitrionDeAviso, type PedidoDeAviso } from '@/core/borradores/salidaConTrabajo'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { formCobroVacio } from '../../lib/lineasCobro'
 
 // El atrás de Android y la flecha de la barra pasan por el hook real (S2): acá se prueba la regla de salida del cobro y del pago.

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'expo-router'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { useClienteForm, type DatosCliente, type DestinoAlGuardar, type PuntoConError } from '@/features/clientes/hooks/useClienteForm'
 import { useProveedorForm, type DatosProveedor, type PuntoConErrorProveedor } from '@/features/proveedores/hooks/useProveedorForm'

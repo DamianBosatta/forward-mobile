@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { StyleSheet } from 'react-native'
 import { cleanup, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { CalendarioScreen } from '../CalendarioScreen'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 import Constants, { ExecutionEnvironment } from 'expo-constants'
 import * as Notifications from 'expo-notifications'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { eliminarDispositivoPush, registrarDispositivoPush } from '@/libs/api-client/notificaciones'
 import type { AccionSugerida } from './avisos'
 
@@ -148,7 +148,7 @@ export function darDeBajaPushAntesDeSalir(): Promise<void> {
 
 /**
  * Al cerrarse la sesión por cualquier camino, intenta la baja con la sesión que se cerró (misma
- * suscripción que `conectarCierreDeSesion` en `features/auth/lib/cerrarSesion.ts`). Devuelve la función para dejar de escuchar.
+ * suscripción que `conectarCierreDeSesion` en `core/auth/lib/cerrarSesion.ts`). Devuelve la función para dejar de escuchar.
  */
 export function bajaDePushAlCerrarSesion(): () => void {
   return useAuthStore.subscribe((estado, antes) => {

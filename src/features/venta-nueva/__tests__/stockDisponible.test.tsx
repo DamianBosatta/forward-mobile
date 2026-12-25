@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
 import { EditarLineaSheet } from '../components/EditarLineaSheet'
 import { avisosVenta } from '../lib/avisos'

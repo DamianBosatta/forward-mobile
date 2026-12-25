@@ -1,7 +1,7 @@
 import React from 'react'
 import { render } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { SocioListDto } from '@/libs/api-client/types'
 
 /** Render con un react-query real y sin reintentos (un error del servidor se ve enseguida). */

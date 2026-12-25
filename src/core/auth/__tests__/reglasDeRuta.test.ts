@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { permisosDesde } from '@/features/auth/lib/permisos'
+import { permisosDesde } from '@/core/auth/lib/permisos'
 import { REGLAS_DE_RUTA, cumple, puedeAbrir, reglaDeRuta } from '../reglasDeRuta'
 
 const RAIZ = path.resolve(__dirname, '../../../..')
