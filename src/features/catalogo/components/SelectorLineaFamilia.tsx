@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, ScrollView, Text } from 'react-native'
-import { FONT, space, typeScale, useColors } from '@/libs/theme'
-import { BottomSheet } from '@/core/ui/fw'
+import { space, typeScale, useColors } from '@/libs/theme'
+import { BottomSheet, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { useCategorias } from '@/libs/api-client/categorias'
 import { opcionesLineaFamilia } from '../lib/categorias'
@@ -30,7 +30,7 @@ export function SelectorLineaFamilia({ categoriaId, onChange }: Props) {
       onPress={() => elegir(id)}
       style={{ minHeight: 44, justifyContent: 'center', paddingLeft: nivel === 2 ? space[6] : 0 }}
     >
-      <Text style={[typeScale.cuerpo, { color: id === categoriaId ? c.brandInk : c.text, fontFamily: nivel === 1 ? FONT.semibold : undefined }]}>
+      <Text style={[typeScale.cuerpo, nivel === 1 ? pesoSemibold : null, { color: id === categoriaId ? c.brandInk : c.text }]}>
         {nombre}
       </Text>
     </Pressable>

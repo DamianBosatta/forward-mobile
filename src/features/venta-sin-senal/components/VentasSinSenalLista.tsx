@@ -1,8 +1,8 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Clock } from 'lucide-react-native'
-import { FONT, importe as cifras, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
-import { Button, Notice, StatusChip, chipForEstado, formatImporte, type ChipInfo } from '@/core/ui/fw'
+import { importe as cifras, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { Button, Notice, StatusChip, chipForEstado, formatImporte, type ChipInfo, pesoSemibold } from '@/core/ui/fw'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
 import { agrupar } from '../hooks/useVentasSinSenal'
@@ -58,7 +58,7 @@ function detalleDe(v: VentaEnCola): string | null {
 export function VentasSinSenalLista({ items, sinSenal, horaCatalogo, onAbrir, onDescartar }: Props) {
   const c = useColors()
   const { esperando, paraRevisar, enviadas } = agrupar(items)
-  const titulo = [typeScale.secundario, { fontFamily: FONT.semibold, fontWeight: '600' as const, color: c.textSecondary }]
+  const titulo = [typeScale.secundario, pesoSemibold, { color: c.textSecondary }]
   const borde = c.chip.porAutorizar.text
 
   return (
@@ -128,7 +128,7 @@ function Fila({ v, separada = false, onAbrir }: { v: VentaEnCola; separada?: boo
     <>
       <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: icono ? c.chip.porAutorizar.bg : c.brandSoft }}>
         {icono ? <Clock size={20} color={c.chip.porAutorizar.text} strokeWidth={2} /> : (
-          <Text style={[typeScale.secundario, { fontFamily: FONT.semibold, fontWeight: '600', color: c.brandInk }]}>
+          <Text style={[typeScale.secundario, pesoSemibold, { color: c.brandInk }]}>
             {inicialesDeDireccion(direccion)}
           </Text>
         )}

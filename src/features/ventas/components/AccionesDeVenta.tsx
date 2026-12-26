@@ -105,7 +105,7 @@ function Celda({ icono: Icono, label, onPress, principal, cargando, deshabilitad
       onPress={cargando || deshabilitado ? undefined : onPress}
       android_ripple={{ color: c.surfaceAlt }}
       style={{
-        flex: principal ? 2 : 1, height: 64, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', gap: 2,
+        flex: principal ? 2 : 1, height: 64, borderRadius: radii.boton, alignItems: 'center', justifyContent: 'center', gap: 2,
         // Deshabilitada: la paleta del Button inactivo (relleno suave y texto `textSecondary`), no medio opaca: sigue legible en oscuro (MV-12).
         backgroundColor: deshabilitado ? c.surfaceAlt : principal ? c.primaryBg : c.surface,
       }}

@@ -34,12 +34,12 @@ describe('agruparPorMarca', () => {
 describe.each(['light', 'dark'] as const)('RenglonDeCatalogo (%s)', (tema) => {
   beforeEach(() => conTema(tema))
 
-  it('says "Hay stock" with the teal dot, the price and "por unidad"; touch target of at least 44 pt', () => {
+  it('says "Hay stock" with the success dot, the price and "por unidad"; touch target of at least 44 pt', () => {
     render(<RenglonDeCatalogo producto={prod()} disponible onPress={jest.fn()} />)
     expect(screen.getByText('Hay stock')).toBeTruthy()
     expect(screen.getByText('por unidad')).toBeTruthy()
     expect(screen.getByText(/4\.850/)).toBeTruthy()
-    expect(estilo(screen.getByTestId('stock-punto-p1')).backgroundColor).toBe(themeColors[tema].teal)
+    expect(estilo(screen.getByTestId('stock-punto-p1')).backgroundColor).toBe(themeColors[tema].success)
     expect(estilo(screen.getByTestId('renglon-p1')).minHeight).toBeGreaterThanOrEqual(44)
   })
 

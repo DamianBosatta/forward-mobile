@@ -2,9 +2,10 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { themeColors } from '@/libs/theme'
+import { radii, themeColors } from '@/libs/theme'
 import { BuscarScreen } from '../BuscarScreen'
 import { clientesConCuenta, seccionesVisibles } from '../lib/secciones'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({
@@ -86,6 +87,11 @@ describe('seccionesVisibles / clientesConCuenta', () => {
 })
 
 describe('Buscar', () => {
+  it('el campo es un rectángulo redondeado con el borde de los campos', () => {
+    pintar()
+    expect(cajaDe(screen.getByLabelText('Buscar'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors.light.borderStrong })
+  })
+
   it('sin texto no consulta nada', async () => {
     pintar()
     expect(screen.getByText('Escribí al menos 2 letras para buscar.')).toBeTruthy()
@@ -215,14 +221,14 @@ describe('Buscar como venta (propuesta Cuenta, frames 14 a 17)', () => {
     expect(screen.getByText('La búsqueda solo muestra lo que tu usuario puede ver.')).toBeTruthy()
   })
 
-  it('cada resultado es una fila suelta de 22 de radio, sin borde ni sombra', async () => {
+  it('cada resultado es una fila suelta con el radio de fila, sin borde ni sombra', async () => {
     pintar()
     await userEvent.type(screen.getByLabelText('Buscar'), 'Tarantino')
     const clientes = await screen.findByTestId('buscar-clientes')
     await within(clientes).findByText('CLIENTES · 1')
     const tarjeta = within(clientes).getByTestId('tarjeta-seccion')
     const suelta = tarjeta.children[0] as never
-    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: 22 }))
+    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: radii.fila }))
     expect(estilo(suelta).borderWidth ?? 0).toBe(0)
     const fila = within(tarjeta).getByRole('button', { name: 'Tarantino 1898, Autoservicio Abel' })
     expect(estilo(fila).elevation).toBeUndefined()
@@ -246,7 +252,7 @@ describe('Buscar como venta (propuesta Cuenta, frames 14 a 17)', () => {
     expect(estilo(importe).fontVariant).toEqual(['tabular-nums'])
     const cuentas = screen.getByTestId('buscar-cuentas')
     expect(estilo(within(cuentas).getByText('$ 214.560,00')).fontVariant).toEqual(['tabular-nums'])
-    expect(estilo(within(cuentas).getByText('Vencido $ 84.300,00'))).toEqual(expect.objectContaining({ color: themeColors.light.text, fontWeight: '800' }))
+    expect(estilo(within(cuentas).getByText('Vencido $ 84.300,00'))).toEqual(expect.objectContaining({ color: themeColors.light.danger, fontWeight: '700' }))
   })
 
   it('mientras busca, un esqueleto de fila por sección', async () => {

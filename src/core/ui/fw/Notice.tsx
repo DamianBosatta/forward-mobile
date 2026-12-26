@@ -1,18 +1,13 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { CircleAlert, CircleCheck, CircleX, Info, type LucideIcon } from 'lucide-react-native'
-import { FONT, radii, space, typeScale, useColors, type ForwardColors } from '@/libs/theme'
+import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
 
 export type NoticeTone = 'info' | 'advertencia' | 'peligro' | 'exito'
 
-// Spec FWD §5 (`.notice`): relleno pleno del estado con texto e ícono `ink`; `info` es `surface` con `text`.
+// Dirección C: relleno suave del estado; el estado va en el borde y el ícono, y el texto en tinta (`colors.aviso`).
 // El estado nunca va solo en el color: lleva ícono y el texto lo dice.
-const TONOS: Record<NoticeTone, { fondo: (c: ForwardColors) => string; texto: (c: ForwardColors) => string; Icono: LucideIcon }> = {
-  info: { fondo: (c) => c.surface, texto: (c) => c.text, Icono: Info },
-  advertencia: { fondo: (c) => c.warning, texto: (c) => c.onState, Icono: CircleAlert },
-  peligro: { fondo: (c) => c.dangerFill, texto: (c) => c.onState, Icono: CircleX },
-  exito: { fondo: (c) => c.teal, texto: (c) => c.ink, Icono: CircleCheck },
-}
+const ICONOS: Record<NoticeTone, LucideIcon> = { info: Info, advertencia: CircleAlert, peligro: CircleX, exito: CircleCheck }
 
 interface NoticeProps {
   tone: NoticeTone
@@ -22,11 +17,11 @@ interface NoticeProps {
   testID?: string
 }
 
-/** Aviso FWD: radio de fila, relleno pleno del estado con texto ink, ícono 20 y texto 14/700. */
+/** Aviso FWD: relleno suave con borde del estado, ícono 20 y texto 14/700. */
 export function Notice({ tone, title, children, testID }: NoticeProps) {
   const colors = useColors()
-  const { fondo, texto, Icono } = TONOS[tone]
-  const tinta = texto(colors)
+  const Icono = ICONOS[tone]
+  const { fondo, borde, icono, texto: tinta } = colors.aviso[tone]
 
   return (
     <View
@@ -39,11 +34,13 @@ export function Notice({ tone, title, children, testID }: NoticeProps) {
         gap: space[2],
         paddingVertical: space[3],
         paddingHorizontal: space[4],
-        borderRadius: radii.fila,
-        backgroundColor: fondo(colors),
+        borderRadius: radii.aviso,
+        borderWidth: 1,
+        borderColor: borde,
+        backgroundColor: fondo,
       }}
     >
-      <Icono size={20} color={tinta} strokeWidth={2.5} />
+      <Icono size={20} color={icono} strokeWidth={2.5} />
       <Text style={{ ...typeScale.secundario, fontFamily: FONT.bold, fontWeight: '700', color: tinta, flex: 1 }}>
         {title ? (
           <Text style={{ fontFamily: FONT.extrabold, fontWeight: '800' }}>{`${title} `}</Text>

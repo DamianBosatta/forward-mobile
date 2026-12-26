@@ -5,6 +5,7 @@ import ClientesScreen from '../../../../app/(tabs)/socios/index'
 import { ClienteCard } from '../components/ClienteCard'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
+import { radii, themeColors, typeScale } from '@/libs/theme'
 
 const mockPush = jest.fn()
 jest.mock('@/core/ui/fw/useMenuLeading', () => ({ useMenuLeading: () => undefined }))
@@ -35,15 +36,15 @@ it('cada fila lleva las iniciales de la dirección en lugar del radio de la vent
   expect(within(fila).getByText('DV')).toBeTruthy()
 })
 
-it('cada fila es una tarjeta propia de radio 22', async () => {
+it('cada fila es una tarjeta propia con el radio de fila', async () => {
   get.mockResolvedValue(pagina([clienteDeLista({ id: 'a', direccion: 'Av. del Valle 89' }), clienteDeLista({ id: 'b', direccion: 'Alsina 20' })], 2))
   renderConQuery(<ClientesScreen />)
 
   // El orden lo da el servidor (OrdenarPor=Direccion): la lista no reordena.
   const primera = await screen.findByRole('button', { name: /^Av\. del Valle 89/ })
   const ultima = screen.getByRole('button', { name: /^Alsina 20/ })
-  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: 22, marginBottom: 8 })
-  expect(estilo(ultima)).toMatchObject({ borderRadius: 22, marginBottom: 0 })
+  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.fila, marginBottom: 8 })
+  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.fila, marginBottom: 0 })
 })
 
 it('cartera de otro vendedor: el candado dice "Saldo reservado" con texto, no solo para el lector de pantalla', async () => {
@@ -74,7 +75,12 @@ it('"N de M clientes" y "Saldo total" van en una tarjeta, con el saldo en cifra 
   const resumen = await screen.findByTestId('pie-clientes')
   expect(within(resumen).getByText('1 de 142 clientes')).toBeTruthy()
   expect(within(resumen).getByText('Saldo total')).toBeTruthy()
-  expect(estilo(within(resumen).getByText('$ 1.015.230,00'))).toMatchObject({ fontSize: 24, lineHeight: 32 })
+  expect(estilo(within(resumen).getByText('$ 1.015.230,00'))).toMatchObject({
+      fontSize: typeScale.tituloGrande.fontSize,
+      lineHeight: typeScale.tituloGrande.lineHeight,
+      // El teal de marca no marca cifras: el saldo total va en tinta.
+      color: themeColors.light.text,
+    })
 })
 
 it('el buscador es el grande de la venta (52 de alto)', async () => {

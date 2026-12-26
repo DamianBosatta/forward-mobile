@@ -71,8 +71,8 @@ export function ColaConsola({ acciones }: Props) {
           onPress={() => setAbierta(true)}
           style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
         >
-          {/* Va sobre la tarjeta teal de la consola: tinta (5,74:1); brandInk daba 1,84:1 en claro y 2,22:1 en oscuro. */}
-          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: c.ink }}>Ver</Text>
+          {/* "Ver" va en tinta: el teal queda para los botones. */}
+          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: c.text }}>Ver</Text>
         </Pressable>
       </View>
       <BottomSheet visible={abierta} onClose={() => setAbierta(false)} accessibilityLabel="Acciones esperando señal">

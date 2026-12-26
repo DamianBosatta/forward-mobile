@@ -34,11 +34,11 @@ export function BottomSheet({ visible, onClose, accessibilityLabel, children }: 
   const maxHeight = Math.max(0, height - top - espacio - (isLarge ? space[6] * 2 : space[4]))
 
   const panel = isLarge
-    ? { width: '100%' as const, maxWidth: 600, maxHeight, borderRadius: radii.tarjetaGrande, padding: space[6], ...sombra }
+    ? { width: '100%' as const, maxWidth: 600, maxHeight, borderRadius: radii.hoja, padding: space[6], ...sombra }
     : {
         maxHeight,
-        borderTopLeftRadius: radii.tarjetaGrande,
-        borderTopRightRadius: radii.tarjetaGrande,
+        borderTopLeftRadius: radii.hoja,
+        borderTopRightRadius: radii.hoja,
         borderBottomLeftRadius: 0,
         borderBottomRightRadius: 0,
         paddingTop: space[2],
@@ -65,7 +65,7 @@ export function BottomSheet({ visible, onClose, accessibilityLabel, children }: 
           {!isLarge && (
             <View
               testID="hoja-manija"
-              style={{ width: 44, height: 5, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignSelf: 'center' }}
+              style={{ width: 44, height: 5, borderRadius: radii.pastilla, backgroundColor: c.surface3, alignSelf: 'center' }}
             />
           )}
           <OtraVentana>{children}</OtraVentana>

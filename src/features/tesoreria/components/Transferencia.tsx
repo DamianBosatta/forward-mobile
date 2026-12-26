@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { ArrowDown, Check } from 'lucide-react-native'
+import { ArrowDown } from 'lucide-react-native'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { leerBorrador } from '@/core/borradores/almacen'
 import type { ResumenDeBorrador } from '@/core/borradores/salidaConTrabajo'
@@ -238,13 +239,8 @@ function MovimientoRegistrado({ onVolver }: { onVolver: () => void }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior, paddingTop: space[12], alignItems: 'center', gap: space[3] }}>
-        <View
-          testID="listo-icono"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ width: 96, height: 96, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.teal }}
-        >
-          <Check size={40} color={c.ink} strokeWidth={2.5} />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <TildeDeExito testID="listo-icono" />
         </View>
         <Text accessibilityRole="header" style={{ ...typeScale.tituloTarjeta, color: c.text, textAlign: 'center' }}>Movimiento registrado</Text>
         <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>Los saldos de las cuentas ya están actualizados.</Text>

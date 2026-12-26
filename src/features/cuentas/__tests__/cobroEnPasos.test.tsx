@@ -1,6 +1,8 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { themeColors } from '@/libs/theme'
 import CobroRoute from '@/app/(tabs)/cuentas/cobro'
 import { RegistrarCobro } from '../components/RegistrarCobro'
 import { COBRO_CON_LO_DE_ANTES, COBRO_YA_ESTABA } from '../components/CobroListo'
@@ -286,4 +288,13 @@ it('embebido (tablet, sin barra): RegistrarCobro sigue siendo el formulario de u
   expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeTruthy()
   expect(screen.queryByText(/^Paso \d de 4$/)).toBeNull()
   expect(await screen.findByRole('radio', { name: 'Cheque' }, ESPERA)).toBeTruthy()
+})
+
+describe('pasos del cobro, dirección C', () => {
+  it('la deuda va en una tarjeta neutra con línea fina y "Vencido" en color de peligro', async () => {
+    renderConQuery(<CobroRoute />)
+    const tarjeta = await screen.findByTestId('tarjeta-deuda', {}, ESPERA)
+    expect(StyleSheet.flatten(tarjeta.props.style)).toMatchObject({ backgroundColor: themeColors.light.surface, borderWidth: 1, borderColor: themeColors.light.border })
+    expect(StyleSheet.flatten(within(tarjeta).getByText('Vencido').props.style).color).toBe(themeColors.light.danger)
+  })
 })

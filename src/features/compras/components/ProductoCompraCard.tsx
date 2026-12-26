@@ -2,7 +2,7 @@ import React, { memo } from 'react'
 import { Text, View } from 'react-native'
 import { Layers, Plus } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { formatImporte } from '@/core/ui/fw'
+import { formatImporte, MarcaDeCantidad } from '@/core/ui/fw'
 import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { getFullImageUrl } from '@/libs/api-client'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
@@ -59,7 +59,7 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
   const porBulto = p.bultoContenido != null && p.bultoContenido > 1 ? p.bultoContenido : 1
   const disponible = p.disponible ?? p.real ?? 0
   const nivel = stockDeTarjeta({ disponible, puedeVenderse: p.puedeVenderse ?? disponible > 0, stockMinimo: p.stockMinimo ?? 0, ventaMinimaUnidades: p.ventaMinimaUnidades ?? 1, fraccionMinimaVenta: 'Unidad', bultoContenido: porBulto }, verCantidades).nivel
-  const colorPunto = nivel === 'hay' ? c.teal : nivel === 'poco' ? c.warning : c.dangerFill
+  const colorPunto = nivel === 'hay' ? c.success : nivel === 'poco' ? c.warning : c.dangerFill
   const sinStock = nivel === 'sin'
   const unidadesStock = p.real ?? p.disponible
   const textoStock = sinStock ? 'Sin stock' : !verCantidades ? 'Hay stock' : typeof unidadesStock === 'number' ? stockEnBultos(unidadesStock, porBulto) : 'Hay stock'
@@ -107,13 +107,13 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[1] }}>
           {linea ? (
-            <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.ink }}>{cantidadCorta(linea)}</Text>
-            </View>
+            <MarcaDeCantidad testID={`fila-cantidad-${p.id}`} cargada>
+              <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.brandInk }}>{cantidadCorta(linea)}</Text>
+            </MarcaDeCantidad>
           ) : (
-            <View testID={`fila-mas-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: c.primaryBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Plus size={20} color={c.primaryFg} />
-            </View>
+            <MarcaDeCantidad testID={`fila-mas-${p.id}`}>
+              <Plus size={20} color={c.brandInk} />
+            </MarcaDeCantidad>
           )}
         </View>
       </>}

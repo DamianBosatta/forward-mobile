@@ -2,6 +2,8 @@
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 import { DrawerHeader } from "../DrawerHeader";
+import { fondoElegido, radii, themeColors } from "@/libs/theme";
+import { TEMAS, conTema, estilo } from "../__testing__/tema";
 
 describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
   it("lets the name and the role use two lines", () => {
@@ -41,5 +43,19 @@ describe.each([true, false])("DrawerHeader (oscuro=%s)", (oscuro) => {
     render(<DrawerHeader iniciales="MF" nombre={nombre} rol="Administrador · Depósito Central" oscuro={oscuro} />);
     expect(screen.getByText(nombre).props.numberOfLines).toBe(oscuro ? 3 : 2);
     expect(screen.getByText("Administrador · Depósito Central").props.numberOfLines).toBe(2);
+  });
+});
+
+describe.each(TEMAS)("DrawerHeader, direction C (%s)", (tema) => {
+  it("keeps a round 44 avatar with the soft 'selected' mark and brand-ink initials", () => {
+    conTema(tema);
+    const c = themeColors[tema];
+    render(<DrawerHeader iniciales="AP" nombre="Ana Paz" />);
+    const iniciales = screen.getByText("AP");
+    let avatar = iniciales.parent;
+    while (avatar && estilo(avatar).width === undefined) avatar = avatar.parent;
+    expect(estilo(avatar!)).toMatchObject({ width: 44, height: 44, borderRadius: radii.pastilla, ...fondoElegido(c, true) });
+    expect(estilo(iniciales).color).toBe(c.brandInk);
+    conTema("light");
   });
 });

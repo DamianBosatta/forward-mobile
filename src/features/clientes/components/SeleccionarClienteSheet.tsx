@@ -151,7 +151,7 @@ export function SeleccionarClienteSheet({ visible, onClose, onSelect, onNuevoCli
         onChangeText={setBusqueda}
         label="Buscar cliente"
         placeholder="Dirección, nombre o CUIT"
-        style={{ height: space[12], borderRadius: radii.pastilla, backgroundColor: c.surface2, paddingHorizontal: space[3] }}
+        style={{ height: space[12], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface2, paddingHorizontal: space[3] }}
       />
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
       {error ? <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice> : null}

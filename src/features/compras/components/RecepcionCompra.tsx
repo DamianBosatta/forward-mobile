@@ -2,7 +2,7 @@ import React from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ArrowLeft, Check } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, FormContainer, enmascararFecha, FilaInterruptor, MarcaRadio, Notice, PieFijo, TotalsRow, formatImporte } from '@/core/ui/fw'
 import { textoFaltaCosto } from './CarritoCompra'
 
@@ -34,9 +34,9 @@ export function DepositoCompra({ depositos, depositoId, onDeposito, puedeElegir 
           return (
             <Pressable key={d.id} accessibilityRole="radio" accessibilityLabel={d.nombre} accessibilityState={{ checked: sel, selected: sel }} onPress={() => onDeposito(d.id)}
               android_ripple={{ color: c.surface2 }}
-              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: sel ? c.teal : c.surface }}>
-              <MarcaRadio elegido={sel} sobreTeal={sel} />
-              <Text style={{ ...typeScale.cuerpoDestacado, color: sel ? c.ink : c.text }}>{d.nombre}</Text>
+              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, sel, c.surface) }}>
+              <MarcaRadio elegido={sel} />
+              <Text style={{ ...typeScale.cuerpoDestacado, color: sel ? c.brandInk : c.text }}>{d.nombre}</Text>
             </Pressable>
           )
         })}
@@ -92,7 +92,7 @@ export function RecepcionCompra(p: Props) {
   const fila = (k: string, v: string | null) => (v ? (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[3] }}>
       <Text style={secundario}>{k}</Text>
-      <Text style={{ ...typeScale.secundario, color: c.text, flexShrink: 1, textAlign: 'right' }}>{v}</Text>
+      <Text style={{ ...typeScale.secundario, ...importe, color: c.text, flexShrink: 1, textAlign: 'right' }}>{v}</Text>
     </View>
   ) : null)
   const enlace = (label: string, onPress: () => void, a11y = label) => (
@@ -151,7 +151,7 @@ export function RecepcionCompra(p: Props) {
             {p.faltanCostos > 0 ? '—' : formatImporte(p.total)}
           </Text>
         </View>
-        <Button size="lg" variant={recibir && !bloqueado && (!p.pideFactura || p.fechaValida) ? 'listo' : 'primario'} label={recibir ? 'Confirmar y recibir' : 'Confirmar compra'} loading={p.ocupado}
+        <Button size="lg" variant="primario" label={recibir ? 'Confirmar y recibir' : 'Confirmar compra'} loading={p.ocupado}
           disabled={bloqueado || (recibir && p.pideFactura && !p.fechaValida)} onPress={p.onConfirmar} />
         <Pressable accessibilityRole="button" accessibilityLabel="Guardar nota de pedido" accessibilityState={{ disabled: bloqueado }} disabled={bloqueado} onPress={p.onGuardarNota}
           style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

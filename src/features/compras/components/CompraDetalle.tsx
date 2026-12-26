@@ -15,6 +15,7 @@ import { BottomSheet, Button, Field, Notice, PieFijo, StatusChip, TopBar, Totals
 import { TarjetaDeAvance } from '@/features/compras/components/PasosCompra'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { hoyTexto } from '@/core/utils/fecha'
+import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import { useResponsive } from '@/libs/useResponsive'
 import { mostrarNumero } from '@/core/utils/numero'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -40,7 +41,7 @@ function FilaDato({ k, v }: { k: string; v: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3], paddingVertical: space[1] }}>
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{k}</Text>
-      <Text style={[typeScale.secundario, { fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: typeScale.cuerpoDestacado.fontWeight }, cifras, { color: c.text, flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
+      <Text style={[typeScale.secundario, pesoSemibold, cifras, { color: c.text, flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
     </View>
   )
 }

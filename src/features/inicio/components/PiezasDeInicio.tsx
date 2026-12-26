@@ -1,9 +1,8 @@
 import React from 'react'
 import { Pressable, Text, View, type TextStyle } from 'react-native'
-import Svg, { Polygon, Rect } from 'react-native-svg'
 import { ChevronRight } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice, pesoSemibold } from '@/core/ui/fw'
+import { MotivoDeMarca, Notice, pesoSemibold } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 
 /**
@@ -12,49 +11,35 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
  * "Reintentar" y los bloques de carga. Presentacionales: reciben todo por props.
  */
 
-/** Colores del hero (receta FWD: tarjeta protagonista lima, texto y bloques siempre en ink, iguales en claro y oscuro). */
-function useColoresHero() {
+/** Tarjeta protagonista (dirección C): superficie neutra con línea fina; el color queda para el triángulo y los estados. */
+function useTarjetaHero() {
   const c = useColors()
-  return { fondo: c.lime, texto: c.ink, carga: c.ink }
+  return { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tarjetaGrande, padding: space[5], minHeight: 168, justifyContent: 'center' as const }
 }
-/** El texto de apoyo sobre lima: ink al 78 % (receta `.secondary` de la tarjeta protagonista). */
-const APOYO_SOBRE_LIMA = { opacity: 0.78 } as const
 /** La cifra protagonista del hero (spec §3: 38-40, 800, cifras tabulares). */
 const CIFRA_HERO: TextStyle = { ...typeScale.numeroProtagonista, ...importe }
 
-/**
- * Motivo del logo de la tarjeta protagonista de Inicio (receta `.motif`): franja diagonal ink y cuña teal que
- * asoman por la esquina derecha. Decorativo; la tarjeta recorta lo que sobra.
- */
-function MotivoDeHero() {
-  const c = useColors()
-  return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', right: -96, top: -34, width: 150, height: 190 }}>
-      <Svg width={150} height={190} viewBox="0 0 150 190">
-        <Rect x={40} y={-40} width={34} height={280} fill={c.ink} transform="rotate(28 57 100)" />
-        <Polygon points="150,100 150,190 60,190" fill={c.teal} />
-      </Svg>
-    </View>
-  )
-}
 const TOCABLE = { minHeight: 44, minWidth: 44, justifyContent: 'center' as const }
 
-export function HeroDeInicio({ etiqueta, cifra, meta, accessibilityLabel, children, testID }: {
+export function HeroDeInicio({ etiqueta, cifra, meta, atencion = false, accessibilityLabel, children, testID }: {
   etiqueta: string
   cifra: string
   meta?: string | null
+  /** La cifra pide atención (por ejemplo, productos bajo el mínimo): se pinta con el color de ese estado. */
+  atencion?: boolean
   accessibilityLabel?: string
   children?: React.ReactNode
   testID?: string
 }) {
-  const hero = useColoresHero()
+  const c = useColors()
+  const tarjeta = useTarjetaHero()
   return (
-    <View testID={testID} style={{ backgroundColor: hero.fondo, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[2], minHeight: 168, justifyContent: 'center', overflow: 'hidden' }}>
-      <MotivoDeHero />
-      <View accessible accessibilityLabel={accessibilityLabel ?? [`${etiqueta}: ${cifra}`, meta].filter(Boolean).join(', ')} style={{ gap: space[1] }}>
-        <Text style={[typeScale.secundario, APOYO_SOBRE_LIMA, { color: hero.texto }]}>{etiqueta}</Text>
-        <Text style={[CIFRA_HERO, { color: hero.texto }]} numberOfLines={1} adjustsFontSizeToFit>{cifra}</Text>
-        {meta ? <Text style={[typeScale.secundario, APOYO_SOBRE_LIMA, { color: hero.texto }]}>{meta}</Text> : null}
+    <View testID={testID} style={{ ...tarjeta, gap: space[2], overflow: 'hidden' }}>
+      <MotivoDeMarca />
+      <View accessible accessibilityLabel={accessibilityLabel ?? [`${etiqueta}: ${cifra}`, meta].filter(Boolean).join(', ')} style={{ gap: space[1], paddingRight: space[8] }}>
+        <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{etiqueta}</Text>
+        <Text style={[CIFRA_HERO, { color: atencion ? c.chip.porAutorizar.text : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{cifra}</Text>
+        {meta ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{meta}</Text> : null}
       </View>
       {children ? <View style={{ marginTop: space[1] }}>{children}</View> : null}
     </View>
@@ -63,16 +48,17 @@ export function HeroDeInicio({ etiqueta, cifra, meta, accessibilityLabel, childr
 
 /** Hero mientras carga: bloques con su forma en lugar de la ruedita (frame 3). */
 export function HeroCargando({ accessibilityLabel }: { accessibilityLabel: string }) {
-  const hero = useColoresHero()
+  const c = useColors()
+  const tarjeta = useTarjetaHero()
   return (
     <View
       testID="hero-cargando"
       accessible
       accessibilityLabel={accessibilityLabel}
-      style={{ backgroundColor: hero.fondo, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3], minHeight: 168, justifyContent: 'center' }}
+      style={{ ...tarjeta, gap: space[3] }}
     >
-      <View style={{ height: space[4], width: '40%', borderRadius: radii.campo, backgroundColor: hero.carga, opacity: 0.15 }} />
-      <View style={{ height: space[8], width: '70%', borderRadius: radii.campo, backgroundColor: hero.carga, opacity: 0.15 }} />
+      <View style={{ height: space[4], width: '40%', borderRadius: radii.campo, backgroundColor: c.surface2 }} />
+      <View style={{ height: space[8], width: '70%', borderRadius: radii.campo, backgroundColor: c.surface2 }} />
     </View>
   )
 }
@@ -131,7 +117,7 @@ export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress
   testID?: string
 }) {
   const c = useColors()
-  const colorPunto = { neutro: c.textSecondary, atencion: c.warning, peligro: c.dangerFill, info: c.teal }
+  const colorPunto = { neutro: c.textSecondary, atencion: c.warning, peligro: c.dangerFill, info: c.info }
   const etiqueta = accessibilityLabel ?? [titulo, apoyo].filter(Boolean).join('. ')
   const estilo = { minHeight: 68, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: onPress ? space[1] : space[4] }
   const contenido = (
@@ -157,9 +143,9 @@ export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress
 }
 
 /** Importe a la derecha de una fila (frame 8 de la venta): cifras tabulares, sin cortar. */
-export function ImporteDeFila({ texto, resaltado = false }: { texto: string; resaltado?: boolean }) {
+export function ImporteDeFila({ texto }: { texto: string }) {
   const c = useColors()
-  return <Text style={[typeScale.titulo, importe, { color: resaltado ? c.brandInk : c.text, textAlign: 'right' }]} numberOfLines={1}>{texto}</Text>
+  return <Text style={[typeScale.titulo, importe, { color: c.text, textAlign: 'right' }]} numberOfLines={1}>{texto}</Text>
 }
 
 /** Error de una sección con el texto de hoy y "Reintentar" (frames 3 y 8). */

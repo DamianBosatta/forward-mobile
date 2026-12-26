@@ -19,7 +19,7 @@ function Opciones<T extends string>({ etiqueta, opciones, valor, onCambio }: {
           const sel = o.value === valor
           return (
             <Pressable key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: sel }} onPress={() => onCambio(o.value)}
-              style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, borderWidth: 1, borderColor: sel ? c.brand : c.border, backgroundColor: sel ? c.brandSoft : c.surface }}>
+              style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.boton, borderWidth: 1, borderColor: sel ? c.brand : c.border, backgroundColor: sel ? c.brandSoft : c.surface }}>
               <Text style={[typeScale.secundario, { color: sel ? c.brandInk : c.text }]}>{o.label}</Text>
             </Pressable>
           )

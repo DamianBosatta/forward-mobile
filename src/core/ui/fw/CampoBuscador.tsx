@@ -26,7 +26,7 @@ interface CampoBuscadorProps extends Pick<TextInputProps, 'autoFocus' | 'returnK
   /** Etiqueta de accesibilidad del campo. */
   label: string
   placeholder: string
-  /** Pastilla de cada pantalla: alto, radio, fondo y relleno. El campo solo pone la fila, la lupa, el texto y la "X". */
+  /** Caja de cada pantalla: alto, radio, borde, fondo y relleno. El campo solo pone la fila, la lupa, el texto y la "X". */
   style?: StyleProp<ViewStyle>
   /** Colores propios cuando el campo va sobre la barra superior. Por defecto, los del tema sobre superficie. */
   colores?: { icono: string; texto: string; placeholder: string; cursor?: string }

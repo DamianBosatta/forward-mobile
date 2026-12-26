@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice } from '@/core/ui/fw'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import { useSolicitarCambioSocio } from '@/libs/api-client/socios'
 import type { SocioDetailDto } from '@/libs/api-client/types'
 import type { components } from '@/libs/api-client/generated/schema'
@@ -49,9 +49,7 @@ function ContenidoDeLaHoja({ cliente, onCerrar }: { cliente: Sensibles; onCerrar
     // Confirmación en la misma hoja, con el check de "Venta guardada" (frame 9).
     return (
       <View style={{ alignItems: 'center', gap: space[4] }}>
-        <View testID="solicitud-enviada-marca" style={{ width: 56, height: 56, borderRadius: radii.pastilla, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}>
-          <Check size={28} color={c.onAction} strokeWidth={2.5} />
-        </View>
+        <TildeDeExito testID="solicitud-enviada-marca" />
         <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, textAlign: 'center' }}>Solicitud enviada</Text>
         <Text accessibilityLiveRegion="polite" style={{ ...typeScale.secundario, color: c.textSecondary, textAlign: 'center' }}>{SOLICITUD_ENVIADA}</Text>
         <View style={{ alignSelf: 'stretch' }}>

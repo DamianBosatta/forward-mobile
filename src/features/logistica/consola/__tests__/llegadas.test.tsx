@@ -102,7 +102,7 @@ describe.each(TEMAS)('the delivery says when the driver arrived (%s)', (tema) =>
     await abrirViaje(hoja({ detalles: [parada('p1', 1, { llegadaMarcadaEn: LLEGO }), parada('p2', 2)] }))
     await userEvent.press(screen.getByLabelText('¡Llegué!'))
     expect(screen.getByText('Llegaste 10:42')).toBeTruthy()
-    expect(StyleSheet.flatten(screen.getByTestId('llegaste').props.style).backgroundColor).toBe(themeColors[tema].teal)
+    expect(StyleSheet.flatten(screen.getByTestId('llegaste').props.style).backgroundColor).toBe(themeColors[tema].chip.entregado.bg)
     expect(StyleSheet.flatten(screen.getByLabelText('Deshacer la llegada').props.style).minHeight).toBeGreaterThanOrEqual(44)
     // The first time stays: nothing new goes to the server.
     expect(cola()).toEqual([])

@@ -1,3 +1,4 @@
+import { radii } from '@/libs/theme'
 import React from 'react'
 import { ALTO_FAB } from '@/core/ui/fw/espacioDelFab'
 import { SectionList, Linking, StyleSheet } from 'react-native'
@@ -268,13 +269,13 @@ describe('lámina Clientes (bloque 12, T7)', () => {
 
 describe('lista de clientes como el diseño (D6c)', () => {
   // Propuesta "Clientes como venta" (frame 1): las filas de cada letra van en una tarjeta sin borde ni sombra.
-  it('la fila es una tarjeta propia, sin borde ni sombra', async () => {
+  it('la fila es una tarjeta propia, sin borde visible ni sombra', async () => {
     renderConQuery(<ClientesScreen />)
 
     const fila = await screen.findByRole('button', { name: /Av\. del Valle 89/ })
     const estilo = StyleSheet.flatten(fila.props.style)
-    expect(estilo.borderRadius).toBe(22)
-    expect(estilo.borderWidth).toBeUndefined()
+    expect(estilo.borderRadius).toBe(radii.fila)
+    expect(estilo.borderColor).toBe('transparent')
     expect(estilo.shadowOpacity).toBeUndefined()
     expect(estilo.elevation).toBeUndefined()
   })

@@ -23,11 +23,28 @@ describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
     expect(estilo(screen.getByTestId('cabecera-noEntregado')).backgroundColor).toBe(c.dangerFill)
   })
 
-  it('MV-11: the secondary text on teal and on the danger fill is not dimmed (it would fall under AA)', () => {
+  it('MV-11: the secondary text on the done and danger fills is not dimmed (it would fall under AA)', () => {
     const una = [{ unidadesCount: 2, piezasCount: 1 }] as unknown as VentaTablero[]
     render(<><CabeceraColumna id="empacados" items={una} /><CabeceraColumna id="noEntregado" items={una} /></>)
     expect(estilo(screen.getByText('1 pieza')).opacity).toBe(1)
     expect(estilo(screen.getByText('Hay que reprogramar')).opacity).toBe(1)
+  })
+
+  it.each(['aPreparar', 'enPreparacion'] as const)('S8: "%s" is what comes next, marked as selected (soft fill, outline, brandInk)', (id) => {
+    const c = themeColors[tema]
+    render(<CabeceraColumna id={id} items={[]} />)
+    expect(estilo(screen.getByTestId(`cabecera-${id}`))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
+    expect(estilo(screen.getByRole('header')).color).toBe(c.brandInk)
+    expect(estilo(screen.getByText('0 unidades'))).toMatchObject({ color: c.brandInk, opacity: 1 })
+    expect(screen.queryAllByTestId('cabecera-hecha', { includeHiddenElements: true })).toHaveLength(0)
+  })
+
+  it('S8: "empacados" is done: success green with a tick', () => {
+    const c = themeColors[tema]
+    render(<CabeceraColumna id="empacados" items={[]} />)
+    expect(estilo(screen.getByTestId('cabecera-empacados')).backgroundColor).toBe(c.success)
+    expect(estilo(screen.getByRole('header')).color).toBe(c.onState)
+    expect(screen.getAllByTestId('cabecera-hecha', { includeHiddenElements: true }).length).toBeGreaterThan(0)
   })
 
   it('every column header has the same minimum height and a gap before the count', () => {

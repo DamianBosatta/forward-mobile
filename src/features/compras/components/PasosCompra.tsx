@@ -1,7 +1,8 @@
 import React from 'react'
 import { Text, View, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 
 /** Los cuatro pasos de la compra nueva, con los mismos lugares que la venta (Cliente / Productos / Carrito / Entrega). */
 export const PASOS_COMPRA = ['Proveedor', 'Productos', 'Carrito', 'Recepción'] as const
@@ -16,25 +17,26 @@ export interface PasoDeAvance {
 }
 
 /**
- * Tarjeta de avance (receta FWD): fondo teal, texto e íconos en ink, "titulo" arriba si viene y un punto por paso
- * (hecho = relleno ink con tilde, actual = relleno lime, pendiente = solo borde). La usan los pasos de la compra
+ * Tarjeta de avance: neutra con línea fina, "titulo" arriba si viene y un punto por paso
+ * (hecho = `marcaDeHecho` con tilde, actual = `fondoElegido`, pendiente = solo borde). La usan los pasos de la compra
  * nueva y el camino de estado del detalle de una compra.
  */
 export function TarjetaDeAvance({ pasos, titulo, accessibilityLabel, style }: { pasos: PasoDeAvance[]; titulo?: string; accessibilityLabel?: string; style?: ViewStyle }) {
   const c = useColors()
+  const listo = marcaDeHecho(c)
   return (
-    <View accessibilityLabel={accessibilityLabel} style={[{ paddingHorizontal: space[4], paddingTop: space[4], paddingBottom: space[4], gap: space[3], borderRadius: radii.tarjetaGrande, backgroundColor: c.teal }, style]}>
-      {titulo ? <Text style={{ ...typeScale.titulo, color: c.ink }}>{titulo}</Text> : null}
+    <View testID="tarjeta-de-avance" accessibilityLabel={accessibilityLabel} style={[{ paddingHorizontal: space[4], paddingTop: space[4], paddingBottom: space[4], gap: space[3], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }, style]}>
+      {titulo ? <Text style={{ ...typeScale.titulo, color: c.text }}>{titulo}</Text> : null}
       <View accessibilityRole="list" accessibilityLabel="Pasos" style={{ flexDirection: 'row' }}>
         {pasos.map((p, i) => {
           const actual = p.estado === 'actual'
           const hecho = p.estado === 'hecho'
           return (
             <View key={p.label} accessible accessibilityLabel={p.accessibilityLabel} accessibilityState={{ selected: actual }} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: space[1] }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: hecho ? 0 : 2, borderColor: c.ink, backgroundColor: hecho ? c.ink : actual ? c.lime : 'transparent' }}>
-                {hecho ? <Check size={14} color={c.lime} strokeWidth={3} /> : <Text style={{ ...typeScale.etiqueta, color: c.ink }}>{i + 1}</Text>}
+              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...(actual ? fondoElegido(c, true) : hecho ? { backgroundColor: listo.fondo } : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.textSecondary }) }}>
+                {hecho ? <Check size={14} color={listo.tinta} strokeWidth={3} /> : <Text style={{ ...typeScale.etiqueta, color: actual ? c.brandInk : c.textSecondary }}>{i + 1}</Text>}
               </View>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiquetaChip, alignSelf: 'stretch', textAlign: 'center', color: c.ink }}>{p.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiquetaChip, alignSelf: 'stretch', textAlign: 'center', color: actual ? c.brandInk : c.textSecondary }}>{p.label}</Text>
             </View>
           )
         })}

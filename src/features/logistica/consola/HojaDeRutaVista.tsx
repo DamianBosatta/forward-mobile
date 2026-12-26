@@ -84,7 +84,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
   const dosColumnas = isTabletLandscape && hayProxima && (despues.length > 0 || pospuestas.length > 0)
   const columna = dosColumnas ? null : columnaForm
   const tituloSeccion = { ...typeScale.titulo, color: c.text }
-  // Cada parada es su propia tarjeta (radio fila, sin sombra ni borde), separadas por 8.
+  // Cada parada es su propia tarjeta (radio fila, línea fina, sin sombra), separadas por 8.
   const lista = { gap: space[2] }
   const puedeLlegar = !!proxima && !soloLectura && puedeReportar
   const cobroQueSigue = proximaCobro?.cobro ?? (hayProxima ? undefined : cobroAlFinal)
@@ -249,7 +249,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
                 </View>
                 {alLlegar ? (
                   <View style={{ flex: 1 }}>
-                    <Button size="xl" variant="listo" icon={Check} label="¡Llegué!" onPress={alLlegar} />
+                    <Button size="xl" variant="primario" icon={Check} label="¡Llegué!" onPress={alLlegar} />
                   </View>
                 ) : null}
               </View>
@@ -281,6 +281,8 @@ function Fila({ n, pospuestaA, onIrAhora }: { n: ParadaNumerada; pospuestaA?: nu
         gap: space[2],
         backgroundColor: c.surface,
         borderRadius: radii.fila,
+        borderWidth: 1,
+        borderColor: c.border,
       }}
     >
       <View accessible={conBoton} accessibilityLabel={conBoton ? etiqueta : undefined} style={{ gap: space[1] }}>

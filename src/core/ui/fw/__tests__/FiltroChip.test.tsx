@@ -20,12 +20,13 @@ describe('FiltroChip', () => {
     expect(screen.getByTestId('chip-tilde')).toBeTruthy()
   })
 
-  it.each(['light', 'dark'] as const)('el inactivo se ve sobre una tarjeta surface: relleno surface2, no surface (tema %s)', (tema) => {
+  it.each(['light', 'dark'] as const)('el inactivo se ve sobre una tarjeta surface: ficha surface con contorno fino (tema %s)', (tema) => {
     conTema(tema)
     render(<FiltroChip label="Hay stock" activo={false} onPress={jest.fn()} />)
     const estilo = StyleSheet.flatten(screen.getByRole('button', { name: 'Hay stock' }).props.style)
-    expect(estilo.backgroundColor).toBe(themeColors[tema].surface2)
-    expect(estilo.backgroundColor).not.toBe(themeColors[tema].surface)
+    expect(estilo.backgroundColor).toBe(themeColors[tema].surface)
+    expect(estilo.borderColor).toBe(themeColors[tema].border)
+    expect(estilo.borderColor).not.toBe(themeColors[tema].surface)
   })
 
   it('por defecto la etiqueta puede partirse en dos líneas (sin numberOfLines)', () => {

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { ChevronRight, Lock, Phone } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
@@ -102,11 +102,11 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
           minHeight: 64,
           marginHorizontal: space[4],
           marginBottom: ultima ? 0 : space[2],
-          paddingVertical: space[3],
-          paddingLeft: space[4],
-          paddingRight: space[2],
+          paddingVertical: space[3] - BORDE_ELEGIDO,
+          paddingLeft: space[4] - BORDE_ELEGIDO,
+          paddingRight: space[2] - BORDE_ELEGIDO,
           overflow: 'hidden',
-          backgroundColor: seleccionado ? c.brandSoft : c.surface,
+          ...fondoElegido(c, seleccionado, c.surface),
           borderRadius: radii.fila,
         }}
       >

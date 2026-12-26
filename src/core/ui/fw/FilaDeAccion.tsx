@@ -35,7 +35,7 @@ export function FilaDeAccion({ title, subtitle, icon: Icono, disabled = false, a
         alignItems: 'center',
         gap: space[3],
         paddingHorizontal: space[4],
-        ...(agrupada ? {} : { borderRadius: radii.fila, backgroundColor: c.surface }),
+        ...(agrupada ? {} : { borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }),
         opacity: disabled ? 0.55 : 1,
       }}
     >

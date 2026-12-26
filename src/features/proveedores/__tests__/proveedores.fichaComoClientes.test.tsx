@@ -38,11 +38,11 @@ beforeEach(() => {
 })
 
 describe('hero de saldo (frame 5)', () => {
-  it('lo que se le debe va en la tarjeta lime de la ficha del proveedor, con su etiqueta', async () => {
+  it('lo que se le debe va en la tarjeta neutra con línea fina de la ficha del proveedor, con su etiqueta', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
 
     const hero = await screen.findByTestId('hero-saldo')
-    expect(estilo(hero).backgroundColor).toBe(themeColors.light.lime)
+    expect(estilo(hero)).toMatchObject({ backgroundColor: themeColors.light.surface, borderWidth: 1, borderColor: themeColors.light.border })
     expect(within(hero).getByLabelText('Le debemos $ 710.430,00')).toBeTruthy()
     expect(within(hero).getByText('Le debemos')).toBeTruthy()
     expect(within(hero).queryByText('Saldo')).toBeNull()
@@ -57,12 +57,12 @@ describe('hero de saldo (frame 5)', () => {
   })
 })
 
-describe('acciones sin borde (frame 5)', () => {
-  it('Llamar, WhatsApp y Cómo llegar no llevan borde', async () => {
+describe('acciones con línea fina (frame 5)', () => {
+  it('Llamar, WhatsApp y Cómo llegar llevan la línea fina', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
 
     for (const accion of ['Llamar', 'WhatsApp', 'Cómo llegar']) {
-      expect(estilo(await screen.findByRole('button', { name: accion })).borderWidth ?? 0).toBe(0)
+      expect(estilo(await screen.findByRole('button', { name: accion }))).toMatchObject({ borderWidth: 1, borderColor: themeColors.light.border })
     }
   })
 })

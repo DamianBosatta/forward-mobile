@@ -105,7 +105,7 @@ export function FotoEntrega({ que, url, onUrl, onSubiendo, ayuda, guia, titulo, 
       {titulo ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ ...typeScale.seccion, color: c.text }}>{titulo}</Text>
-          <Text style={{ ...typeScale.secundario, color: url ? c.brandInk : c.textSecondary }}>{estado}</Text>
+          <Text style={{ ...typeScale.secundario, color: url ? c.chip.entregado.text : c.textSecondary }}>{estado}</Text>
         </View>
       ) : null}
       {ayuda ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{ayuda}</Text> : null}

@@ -311,6 +311,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
 
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   const tarjeta = { gap: space[2], backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5] }
+  const tarjetaDeSaldo = { ...tarjeta, borderWidth: 1, borderColor: c.border }
   const montoAccesible = (label: string, n: number, destacado = false, tinta?: string) => (
     <View accessible accessibilityLabel={`${label}: ${formatImporte(n)}`} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3] }}>
       <Text style={destacado ? { ...typeScale.cuerpoDestacado, color: tinta ?? c.text } : { ...secundario, color: tinta ?? secundario.color }}>{label}</Text>
@@ -346,13 +347,13 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
     cuerpo = (
       <>
         {estado.data ? (
-          <View style={{ ...tarjeta, backgroundColor: c.lime }}>
-            {montoAccesible('Vencido', deudaVencida, true, c.ink)}
-            {montoAccesible(t.saldo, saldoActual, false, c.ink)}
+          <View testID="tarjeta-deuda" style={tarjetaDeSaldo}>
+            {montoAccesible('Vencido', deudaVencida, true, deudaVencida > 0 ? c.danger : undefined)}
+            {montoAccesible(t.saldo, saldoActual)}
           </View>
         ) : null}
         {!aProveedor && estado.data ? <AvisoPagadoAlChofer monto={estado.data.pagadoAlChoferSinRendir} testID="aviso-pagado-al-chofer" /> : null}
-        {aProveedor && pendientes.data ? <View style={{ ...tarjeta, backgroundColor: c.lime }}>{montoAccesible(t.saldo, saldoActual, true, c.ink)}</View> : null}
+        {aProveedor && pendientes.data ? <View style={tarjetaDeSaldo}>{montoAccesible(t.saldo, saldoActual, true)}</View> : null}
         {opcionesObjetivo.length > 0 ? (
           <View style={tarjeta}>
             <ElegirChip

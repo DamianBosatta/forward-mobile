@@ -7,7 +7,8 @@ import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { preguntarGuardarAntesDeSalir, type AccionesDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { AvisoGuardarAntesDeSalirHost } from '..'
-import { TEMAS, conTema } from '../__testing__/tema'
+import { themeColors } from '@/libs/theme'
+import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
 const mockResp = jest.fn()
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => mockResp() }))
@@ -54,6 +55,12 @@ describe.each(TEMAS)('aviso de guardar antes de salir (%s)', (tema) => {
     expect(screen.getByLabelText('Guardar borrador')).toBeTruthy()
     expect(screen.getByLabelText('Seguir editando')).toBeTruthy()
     expect(screen.getByLabelText('Descartar')).toBeTruthy()
+  })
+
+  it('«Guardar borrador» es un botón más (teal), no la marca de algo ya hecho', () => {
+    render(<AvisoGuardarAntesDeSalirHost />)
+    preguntar(acciones())
+    expect(estilo(screen.getByRole('button', { name: 'Guardar borrador' }))).toMatchObject({ backgroundColor: themeColors[tema].primaryBg })
   })
 
   it('las líneas que faltan no se muestran, y sin resumen no hay tarjeta y el subtítulo es el de siempre', () => {

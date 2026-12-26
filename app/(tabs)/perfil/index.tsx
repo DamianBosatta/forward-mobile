@@ -140,15 +140,15 @@ export default function PerfilScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Mi cuenta" leading={leading} />
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4], paddingBottom: space[12] + insetInferior, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-        {/* Propuesta Cuenta, frame 1: la identidad sale de la franja oscura a una tarjeta sin borde con las iniciales en grande. */}
-        <View testID="tarjeta-identidad" style={[tarjeta, { backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', gap: space[4], padding: space[5] }]}>
-          <View testID="iniciales-identidad" style={{ width: 64, height: 64, borderRadius: radii.pastilla, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={[typeScale.titulo, { color: c.lime }]}>{letras}</Text>
+        {/* Propuesta Cuenta, frame 1: la identidad sale de la franja oscura a una tarjeta neutra con las iniciales en grande. */}
+        <View testID="tarjeta-identidad" style={[tarjeta, { borderWidth: 1, borderColor: c.border, flexDirection: 'row', alignItems: 'center', gap: space[4], padding: space[5] }]}>
+          <View testID="iniciales-identidad" style={{ width: 64, height: 64, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={[typeScale.titulo, { color: c.text }]}>{letras}</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[typeScale.titulo, { color: c.ink }]}>{nombre}</Text>
-            {quien ? <Text style={[typeScale.secundario, { color: c.ink }]}>{quien}</Text> : null}
-            {email ? <Text style={[typeScale.secundario, { color: c.ink }]}>{email}</Text> : null}
+            <Text style={[typeScale.titulo, { color: c.text }]}>{nombre}</Text>
+            {quien ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{quien}</Text> : null}
+            {email ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{email}</Text> : null}
           </View>
         </View>
 

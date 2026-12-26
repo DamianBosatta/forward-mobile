@@ -31,8 +31,8 @@ describe.each(['light', 'dark'] as const)('TopBar: insignia de la campana (%s)',
     expect(screen.getByTestId('topbar-insignia')).toBeTruthy()
     expect(screen.getByText('3')).toBeTruthy()
     const pastilla = StyleSheet.flatten(screen.getByTestId('topbar-insignia').props.style)
-    expect(pastilla).toMatchObject({ height: 22, backgroundColor: themeColors[modo].lime })
-    expect(StyleSheet.flatten(screen.getByText('3').props.style)).toMatchObject({ color: themeColors[modo].ink })
+    expect(pastilla).toMatchObject({ height: 22, backgroundColor: themeColors[modo].text })
+    expect(StyleSheet.flatten(screen.getByText('3').props.style)).toMatchObject({ color: themeColors[modo].surface })
     expect(screen.getByRole('button', { name: 'Avisos, 3 sin leer' })).toBeTruthy()
   })
 

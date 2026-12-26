@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { cabeceraDeDia, tituloDia, type DiaSemana } from './semana'
 import type { MarcaDeEntregas } from './entregas'
@@ -33,7 +33,7 @@ export function VistaSemanal({ dias, hoy, porDia, onAbrir, entregas, onHoyMedido
         const delDia = porDia.get(d.fecha) ?? []
         const marca = entregas?.(d.fecha)
         const esHoy = d.fecha === hoy
-        const tinta = esHoy ? c.ink : c.text
+        const tinta = esHoy ? c.brandInk : c.text
         const arrastrando = arrastre.levantado
         const esDestino = !!arrastrando && arrastrando.destino === d.fecha && d.fecha >= hoy && d.fecha !== arrastrando.evento.fecha
         const noRecibe = !!arrastrando && d.fecha < hoy
@@ -47,9 +47,9 @@ export function VistaSemanal({ dias, hoy, porDia, onAbrir, entregas, onHoyMedido
               arrastre.medirDia(d.fecha, y, height)
               if (esHoy) onHoyMedido?.(y)
             }}
-            style={{ backgroundColor: c.surfaceAlt, borderRadius: radii.tile, padding: space[3] - 2, borderWidth: 2, borderColor: esDestino ? c.ink : 'transparent', gap: space[2], opacity: noRecibe ? 0.5 : marca?.sinEntregas ? 0.8 : 1 }}
+            style={{ backgroundColor: c.surfaceAlt, borderRadius: radii.tile, padding: space[3] - 2, borderWidth: 2, borderColor: esDestino ? c.text : 'transparent', gap: space[2], opacity: noRecibe ? 0.5 : marca?.sinEntregas ? 0.8 : 1 }}
           >
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: space[1] + 2, paddingHorizontal: space[2], borderRadius: radii.fila, backgroundColor: esHoy ? c.lime : 'transparent' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: space[1] + 2 - BORDE_ELEGIDO, paddingHorizontal: space[2] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, esHoy) }}>
               <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: tinta }}>{cabeceraDeDia(d)}</Text>
               {esHoy ? <Text style={{ ...typeScale.etiqueta, color: tinta }}>Hoy</Text> : null}
             </View>

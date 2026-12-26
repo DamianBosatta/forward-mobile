@@ -7,7 +7,7 @@ import { ClienteForm } from '@/features/clientes/components/ClienteForm'
 const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { AVISO_CAMPOS_SENSIBLES } from '../components/ClienteForm'
 import { api } from '@/core/api/client'
-import { themeColors } from '@/libs/theme'
+import { radii, themeColors } from '@/libs/theme'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../__testing__/ayuda'
 
@@ -40,7 +40,7 @@ it('cada grupo va en una tarjeta sin borde con su título', () => {
 
   for (const grupo of ['Entrega', 'Datos fiscales', 'Datos de contacto', 'Cómo paga']) {
     const tarjeta = screen.getByTestId(`grupo-${grupo}`)
-    expect(estilo(tarjeta)).toMatchObject({ backgroundColor: themeColors.light.surface, borderRadius: 30 })
+    expect(estilo(tarjeta)).toMatchObject({ backgroundColor: themeColors.light.surface, borderRadius: radii.tarjetaGrande })
     expect(within(tarjeta).getByRole('header', { name: grupo })).toBeTruthy()
   }
 })
@@ -62,14 +62,14 @@ it('"Alta provisoria" es un interruptor: prendido, el alta va como provisoria y 
   expect(post.mock.calls[0][1]).toMatchObject({ altaProvisoria: true })
 })
 
-it('la condición frente al IVA son opciones en pastilla, la elegida rellena (igual que en Nuevo proveedor)', async () => {
+it('la condición frente al IVA son opciones en pastilla, la elegida con la marca de elegido (igual que en Nuevo proveedor)', async () => {
   renderConQuery(<ClienteFormScreen />)
 
   const grupo = screen.getByLabelText('Condición frente al IVA')
   await userEvent.press(within(grupo).getByRole('radio', { name: 'Monotributista' }))
   const elegido = within(grupo).getByRole('radio', { name: 'Monotributista' })
   expect(elegido.props.accessibilityState).toEqual(expect.objectContaining({ checked: true }))
-  expect(estilo(elegido).backgroundColor).toBe(themeColors.light.teal)
+  expect(estilo(elegido).backgroundColor).toBe(themeColors.light.brandSoft)
   expect(within(elegido).getByTestId('marca-radio-elegida')).toBeTruthy()
 })
 

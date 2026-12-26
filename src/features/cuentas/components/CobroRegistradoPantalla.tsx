@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { ActivityIndicator, ScrollView, Share, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check } from 'lucide-react-native'
-import { FONT, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, TopBar, TotalsRow, formatImporte } from '@/core/ui/fw'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import type { SocioDetailDto } from '@/libs/api-client/types'
 import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { hoyTexto } from '@/core/utils/fecha'
@@ -75,10 +75,8 @@ export function CobroRegistradoPantalla({ cliente, cobro, monto, medio, lineas, 
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
         <View style={{ padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, gap: space[2] }}>
           <View style={{ alignItems: 'center', gap: space[1], paddingBottom: space[2] }}>
-            <View style={{ width: 56, height: 56, borderRadius: radii.pastilla, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={30} color={c.onAction} strokeWidth={2.5} />
-            </View>
-            <Text accessibilityRole="header" style={{ ...typeScale.titulo, fontFamily: FONT.semibold, fontWeight: '600', color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>
+            <TildeDeExito />
+            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, textAlign: 'center' }}>{direccionDeEntrega(cliente)}</Text>
             <Text style={{ ...secundario, textAlign: 'center' }}>{nombreDelCliente(cliente)}</Text>
           </View>

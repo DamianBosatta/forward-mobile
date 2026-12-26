@@ -2,6 +2,8 @@ import React from 'react'
 import { cleanup, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { onlineManager } from '@tanstack/react-query'
 import { FlashList } from '@shopify/flash-list'
+import { StyleSheet } from 'react-native'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import TesoreriaScreen from '../../../../app/(tabs)/tesoreria/index'
 import PagosScreen from '../../../../app/(tabs)/tesoreria/pagos/index'
 import DetalleDePagoScreen from '../../../../app/(tabs)/tesoreria/pagos/[id]'
@@ -265,6 +267,27 @@ describe('Detalle de un pago', () => {
     })
     renderConQuery(<DetalleDePagoScreen />)
     expect(await screen.findByText('ANULADO', {}, ESPERA)).toBeTruthy()
+  })
+})
+
+describe.each(['light', 'dark'] as const)('Detalle de un pago en %s: la tarjeta principal es neutra (dirección C)', (modo) => {
+  const c = themeColors[modo]
+  beforeEach(() => useThemeStore.setState({ mode: modo }))
+  afterAll(() => useThemeStore.setState({ mode: 'system' }))
+
+  it('superficie con línea fina y el monto en color de texto', async () => {
+    conPermisos(VER_PAGOS)
+    mockParams = { id: 'pg3' }
+    get.mockResolvedValue({
+      id: 'pg3', socioComercialId: 'p1', razonSocialSocio: 'Molinos SA', fecha: '2026-11-10T13:30:00Z', fechaOperacion: '2026-11-10T13:30:00Z',
+      montoAmount: 1000, medioPago: 'Efectivo', activo: true, creadoPorNombre: 'Ana Gómez', conciliaciones: [], imputaciones: [],
+    })
+    renderConQuery(<DetalleDePagoScreen />)
+    const tarjeta = await screen.findByTestId('tarjeta-pago', {}, ESPERA)
+    expect(StyleSheet.flatten(tarjeta.props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten(within(tarjeta).getByText($(1000)).props.style).color).toBe(c.text)
+    expect(StyleSheet.flatten(within(tarjeta).getByText('Molinos SA').props.style).color).toBe(c.text)
+    expect(StyleSheet.flatten(within(tarjeta).getByText('Registró Ana Gómez').props.style).color).toBe(c.textSecondary)
   })
 })
 

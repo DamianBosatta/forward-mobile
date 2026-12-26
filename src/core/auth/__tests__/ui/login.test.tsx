@@ -128,7 +128,7 @@ describe('Ingreso', () => {
     it('sigue el tema: fondo, campos y borde de control salen de libs/theme', () => {
       auth();
       renderLogin();
-      expect(estiloCon(usuario(), 'borderWidth')).toMatchObject({ borderWidth: 2, borderColor: 'transparent', backgroundColor: c.surface });
+      expect(estiloCon(usuario(), 'borderWidth')).toMatchObject({ borderWidth: 2, borderColor: c.borderStrong, backgroundColor: c.surface });
       expect(plano(screen.getByText('Usuario o email').props.style).color).toBe(c.text);
     });
 

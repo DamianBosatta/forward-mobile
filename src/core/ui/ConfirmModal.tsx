@@ -101,7 +101,7 @@ export function ConfirmModal({
             {/* Ícono */}
             <View style={{ alignItems: 'center', marginBottom: 20 }}>
               <View style={{
-                width: 64, height: 64, borderRadius: 22,
+                width: 64, height: 64, borderRadius: radii.tile,
                 backgroundColor: accentColor + '15',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -152,7 +152,7 @@ export function ConfirmModal({
                   style={{
                     flex: 1,
                     height: 54,
-                    borderRadius: 18,
+                    borderRadius: radii.boton,
                     backgroundColor: colors.surface2,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -173,7 +173,7 @@ export function ConfirmModal({
                   style={{
                     flex: 1,
                     height: 54,
-                    borderRadius: 18,
+                    borderRadius: radii.boton,
                     backgroundColor: boton,
                     alignItems: 'center',
                     justifyContent: 'center',

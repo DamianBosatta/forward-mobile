@@ -1,7 +1,7 @@
 import { iniciales } from '@/core/utils/texto'
 import React from 'react'
 import { Text, View, useWindowDimensions } from 'react-native'
-import { importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 import { StatusChip } from './StatusChip'
 import { formatImporte } from './formatImporte'
@@ -32,6 +32,8 @@ interface DocumentCardProps {
   fechaHora?: string | null
   /** Solo `plano`: "Último cambio 12/11/2026 15:42". Sin dato (el servidor no lo manda), no se muestra la línea. */
   ultimoCambio?: string | null
+  /** Tablet: el documento abierto en el panel de al lado lleva el relleno suave de elegido. */
+  seleccionado?: boolean
 }
 
 /**
@@ -54,6 +56,8 @@ export function DocumentCard(p: DocumentCardProps) {
   const total = formatImporte(p.importe)
   const etiqueta = [encabezado, p.direccion, p.nombre, p.chip?.label, pie, total].filter(Boolean).join(', ')
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
+  const { backgroundColor } = fondoElegido(c, !!p.seleccionado, c.surface)
+  const estadoDeSeleccion = p.seleccionado === undefined ? undefined : { selected: p.seleccionado }
 
   if (p.plano) {
     const fechas = [p.fechaHora ? `Pedido ${p.fechaHora}` : null, p.ultimoCambio ? `Último cambio ${p.ultimoCambio}` : null].filter(Boolean) as string[]
@@ -62,9 +66,10 @@ export function DocumentCard(p: DocumentCardProps) {
       <PressableFx
         accessibilityRole="button"
         accessibilityLabel={etiquetaPlana}
+        accessibilityState={estadoDeSeleccion}
         onPress={p.onPress}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, backgroundColor: c.surface }}
+        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, backgroundColor }}
       >
         {/* Título y importe en la misma fila: el importe no se parte ni se corre (cifras tabulares, a la derecha, ancho propio). */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -85,6 +90,7 @@ export function DocumentCard(p: DocumentCardProps) {
     <PressableFx
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
+      accessibilityState={estadoDeSeleccion}
       onPress={p.onPress}
       android_ripple={{ color: c.surfaceAlt }}
       style={{
@@ -93,7 +99,9 @@ export function DocumentCard(p: DocumentCardProps) {
           minHeight: 68,
           padding: space[4],
           borderRadius: radii.fila,
-          backgroundColor: c.surface,
+          borderWidth: 1,
+          borderColor: c.border,
+          backgroundColor,
       }}
     >
       <View

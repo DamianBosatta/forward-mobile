@@ -1,9 +1,9 @@
 import React from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check } from 'lucide-react-native'
-import { FONT, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import type { CobroRegistrado } from '../api/cobros'
 import type { LineaDeRecibo } from '../lib/cobro'
 
@@ -38,10 +38,8 @@ export function PagoRegistradoPantalla({ proveedor, pago, lineas, total, onVolve
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
         <View style={{ padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, gap: space[2] }}>
           <View style={{ alignItems: 'center', gap: space[1], paddingBottom: space[2] }}>
-            <View style={{ width: 56, height: 56, borderRadius: radii.pastilla, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={30} color={c.onAction} strokeWidth={2.5} />
-            </View>
-            <Text accessibilityRole="header" style={{ ...typeScale.titulo, fontFamily: FONT.semibold, fontWeight: '600', color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>
+            <TildeDeExito />
+            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, textAlign: 'center' }}>{proveedor}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3], minHeight: space[12] }}>

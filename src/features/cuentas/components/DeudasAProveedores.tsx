@@ -115,7 +115,7 @@ const FilaDeDeuda = memo(function FilaDeDeuda({ deuda, primera, ultima, onPagar 
           accessibilityLabel={`Pagar a ${deuda.razonSocial}`}
           onPress={() => onPagar(deuda.socioId)}
           android_ripple={{ color: c.border }}
-          style={{ alignSelf: 'flex-start', minHeight: 44, minWidth: 88, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, backgroundColor: c.surface2 }}
+          style={{ alignSelf: 'flex-start', minHeight: 44, minWidth: 88, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[4], borderRadius: radii.boton, backgroundColor: c.surface2 }}
         >
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Pagar</Text>
         </Pressable>

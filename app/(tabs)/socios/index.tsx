@@ -104,7 +104,7 @@ function ClientesScreen() {
           {saldoTotal !== undefined ? (
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Saldo total</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.tituloGrande, importe, { color: c.accentText }]}>{formatImporte(saldoTotal)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.tituloGrande, importe, { color: c.text }]}>{formatImporte(saldoTotal)}</Text>
             </View>
           ) : null}
         </View>

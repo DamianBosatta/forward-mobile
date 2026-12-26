@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { nombreDelDia, type DiaEntrega } from './dias'
 
@@ -37,11 +37,11 @@ export function TiraDeDias({ dias, elegido, esFeriado, onElegir }: Props) {
               accessibilityState={{ checked: activo, disabled: feriado }}
               style={{
                 flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radii.fila,
-                backgroundColor: activo ? c.primaryBg : feriado ? c.surfaceAlt : c.surface,
+                ...fondoElegido(c, activo, feriado ? c.surfaceAlt : c.surface),
               }}
             >
-              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.primaryFg : feriado ? c.textSecondary : c.text, textDecorationLine: feriado ? 'line-through' : 'none' }}>{String(d.numero)}</Text>
-              <Text style={{ ...typeScale.etiqueta, color: activo ? c.primaryFg : c.textSecondary }}>{d.semana}</Text>
+              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : feriado ? c.textSecondary : c.text, textDecorationLine: feriado ? 'line-through' : 'none' }}>{String(d.numero)}</Text>
+              <Text style={{ ...typeScale.etiqueta, color: activo ? c.brandInk : c.textSecondary }}>{d.semana}</Text>
             </PressableFx>
           )
         })}

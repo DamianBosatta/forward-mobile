@@ -1,6 +1,6 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { MontoProtagonista, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -11,12 +11,12 @@ import type { EstadoStock, FiltrosDeStock } from '../lib/stock-presentacion'
 
 export type VistaDeStock = 'tarjetas' | 'lista'
 
-function Total({ label, valor, protagonista = false }: { label: string; valor: string; protagonista?: boolean }) {
+function Total({ label, valor }: { label: string; valor: string }) {
   const c = useColors()
   return (
-    <View accessible accessibilityLabel={`${label}: ${valor}`} style={{ flex: 1, minWidth: 0, minHeight: 112, justifyContent: 'space-between', backgroundColor: protagonista ? c.lime : c.surface, borderRadius: radii.tile, padding: space[4], gap: space[1] }}>
-      <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: protagonista ? c.ink : c.textSecondary }]}>{label}</Text>
-      <MontoProtagonista color={protagonista ? c.ink : c.text}>{valor}</MontoProtagonista>
+    <View accessible accessibilityLabel={`${label}: ${valor}`} style={{ flex: 1, minWidth: 0, minHeight: 112, justifyContent: 'space-between', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tile, padding: space[4], gap: space[1] }}>
+      <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: c.textSecondary }]}>{label}</Text>
+      <MontoProtagonista color={c.text}>{valor}</MontoProtagonista>
     </View>
   )
 }
@@ -32,10 +32,10 @@ function Contador({ label, valor, color, activo, onPress }: { label: string; val
       accessibilityState={{ selected: activo }}
       onPress={onPress}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.fila, backgroundColor: activo ? c.brandSoft : c.surface }}
+      style={{ flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', paddingHorizontal: space[3] - BORDE_ELEGIDO, paddingVertical: space[2] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.border }) }}
     >
-      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: color ?? c.text }]}>{numero}</Text>
-      <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: color ?? (activo ? c.brandInk : c.text) }]}>{numero}</Text>
+      <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: activo ? c.brandInk : c.textSecondary }]}>{label}</Text>
     </Pressable>
   )
 }
@@ -137,7 +137,7 @@ export function TotalesDeStock({ resumen, conError, guardadoA, avisado = false, 
       {guardadoA && !avisado ? <AvisoGuardado guardadoA={guardadoA} /> : null}
       {filas.map((fila) => (
         <View key={fila[0].label} style={{ flexDirection: 'row', gap: space[2] }}>
-          {fila.map((t) => <Total key={t.label} label={t.label} valor={mostrarNumero(t.valor)} protagonista={t.label === 'Artículos'} />)}
+          {fila.map((t) => <Total key={t.label} label={t.label} valor={mostrarNumero(t.valor)} />)}
         </View>
       ))}
       {lista && valorCosto ? <ValorACosto depositoId={valorCosto.depositoId} avisado={avisado || !!guardadoA} /> : null}

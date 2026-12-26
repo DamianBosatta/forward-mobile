@@ -3,8 +3,7 @@ import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { ArrowLeft, Menu, type LucideIcon } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors, useIsDark } from '@/libs/theme'
-import { useResponsive } from '@/libs/useResponsive'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { AvisoSenalDebil } from './AvisoSenalDebil'
 import { Notice } from './Notice'
@@ -51,7 +50,7 @@ export interface TopBarAction {
   disabled?: boolean
   /** Texto junto al ícono (p. ej. "Transferir"): la acción pasa a ser una pastilla con ícono y texto. Sin él, solo ícono. */
   label?: string
-  /** Avisos sin leer: pastilla lime de 22 con el número en ink ("99+" desde 100); con 0 o sin valor no hay pastilla. */
+  /** Avisos sin leer: pastilla en tinta de 22 con el número ("99+" desde 100); con 0 o sin valor no hay pastilla. */
   badge?: number
 }
 
@@ -85,14 +84,14 @@ export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; c
   const colors = useColors()
   return (
     <View accessible accessibilityLabel={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.brand }} />
+      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.success }} />
       <Text style={{ ...(compacto ? typeScale.detalleCompacto : typeScale.secundario), color: colors.onTopBar }}>{texto}</Text>
     </View>
   )
 }
 
 /**
- * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya lime. Sin señal,
+ * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya teal. Sin señal,
  * el aviso global va debajo de la barra (propuesta de Inicio, frame 10), sobre el fondo de la pantalla.
  */
 export function TopBar({ title, subtitle, leading, actions = [], syncLabel, textoDerecha, tabs, lineasMultiples = false, logo = false, campo }: TopBarProps) {
@@ -101,8 +100,6 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
   const accionesEnEspera = useContext(AccionesEnEsperaContext)
   const reintentarConSenalDebil = useContext(AvisoSenalDebilContext)
   const insets = useSafeAreaInsets()
-  const oscuro = useIsDark()
-  const { isTablet } = useResponsive()
   const Lead = leading?.kind === 'atras' ? ArrowLeft : Menu
   const maxLineas = lineasMultiples ? 2 : 1
 
@@ -113,17 +110,13 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
         paddingTop: insets.top,
       }}
     >
-      {/* Tablet en claro: los íconos del sistema van claros por el menú fijo oscuro (app/_layout); acá la franja sigue ese color. */}
-      {isTablet && !oscuro ? (
-        <View testID="franja-barra-de-estado" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.panelOscuro }} />
-      ) : null}
       <View style={{ minHeight: 64, paddingVertical: space[1], flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>
         {leading ? (
           <PressableFx
             onPress={leading.onPress}
             accessibilityRole="button"
             accessibilityLabel={leading.kind === 'atras' ? 'Volver' : 'Abrir menú'}
-            style={{ width: TOCABLE, height: TOCABLE, borderRadius: radii.pastilla, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: TOCABLE, height: TOCABLE, borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
           >
             <Lead size={24} color={colors.onTopBarStrong} strokeWidth={2} />
           </PressableFx>
@@ -164,8 +157,8 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
             accessibilityState={{ disabled }}
             style={
               label
-                ? { minWidth: TOCABLE, height: TOCABLE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: colors.surface, opacity: disabled ? 0.4 : 1 }
-                : { width: TOCABLE, height: TOCABLE, borderRadius: radii.pastilla, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }
+                ? { minWidth: TOCABLE, height: TOCABLE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, opacity: disabled ? 0.4 : 1 }
+                : { width: TOCABLE, height: TOCABLE, borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }
             }
           >
             <Icono size={22} color={colors.onTopBarStrong} strokeWidth={2} />
@@ -189,7 +182,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderBottomWidth: 3,
-                borderBottomColor: tab.selected ? colors.lime : 'transparent',
+                borderBottomColor: tab.selected ? colors.brand : 'transparent',
               }}
             >
               <Text
@@ -227,7 +220,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
 /** Texto de la pastilla: el número, o "99+" desde 100. */
 export const textoInsignia = (n: number) => (n > 99 ? '99+' : String(n))
 
-/** Pastilla lime de 22 sobre la esquina del botón, texto ink con cifras tabulares. `bump` (1, 1.25, 1) cuando cambia el número. */
+/** Pastilla en tinta de 22 sobre la esquina del botón (`text` con número en `surface`, se invierte con el tema), cifras tabulares. `bump` (1, 1.25, 1) cuando cambia el número. */
 function InsigniaDeAviso({ valor }: { valor: number }) {
   const colors = useColors()
   const reducido = useReducedMotion()
@@ -244,9 +237,9 @@ function InsigniaDeAviso({ valor }: { valor: number }) {
   return (
     <Animated.View
       testID="topbar-insignia"
-      style={[{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pastilla, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }, estilo]}
+      style={[{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pastilla, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }, estilo]}
     >
-      <Text maxFontSizeMultiplier={1} style={{ ...typeScale.etiquetaChip, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+      <Text maxFontSizeMultiplier={1} style={{ ...typeScale.etiquetaChip, color: colors.surface, fontVariant: ['tabular-nums'] }}>
         {textoInsignia(valor)}
       </Text>
     </Animated.View>

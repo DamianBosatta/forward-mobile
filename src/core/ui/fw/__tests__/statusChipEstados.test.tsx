@@ -12,13 +12,13 @@ describe.each(['light', 'dark'] as const)('StatusChip: confirmado y entregado us
   it.each([
     ['confirmado', 'Confirmado'],
     ['entregado', 'Entregado'],
-  ] as const)('el chip %s pinta el token success con texto de estado, no lima ni teal', (estado, label) => {
+  ] as const)('el chip %s pinta el verde de estado suave, no lima ni teal', (estado, label) => {
     render(<StatusChip estado={estado} />)
     const fondo = StyleSheet.flatten(screen.getByLabelText(`Estado: ${label}`).props.style).backgroundColor
-    expect(fondo).toBe(c.success)
+    expect(fondo).toBe(c.chip[estado].bg)
     expect(fondo).not.toBe(c.lime)
     expect(fondo).not.toBe(c.teal)
-    expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(c.onState)
+    expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(c.chip[estado].text)
   })
 
   it('ningún chip de relleno usa el lima ni el teal de marca', () => {

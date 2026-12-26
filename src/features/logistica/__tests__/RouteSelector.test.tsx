@@ -56,7 +56,12 @@ describe.each(['light', 'dark'] as const)('RouteSelector: sistema y accesibilida
   ] as const)('el estado %s se muestra con el StatusChip de %s (colores del tema, no de BRAND)', (estado, label, chip) => {
     render(<RouteSelector routes={[{ ...(ruta('aaaaaaaa-1', 2) as object), estado } as never]} onSelect={jest.fn()} />)
     const fondo = StyleSheet.flatten(screen.getByLabelText(`Estado: ${label}`).props.style).backgroundColor
-    expect(fondo).toBe(c.chipFill[chip].bg)
+    expect(fondo).toBe(c.chip[chip].bg)
+  })
+
+  it('el rótulo "CONSOLA DEL CHOFER" va en gris: el teal de marca no marca rótulos', () => {
+    render(<RouteSelector routes={[ruta('aaaaaaaa-1', 2)]} onSelect={jest.fn()} />)
+    expect(StyleSheet.flatten(screen.getByText('CONSOLA DEL CHOFER').props.style).color).toBe(c.textSecondary)
   })
 
   it('la fila mide al menos 44 pt y su texto escala con la fuente del sistema', () => {

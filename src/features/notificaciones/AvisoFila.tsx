@@ -16,7 +16,7 @@ interface AvisoFilaProps {
   onDescartar?: () => void
   /**
    * 'fila' (por defecto): con borde (panel del calendario). 'tarjeta': tarjeta sin borde de la bandeja
-   * (FWD lote 6): tarjeta `surface` sin borde; el "Sin leer" lo marca la etiqueta lime, no el fondo.
+   * (FWD lote 6): tarjeta `surface` sin borde; el "Sin leer" va escrito, no lo marca el fondo.
    */
   variante?: 'fila' | 'tarjeta'
 }
@@ -42,10 +42,10 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         padding: space[4],
         minHeight: 48,
         borderRadius: variante === 'tarjeta' ? radii.tarjetaGrande : radii.tarjeta,
-        ...(variante === 'tarjeta' ? null : { borderWidth: 1, borderColor: aviso.leida ? c.border : c.brand }),
+        ...(variante === 'tarjeta' ? null : { borderWidth: 1, borderColor: aviso.leida ? c.border : c.borderStrong }),
         // Crítico: borde izquierdo rojo de 4 (maqueta `.av.crit`); la gravedad también va escrita en la etiqueta.
         ...(critico ? { borderLeftWidth: 4, borderLeftColor: c.danger } : null),
-        backgroundColor: variante === 'tarjeta' || aviso.leida ? c.surface : c.brandSoft,
+        backgroundColor: variante === 'tarjeta' || aviso.leida ? c.surface : c.surfaceAlt,
         overflow: 'hidden',
       }}
     >
@@ -56,18 +56,22 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         {/* Maqueta: "Área · hora" y la gravedad en una línea al pie. Lo no leído: el título en negrita y "Sin leer" escrito, sin pastilla. */}
         {/* "Aviso": todo en una línea (el texto se acorta con "…", la pastilla no baja). "Crítica": puede ir debajo, como en la maqueta. "Sin leer" va dentro del texto, después de la hora. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: critico ? 'wrap' : 'nowrap', columnGap: space[2], rowGap: space[1] }}>
-          <Text numberOfLines={critico ? undefined : 1} style={{ ...typeScale.etiqueta, color: c.textSecondary, flexShrink: 1 }}>
-            {area ? <Text style={{ color: estilo.color }}>{area}</Text> : null}
-            {area ? ' · ' : ''}
-            {cuando}
-            {!aviso.leida ? <Text style={{ color: c.brandInk }}>{' · Sin leer'}</Text> : null}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 }}>
+            {/* El punto es decorativo: lo que se lee es "Sin leer", escrito. */}
+            {!aviso.leida ? <View testID="punto-sin-leer" accessibilityElementsHidden importantForAccessibility="no" style={{ width: 6, height: 6, borderRadius: radii.pastilla, backgroundColor: c.text }} /> : null}
+            <Text numberOfLines={critico ? undefined : 1} style={{ ...typeScale.etiqueta, color: c.textSecondary, flexShrink: 1 }}>
+              {area ? <Text style={{ color: estilo.color }}>{area}</Text> : null}
+              {area ? ' · ' : ''}
+              {cuando}
+              {!aviso.leida ? <Text style={{ color: c.text }}>{' · Sin leer'}</Text> : null}
+            </Text>
+          </View>
           {critico ? <StatusChip estado="anulado" label="Crítica" /> : aviso.severidad === 'Aviso' ? <StatusChip estado="porAutorizar" label="Aviso" /> : null}
         </View>
         {destino.tipo === 'ruta' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: variante === 'tarjeta' ? space[8] : undefined }}>
-            <Text style={{ ...typeScale.cuerpoDestacado, color: variante === 'tarjeta' ? c.text : c.brandInk }}>{destino.etiqueta}</Text>
-            <ChevronRight size={18} color={variante === 'tarjeta' ? c.text : c.brandInk} />
+            <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{destino.etiqueta}</Text>
+            <ChevronRight size={18} color={c.brandInk} />
           </View>
         ) : null}
         {destino.tipo === 'web' ? (

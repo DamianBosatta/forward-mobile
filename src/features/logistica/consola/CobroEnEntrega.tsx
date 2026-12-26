@@ -144,7 +144,7 @@ function CuentaDelCliente({ deudaAnterior, factura, codigoFactura }: { deudaAnte
   )
 }
 
-/** "No paga": el mismo tamaño que las otras opciones, con relleno de peligro y texto ink porque todo queda como deuda. */
+/** "No paga": el mismo tamaño que las otras opciones, con contorno y texto de peligro porque todo queda como deuda. */
 function OpcionNoPaga({ onPress }: { onPress: () => void }) {
   const c = useColors()
   return (
@@ -153,11 +153,11 @@ function OpcionNoPaga({ onPress }: { onPress: () => void }) {
       accessibilityRole="radio"
       accessibilityLabel="No paga"
       accessibilityState={{ checked: false }}
-      android_ripple={{ color: c.ink }}
-      style={{ minHeight: 76, justifyContent: 'center', paddingHorizontal: space[5], paddingVertical: space[3], borderRadius: radii.fila, backgroundColor: c.dangerFill }}
+      android_ripple={{ color: c.border }}
+      style={{ minHeight: 76, justifyContent: 'center', paddingHorizontal: space[5], paddingVertical: space[3], borderRadius: radii.fila, backgroundColor: c.surface, borderWidth: 2, borderColor: c.chip.anulado.text }}
     >
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccionGrande, color: c.onState }}>No paga</Text>
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.onState }}>Todo queda en su cuenta corriente</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccionGrande, color: c.chip.anulado.text }}>No paga</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.chip.anulado.text }}>Todo queda en su cuenta corriente</Text>
     </PressableFx>
   )
 }
@@ -170,7 +170,7 @@ function BotonQuitar({ etiqueta, onPress }: { etiqueta: string; onPress: () => v
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       android_ripple={{ color: c.border }}
-      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.iconoBoton, backgroundColor: c.surfaceAlt }}
     >
       <X size={22} color={c.text} strokeWidth={3} />
     </PressableFx>

@@ -3,7 +3,7 @@ import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronRight, Plus } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, importe, useColors } from '@/libs/theme'
-import { formatImporte } from '@/core/ui/fw'
+import { formatImporte, MarcaDeCantidad } from '@/core/ui/fw'
 import type { ForwardColors } from '@/libs/theme'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { cantidadEnPresentacion, precioServidor, stockDeTarjeta, type LineaCarrito } from '../lib/carrito'
@@ -28,7 +28,7 @@ interface ProductoCatalogoCardProps {
 
 /**
  * Renglón compacto del catálogo de venta (maqueta aprobada, búsqueda compacta): foto de 56, marca y código, nombre,
- * stock con texto, precio y un "+" redondo (o la pastilla lima con lo que ya lleva). Todo el renglón abre la pantalla de
+ * stock con texto, precio y un "+" redondo (o la pastilla de elegido con lo que ya lleva). Todo el renglón abre la pantalla de
  * cantidad; con fragancias abre el selector. Sin stock se puede pedir: queda por autorizar.
  */
 export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
@@ -37,7 +37,7 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
   const c = useColors()
   const stock = stockDeTarjeta(p, verCantidades, enVivo)
   const sinStock = stock.nivel === 'sin'
-  const colorPunto = stock.nivel === 'hay' ? c.teal : stock.nivel === 'poco' ? c.warning : c.dangerFill
+  const colorPunto = stock.nivel === 'hay' ? c.success : stock.nivel === 'poco' ? c.warning : c.dangerFill
   const unitario = precioServidor(p)
   const conOferta = p.precioConOferta != null
   const padre = !!p.esPadreDeVariantes
@@ -96,14 +96,14 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[1] }}>
           {enPedido ? (
-            <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.ink }}>{cantidadEnPresentacion(p, cantidad)}</Text>
-            </View>
+            <MarcaDeCantidad testID={`fila-cantidad-${p.id}`} cargada>
+              <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.brandInk }}>{cantidadEnPresentacion(p, cantidad)}</Text>
+            </MarcaDeCantidad>
           ) : null}
           {enPedido && !padre ? null : (
-            <View testID={`${padre ? 'elegir-fragancias' : 'fila-mas'}-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: c.primaryBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Accion size={20} color={c.primaryFg} />
-            </View>
+            <MarcaDeCantidad testID={`${padre ? 'elegir-fragancias' : 'fila-mas'}-${p.id}`}>
+              <Accion size={20} color={c.brandInk} />
+            </MarcaDeCantidad>
           )}
         </View>
       </>}

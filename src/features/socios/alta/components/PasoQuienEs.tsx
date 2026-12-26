@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { maxFontScale, space, typeScale, useColors } from '@/libs/theme'
 import { cuitDigitosFaltantes, cuitEsValido, formatearCuit } from '@/libs/reglas'
-import { Button, Notice, Segmented } from '@/core/ui/fw'
+import { Button, Notice, Segmented, pesoRegular, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
@@ -73,8 +73,8 @@ export function PasoQuienEs({ alta }: { alta: Alta }) {
       />
 
       <View accessibilityRole="radiogroup" accessibilityLabel="Condición frente al IVA" style={{ gap: space[2] }}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, fontWeight: '600', color: c.text }}>
-          Condición frente al IVA <Text style={{ fontWeight: '400', color: c.textSecondary }}>(opcional)</Text>
+        <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>
+          Condición frente al IVA <Text style={{ ...pesoRegular, color: c.textSecondary }}>(opcional)</Text>
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {OPCIONES_IVA.map(o => (

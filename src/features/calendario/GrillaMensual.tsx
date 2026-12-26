@@ -1,6 +1,6 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { tituloDia, type MesGrilla } from './semana'
 import type { MarcaDeEntregas } from './entregas'
@@ -49,8 +49,8 @@ export function GrillaMensual({ mes, hoy, porDia, onElegirDia, entregas }: Props
                 android_ripple={{ color: c.surfaceAlt }}
                 style={{ flex: 1, minWidth: 0, minHeight: 64, padding: 3, gap: 3, backgroundColor: marca?.sinEntregas ? c.surfaceAlt : c.surface, opacity: d.delMes ? 1 : 0.5 }}
               >
-                <View style={{ width: 24, height: 24, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: esHoy ? c.lime : 'transparent' }}>
-                  <Text style={{ ...typeScale.etiqueta, color: esHoy ? c.ink : c.text }}>{d.numero}</Text>
+                <View style={{ minWidth: 24, minHeight: 24, alignSelf: 'flex-start', borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', ...fondoElegido(c, esHoy) }}>
+                  <Text style={{ ...typeScale.etiqueta, color: esHoy ? c.brandInk : c.text }}>{d.numero}</Text>
                 </View>
                 {marca?.feriado ? <Text numberOfLines={1} style={{ ...typeScale.etiqueta, color: c.textSecondary }}>Feriado</Text> : null}
                 {delDia.slice(0, MAX_POR_CELDA).map((e) => (

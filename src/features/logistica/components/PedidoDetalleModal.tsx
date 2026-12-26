@@ -38,7 +38,7 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
         <Animated.View
           entering={reducido ? undefined : FadeIn}
           exiting={reducido ? undefined : FadeOut}
-          style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' }}
+          style={{ ...StyleSheet.absoluteFill, backgroundColor: colors.veil }}
         >
           <TouchableOpacity style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
@@ -90,8 +90,8 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
                       borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: colors.border
                     }}
                   >
-                    <View style={{ minWidth: 44, height: 38, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.primary + '1A', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ ...typeScale.cuerpoDestacado, color: colors.primary }}>{it.cantidad}x</Text>
+                    <View style={{ minWidth: 44, height: 38, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ ...typeScale.cuerpoDestacado, color: colors.text }}>{it.cantidad}x</Text>
                     </View>
                     <Text style={{ flex: 1, ...typeScale.cuerpoDestacado, color: colors.text }}>{it.productoNombre}</Text>
                   </View>

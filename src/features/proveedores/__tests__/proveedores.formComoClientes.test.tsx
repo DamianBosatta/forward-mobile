@@ -7,7 +7,7 @@ import { ProveedorForm } from '@/features/proveedores/components/ProveedorForm'
 const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR } from '../lib/proveedor'
 import { api } from '@/core/api/client'
-import { radii, themeColors } from '@/libs/theme';
+import { fondoElegido, radii, themeColors } from '@/libs/theme';
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../../clientes/__testing__/ayuda'
 
@@ -54,15 +54,15 @@ it('cada grupo va en una tarjeta sin borde con su título', () => {
   }
 })
 
-it('la condición frente al IVA y la de pago son filas en pastilla con radio', async () => {
+it('la condición frente al IVA y la de pago son filas sueltas con radio de fila', async () => {
   renderConQuery(<ProveedorFormScreen />)
 
   for (const [grupo, opcion] of [['Condición frente al IVA', 'Monotributista'], ['Condición de pago (obligatoria para comprarle)', 'Día fijo del mes']]) {
     const radios = screen.getByLabelText(grupo)
     await userEvent.press(within(radios).getByRole('radio', { name: opcion }))
     const elegido = within(radios).getByRole('radio', { name: opcion })
-    // Receta FWD (proveedores-nuevo): la fila elegida va en teal con texto ink; el estado también va en el rol (no solo color).
-    expect(estilo(elegido)).toMatchObject({ backgroundColor: themeColors.light.teal, minHeight: 56, borderRadius: radii.fila })
+    // Receta FWD (proveedores-nuevo): la fila elegida lleva la marca de "elegido" (relleno suave y contorno teal); el estado también va en el rol (no solo color).
+    expect(estilo(elegido)).toMatchObject({ ...fondoElegido(themeColors.light, true), minHeight: 56, borderRadius: radii.fila })
     expect(within(elegido).getByTestId('marca-radio-elegida')).toBeTruthy()
     expect(elegido.props.accessibilityState).toMatchObject({ checked: true })
     const otra = within(radios).getAllByRole('radio').find(r => r !== elegido)!

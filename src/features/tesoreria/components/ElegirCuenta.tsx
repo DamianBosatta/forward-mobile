@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Landmark } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, formatImporte } from '@/core/ui/fw'
+import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import type { CuentaCorrienteResumenDto } from '@/libs/api-client/types'
 import { MarcaRadio } from '@/features/venta-nueva/components/MarcaRadio'
 
@@ -44,7 +45,7 @@ export function ElegirCuenta({ titulo, cuentas, valor, onCambio, extra, plano = 
           onPress={() => setAbierta(true)}
           style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[3], paddingVertical: space[2] }}
         >
-          <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface2 }}>
+          <View style={{ width: 48, height: 48, borderRadius: radii.cantidad, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface2 }}>
             <Landmark size={24} color={c.text} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -52,7 +53,7 @@ export function ElegirCuenta({ titulo, cuentas, valor, onCambio, extra, plano = 
             <Text style={[typeScale.cuerpoDestacado, { color: c.text }]} numberOfLines={1}>{elegida.label}</Text>
             {elegida.saldo ? <Text style={[typeScale.secundario, importe, { color: c.textSecondary }]}>{`Saldo ${elegida.saldo}`}</Text> : null}
           </View>
-          <Text style={[typeScale.secundario, { fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: '800', color: c.brandInk }]}>Cambiar</Text>
+          <Text style={[typeScale.secundario, pesoSemibold, { color: c.brandInk }]}>Cambiar</Text>
         </Pressable>
       </View>
     )
@@ -75,15 +76,15 @@ export function ElegirCuenta({ titulo, cuentas, valor, onCambio, extra, plano = 
               flexDirection: 'row',
               alignItems: 'center',
               gap: space[3],
-              paddingHorizontal: space[3],
+              paddingHorizontal: space[3] - BORDE_ELEGIDO,
               borderRadius: radii.fila,
-              backgroundColor: elegida ? c.brandSoft : plano ? 'transparent' : c.surface2,
+              ...fondoElegido(c, elegida, plano ? 'transparent' : c.surface2),
             }}
           >
             <View testID={elegida ? 'marca-radio-elegida' : 'marca-radio'}>
               <MarcaRadio elegido={elegida} />
             </View>
-            <Text style={{ ...(elegida ? typeScale.cuerpoDestacado : typeScale.cuerpo), flex: 1, color: c.text }}>{o.label}</Text>
+            <Text style={{ ...(elegida ? typeScale.cuerpoDestacado : typeScale.cuerpo), flex: 1, color: elegida ? c.brandInk : c.text }}>{o.label}</Text>
             {o.saldo ? <Text style={[typeScale.secundario, importe, { color: c.textSecondary }]}>{o.saldo}</Text> : null}
           </Pressable>
         )

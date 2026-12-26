@@ -4,7 +4,7 @@ import { SlidersHorizontal } from 'lucide-react-native'
 import { BottomSheet, Button, Field } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
-import { importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ESTADO_POR_DEFECTO, PERIODO_POR_DEFECTO, type FiltroEstado, type PeriodoVentas } from '../hooks/useVentasListaNueva'
 
 const PERIODOS: { value: PeriodoVentas; label: string }[] = [
@@ -63,10 +63,10 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
           accessibilityHint="Abre el período y el estado"
           onPress={() => setAbierta(true)}
           android_ripple={{ color: c.surfaceAlt }}
-          style={{ height: 56, minWidth: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: hayAlgo ? c.primaryBg : c.surface2 }}
+          style={{ height: 56, minWidth: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, hayAlgo, c.surface2) }}
         >
-          <SlidersHorizontal size={18} color={hayAlgo ? c.primaryFg : c.text} />
-          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: hayAlgo ? c.primaryFg : c.text }]}>{etiqueta}</Text>
+          <SlidersHorizontal size={18} color={hayAlgo ? c.brandInk : c.text} />
+          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: hayAlgo ? c.brandInk : c.text }]}>{etiqueta}</Text>
         </PressableFx>
       </View>
 
@@ -92,9 +92,9 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
                     accessibilityState={{ selected: sel }}
                     onPress={() => onEstado(e.value)}
                     android_ripple={{ color: c.surfaceAlt }}
-                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, backgroundColor: sel ? c.primaryBg : c.surface2 }}
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.boton, ...fondoElegido(c, sel, c.surface2) }}
                   >
-                    <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: sel ? c.primaryFg : c.text }]}>{e.label}</Text>
+                    <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: sel ? c.brandInk : c.text }]}>{e.label}</Text>
                     {e.value === 'PendienteAutorizacion' && porAutorizar ? (
                       <View style={{ minWidth: 20, height: 20, paddingHorizontal: space[1], borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.warning }}>
                         <Text style={[typeScale.etiquetaChip, cifras, { color: c.onState }]}>{porAutorizar}</Text>

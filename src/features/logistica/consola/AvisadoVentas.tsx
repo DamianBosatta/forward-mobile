@@ -38,7 +38,7 @@ export function AvisadoVentas({ claveCola = null, onCerrar, ...paso }: Props) {
     <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onCerrar} testID="avisado-ventas-modal">
       <View accessibilityLabel="Avisamos a Ventas" style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, padding: space[4], gap: space[3], justifyContent: 'center', alignItems: 'center', ...columna }}>
-          <CircleCheck size={56} color={c.brandInk} strokeWidth={2.5} />
+          <CircleCheck size={56} color={c.chip.entregado.text} strokeWidth={2.5} />
           <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, textAlign: 'center' }}>Listo, avisamos a Ventas</Text>
           <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>{paso.siguiente ? 'Lo reprograman. Seguís con la próxima parada.' : `Lo reprograman. ${TEXTO_ULTIMA_PARADA}`}</Text>
           {guardado ? (

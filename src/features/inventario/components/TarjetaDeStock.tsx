@@ -27,17 +27,17 @@ export function FotoDeProducto({ imageUrl, alto }: { imageUrl?: string | null; a
 }
 
 /**
- * Bloque "disponible" (spec FWD §5, bloque de cantidad): lima con stock, warning "En alerta", danger "Sin stock".
- * Texto siempre `ink` y el estado siempre escrito.
+ * Bloque "disponible" (bloque de cantidad): neutro con stock; fondo suave de atención "En alerta" y de peligro
+ * "Sin stock", con el estado siempre escrito.
  */
 export function BloqueDisponible({ cantidad, estado, numero = 0 }: { cantidad: string; estado: 'entregado' | 'porAutorizar' | 'anulado' | null; numero?: number }) {
   const c = useColors()
-  const fondo = estado === 'porAutorizar' ? c.warning : estado === 'anulado' ? c.dangerFill : c.lime
+  const tono = estado === 'porAutorizar' ? c.chip.porAutorizar : estado === 'anulado' ? c.chip.anulado : { bg: c.surfaceAlt, text: c.text }
   const palabra = leyendaDeDisponible(estado ?? 'entregado', numero)
   return (
-    <View accessible={false} style={{ minWidth: 88, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radii.cantidad, backgroundColor: fondo }}>
-      <Text style={[typeScale.seccionGrande, importe, { color: c.ink }]}>{cantidad}</Text>
-      <Text maxFontSizeMultiplier={1.3} style={[typeScale.etiquetaChip, { color: c.ink }]}>{palabra}</Text>
+    <View accessible={false} style={{ minWidth: 88, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radii.cantidad, backgroundColor: tono.bg }}>
+      <Text style={[typeScale.titulo, importe, { color: tono.text }]}>{cantidad}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={[typeScale.etiquetaChip, { color: tono.text }]}>{palabra}</Text>
     </View>
   )
 }
@@ -68,7 +68,7 @@ export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
       accessibilityLabel={`${item.producto}, disponible: ${disponible}${alerta ? ', en alerta de stock' : sinStock ? ', sin stock' : ''}`}
       onPress={() => onPress(item)}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, overflow: 'hidden', backgroundColor: c.surface }}
+      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
     >
       <FotoDeProducto imageUrl={item.imageUrl} alto={72} />
       {/* flex 1: the identity absorbs the free height so every card's quantity block sits at the same bottom line */}
@@ -95,7 +95,7 @@ export function TarjetaDeLinea({ item, onPress, abierta, onAlternar }: TarjetaLi
   const c = useColors()
   const disponible = mostrarNumero(item.cantidadDisponible ?? 0)
   return (
-    <View style={{ flex: 1, minWidth: 0, borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, padding: space[3], gap: space[2] }}>
+    <View style={{ flex: 1, minWidth: 0, borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, padding: space[3], gap: space[2] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.producto}, total en stock: ${disponible}`}
@@ -150,7 +150,7 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
   const c = useColors()
   const chip = chipDeFilaStock(item)
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radii.campo, paddingHorizontal: space[3] }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.campo, borderWidth: 1, borderColor: c.border, paddingHorizontal: space[3] - 1 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.producto}, ${item.codigoPropio}`}

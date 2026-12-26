@@ -1,9 +1,11 @@
 import React from 'react'
+import { Switch } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { Fingerprint, Lock } from 'lucide-react-native'
 import { themeColors } from '@/libs/theme'
 import { Button, FilaDeAjuste, FilaInterruptor } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
+import { contraste } from '../__testing__/contraste'
 
 afterEach(() => conTema('light'))
 
@@ -59,5 +61,16 @@ describe('Button peligroContorno', () => {
     expect(b.backgroundColor).toBe(c.surface)
     expect(b.borderColor).toBe(c.chip.anulado.text)
     expect(estilo(screen.getByText('Cerrar sesión')).color).toBe(c.chip.anulado.text)
+  })
+})
+
+describe('FilaInterruptor, dirección C', () => {
+  it.each(TEMAS)('tema %s: el interruptor apagado se distingue de su riel (3:1)', (tema) => {
+    conTema(tema)
+    render(<FilaInterruptor titulo="Entrar con huella" apoyo="Apagada" prendido={false} onChange={jest.fn()} />)
+    const sw = screen.UNSAFE_getByType(Switch)
+    expect(contraste(sw.props.thumbColor, sw.props.trackColor.false)).toBeGreaterThanOrEqual(3)
+    // iOS pinta la pista apagada con `ios_backgroundColor`, no con `trackColor.false`.
+    expect(sw.props.ios_backgroundColor).toBe(sw.props.trackColor.false)
   })
 })

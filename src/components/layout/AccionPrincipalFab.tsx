@@ -37,7 +37,7 @@ export function useEspacioBajoLaAccion(seccion: SeccionPrincipal, base: number):
 }
 
 /**
- * El "+" de la tablet: pastilla lime con la etiqueta de la acción, abajo a la derecha de quien la monte (el panel de
+ * El "+" de la tablet: pastilla teal con la etiqueta de la acción, abajo a la derecha de quien la monte (el panel de
  * la lista, para que no tape el detalle). En teléfono no dibuja nada: ahí la acción va al centro de la barra inferior.
  */
 export function AccionPrincipalFab({ seccion }: { seccion: SeccionPrincipal }) {

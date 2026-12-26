@@ -44,8 +44,8 @@ export function TarjetaDeudores({ estado, datos, onPress, onReintentar }: Props)
   const contenido = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.dangerFill, alignItems: 'center', justifyContent: 'center' }}>
-          <TriangleAlert size={22} color={c.onState} strokeWidth={2} />
+        <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.chip.anulado.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <TriangleAlert size={22} color={c.chip.anulado.text} strokeWidth={2} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[typeScale.tituloTarjeta, { color: c.text }]}>Deudores</Text>

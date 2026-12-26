@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { formatImporte } from '@/core/ui/fw'
-import { maxFontScale, themeColors, typeScale, useThemeStore } from '@/libs/theme'
+import { maxFontScale, themeColors, typeScale, useThemeStore, radii, BORDE_ELEGIDO } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
 import { cajaDe6, producto } from '../__testing__/producto'
 
@@ -60,14 +60,14 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.UNSAFE_queryByType(require('expo-image').Image)).toBeNull()
   })
 
-  it('normal: stock con texto, presentación, precio con "por unidad" y "+" redondo de 36', () => {
+  it('normal: stock con texto, presentación, precio con "por unidad" y "+" cuadrado redondeado de 36', () => {
     const p = cajaDe6({ disponible: 10, puedeVenderse: true, precioVenta: 100 })
     fila(p)
     expect(screen.getByText('Hay stock')).toBeTruthy()
     expect(screen.getByText('Bulto x 6 u')).toBeTruthy()
     expect(screen.getByText('$ 100,00')).toBeTruthy()
     expect(screen.getByText('por unidad')).toBeTruthy()
-    expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 36, height: 36, backgroundColor: t.primaryBg })
+    expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 36, height: 36, backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: t.brand, borderRadius: radii.cantidad })
   })
 
   it('como la maqueta: precio, "por unidad" y el "+" apilados en una sola columna a la derecha, así el nombre tiene lugar', () => {
@@ -123,7 +123,7 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
   it('con justo el mínimo no es poco stock: es poco recién por debajo', () => {
     fila(producto({ disponible: 5, stockMinimo: 5 }), { verCantidades: true })
     expect(screen.getByText('Quedan 5 u')).toBeTruthy()
-    expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.teal })
+    expect(screen.getByTestId('stock-punto-p1')).toHaveStyle({ backgroundColor: t.success })
   })
 
   it('stock y presentación son un solo texto que ocupa el ancho: sueltos, Android los mide justos y "Sin stock" se leía "Sin"', () => {
@@ -172,14 +172,14 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
   })
 
   describe('ya está en el pedido', () => {
-    it('la pastilla lima con la cantidad reemplaza al "+", y la línea dice sus unidades', async () => {
+    it('la pastilla de elegido con la cantidad reemplaza al "+", y la línea dice sus unidades', async () => {
       const onAbrirOferta = jest.fn()
       const p = cajaDe6()
       fila(p, { ...enPedido(p, 12), onAbrirOferta })
       expect(screen.getByText('2 bultos')).toBeTruthy()
       expect(screen.queryByTestId('fila-mas-p6')).toBeNull()
       expect(screen.getByTestId('linea-resumen-p6').props.children).toBe('12 unidades')
-      expect(StyleSheet.flatten(screen.getByTestId('fila-cantidad-p6').props.style)).toMatchObject({ backgroundColor: t.lime, height: 36 })
+      expect(StyleSheet.flatten(screen.getByTestId('fila-cantidad-p6').props.style)).toMatchObject({ backgroundColor: t.brandSoft, borderColor: t.brand, borderWidth: BORDE_ELEGIDO, height: 36, borderRadius: radii.cantidad })
       await userEvent.press(screen.getByRole('button', { name: `Editar ${p.nombre}` }))
       expect(onAbrirOferta).toHaveBeenCalledWith(p)
     })

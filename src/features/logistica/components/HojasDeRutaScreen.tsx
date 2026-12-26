@@ -24,25 +24,22 @@ const FILTROS = [
 
 const entregas = (n: number) => `${n} ${n === 1 ? 'entrega' : 'entregas'}`
 
-/** Bloque de cantidad de la fila (receta .qty del FWD): lime con texto ink; en una hoja hecha, tinta con texto lime. */
-function BloqueEntregas({ cantidad, hecha }: { cantidad: number; hecha: boolean }) {
+/** Bloque de cantidad de la fila: neutro, porque es una cantidad y no un estado. */
+function BloqueEntregas({ cantidad }: { cantidad: number }) {
   const c = useColors()
-  const texto = hecha ? c.lime : c.ink
   return (
-    <View accessible={false} testID="bloque-entregas" style={{ width: 76, height: 60, paddingHorizontal: space[1], borderRadius: radii.cantidad, backgroundColor: hecha ? c.ink : c.lime, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: texto }]}>{cantidad}</Text>
-      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: texto }]}>{cantidad === 1 ? 'entrega' : 'entregas'}</Text>
+    <View accessible={false} testID="bloque-entregas" style={{ width: 76, height: 60, paddingHorizontal: space[1], borderRadius: radii.cantidad, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: c.text }]}>{cantidad}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: c.textSecondary }]}>{cantidad === 1 ? 'entrega' : 'entregas'}</Text>
     </View>
   )
 }
 
-/** Fila con su propia tarjeta (radii.fila, sin bordes); la hoja Finalizada usa la receta "hecho": teal con texto ink. */
+/** Fila con su propia tarjeta neutra de línea fina; que la hoja esté finalizada lo dice su chip de estado. */
 const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: HojaRutaListItemDto; indice: number; onAbrir: (id: string) => void }) {
   const c = useColors()
   const estado = resolverEstadoHojaRuta(hoja.estado)
-  const hecha = estado?.info.tono === 'entregada'
   const etiqueta = estado ? (estado.nombre === 'EnCurso' ? 'En curso' : estado.info.etiqueta) : null
-  const apagado = hecha ? c.ink : c.textSecondary
   return (
     <Entrada tipo="fila" indice={indice} style={{ marginBottom: space[2] }}>
       <PressableFx
@@ -50,16 +47,16 @@ const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: H
         accessibilityLabel={`Hoja ${hoja.codigo}, ${hoja.choferNombre}, ${hoja.vehiculoPatente}, ${entregas(hoja.cantidadParadas)}`}
         onPress={() => onAbrir(hoja.id)}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.fila, backgroundColor: hecha ? c.teal : c.surface }}
+        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.fila, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
       >
-        <BloqueEntregas cantidad={hoja.cantidadParadas} hecha={hecha} />
+        <BloqueEntregas cantidad={hoja.cantidadParadas} />
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <Text style={[typeScale.secundario, { color: apagado }]} numberOfLines={1}>{[hoja.codigo, fechaCorta(hoja.fechaSalida)].filter(Boolean).join(' · ')}</Text>
-          <Text style={[typeScale.cuerpoDestacado, { color: hecha ? c.ink : c.text }]} numberOfLines={1}>{hoja.choferNombre}</Text>
-          <Text style={[typeScale.secundario, { color: apagado }]} numberOfLines={1}>{`Vehículo ${hoja.vehiculoPatente}`}</Text>
+          <Text style={[typeScale.secundario, { color: c.textSecondary }]} numberOfLines={1}>{[hoja.codigo, fechaCorta(hoja.fechaSalida)].filter(Boolean).join(' · ')}</Text>
+          <Text style={[typeScale.cuerpoDestacado, { color: c.text }]} numberOfLines={1}>{hoja.choferNombre}</Text>
+          <Text style={[typeScale.secundario, { color: c.textSecondary }]} numberOfLines={1}>{`Vehículo ${hoja.vehiculoPatente}`}</Text>
         </View>
-        {estado && etiqueta ? <StatusChip estado={CHIP_DE_TONO[estado.info.tono] ?? 'pendiente'} label={etiqueta} sobreTeal={hecha} /> : null}
-        <ChevronRight size={20} color={apagado} />
+        {estado && etiqueta ? <StatusChip estado={CHIP_DE_TONO[estado.info.tono] ?? 'pendiente'} label={etiqueta} /> : null}
+        <ChevronRight size={20} color={c.textSecondary} />
       </PressableFx>
     </Entrada>
   )

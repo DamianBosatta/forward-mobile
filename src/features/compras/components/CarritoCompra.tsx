@@ -81,7 +81,7 @@ export function CarritoCompra({ lineas, onEditarProductos, onAbrirLinea, gastosT
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Agregar productos" onPress={onEditarProductos}
         android_ripple={{ color: c.surface2 }}
-        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.pastilla, borderWidth: 1, borderStyle: 'dashed', borderColor: c.textSecondary }}>
+        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.boton, borderWidth: 1, borderStyle: 'dashed', borderColor: c.textSecondary }}>
         <Plus size={20} color={c.text} />
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Agregar productos</Text>
       </Pressable>

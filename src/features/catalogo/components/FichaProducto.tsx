@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { ChevronRight, Package } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { Button, Notice, StatusChip, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -129,11 +129,9 @@ export function FichaProducto({
                 alignItems: 'center',
                 gap: space[2],
                 minHeight: 48,
-                paddingHorizontal: space[3],
-                paddingVertical: space[2],
-                backgroundColor: f.destacada ? c.brandSoft : 'transparent',
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: c.border,
+                ...(f.destacada
+                  ? { ...fondoElegido(c, true), borderRadius: radii.campo, paddingHorizontal: space[3] - BORDE_ELEGIDO, paddingVertical: space[2] - BORDE_ELEGIDO }
+                  : { paddingHorizontal: space[3], paddingVertical: space[2], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }),
               }}
             >
               <Text style={[f.destacada ? typeScale.cuerpoDestacado : typeScale.cuerpo, { flex: 1, color: f.destacada ? c.brandInk : c.text }]}>{f.label}</Text>

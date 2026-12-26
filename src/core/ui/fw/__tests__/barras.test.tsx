@@ -58,7 +58,7 @@ describe('TopBar', () => {
     render(<TopBar title="Inicio" leading={{ kind: 'menu', onPress: jest.fn() }} syncLabel="Guardado" />)
     expect(screen.getByRole('button', { name: 'Abrir menú' })).toBeTruthy()
     expect(estilo(screen.getByRole('header')).color).toBe(c.onTopBarStrong)
-    expect(estilo(screen.getByTestId('topbar-sync-dot')).backgroundColor).toBe(c.brand)
+    expect(estilo(screen.getByTestId('topbar-sync-dot')).backgroundColor).toBe(c.success)
   })
 })
 
@@ -111,12 +111,12 @@ describe('Notice', () => {
     expect(screen.getByText(/Va a quedar por autorizar/)).toHaveTextContent('Tu tope es 10 %. Va a quedar por autorizar.')
   })
 
-  it.each(TEMAS)('tema %s: texto e ícono en tinta sobre el relleno de estado', (tema) => {
+  it.each(TEMAS)('tema %s: texto en tinta e ícono del estado sobre el relleno suave', (tema) => {
     conTema(tema)
     const c = themeColors[tema]
     render(<Notice tone="exito" testID="aviso">Pedido guardado.</Notice>)
-    expect(estilo(screen.getByTestId('aviso')).backgroundColor).toBe(c.teal)
-    expect(estilo(screen.getByText('Pedido guardado.')).color).toBe(c.ink)
-    expect(screen.UNSAFE_getByType(CircleCheck).props.color).toBe(c.ink)
+    expect(estilo(screen.getByTestId('aviso')).backgroundColor).toBe(c.aviso.exito.fondo)
+    expect(estilo(screen.getByText('Pedido guardado.')).color).toBe(c.aviso.exito.texto)
+    expect(screen.UNSAFE_getByType(CircleCheck).props.color).toBe(c.aviso.exito.icono)
   })
 })

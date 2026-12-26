@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { onlineManager } from '@tanstack/react-query'
 import { Text, View } from 'react-native'
 import { FileText, Lock } from 'lucide-react-native'
-import { FONT, space, typeScale, useColors } from '@/libs/theme'
-import { BottomSheet, Button, Fab, Notice, Segmented } from '@/core/ui/fw'
+import { space, typeScale, useColors } from '@/libs/theme'
+import { BottomSheet, Button, Fab, Notice, Segmented, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { RequirePermission } from '@/core/ui'
@@ -147,7 +147,7 @@ function ExportarCatalogoPdf({ busqueda, soloConStock, conOferta, categoriaId, t
     setGenerando(false)
   }
 
-  const titulo = [typeScale.secundario, { color: c.text, fontFamily: FONT.semibold, fontWeight: '600' as const }]
+  const titulo = [typeScale.secundario, pesoSemibold, { color: c.text }]
   const ayuda = [typeScale.secundario, { color: c.textSecondary }]
 
   return (

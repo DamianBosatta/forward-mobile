@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface SegmentedOption<T extends string> {
@@ -14,18 +14,11 @@ interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   accessibilityLabel: string
-  /** `sobreTeal`: dentro de una tarjeta teal (producto en la compra): píldora `ink` y el elegido en lima con texto `ink`. */
-  tono?: 'normal' | 'sobreTeal'
 }
 
-/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido pasa a botón principal con tilde. Variante `sobreTeal`: píldora `ink` con el elegido en lima. */
-export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel, tono = 'normal' }: SegmentedProps<T>) {
+/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido lleva la marca de "elegido" (`fondoElegido`) y tilde. */
+export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const colors = useColors()
-  const sobreTeal = tono === 'sobreTeal'
-  const fondo = sobreTeal ? colors.ink : colors.surfaceAlt
-  const fondoElegido = sobreTeal ? colors.lime : colors.primaryBg
-  const textoElegido = sobreTeal ? colors.ink : colors.primaryFg
-  const textoComun = sobreTeal ? colors.onPanelOscuro : colors.textMuted
 
   return (
     <View
@@ -37,8 +30,8 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
         flexWrap: 'wrap',
         gap: space[1],
         padding: space[1],
-        backgroundColor: fondo,
-        borderRadius: radii.tarjetaGrande,
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: radii.segmento,
       }}
     >
       {options.map((op) => {
@@ -58,20 +51,20 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               gap: space[1],
               flexShrink: 0,
               minHeight: 44,
-              borderRadius: radii.pastilla,
+              borderRadius: radii.segmentoInterno,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: space[1],
-              backgroundColor: elegido ? fondoElegido : 'transparent',
+              paddingHorizontal: space[1] - BORDE_ELEGIDO,
+              ...fondoElegido(colors, elegido),
             }}
           >
-            {elegido ? <Check size={16} color={textoElegido} strokeWidth={2.5} /> : null}
+            {elegido ? <Check size={16} color={colors.brandInk} strokeWidth={2.5} /> : null}
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={maxFontScale}
               style={{
                 ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo),
-                color: elegido ? textoElegido : textoComun,
+                color: elegido ? colors.brandInk : colors.textMuted,
               }}
             >
               {op.label}

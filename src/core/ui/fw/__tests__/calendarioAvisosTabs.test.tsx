@@ -16,7 +16,7 @@ describe.each(['light', 'dark'] as const)('CalendarioAvisosTabs (%s)', (modo) =>
     const calendario = screen.getByRole('tab', { name: 'Calendario' })
     expect(avisos.props.accessibilityState.selected).toBe(true)
     expect(calendario.props.accessibilityState.selected).toBe(false)
-    expect(estilo(avisos).backgroundColor).toBe(c.primaryBg)
+    expect(estilo(avisos).backgroundColor).toBe(c.brandSoft)
     expect(estilo(calendario).backgroundColor).toBe('transparent')
     expect(estilo(avisos).minHeight).toBeGreaterThanOrEqual(44)
     expect(estilo(screen.getByTestId('vista-calendario-avisos')).backgroundColor).toBe(c.surface)

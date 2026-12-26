@@ -86,7 +86,7 @@ export function AvisoGuardarAntesDeSalirHost() {
   return (
     <BottomSheet visible={!!abierto} onClose={() => { if (!ocupado) cerrar(false) }} accessibilityLabel={TITULO_GUARDAR_ANTES_DE_SALIR}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <IconoEnCuadro icono={Save} fondo={c.lime} color={c.ink} testID="aviso-salida-icono" />
+        <IconoEnCuadro icono={Save} fondo={c.brandSoft} color={c.brandInk} testID="aviso-salida-icono" />
         <View style={{ flex: 1, gap: space[1] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{TITULO_GUARDAR_ANTES_DE_SALIR}</Text>
           <Text style={{ ...typeScale.secundario, color: c.textMuted }}>
@@ -97,7 +97,7 @@ export function AvisoGuardarAntesDeSalirHost() {
       {resumen ? <TarjetaDeResumen resumen={resumen} /> : null}
       {error ? <Notice tone="peligro" testID="aviso-salida-error">{error}</Notice> : null}
       <View style={{ gap: space[2] }}>
-        <Button variant="listo" label="Guardar borrador" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.guardar, ERROR_AL_GUARDAR_BORRADOR) }} />
+        <Button variant="primario" label="Guardar borrador" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.guardar, ERROR_AL_GUARDAR_BORRADOR) }} />
         <Button variant="secundario" label="Seguir editando" disabled={ocupado} onPress={() => cerrar(false)} />
         <Button variant="peligroContorno" label="Descartar" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.descartar, ERROR_AL_DESCARTAR_BORRADOR) }} />
       </View>

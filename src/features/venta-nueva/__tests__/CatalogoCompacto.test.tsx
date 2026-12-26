@@ -2,9 +2,10 @@ import React from 'react'
 import { Keyboard } from 'react-native'
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { themeColors, useThemeStore } from '@/libs/theme'
+import { radii, themeColors, useThemeStore } from '@/libs/theme'
 import { CatalogoVenta } from '../components/CatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 const mockDims = jest.fn()
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDims() }))
@@ -20,6 +21,11 @@ describe.each(['light', 'dark'] as const)('CatalogoVenta con el teclado de la b�
   })
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
   const campo = () => screen.getByLabelText('Producto, marca o código')
+
+  it('el buscador es un rectángulo redondeado con el borde de los campos', () => {
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} />)
+    expect(cajaDe(screen.getByLabelText('Producto, marca o código'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors[modo].borderStrong })
+  })
 
   it('avisa cuando el foco entra y sale del buscador', () => {
     const onBuscando = jest.fn()

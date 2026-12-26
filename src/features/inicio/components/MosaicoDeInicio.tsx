@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 
-/** Mosaico de grilla (receta `.tile`, radio 28, sin borde): etiqueta arriba y la cifra en `accentText`; con destino, una flecha y 44 pt como mínimo. */
+/** Mosaico de grilla (receta `.tile`, radio 28, sin borde): etiqueta arriba y la cifra en el color del texto; con destino, una flecha y 44 pt como mínimo. */
 export function MosaicoDeInicio({ etiqueta, valor, onPress }: { etiqueta: string; valor: string; onPress?: () => void }) {
   const c = useColors()
   const estilo = { flex: 1, minWidth: 0, minHeight: 96, paddingVertical: space[4], paddingHorizontal: space[5], gap: space[2], justifyContent: 'space-between' as const, borderRadius: radii.tile, backgroundColor: c.surface }
@@ -14,7 +14,7 @@ export function MosaicoDeInicio({ etiqueta, valor, onPress }: { etiqueta: string
         <Text style={[typeScale.secundario, { color: c.textSecondary, flexShrink: 1 }]} numberOfLines={2}>{etiqueta}</Text>
         {onPress ? <ChevronRight size={18} color={c.textSecondary} strokeWidth={2} /> : null}
       </View>
-      <Text style={[typeScale.titulo, cifras, { color: c.accentText }]} numberOfLines={1} adjustsFontSizeToFit>{valor}</Text>
+      <Text style={[typeScale.titulo, cifras, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{valor}</Text>
     </>
   )
   if (onPress) {

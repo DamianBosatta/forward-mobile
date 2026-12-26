@@ -1,5 +1,6 @@
 import React from 'react'
-import { Alert, Linking } from 'react-native'
+import { Alert, Linking, StyleSheet } from 'react-native'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -61,6 +62,15 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 describe('venta guardada (PR 2.9)', () => {
+  it.each(['light', 'dark'] as const)('el resumen es una tarjeta neutra y el tilde usa el color de hecho (%s)', async (modo) => {
+    useThemeStore.setState({ mode: modo })
+    pantalla()
+    const c = themeColors[modo]
+    expect(StyleSheet.flatten((await screen.findByTestId('venta-guardada-resumen')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten(screen.getByTestId('venta-guardada-marca').props.style).backgroundColor).toBe(c.aviso.exito.fondo)
+    useThemeStore.setState({ mode: 'system' })
+  })
+
   it('muestra el número, el cliente por dirección, el resumen, el total y lo que dijo el servidor; Listo vuelve a la lista', async () => {
     pantalla('Quedó por autorizar porque un descuento supera tu tope. Te avisamos cuando lo resuelvan.')
     expect(await screen.findByText('Venta A00419 guardada')).toBeTruthy()

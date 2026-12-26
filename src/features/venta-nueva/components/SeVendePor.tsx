@@ -1,6 +1,6 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import { rotuloDeModo, type ModoCantidad, type Presentacion } from '../lib/presentacion'
 
 interface Props {
@@ -21,8 +21,8 @@ export function SeVendePor({ presentacion, modo, onCambiar, compacto = false }: 
         const activo = modo === m
         return (
           <Pressable key={m} accessibilityRole="button" accessibilityLabel={rotuloDeModo(presentacion, m)} accessibilityState={{ selected: activo }} onPress={() => onCambiar(m)}
-            style={{ minHeight: compacto ? 32 : 40, paddingHorizontal: space[3], borderRadius: radii.campo, justifyContent: 'center', backgroundColor: activo ? c.action : 'transparent' }}>
-            <Text style={{ ...(compacto ? typeScale.secundario : typeScale.cuerpoDestacado), color: activo ? c.onAction : c.textSecondary }}>{rotuloDeModo(presentacion, m)}</Text>
+            style={{ minHeight: compacto ? 32 : 40, paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.campo, justifyContent: 'center', ...fondoElegido(c, activo) }}>
+            <Text style={{ ...(compacto ? typeScale.secundario : typeScale.cuerpoDestacado), color: activo ? c.brandInk : c.textSecondary }}>{rotuloDeModo(presentacion, m)}</Text>
           </Pressable>
         )
       })}

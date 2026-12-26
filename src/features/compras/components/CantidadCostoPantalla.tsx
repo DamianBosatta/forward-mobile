@@ -2,7 +2,8 @@ import React, { useState } from 'react'
 import { Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { Package, Trash2 } from 'lucide-react-native'
 import { Image as ExpoImage } from 'expo-image'
-import { FONT, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import { Button, Field, Notice, PieFijo, Segmented, TopBar, formatImporte } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { Redondo } from '@/features/venta-nueva/components/ProductoCatalogoCard'
@@ -91,7 +92,7 @@ function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: Linea
 
             <Text style={{ ...typeScale.seccion, color: c.text }}>Cantidad</Text>
             <View style={{ gap: space[1] }}>
-              <Text style={{ ...typeScale.secundario, fontFamily: FONT.semibold, color: c.text }}>Se compra por</Text>
+              <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Se compra por</Text>
               <Segmented accessibilityLabel="Unidad de compra" value={unidad} onChange={setUnidad}
                 options={opciones.map((o) => ({ value: o.unidad, label: rotulo(o) }))} />
             </View>
