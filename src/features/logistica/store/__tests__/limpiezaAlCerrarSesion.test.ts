@@ -98,13 +98,29 @@ describe('the trip at logout', () => {
     expect(mockPasos[mockPasos.length - 1]).toBe('oferta de huella')
   })
 
-  it.each([
+  const FALLAS = [
     ['throws', () => { throw new Error('disco') }],
     ['rejects', () => Promise.reject(new Error('disco'))],
-  ])('deleting the trip that %s rejects the logout and stops the steps after it', async (_caso, falla) => {
+  ] as const
+
+  it.each(FALLAS)('deleting the trip that %s rejects the logout and stops the steps after it', async (_caso, falla) => {
     jest.spyOn(useLogisticaStore.persist, 'clearStorage').mockImplementation(falla as never)
     await expect(cerrarSesion({ forzado: true })).rejects.toThrow('disco')
     expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco', 'viaje'])
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it.each(FALLAS)('deleting the sheet that %s rejects the logout and stops the steps after it', async (_caso, falla) => {
+    jest.spyOn(useHojaRutaGuardada.persist, 'clearStorage').mockImplementation(falla as never)
+    await expect(cerrarSesion({ forzado: true })).rejects.toThrow('disco')
+    expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco', 'viaje', 'viaje en disco'])
+  })
+
+  it('a reset that throws rejects the logout before the trip and the sheet are deleted', async () => {
+    jest.spyOn(useLogisticaStore.getState(), 'reset').mockImplementation(() => { throw new Error('memoria') })
+    await expect(cerrarSesion({ forzado: true })).rejects.toThrow('memoria')
+    expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco'])
+    expect(useLogisticaStore.persist.clearStorage).not.toHaveBeenCalled()
+    expect(useHojaRutaGuardada.persist.clearStorage).not.toHaveBeenCalled()
   })
 })
