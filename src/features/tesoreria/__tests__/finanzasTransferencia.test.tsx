@@ -5,6 +5,7 @@ import { fireEvent, screen, userEvent, within } from '@testing-library/react-nat
 import { Transferencia } from '../components/Transferencia'
 import { api } from '@/core/api/client'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
+import { fondoElegido, themeColors, useThemeStore } from '@/libs/theme'
 
 /** Propuesta "Finanzas como venta", frames 10 a 13 (Transferencia). */
 
@@ -123,4 +124,34 @@ it('el cuerpo de un retiro no cambia: sin destino, con quién se la lleva y "Op.
   expect(post.mock.calls[0]).toEqual(['/api/v1/movimientos-internos', {
     tipoMovimientoInternoId: 't-re', cuentaOrigenId: 'caja', cuentaDestinoId: null, monto: 1500.5, observaciones: 'Op. 77 · Viáticos', retiradoPorNombre: 'Emanuel', claveIdempotencia: expect.any(String),
   }])
+})
+
+describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
+  const c = themeColors[modo]
+  beforeEach(() => useThemeStore.setState({ mode: modo }))
+  afterAll(() => useThemeStore.setState({ mode: 'system' }))
+
+  it('la cuenta elegida lleva la marca de "elegido" y las demás no', async () => {
+    renderConQuery(<Transferencia onListo={jest.fn()} />)
+    await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA)
+    await userEvent.press(radio('Hacia', /^Banco Galicia/))
+    // Elegida, la tarjeta se pliega: "Cambiar" vuelve a mostrar la lista.
+    await userEvent.press(screen.getByRole('button', { name: /^Cambiar Hacia/ }))
+
+    expect(StyleSheet.flatten(radio('Hacia', /^Banco Galicia/).props.style)).toMatchObject(fondoElegido(c, true))
+    expect(StyleSheet.flatten(radio('Hacia', /^Caja de Emanuel/).props.style).borderColor).toBe('transparent')
+    expect(StyleSheet.flatten(within(radio('Hacia', /^Banco Galicia/)).getByText('Banco Galicia').props.style).color).toBe(c.brandInk)
+  })
+
+  it('el dibujo de "listo" va en verde de "bien", no en el teal de marca', async () => {
+    renderConQuery(<Transferencia onListo={jest.fn()} />)
+    await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
+    await userEvent.press(radio('Desde', /^Caja de Emanuel/))
+    await userEvent.press(radio('Hacia', /^Banco Galicia/))
+    fireEvent.changeText(screen.getByLabelText('Monto'), '350.000')
+    await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
+
+    const listo = await screen.findByTestId('listo-icono', { includeHiddenElements: true }, ESPERA)
+    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.success)
+  })
 })

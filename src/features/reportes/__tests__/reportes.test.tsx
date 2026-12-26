@@ -157,13 +157,43 @@ describe('Reportes', () => {
     const { themeColors, useThemeStore } = jest.requireActual('@/libs/theme')
     afterEach(() => useThemeStore.setState({ mode: 'system' }))
 
-    it.each(['light', 'dark'] as const)('en %s su fondo no es el de la pantalla', async (mode) => {
+    it.each(['light', 'dark'] as const)('en %s su fondo no es el de la pantalla: tarjeta neutra con línea fina (dirección C)', async (mode) => {
       useThemeStore.setState({ mode })
       pintar()
       const franja = await screen.findByTestId('reporte-ventas')
-      const fondo = StyleSheet.flatten(franja.props.style).backgroundColor
-      expect(fondo).not.toBe(themeColors[mode].bg)
-      expect(fondo).toBe(mode === 'dark' ? themeColors.dark.surface : themeColors.light.panelOscuro)
+      const estilo = StyleSheet.flatten(franja.props.style)
+      expect(estilo.backgroundColor).not.toBe(themeColors[mode].bg)
+      expect(estilo).toMatchObject({ backgroundColor: themeColors[mode].surface, borderWidth: 1, borderColor: themeColors[mode].border })
+      expect(StyleSheet.flatten(within(franja).getByText('Vendido').props.style).color).toBe(themeColors[mode].textSecondary)
+    })
+  })
+
+  describe.each(['light', 'dark'] as const)('dirección C en %s', (mode) => {
+    const { StyleSheet } = jest.requireActual('react-native')
+    const { themeColors, useThemeStore, fondoElegido } = jest.requireActual('@/libs/theme')
+    beforeEach(() => useThemeStore.setState({ mode }))
+    afterAll(() => useThemeStore.setState({ mode: 'system' }))
+
+    it('"Cobrado" es una tarjeta neutra como "Por cobrar": el teal de marca no marca estados', async () => {
+      pintar()
+      const cobrado = await screen.findByTestId('cifra-cobrado')
+      const porCobrar = screen.getByTestId('cifra-por-cobrar')
+      for (const cifra of [cobrado, porCobrar]) {
+        expect(StyleSheet.flatten(cifra.props.style).backgroundColor).toBe(themeColors[mode].surface)
+      }
+      expect(StyleSheet.flatten(within(cobrado).getByText('$ 400.000,00').props.style).color).toBe(themeColors[mode].text)
+    })
+
+    it('el vendedor elegido lleva la marca de "elegido", no el relleno de botón', async () => {
+      mockGet.mockImplementation((url: string) => Promise.resolve(
+        url.includes('/Ventas/vendedores') ? VENDEDORES : { ...RESUMEN, puedeElegirVendedor: true }))
+      pintar()
+      await userEvent.press(await screen.findByLabelText('Vendedor: Todos'))
+      const elegido = await screen.findByRole('radio', { name: 'Todos' })
+      expect(StyleSheet.flatten(elegido.props.style)).toMatchObject(fondoElegido(themeColors[mode], true))
+      expect(StyleSheet.flatten(within(elegido).getByText('Todos').props.style).color).toBe(themeColors[mode].brandInk)
+      const otro = await screen.findByRole('radio', { name: 'Bruno Díaz' })
+      expect(StyleSheet.flatten(otro.props.style)).toMatchObject(fondoElegido(themeColors[mode], false))
     })
   })
 

@@ -22,14 +22,13 @@ export function DetalleDePago({ id, onVolver }: { id: string; onVolver: () => vo
   const q = usePago(id, puedeVer)
   const p = q.data
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
-  // FWD: tarjetas de radio 30 sin borde ni sombra; la principal es la única lime de la pantalla (texto ink).
+  // Tarjetas sin sombra; la principal es neutra, con línea fina y el monto en grande (dirección C).
   const tarjeta = { gap: space[2], backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5] }
-  const tarjetaHero = { ...tarjeta, backgroundColor: c.lime }
-  const secundarioHero = { ...secundario, color: c.ink }
+  const tarjetaHero = { ...tarjeta, borderWidth: 1, borderColor: c.border }
   const fila = (label: string, valor: string) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[3] }}>
-      <Text style={{ ...secundario, color: c.ink }}>{label}</Text>
-      <Text style={{ ...typeScale.cuerpoDestacado, color: c.ink, flexShrink: 1, textAlign: 'right' }}>{valor}</Text>
+      <Text style={secundario}>{label}</Text>
+      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flexShrink: 1, textAlign: 'right' }}>{valor}</Text>
     </View>
   )
   const monto = (label: string, n: number, moneda?: string | null) => (
@@ -55,17 +54,17 @@ export function DetalleDePago({ id, onVolver }: { id: string; onVolver: () => vo
     cuerpo = (
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior }}>
         <FormContainer style={{ gap: space[4] }}>
-          <View style={tarjetaHero}>
-            <Text accessibilityRole="header" style={{ ...typeScale.tituloTarjeta, color: c.ink }}>{p.razonSocialSocio?.trim() || '—'}</Text>
+          <View testID="tarjeta-pago" style={tarjetaHero}>
+            <Text accessibilityRole="header" style={{ ...typeScale.tituloTarjeta, color: c.text }}>{p.razonSocialSocio?.trim() || '—'}</Text>
             {!p.activo ? <InsigniaDePago texto="ANULADO" /> : null}
             <View accessible accessibilityLabel={`Monto: ${formatImporte(p.montoAmount, { moneda: p.montoMoneda })}`}>
-              <MontoProtagonista color={c.ink}>{formatImporte(p.montoAmount, { moneda: p.montoMoneda })}</MontoProtagonista>
+              <MontoProtagonista color={c.text}>{formatImporte(p.montoAmount, { moneda: p.montoMoneda })}</MontoProtagonista>
             </View>
             {fila('Medio', p.medioPago)}
             {p.tipoSocio ? fila('Socio', p.tipoSocio) : null}
             {fila('Fecha', formatToLocalTime(p.fecha))}
             {p.fechaOperacion && p.fechaOperacion !== p.fecha ? fila('Operación', formatToLocalTime(p.fechaOperacion)) : null}
-            {p.creadoPorNombre ? <Text style={secundarioHero}>{`Registró ${p.creadoPorNombre}`}</Text> : null}
+            {p.creadoPorNombre ? <Text style={secundario}>{`Registró ${p.creadoPorNombre}`}</Text> : null}
           </View>
           <View style={tarjeta}>
             <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Se aplicó a</Text>

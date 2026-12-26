@@ -2,9 +2,10 @@ import { plural } from '@/core/ui/plural'
 import React, { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
-import { FONT, importe as cifras, radii, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, FormContainer, Notice, TopBar, TotalsRow, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
+import { pesoRegular } from '@/core/ui/fw/tipografia'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
@@ -19,7 +20,6 @@ import { diaDeLaSemana, tituloSemana } from './semana'
 
 type Vendedor = { id: string; nombre: string }
 
-const semibold = { fontFamily: FONT.semibold, fontWeight: '600' as const }
 /** Lo que ocupa el lugar del reporte mientras carga: la franja de lo vendido y las dos cifras de apoyo. */
 const ESQUELETO_REPORTE = [{ alto: 148 }, { alto: 100 }, { alto: 100 }]
 const porcentaje = (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')} %`
@@ -111,9 +111,9 @@ export function ReportesScreen() {
                 accessibilityLabel={v.nombre}
                 accessibilityState={{ checked: activo }}
                 onPress={() => { setVendedor(v.id ? v : null); setEligiendo(false) }}
-                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: activo ? c.primaryBg : 'transparent' }}
+                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, activo) }}
               >
-                <Text style={{ ...(activo ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: activo ? c.primaryFg : c.text }}>{v.nombre}</Text>
+                <Text style={{ ...(activo ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: activo ? c.brandInk : c.text }}>{v.nombre}</Text>
               </Pressable>
             )
           })}
@@ -136,7 +136,7 @@ function Tarjeta({ titulo, testID, children }: { titulo: string; testID: string;
 }
 
 /** Tarjeta de cifra de apoyo (Cobrado / Por cobrar): etiqueta, importe y una línea de apoyo. */
-function Cifra({ etiqueta, importe, apoyo, testID, hecho = false }: { etiqueta: string; importe: number; apoyo?: string; testID: string; hecho?: boolean }) {
+function Cifra({ etiqueta, importe, apoyo, testID }: { etiqueta: string; importe: number; apoyo?: string; testID: string }) {
   const c = useColors()
   const monto = formatImporte(importe)
   return (
@@ -144,21 +144,20 @@ function Cifra({ etiqueta, importe, apoyo, testID, hecho = false }: { etiqueta: 
       testID={testID}
       accessible
       accessibilityLabel={[`${etiqueta}: ${monto}`, apoyo].filter(Boolean).join(', ')}
-      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: hecho ? c.teal : c.surface, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
+      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
     >
-      <Text style={{ ...typeScale.cuerpoDestacado, color: hecho ? c.ink : c.textSecondary }}>{etiqueta}</Text>
+      <Text style={[typeScale.cuerpoDestacado, pesoRegular, { color: c.textSecondary }]}>{etiqueta}</Text>
       {/* Una sola línea: en una tarjeta de medio ancho el importe se achica en vez de partirse. */}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...typeScale.tituloTarjeta, ...cifras, color: hecho ? c.ink : c.text }}>{monto}</Text>
-      {apoyo ? <Text style={{ ...typeScale.secundario, color: hecho ? c.ink : c.textSecondary }}>{apoyo}</Text> : null}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...typeScale.tituloTarjeta, ...cifras, color: c.text }}>{monto}</Text>
+      {apoyo ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{apoyo}</Text> : null}
     </View>
   )
 }
 
-/** Franja oscura con lo que más importa: lo vendido, grande, con la cantidad y el ticket promedio. */
+/** Tarjeta principal, neutra y con línea fina (dirección C): lo vendido, grande, con la cantidad y el ticket promedio. */
 function FranjaVendido({ r }: { r: ResumenVendedor }) {
   const c = useColors()
-  // En oscuro la pantalla y el panel oscuro son el mismo color: la franja se apoya en `surface` para no perderse.
-  const fondo = useIsDark() ? c.surface : c.panelOscuro
+  const apoyo = { ...typeScale.secundario, color: c.textSecondary }
   const { ventas } = r
   const monto = formatImporte(ventas.facturado)
   return (
@@ -166,16 +165,16 @@ function FranjaVendido({ r }: { r: ResumenVendedor }) {
       testID="reporte-ventas"
       accessible
       accessibilityLabel={`Vendido: ${monto}, ${plural(ventas.operaciones, 'venta', 'ventas')}`}
-      style={{ backgroundColor: fondo, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[1] }}
+      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[1] }}
     >
-      <Text style={{ ...typeScale.secundario, color: c.onPanelOscuro }}>Vendido</Text>
-      <Text style={{ ...typeScale.cifra, color: c.onPanelOscuroStrong, ...cifras }} adjustsFontSizeToFit numberOfLines={1}>{monto}</Text>
-      <Text style={{ ...typeScale.secundario, color: c.onPanelOscuro }}>
+      <Text style={apoyo}>Vendido</Text>
+      <Text style={{ ...typeScale.cifra, color: c.text, ...cifras }} adjustsFontSizeToFit numberOfLines={1}>{monto}</Text>
+      <Text style={apoyo}>
         {`${plural(ventas.operaciones, 'venta', 'ventas')} · Ticket promedio ${formatImporte(ventas.ticketPromedio)}`}
       </Text>
       {/* Sin CAP_VER_COSTOS el servidor no lo manda: el margen revela el costo. */}
       {ventas.margenBrutoPorcentaje != null ? (
-        <Text style={{ ...typeScale.secundario, color: c.onPanelOscuro }}>{`Margen bruto ${porcentaje(ventas.margenBrutoPorcentaje)}`}</Text>
+        <Text style={apoyo}>{`Margen bruto ${porcentaje(ventas.margenBrutoPorcentaje)}`}</Text>
       ) : null}
     </View>
   )
@@ -188,7 +187,7 @@ function Secciones({ r, periodo }: { r: ResumenVendedor; periodo: 'semana' | 'ac
     <>
       <FranjaVendido r={r} />
       <View testID="reporte-cifras" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-        <Cifra testID="cifra-cobrado" etiqueta="Cobrado" hecho importe={ventas.cobrado} apoyo={periodo === 'semana' ? 'De las ventas de la semana' : 'De las ventas del mes'} />
+        <Cifra testID="cifra-cobrado" etiqueta="Cobrado" importe={ventas.cobrado} apoyo={periodo === 'semana' ? 'De las ventas de la semana' : 'De las ventas del mes'} />
         <Cifra testID="cifra-por-cobrar" etiqueta="Por cobrar" importe={cobros.total} apoyo={`${plural(cobros.clientes, 'cliente con deuda', 'clientes con deuda')} · toda la cartera`} />
       </View>
       <Tarjeta titulo="Mi cuenta de comisiones" testID="reporte-comisiones">

@@ -242,9 +242,9 @@ function MovimientoRegistrado({ onVolver }: { onVolver: () => void }) {
           testID="listo-icono"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ width: 96, height: 96, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.teal }}
+          style={{ width: 96, height: 96, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.success }}
         >
-          <Check size={40} color={c.ink} strokeWidth={2.5} />
+          <Check size={40} color={c.onState} strokeWidth={2.5} />
         </View>
         <Text accessibilityRole="header" style={{ ...typeScale.tituloTarjeta, color: c.text, textAlign: 'center' }}>Movimiento registrado</Text>
         <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>Los saldos de las cuentas ya están actualizados.</Text>
