@@ -31,7 +31,7 @@ export function VentaDirecta({ activa, onChange }: Props) {
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sinConexion && !activa ? TEXTO_VENTA_DIRECTA.sinConexion : TEXTO_VENTA_DIRECTA.ayuda}</Text>
       </View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-        <Switch value={activa} disabled={deshabilitado} trackColor={{ false: c.borderStrong, true: c.action }} thumbColor={activa ? c.onAction : c.surface} />
+        <Switch value={activa} disabled={deshabilitado} trackColor={{ false: c.borderStrong, true: c.action }} ios_backgroundColor={c.borderStrong} thumbColor={activa ? c.onAction : c.surface} />
       </View>
     </Pressable>
   )

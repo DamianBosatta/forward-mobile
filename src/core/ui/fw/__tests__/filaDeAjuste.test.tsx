@@ -70,5 +70,7 @@ describe('FilaInterruptor, dirección C', () => {
     render(<FilaInterruptor titulo="Entrar con huella" apoyo="Apagada" prendido={false} onChange={jest.fn()} />)
     const sw = screen.UNSAFE_getByType(Switch)
     expect(contraste(sw.props.thumbColor, sw.props.trackColor.false)).toBeGreaterThanOrEqual(3)
+    // iOS pinta la pista apagada con `ios_backgroundColor`, no con `trackColor.false`.
+    expect(sw.props.ios_backgroundColor).toBe(sw.props.trackColor.false)
   })
 })

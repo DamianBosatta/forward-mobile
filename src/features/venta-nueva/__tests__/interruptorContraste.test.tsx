@@ -19,5 +19,7 @@ describe.each(['light', 'dark'] as const)('dirección C (%s)', (modo) => {
     render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
     const sw = screen.UNSAFE_getByType(Switch)
     expect(contraste(sw.props.thumbColor, sw.props.trackColor.false)).toBeGreaterThanOrEqual(3)
+    // iOS pinta la pista apagada con `ios_backgroundColor`, no con `trackColor.false`.
+    expect(sw.props.ios_backgroundColor).toBe(sw.props.trackColor.false)
   })
 })

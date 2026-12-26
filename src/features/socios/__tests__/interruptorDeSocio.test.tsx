@@ -13,5 +13,7 @@ describe.each(TEMAS)('dirección C (%s)', (tema) => {
     render(<InterruptorDeSocio label="Alta provisoria" ayuda="Se completa después" valor={false} onChange={jest.fn()} />)
     const sw = screen.UNSAFE_getByType(Switch)
     expect(contraste(sw.props.thumbColor, sw.props.trackColor.false)).toBeGreaterThanOrEqual(3)
+    // iOS pinta la pista apagada con `ios_backgroundColor`, no con `trackColor.false`.
+    expect(sw.props.ios_backgroundColor).toBe(sw.props.trackColor.false)
   })
 })
