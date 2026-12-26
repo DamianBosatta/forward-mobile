@@ -47,14 +47,14 @@ interface TarjetaProps {
   onPress: (item: StockItem) => void
 }
 
+// In a grid card the name takes the whole width and the code badge goes below it: sharing the row cut long names.
+const NOMBRE_EN_GRILLA = { flexBasis: '100%' } as const
+
 /**
  * Tarjeta de producto de la web (ProductoCard): foto, marca, nombre y código, el disponible para vender grande con
  * "disponible", o en ámbar con "En alerta" (ícono y texto, nunca solo el color). Tocarla abre el detalle. Sin el menú
  * de acciones de la web: mobile solo mira.
  */
-// In a grid card the name takes the whole width and the code badge goes below it: sharing the row cut long names.
-const NOMBRE_EN_GRILLA = { flexBasis: '100%' } as const
-
 export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
   const c = useColors()
   // One rule for card, row and totals: chipDeFilaStock ("Sin stock" wins over "En alerta" at 0 available).

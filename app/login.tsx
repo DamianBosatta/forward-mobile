@@ -42,15 +42,15 @@ const HUELLAS_CAMBIADAS = 'Las huellas de este teléfono cambiaron. Entrá con t
 const HUELLA_DE_OTRO = 'La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.'
 const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.'
 
+// The token's 34 is too tight for the 31 px title: Android clips the descender of the "g".
+const LINEA_DEL_TITULO = 40
+
 /**
  * Ingreso (variante A de la maqueta del login; reglas mobile §15): usuario y contraseña o huella.
  * Sigue el tema del sistema; en teléfono el botón queda fijo sobre el teclado (`PieFijo`).
  * Las builds que van a los teléfonos entran siempre a producción; el selector de servidor queda
  * solo en la build de desarrollo.
  */
-// The token's 34 is too tight for the 31 px title: Android clips the descender of the "g".
-const LINEA_DEL_TITULO = 40
-
 export default function LoginScreen() {
   const router = useRouter()
   const c = useColors()
