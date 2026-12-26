@@ -1,7 +1,9 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { Check } from 'lucide-react-native'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button } from '@/core/ui/fw'
+import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import type { ColumnaDelTablero } from '@/libs/api-client/logistica'
 import { COLUMNAS, subtotalDeColumna, type ColumnaId, type VentaTablero } from './tablero'
 import { TarjetaPedidoTablero, type OpcionesTarjeta } from './TarjetaPedidoTablero'
@@ -17,8 +19,9 @@ const OPCIONES: Record<ColumnaId, OpcionesTarjeta> = {
 }
 
 /**
- * Encabezado de columna (ColumnaHeader de la web) y única tarjeta protagonista de la pantalla: lima en las columnas
- * de trabajo, teal en Empacados ("hecho") y relleno de estado en No entregado (neutra si no hay ninguno); texto e ícono `ink`, o `text` en la neutra.
+ * Encabezado de columna (ColumnaHeader de la web): las columnas de trabajo son lo que toca ahora (`fondoElegido`, texto
+ * `brandInk`), Empacados es lo hecho (`marcaDeHecho` con tilde) y No entregado va en relleno de peligro (neutra si no
+ * hay ninguno).
  */
 export function CabeceraColumna({ id, items, total = items.length }: { id: ColumnaId; items: readonly VentaTablero[]; total?: number }) {
   const c = useColors()
@@ -27,21 +30,24 @@ export function CabeceraColumna({ id, items, total = items.length }: { id: Colum
   const n = total
   // "No entregado 0" no es una alarma: sin pedidos la cabecera va neutra y el color de peligro queda para cuando hay algo (MV-11).
   const neutra = id === 'noEntregado' && n === 0
-  const fondo = neutra ? c.surface : id === 'empacados' ? c.teal : id === 'noEntregado' ? c.dangerFill : c.lime
-  const tinta = neutra ? c.text : c.ink
-  // El secundario baja a 0,78 solo sobre lima (6,9:1); sobre teal y estado quedaba bajo 4,5:1 (4,1:1), así que va pleno (MV-11).
-  const opacidadSecundario = id === 'aPreparar' || id === 'enPreparacion' ? 0.78 : 1
+  const hecha = id === 'empacados'
+  const actual = id === 'aPreparar' || id === 'enPreparacion'
+  const listo = marcaDeHecho(c)
+  const tinta = neutra ? c.text : hecha ? listo.tinta : actual ? c.brandInk : c.onState
+  // El borde existe siempre (transparente si no toca ahora) para que las cuatro cabeceras midan lo mismo.
+  const marca = fondoElegido(c, actual, neutra ? c.surface : hecha ? listo.fondo : c.dangerFill)
   return (
     <View
       testID={`cabecera-${id}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 88, backgroundColor: fondo, borderRadius: radii.tarjetaGrande, padding: space[5] }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 88, borderRadius: radii.tarjetaGrande, padding: space[5] - BORDE_ELEGIDO, ...marca }}
     >
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           <Icono size={24} color={tinta} strokeWidth={2.5} />
+          {hecha ? <Check testID="cabecera-hecha" size={20} color={tinta} strokeWidth={3} /> : null}
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...typeScale.titulo, color: tinta, flexShrink: 1 }}>{col.titulo}</Text>
         </View>
-        <Text style={{ ...typeScale.secundario, ...importe, color: tinta, opacity: opacidadSecundario }}>{items.length < total ? `Mostrando ${items.length} de ${total}` : subtotalDeColumna(id, items)}</Text>
+        <Text style={{ ...typeScale.secundario, ...importe, color: tinta, opacity: 1 }}>{items.length < total ? `Mostrando ${items.length} de ${total}` : subtotalDeColumna(id, items)}</Text>
       </View>
       <View accessible accessibilityLabel={`${n} ${n === 1 ? 'pedido' : 'pedidos'}`}>
         <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.numeroProtagonista, ...importe, color: tinta }}>{n}</Text>

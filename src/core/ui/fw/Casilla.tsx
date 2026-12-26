@@ -9,14 +9,14 @@ interface MarcaProps {
   error?: boolean
   /** Lado de la caja: 24 en listas y filtros, 36 en la consola del chofer. */
   tamano?: 24 | 36
-  /** Sobre una fila teal (consola del chofer): la marca se invierte, caja `ink` con tilde teal. */
+  /** Sin efecto en la marca: ninguna fila va ya en teal lleno. Se conserva por los llamadores actuales. */
   sobreTeal?: boolean
 }
 
 /** Caja de la casilla sin comportamiento: para filas que ya son un solo `Pressable` con rol checkbox. */
-export function MarcaDeCasilla({ marcada, error = false, tamano = 24, sobreTeal = false }: MarcaProps) {
+export function MarcaDeCasilla({ marcada, error = false, tamano = 24 }: MarcaProps) {
   const c = useColors()
-  const relleno = sobreTeal ? c.ink : c.teal
+  const relleno = c.primaryBg
   return (
     <View
       testID="casilla-caja"
@@ -33,7 +33,7 @@ export function MarcaDeCasilla({ marcada, error = false, tamano = 24, sobreTeal 
         justifyContent: 'center',
       }}
     >
-      {marcada ? <Check size={tamano === 36 ? 22 : 14} color={sobreTeal ? c.teal : c.ink} strokeWidth={3} /> : null}
+      {marcada ? <Check size={tamano === 36 ? 22 : 14} color={c.primaryFg} strokeWidth={3} /> : null}
     </View>
   )
 }
@@ -47,7 +47,7 @@ interface CasillaProps extends MarcaProps {
   detalle?: React.ReactNode
 }
 
-/** Casilla de 44 pt de alto: borde de 2 px (3 en la de 36) `borderStrong`; tildada = relleno teal con tilde `ink` (sobre fila teal, al revés), nunca solo color. */
+/** Casilla de 44 pt de alto: borde de 2 px (3 en la de 36) `borderStrong`; tildada = relleno del botón principal con tilde `primaryFg`, nunca solo color. */
 export function Casilla({ label, marcada, onPress, accessibilityLabel, detalle, error, tamano, sobreTeal }: CasillaProps) {
   const c = useColors()
   return (

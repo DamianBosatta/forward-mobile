@@ -11,33 +11,38 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
   beforeEach(() => conTema(tema))
   const c = themeColors[tema]
 
-  it('PasosNumerados: hecho teal con tilde, actual lima con número ink, pendiente con contorno', () => {
+  it('PasosNumerados: hecho en verde de "bien" con tilde, actual con la marca de elegido, pendiente con contorno', () => {
     render(<PasosNumerados nombres={['Uno', 'Dos', 'Tres']} paso={2} />)
     const circulo = (n: string) => {
       let el = screen.getByText(n).parent
       while (el && estilo(el).borderRadius !== 14) el = el.parent
       return el!
     }
-    expect(estilo(circulo('2'))).toMatchObject({ backgroundColor: c.lime })
-    expect(estilo(screen.getByText('2')).color).toBe(c.ink)
+    expect(estilo(circulo('2'))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
+    expect(estilo(screen.getByText('2')).color).toBe(c.brandInk)
+    expect(estilo(screen.getByText('Dos')).color).toBe(c.brandInk)
+    const hecho = screen.getByLabelText('Paso 1 de 3: Uno')
+    expect(hecho.findAll((n) => estilo(n).borderRadius === 14 && estilo(n).backgroundColor === c.success).length).toBeGreaterThan(0)
+    expect(hecho.findAll((n) => n.props.color === c.onState).length).toBeGreaterThan(0)
     expect(estilo(circulo('3'))).toMatchObject({ backgroundColor: 'transparent', borderWidth: 2 })
     expect(screen.queryByText('1')).toBeNull()
   })
 
-  it('MarcaRadio: elegida en teal con tilde ink; sobre fila teal, disco ink', () => {
+  it('MarcaRadio: elegida en el teal de los botones con tilde primaryFg', () => {
     const { rerender, toJSON } = render(<MarcaRadio elegido />)
-    expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.teal })
+    expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.primaryBg })
+    expect(screen.UNSAFE_root.findAll((n) => n.props.color === c.primaryFg).length).toBeGreaterThan(0)
     rerender(<MarcaRadio elegido sobreTeal />)
-    expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.ink })
+    expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.primaryBg })
     rerender(<MarcaRadio elegido={false} />)
     expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: 'transparent', borderWidth: 2 })
   })
 
-  it('MarcaDeCasilla: tildada en teal; sobreTeal en ink', () => {
+  it('MarcaDeCasilla: tildada en el teal de los botones, en cualquier fila', () => {
     const { rerender } = render(<MarcaDeCasilla marcada />)
-    expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.teal })
+    expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.primaryBg, borderColor: c.primaryBg })
     rerender(<MarcaDeCasilla marcada tamano={36} sobreTeal />)
-    expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.ink, width: 36 })
+    expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.primaryBg, width: 36 })
   })
 
   it('Segmented sobreTeal: píldora ink con la marca de elegido', () => {

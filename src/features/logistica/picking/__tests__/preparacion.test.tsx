@@ -120,8 +120,8 @@ describe.each(['light', 'dark'] as const)('Preparación de pedidos (%s)', (esque
     for (const f of filas) expect(within(f).getAllByRole('tab')).toHaveLength(2)
     const activa = screen.getByRole('tab', { name: 'A preparar: 12 pedidos' })
     expect(activa.props.accessibilityState).toMatchObject({ selected: true })
-    // La elegida va rellena con el color de acción (spec FWD: sin bordes).
-    expect(flat(activa.props.style).backgroundColor).toBe(c.primaryBg)
+    // La elegida lleva la marca de "elegido": relleno suave y contorno; el relleno lleno queda para los botones.
+    expect(flat(activa.props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
   })
 
   it('el día elegido y el botón con filtros puestos llevan la marca de "elegido", no el relleno teal', async () => {

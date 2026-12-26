@@ -2,8 +2,9 @@ import React, { useEffect } from 'react'
 import { Modal, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
+import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { PasoSiguiente, TEXTO_ULTIMA_PARADA, type PropsDePaso } from './PasoSiguiente'
@@ -40,6 +41,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
   const { bottom } = useSafeAreaInsets()
   const columna = useColumnaDeFormulario()
   const guardada = useEntregaGuardada(claveCola)
+  const listo = marcaDeHecho(c)
   const esCobro = !!siguiente && 'cobro' in siguiente
   const esProveedor = !!siguiente && 'proveedor' in siguiente
   const sigue = siguiente && ('proveedor' in siguiente
@@ -53,18 +55,18 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
     <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={siguiente ? onCerrar : onTermine} testID="entrega-lista-modal">
       <View accessibilityLabel="Entrega lista" style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, padding: space[4], gap: space[4], justifyContent: 'center', ...columna }}>
-          {/* Tarjeta teal ("hecho"): disco ink con tilde lime, todo el texto en ink. */}
-          <View style={{ backgroundColor: c.teal, borderRadius: radii.tarjetaGrande, padding: space[6], gap: space[2], alignItems: 'center' }}>
-            <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={52} color={c.lime} strokeWidth={3} />
+          {/* Tarjeta de "hecho": disco en tinta con el tilde verde, todo el texto en tinta. */}
+          <View testID="entrega-hecha" style={{ backgroundColor: listo.fondo, borderRadius: radii.tarjetaGrande, padding: space[6], gap: space[2], alignItems: 'center' }}>
+            <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: listo.tinta, alignItems: 'center', justifyContent: 'center' }}>
+              <Check size={52} color={listo.fondo} strokeWidth={3} />
             </View>
-            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: 42, color: c.ink, textAlign: 'center' }}>Entrega lista</Text>
-            <Text style={{ ...typeScale.cuerpoDestacado, color: c.ink, textAlign: 'center' }}>{parada.clienteNombre}</Text>
-            <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.ink, textAlign: 'center' }}>
+            <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: 42, color: listo.tinta, textAlign: 'center' }}>Entrega lista</Text>
+            <Text style={{ ...typeScale.cuerpoDestacado, color: listo.tinta, textAlign: 'center' }}>{parada.clienteNombre}</Text>
+            <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: listo.tinta, textAlign: 'center' }}>
               {`${textoPiezas(piezas)} · cobrado ${formatImporte(cobrado)}`}
             </Text>
             {guardada ? (
-              <Text style={{ ...typeScale.cuerpo, color: c.ink, textAlign: 'center' }}>{AVISO_GUARDADA[guardada]}</Text>
+              <Text style={{ ...typeScale.cuerpo, color: listo.tinta, textAlign: 'center' }}>{AVISO_GUARDADA[guardada]}</Text>
             ) : null}
           </View>
           <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}>
@@ -95,11 +97,12 @@ const PUNTO = 16
 const MAXIMO_DE_PUNTOS = 16
 
 /**
- * Una entrega por punto: hechas en teal, la que sigue en lime con borde ink y las demás solo con borde ink. Con más
+ * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `fondoElegido` y las demás solo con borde. Con más
  * de 16 paradas los puntos no entran y queda la barra. La lectura de pantalla sale del rol y el valor, no de los puntos.
  */
 function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
   const c = useColors()
+  const listo = marcaDeHecho(c)
   if (total > MAXIMO_DE_PUNTOS) return <Progress value={hechas} max={total} accessibilityLabel="Entregas hechas" />
   return (
     <View
@@ -111,15 +114,22 @@ function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
+          testID="punto-de-avance"
           style={{
             width: PUNTO,
             height: PUNTO,
             borderRadius: radii.pastilla,
-            borderWidth: i < hechas ? 0 : 2,
-            borderColor: c.ink,
-            backgroundColor: i < hechas ? c.teal : i === hechas ? c.lime : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+            ...(i < hechas
+              ? { backgroundColor: listo.fondo }
+              : i === hechas
+                ? fondoElegido(c, true)
+                : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.borderStrong }),
           }}
-        />
+        >
+          {i < hechas ? <Check size={12} color={listo.tinta} strokeWidth={3} /> : null}
+        </View>
       ))}
     </View>
   )
