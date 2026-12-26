@@ -6,6 +6,12 @@ import { api } from '@/core/api/client'
 import { themeColors } from '@/libs/theme'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
 
+let mockInsetInferior = 0
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: mockInsetInferior }),
+}))
+
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
 jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
@@ -35,6 +41,7 @@ const abrir = async (solapa: string) => userEvent.press(await screen.findByRole(
 beforeEach(() => {
   jest.clearAllMocks()
   mockAncho.mockReturnValue(390)
+  mockInsetInferior = 0
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   conPermisos([{ module: 'MOD_CLIENTES', canRead: true, canUpdate: true }])
   servidor(detalle())
@@ -331,4 +338,15 @@ describe('ancho de la ficha (P17 A, MC-35)', () => {
     await screen.findByTestId('ficha-scroll')
     expect(contenido().maxWidth).toBeUndefined()
   })
+})
+
+// The phone screen has no bottom bar under it: the footer is what meets the gesture bar.
+it.each([390, 800])('the action footer stays above the system bar (%i px) and the scroll does not add it again', async (ancho) => {
+  mockAncho.mockReturnValue(ancho)
+  mockInsetInferior = 34
+  renderConQuery(<FichaCliente id="c1" conBarra />)
+  await screen.findByRole('button', { name: 'Cobrar' })
+
+  expect(StyleSheet.flatten(screen.getByTestId('ficha-pie-contenido').props.style).paddingBottom).toBe(16 + 34)
+  expect(StyleSheet.flatten(screen.getByTestId('ficha-scroll').props.contentContainerStyle).paddingBottom).toBe(16)
 })

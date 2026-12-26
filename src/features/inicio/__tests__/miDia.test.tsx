@@ -87,7 +87,8 @@ describe('varianteDeInicio (como la web: CAP_VER_COSTOS decide, no el rol)', () 
 describe('MiDiaScreen', () => {
   it('muestra la fecha argentina, el saludo y las tres cifras del servidor', async () => {
     pintar()
-    expect(screen.getByText('Sábado 17 de octubre')).toBeTruthy()
+    // With a large system font the date wraps instead of being cut.
+    expect(screen.getByText('Sábado 17 de octubre').props.numberOfLines).toBe(2)
     expect(screen.getByText('Hola, Emanuel')).toBeTruthy()
     expect(await screen.findByText(ars('3.420.000,00'))).toBeTruthy()
     expect(screen.getByText('Vendido en octubre')).toBeTruthy()
