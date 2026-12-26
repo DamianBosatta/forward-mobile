@@ -221,6 +221,10 @@ describe('recibir mercadería (M11)', () => {
     await abrirRecepcion({}, 1194)
     expect(screen.getByText('Subtotal')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Confirmar recepción' })).toBeTruthy()
+    // Cifras tabulares en toda la tabla: pedidas, costo y subtotal de cada línea.
+    for (const cifra of screen.getAllByText(/^(\$ )?[\d.,]+$/)) {
+      expect(Object.assign({}, ...[cifra.props.style].flat(3).filter(Boolean)).fontVariant).toEqual(['tabular-nums'])
+    }
   })
 })
 

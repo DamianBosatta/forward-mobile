@@ -2,6 +2,8 @@ import React from 'react'
 import { cleanup, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { subDays } from 'date-fns'
+import { StyleSheet } from 'react-native'
+import { themeColors } from '@/libs/theme'
 import ComprasListScreen from '../../../../../app/(tabs)/compras/index'
 
 const mockGet = jest.fn()
@@ -150,6 +152,7 @@ describe('lista de compras', () => {
     expect(await screen.findByText('Mostrando 2 de 5')).toBeTruthy()
     const totales = await screen.findByTestId('totales-lista')
     expect(within(totales).getByText('Pendientes de recibir')).toBeTruthy()
+    expect(StyleSheet.flatten(totales.props.style)).toMatchObject({ backgroundColor: themeColors.light.surface, borderWidth: 1, borderColor: themeColors.light.border })
     expect(within(totales).getByText('$ 2.118.577,00')).toBeTruthy()
     // Large system font: the amount shrinks to fit on one line, never split mid-number.
     expect(within(totales).getByText('$ 2.118.577,00').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
@@ -346,6 +349,7 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
     await userEvent.press(await screen.findByRole('button', { name: /BBBB2222/ }))
     const marcada = await screen.findAllByTestId('fila-elegida')
     expect(marcada).toHaveLength(1)
+    expect(StyleSheet.flatten(marcada[0]!.props.style)).toMatchObject({ borderColor: themeColors.light.brand })
     expect(within(marcada[0]!).getByRole('button', { name: /BBBB2222/ })).toBeTruthy()
   })
 

@@ -1,4 +1,6 @@
 import React from 'react'
+import { StyleSheet } from 'react-native'
+import { themeColors } from '@/libs/theme'
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CompraGuardadaPantalla } from '../../components/CompraGuardadaPantalla'
@@ -17,6 +19,8 @@ const mockPush = jest.fn()
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }) }))
 let mockPuedeModificar = true
+let mockModo: 'light' | 'dark' = 'light'
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockModo }))
 jest.mock('@/core/auth/RequirePermission', () => ({ usePermissions: () => ({ canDo: (_m: string, a: string) => (a === 'update' ? mockPuedeModificar : a === 'read') }) }))
 
 const ESPERA = { timeout: 3000 }
@@ -50,6 +54,17 @@ beforeEach(() => {
 })
 
 describe('Compra guardada (frames 17 a 20)', () => {
+  afterEach(() => { mockModo = 'light' })
+
+  it.each(['light', 'dark'] as const)('la tarjeta resumen es neutra con línea fina y la tilde va en el verde de bien (%s)', async (modo) => {
+    mockModo = modo
+    abrir()
+    await screen.findByText('Compra C-00232 confirmada', {}, ESPERA)
+    const c = themeColors[modo]
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-resumen').props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-tilde').props.style).backgroundColor).toBe(c.success)
+  })
+
   it('confirmada: título, proveedor, resumen, estado "Por recibir" y qué falta para que entre el stock', async () => {
     abrir()
     expect(await screen.findByText('Compra C-00232 confirmada', {}, ESPERA)).toBeTruthy()

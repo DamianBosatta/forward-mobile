@@ -4,7 +4,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native'
 
 import { Button, Field, enmascararFecha, MarcaDeCasilla, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
-import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAsignarFotoFacturaCompra, useRecibirCompra, type CompraFaltante } from '@/libs/api-client/compras'
 import { useSocio } from '@/libs/api-client/socios'
@@ -57,7 +57,6 @@ const empaqueTexto = (d: Detalle) => {
 export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props) {
   const c = useColors()
   const teclado = useRellenoTeclado()
-  const sombra = useSombraTarjeta()
   const { isTablet } = useResponsive()
   const recibir = useRecibirCompra()
   const asignarFoto = useAsignarFotoFacturaCompra()
@@ -128,10 +127,10 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
       return (
         <View key={d.id} accessible style={{ flexDirection: 'row', gap: space[3], padding: space[3], borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
           <Text style={[typeScale.cuerpoDestacado, { flex: 1, color: c.text }]}>{d.nombreProducto}{empaque ? <Text style={[typeScale.cuerpo, { color: c.textSecondary }]}>{` · ${empaque}`}</Text> : null}</Text>
-          <Text style={[typeScale.cuerpo, { width: 90, textAlign: 'right', color: c.text }]}>{mostrarNumero(d.cantidad)}</Text>
+          <Text style={[typeScale.cuerpo, importe, { width: 90, textAlign: 'right', color: c.text }]}>{mostrarNumero(d.cantidad)}</Text>
           {llego(d, 110)}
-          <Text style={[typeScale.cuerpo, { width: 120, textAlign: 'right', color: c.text }]}>{mostrarNumero(d.costoUnitarioBaseAmount)}</Text>
-          <Text style={[typeScale.cuerpoDestacado, { width: 130, textAlign: 'right', color: c.text }]}>{formatImporte(d.subtotalAmount)}</Text>
+          <Text style={[typeScale.cuerpo, importe, { width: 120, textAlign: 'right', color: c.text }]}>{mostrarNumero(d.costoUnitarioBaseAmount)}</Text>
+          <Text style={[typeScale.cuerpoDestacado, importe, { width: 130, textAlign: 'right', color: c.text }]}>{formatImporte(d.subtotalAmount)}</Text>
         </View>
       )
     }
@@ -151,7 +150,7 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
     )
   }
 
-  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, ...sombra, backgroundColor: c.surface }
+  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

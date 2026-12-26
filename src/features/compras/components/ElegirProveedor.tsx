@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { Button, Field, FormContainer, MarcaRadio, Notice, PieFijo, formatImporte } from '@/core/ui/fw'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useSocio, useSocios } from '@/libs/api-client/socios'
 import { useInfiniteCompras } from '@/libs/api-client/compras'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -98,14 +98,14 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
         accessibilityState={{ checked: sel, selected: sel }}
         onPress={() => setElegido(p.id)}
         android_ripple={{ color: c.surface2 }}
-        style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radii.fila, backgroundColor: sel ? c.teal : c.surface }}
+        style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - BORDE_ELEGIDO, paddingVertical: space[3] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, sel, c.surface) }}
       >
-        <MarcaRadio elegido={sel} sobreTeal={sel} />
+        <MarcaRadio elegido={sel} />
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <Text style={[typeScale.cuerpoDestacado, { color: sel ? c.ink : c.text }]}>{p.nombre}</Text>
-          {p.cuit ? <Text style={[typeScale.secundario, { color: sel ? c.ink : c.textSecondary }]}>{`CUIT ${formatearCuit(p.cuit)}`}</Text> : null}
-          {p.falta ? <Text style={[typeScale.secundario, { color: sel ? c.ink : c.chip.porAutorizar.text }]}>{FALTAN_DATOS_DE_COMPRA}</Text> : null}
-          {p.ultima ? <Text style={[typeScale.secundario, { color: sel ? c.ink : c.textSecondary }]}>{p.ultima}</Text> : null}
+          <Text style={[typeScale.cuerpoDestacado, { color: sel ? c.brandInk : c.text }]}>{p.nombre}</Text>
+          {p.cuit ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{`CUIT ${formatearCuit(p.cuit)}`}</Text> : null}
+          {p.falta ? <Text style={[typeScale.secundario, { color: c.chip.porAutorizar.text }]}>{FALTAN_DATOS_DE_COMPRA}</Text> : null}
+          {p.ultima ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{p.ultima}</Text> : null}
         </View>
       </Pressable>
     )

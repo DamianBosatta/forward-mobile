@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ShoppingCart } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -44,11 +44,11 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
         gap: space[3],
         minHeight: 64,
         marginHorizontal: space[4],
-        paddingVertical: space[3],
-        paddingLeft: space[4],
-        paddingRight: space[2],
+        paddingVertical: space[3] - BORDE_ELEGIDO,
+        paddingLeft: space[4] - BORDE_ELEGIDO,
+        paddingRight: space[2] - BORDE_ELEGIDO,
         overflow: 'hidden',
-        backgroundColor: seleccionado ? c.brandSoft : c.surface,
+        ...fondoElegido(c, seleccionado, c.surface),
         marginBottom: space[2],
         borderRadius: radii.fila,
       }}

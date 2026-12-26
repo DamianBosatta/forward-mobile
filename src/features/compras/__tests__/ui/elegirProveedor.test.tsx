@@ -1,5 +1,7 @@
 import React from 'react'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { fondoElegido, themeColors } from '@/libs/theme'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ElegirProveedor } from '../../components/ElegirProveedor'
 import { PasosCompra } from '../../components/PasosCompra'
@@ -70,6 +72,13 @@ describe('Elegir proveedor (paso 1)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar a productos' })).toBeEnabled(), ESPERA)
     await userEvent.press(screen.getByRole('button', { name: 'Continuar a productos' }))
     expect(onElegir).toHaveBeenCalledWith('p1')
+  })
+
+  it('la fila elegida usa la marca única de "elegido", sin relleno teal', async () => {
+    pintar()
+    await userEvent.press(await screen.findByRole('radio', { name: 'Insumos del Sur SA' }, ESPERA))
+    const c = themeColors.light
+    expect(StyleSheet.flatten(screen.getByRole('radio', { name: 'Insumos del Sur SA' }).props.style)).toMatchObject(fondoElegido(c, true, c.surface))
   })
 
   it('Recientes: los proveedores de las últimas compras, sin repetir, con su última compra', async () => {
