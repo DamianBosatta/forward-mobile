@@ -28,7 +28,6 @@ jest.mock('expo-secure-store', () => ({
 }))
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }))
 jest.mock('expo-local-authentication', () => ({}))
-jest.mock('../global.css', () => ({}))
 // The router itself needs Metro (`require.context`). What it does first is load the root layout.
 jest.mock('expo-router/entry', () => { require('../app/_layout') })
 

@@ -64,7 +64,6 @@ jest.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => mockRandomBytes(n),
 }))
 jest.mock('expo-local-authentication', () => ({}))
-jest.mock('../../global.css', () => ({}))
 
 // Importing the whole root layout is slow the first time.
 jest.setTimeout(60_000)

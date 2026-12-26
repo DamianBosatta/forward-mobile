@@ -7,7 +7,6 @@ import { act, renderRouter, screen } from 'expo-router/testing-library'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useThemeStore } from '@/libs/theme'
 
-jest.mock('../../../../global.css', () => ({}))
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }))
 // The global mock lacks SafeAreaView, which the router's default navigator wrapper needs.
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)

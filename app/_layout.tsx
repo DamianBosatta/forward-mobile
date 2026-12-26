@@ -16,13 +16,12 @@ import { deleteStoredPassword } from '@/core/auth/utils/biometrics'
 import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASentry } from '@/core/utils/sentryPrivacidad'
 import { integracionDeRutas, iniciarMedicionDeConexion } from '@/core/observability/medicionPantallas'
 import { OfertaDeHuella } from '@/core/auth/components/OfertaDeHuella'
-import { View } from 'react-native'
+import { Appearance, View } from 'react-native'
 import { useFonts } from 'expo-font'
 // By subpath: the package root requires its seven weights and Metro ships them all.
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold'
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold'
-import { colorScheme } from 'nativewind'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { useOrientacionDePantalla } from '@/core/orientacion/orientacion'
@@ -32,7 +31,6 @@ import { ActualizacionObligatoria } from '@/core/ui/ActualizacionObligatoria'
 import { AlmacenBloqueado } from '@/core/ui/AlmacenBloqueado'
 import { GuardiaDeVersion } from '@/features/version/GuardiaDeVersion'
 import { estadoDelAlmacen } from '@/core/utils/storage'
-import '../global.css'
 import { loadSavedApiUrl } from '@/core/api/client'
 import { AvisosAlVolver, PushDeAvisos } from '@/features/notificaciones'
 import { AvisosEnVivo } from '@/core/realtime/AvisosEnVivo'
@@ -86,11 +84,11 @@ function RootLayoutNav() {
   const orientation = useOrientacionDePantalla()
   const modoTema = useThemeStore((state) => state.mode)
 
-  // NativeWind aplica las variables de .dark (global.css) según su propio esquema. Con un modo fijo se
-  // sincroniza con el del store. Con "Como el teléfono" se le pasa 'system': fijarle 'dark' o 'light'
-  // congela el esquema de la app y un cambio del teléfono con la app abierta no la repinta hasta reiniciar.
+  // Lo que pinta el sistema (diálogos, selectores, teclado) sigue el tema de la app. Con un modo fijo se le pasa el
+  // del store. Con "Como el teléfono" se suelta con 'unspecified': fijarle 'dark' o 'light' congela el esquema de la
+  // app y un cambio del teléfono con la app abierta no la repinta hasta reiniciar.
   useEffect(() => {
-    colorScheme.set(modoTema === 'system' ? 'system' : isDark ? 'dark' : 'light')
+    Appearance.setColorScheme(modoTema === 'system' ? 'unspecified' : isDark ? 'dark' : 'light')
   }, [modoTema, isDark])
 
   useEffect(() => {
