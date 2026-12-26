@@ -24,7 +24,6 @@
     "@react-native-community/datetimepicker",
     "@tanstack/query-async-storage-persister",
     "expo-asset",
-    "expo-font",
     "expo-screen-capture",
     "expo-system-ui",
     "openapi-typescript",

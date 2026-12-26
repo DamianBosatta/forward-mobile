@@ -74,8 +74,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactivo, busy: loading }}
-      // Estilo fijo y no una función de `pressed`: con NativeWind 4 la función se pierde y el botón queda sin
-      // fondo ni alto. El toque se marca con el ripple nativo.
+      // Estilo fijo y no una función de `pressed` (regla de pressableEstiloFijo.test.ts). El toque se marca con el
+      // ripple nativo.
       android_ripple={inactivo ? undefined : { color: p.ondas }}
       style={{
         height: ALTO[size],

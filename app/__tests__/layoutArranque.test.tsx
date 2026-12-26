@@ -8,7 +8,6 @@ jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED: 'when-unlocked',
 }))
 jest.mock('expo-local-authentication', () => ({}))
-jest.mock('../../global.css', () => ({}))
 // Owner's decision 2026-12-08 ("Permitir en toda la app"): screenshots are allowed everywhere.
 const mockPrevenirCaptura = jest.fn(async () => undefined)
 const mockProtegerSelector = jest.fn(async () => undefined)

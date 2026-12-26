@@ -1,6 +1,7 @@
 /**
- * NativeWind 4 (react-native-css-interop) descarta el `style` en forma de función de un Pressable: el elemento queda
- * sin fondo, padding, alto ni dirección de fila. El estilo va fijo y el toque se marca con `android_ripple`.
+ * El `style` de un Pressable va fijo, nunca como función, y el toque se marca con `android_ripple`. La regla nació con
+ * NativeWind 4, que descartaba la función y dejaba el elemento sin fondo, padding, alto ni dirección de fila. NativeWind
+ * ya no está, pero la regla sigue.
  */
 import { readdirSync, readFileSync, statSync } from 'fs'
 import { join, relative, resolve } from 'path'
