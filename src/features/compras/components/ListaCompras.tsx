@@ -66,6 +66,7 @@ const FilaCompra = memo(function FilaCompra({ x, onAbrir, elegida }: { x: Compra
         detalle={productos(x.itemsCount ?? 0)}
         importe={x.totalAmount}
         chip={chipForEstado('compra', x.estado)}
+        seleccionado={elegida}
         onPress={() => onAbrir(x.id)}
       />
     </View>

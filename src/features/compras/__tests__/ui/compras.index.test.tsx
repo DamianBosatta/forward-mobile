@@ -350,7 +350,10 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
     const marcada = await screen.findAllByTestId('fila-elegida')
     expect(marcada).toHaveLength(1)
     expect(StyleSheet.flatten(marcada[0]!.props.style)).toMatchObject({ borderColor: themeColors.light.brand })
-    expect(within(marcada[0]!).getByRole('button', { name: /BBBB2222/ })).toBeTruthy()
+    const tarjeta = within(marcada[0]!).getByRole('button', { name: /BBBB2222/ })
+    // Dirección C: lo elegido lleva además el relleno suave y se anuncia como seleccionado.
+    expect(tarjeta.props.accessibilityState).toMatchObject({ selected: true })
+    expect(StyleSheet.flatten(tarjeta.props.style)).toMatchObject({ backgroundColor: themeColors.light.brandSoft })
   })
 
   it('MC-32: el panel vacío de la tablet es la pantalla vacía común (ícono y título)', async () => {
