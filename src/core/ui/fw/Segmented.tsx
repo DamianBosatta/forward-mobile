@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface SegmentedOption<T extends string> {
@@ -14,17 +14,15 @@ interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   accessibilityLabel: string
-  /** `sobreTeal`: dentro de una tarjeta teal (producto en la compra): píldora `ink` y el elegido en lima con texto `ink`. */
+  /** `sobreTeal`: dentro de una tarjeta teal (producto en la compra): píldora `ink`; el elegido se marca igual que siempre. */
   tono?: 'normal' | 'sobreTeal'
 }
 
-/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido pasa a botón principal con tilde. Variante `sobreTeal`: píldora `ink` con el elegido en lima. */
+/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido lleva la marca de "elegido" (`fondoElegido`) y tilde. Variante `sobreTeal`: píldora `ink`. */
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel, tono = 'normal' }: SegmentedProps<T>) {
   const colors = useColors()
   const sobreTeal = tono === 'sobreTeal'
   const fondo = sobreTeal ? colors.ink : colors.surfaceAlt
-  const fondoElegido = sobreTeal ? colors.lime : colors.primaryBg
-  const textoElegido = sobreTeal ? colors.ink : colors.primaryFg
   const textoComun = sobreTeal ? colors.onPanelOscuro : colors.textMuted
 
   return (
@@ -61,17 +59,17 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               borderRadius: radii.pastilla,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: space[1],
-              backgroundColor: elegido ? fondoElegido : 'transparent',
+              paddingHorizontal: space[1] - BORDE_ELEGIDO,
+              ...fondoElegido(colors, elegido),
             }}
           >
-            {elegido ? <Check size={16} color={textoElegido} strokeWidth={2.5} /> : null}
+            {elegido ? <Check size={16} color={colors.brandInk} strokeWidth={2.5} /> : null}
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={maxFontScale}
               style={{
                 ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo),
-                color: elegido ? textoElegido : textoComun,
+                color: elegido ? colors.brandInk : textoComun,
               }}
             >
               {op.label}

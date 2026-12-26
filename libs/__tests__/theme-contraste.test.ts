@@ -114,6 +114,40 @@ describe.each(['light', 'dark'] as const)('tema %s: bordes de controles', (tema)
   })
 })
 
+// Dirección C (S2-S4): un solo teal de marca por tema (el de los botones) y "elegido" = relleno suave + contorno
+// teal + texto teal.
+describe.each(['light', 'dark'] as const)('tema %s: el teal de los botones es la marca', (tema) => {
+  const c = themeColors[tema]
+
+  it('"Nueva venta" usa el relleno y el texto del botón principal', () => {
+    expect([c.fabBg, c.onFab]).toEqual([c.primaryBg, c.primaryFg])
+  })
+
+  it('acentos, enlaces y contornos son el mismo teal que el botón', () => {
+    expect([c.brand, c.brandInk, c.accentText]).toEqual([c.primaryBg, c.primaryBg, c.primaryBg])
+  })
+
+  it.each([
+    ['surface', c.surface],
+    ['bg', c.bg],
+    ['brandSoft', c.brandSoft],
+    ['surfaceAlt', c.surfaceAlt],
+  ])('el contorno de elegido (brand) sobre %s pasa 3:1', (_nombre, fondo) => {
+    expect(contraste(c.brand, fondo)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('el texto de elegido (brandInk) se lee sobre el relleno suave', () => {
+    expect(contraste(c.brandInk, c.brandSoft)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('tema oscuro: el teal de marca como texto sobre superficies', () => {
+  const c = themeColors.dark
+  it.each(['brand', 'brandInk', 'accentText'] as const)('%s pasa 4,5:1 sobre surface, bg y surfaceAlt', (token) => {
+    for (const fondo of [c.surface, c.bg, c.surfaceAlt]) expect(contraste(c[token], fondo)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('fórmula de contraste', () => {
   it('reproduce los valores conocidos (negro/blanco 21:1, marca sobre blanco < 4,5)', () => {
     expect(contraste('#000000', '#FFFFFF')).toBeCloseTo(21, 5)
@@ -144,7 +178,7 @@ describe('tokens FWD de la spec', () => {
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
       ['#F1F2EE', '#FFFFFF', '#E2E3DE', '#201E1E', '#5A5757', '#E2E3DE'],
     )
-    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#00796A', '#00796A', '#FFFFFF', '#E0EB3C'])
+    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#00796A', '#00796A', '#FFFFFF', '#00796A'])
   })
 
   it('tema oscuro', () => {
@@ -153,8 +187,9 @@ describe('tokens FWD de la spec', () => {
       ['#141213', '#2A2728', '#3A3637', '#F5F5F1', '#B5B2B3', '#454142'],
     )
     // Decisión del dueño (2026-12-06, MV-02): el botón principal es teal en los dos temas ("principal teal"). En oscuro
-    // un teal más claro que el petróleo del claro, con texto `ink`; el lime pasa al botón flotante, como en el claro.
-    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#E0EB3C', '#00B8A1', '#201E1E', '#E0EB3C'])
+    // un teal más claro que el petróleo del claro, con texto `ink`. Dirección C (2026-12-26): ese mismo teal es el
+    // único color de marca, también en "Nueva venta" y en los acentos.
+    expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#00B8A1', '#00B8A1', '#201E1E', '#00B8A1'])
     expect([c.action, c.onAction, c.primary, c.onPrimary, c.primaryHover]).toEqual(
       ['#00B8A1', '#201E1E', '#00B8A1', '#201E1E', '#00A18D'],
     )
@@ -162,7 +197,7 @@ describe('tokens FWD de la spec', () => {
 
   it.each([
     ['light', { borderStrong: '#7A7778', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#EAF4F1', action: '#00796A', onAction: '#FFFFFF' }],
-    ['dark', { borderStrong: '#8C8889', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#E0EB3C', brandInk: '#E0EB3C', brandSoft: '#3A3637', action: '#00B8A1', onAction: '#201E1E' }],
+    ['dark', { borderStrong: '#8C8889', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#00B8A1', brandInk: '#00B8A1', brandSoft: '#3A3637', action: '#00B8A1', onAction: '#201E1E' }],
   ] as const)('bordes de control, rojos, marca y acción en el tema %s', (tema, valores) => {
     expect(themeColors[tema]).toMatchObject(valores)
   })

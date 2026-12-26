@@ -9,7 +9,7 @@ interface TotalsRowProps {
   /** El total: etiqueta 16/800, importe 20/800 y una línea arriba. */
   destacado?: boolean
   /**
-   * `sobreLima`: dentro de la tarjeta lime, todo en `ink` y el total con una línea de 2 px (Cobro del detalle de venta).
+   * `sobreLima`: dentro de la tarjeta Cobro del detalle de venta: neutro (texto `text`) y el total con una línea fina arriba.
    * `acento`: el total sin línea y con el importe en `accentText` (Neto del mes de reportes). Sin tono, lo de siempre.
    */
   tono?: 'normal' | 'sobreLima' | 'acento'
@@ -20,11 +20,11 @@ export function TotalsRow({ label, importe, destacado = false, tono = 'normal' }
   const c = useColors()
   const sobreLima = tono === 'sobreLima'
   const acento = tono === 'acento'
-  const etiqueta = destacado ? [typeScale.cuerpoDestacado, { color: sobreLima ? c.ink : c.text }]
-    : sobreLima ? [typeScale.cuerpo, { color: c.ink }] : [typeScale.secundario, { color: c.textSecondary }]
-  const valor = destacado ? [typeScale.titulo, { color: sobreLima ? c.ink : acento ? c.accentText : c.text }]
-    : sobreLima ? [typeScale.cuerpoDestacado, { color: c.ink }] : [typeScale.secundario, { color: c.textSecondary }]
-  const linea = destacado && !acento ? (sobreLima ? { borderTopWidth: 2, borderTopColor: c.ink, paddingTop: space[3] } : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[2], marginTop: space[1] }) : null
+  const etiqueta = destacado ? [typeScale.cuerpoDestacado, { color: c.text }]
+    : sobreLima ? [typeScale.cuerpo, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
+  const valor = destacado ? [typeScale.titulo, { color: acento ? c.accentText : c.text }]
+    : sobreLima ? [typeScale.cuerpoDestacado, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
+  const linea = destacado && !acento ? (sobreLima ? { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3] } : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[2], marginTop: space[1] }) : null
   return (
     <View
       accessible

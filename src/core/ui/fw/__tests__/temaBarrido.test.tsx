@@ -78,7 +78,7 @@ describe.each(TEMAS)('tema %s: los componentes base toman los colores del tema',
     expect(estilo(screen.getByRole('button', { name: 'Confirmar' })).backgroundColor).toBe(c.primaryBg)
     expect(estilo(screen.getByText('Total')).color).toBe(c.text)
     expect(estilo(screen.getByRole('button', { name: 'Nueva' })).backgroundColor).toBe(c.fabBg)
-    expect(estilo(screen.getByRole('radio', { name: 'Uno' })).backgroundColor).toBe(c.primaryBg)
+    expect(estilo(screen.getByRole('radio', { name: 'Uno' }))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
     expect(estilo(screen.getByRole('radio', { name: 'Dos' })).backgroundColor).toBe('transparent')
   })
 

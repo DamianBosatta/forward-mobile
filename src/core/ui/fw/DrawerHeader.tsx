@@ -6,7 +6,7 @@ interface Props {
   iniciales: string
   nombre: string
   rol?: string
-  /** Menú fijo de tablet: cabecera sobre el panel oscuro. */
+  /** Menú fijo de tablet: el nombre puede ocupar tres líneas. */
   oscuro?: boolean
   /** Margen superior del sistema (barra de estado). */
   insetSuperior?: number
@@ -20,13 +20,13 @@ export function DrawerHeader({ iniciales, nombre, rol, oscuro = false, insetSupe
       <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.onPrimary }}>{iniciales}</Text>
       </View>
-      {/* Tablet (oscuro): a 42-character name needs three lines in the wider type; the phone drawer keeps two. */}
+      {/* Tablet: a 42-character name needs three lines in the wider type; the phone drawer keeps two. */}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={oscuro ? 3 : 2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: oscuro ? c.onPanelOscuroStrong : c.text }}>
+        <Text numberOfLines={oscuro ? 3 : 2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: c.text }}>
           {nombre}
         </Text>
         {rol ? (
-          <Text numberOfLines={2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: oscuro ? c.onPanelOscuro : c.textMuted }}>
+          <Text numberOfLines={2} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textMuted }}>
             {rol}
           </Text>
         ) : null}

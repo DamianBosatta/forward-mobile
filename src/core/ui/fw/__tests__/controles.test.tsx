@@ -139,12 +139,12 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenCalledWith('expreso')
   })
 
-  it.each(TEMAS)('tema %s: segmentos de 44 px y el elegido en primaryBg', (tema) => {
+  it.each(TEMAS)('tema %s: segmentos de 44 px y el elegido con relleno suave y contorno', (tema) => {
     conTema(tema)
     render(<Segmented accessibilityLabel="Entrega" options={[...OPCIONES]} value="retiro" onChange={jest.fn()} />)
     for (const radio of screen.getAllByRole('radio')) {
       expect(estilo(radio).minHeight).toBeGreaterThanOrEqual(44)
     }
-    expect(estilo(screen.getByRole('radio', { name: 'Retiro' })).backgroundColor).toBe(themeColors[tema].primaryBg)
+    expect(estilo(screen.getByRole('radio', { name: 'Retiro' }))).toMatchObject({ backgroundColor: themeColors[tema].brandSoft, borderColor: themeColors[tema].brand })
   })
 })

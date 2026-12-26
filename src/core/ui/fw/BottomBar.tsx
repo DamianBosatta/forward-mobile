@@ -29,7 +29,7 @@ interface BottomBarProps {
 
 /**
  * Barra inferior FWD flotante: pastilla `surface` de 66 sin borde ni sombra sobre el fondo `bg`, ícono 22 y etiqueta 12/800. El activo: etiqueta en `text`,
- * ícono y raya corta de 3 px arriba en `accentText` (petróleo en claro, lime en oscuro); la raya hace que no dependa solo del color.
+ * ícono y raya corta de 3 px arriba en `accentText` (el teal de los botones); la raya hace que no dependa solo del color.
  */
 export function BottomBar({ items, activeKey, center }: BottomBarProps) {
   const colors = useColors()

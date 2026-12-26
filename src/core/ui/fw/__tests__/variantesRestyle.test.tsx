@@ -40,11 +40,11 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
     expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.ink, width: 36 })
   })
 
-  it('Segmented sobreTeal: píldora ink con el elegido en lima', () => {
+  it('Segmented sobreTeal: píldora ink con la marca de elegido', () => {
     render(<Segmented tono="sobreTeal" accessibilityLabel="Unidad" options={[{ value: 'a', label: 'Bulto' }, { value: 'b', label: 'Pack' }]} value="a" onChange={jest.fn()} />)
     expect(estilo(screen.getByLabelText('Unidad'))).toMatchObject({ backgroundColor: c.ink })
-    expect(estilo(screen.getByRole('radio', { name: 'Bulto' }))).toMatchObject({ backgroundColor: c.lime })
-    expect(estilo(screen.getByText('Bulto')).color).toBe(c.ink)
+    expect(estilo(screen.getByRole('radio', { name: 'Bulto' }))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
+    expect(estilo(screen.getByText('Bulto')).color).toBe(c.brandInk)
   })
 
   it('FilaDeAjuste: el ícono va en un cuadro de 48 surfaceAlt', () => {
@@ -65,12 +65,12 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
     expect(estilo(screen.getByText('Cerrar sesión')).color).toBe(c.text)
   })
 
-  it('TotalsRow sobreLima: todo en ink y el total con línea de 2 px', () => {
+  it('TotalsRow sobreLima: neutro y el total con una línea fina', () => {
     render(<><TotalsRow tono="sobreLima" label="Cobrado" importe={100} /><TotalsRow tono="sobreLima" destacado label="Saldo" importe={50} /></>)
-    expect(estilo(screen.getByText('Cobrado')).color).toBe(c.ink)
+    expect(estilo(screen.getByText('Cobrado')).color).toBe(c.text)
     const fila = estilo(screen.getByLabelText(/^Saldo:/))
-    expect(fila).toMatchObject({ borderTopWidth: 2, borderTopColor: c.ink })
-    expect(estilo(screen.getByText('Saldo')).color).toBe(c.ink)
+    expect(fila).toMatchObject({ borderTopWidth: 1, borderTopColor: c.border })
+    expect(estilo(screen.getByText('Saldo')).color).toBe(c.text)
   })
 
   it('TotalsRow acento: importe en accentText y sin línea', () => {

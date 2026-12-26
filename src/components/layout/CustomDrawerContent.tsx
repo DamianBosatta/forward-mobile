@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { DrawerContentComponentProps, useDrawerStatus } from 'expo-router/drawer'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { radii, space, useColors } from '@/libs/theme'
+import { radii, space, useColors, useIsDark } from '@/libs/theme'
 import { DrawerExpandable, DrawerGroupTitle, DrawerHeader, DrawerItem } from '@/core/ui/fw'
 import { useResponsive } from '@/libs/useResponsive'
 import { safeHaptics } from '@/core/utils/haptics'
@@ -41,11 +41,12 @@ const inicialesDeUsuario = (nombre?: string, apellido?: string) =>
 
 /**
  * Menú lateral (FWD, lote drawer). En teléfono: panel `bg` con esquinas derechas de 30, filas de 44 con radio 22,
- * la activa en píldora lime y Logística como una fila que despliega Picking y la Consola del chofer. En tablet
- * queda fijo, con el panel oscuro y la activa en color de acción. Quién ve cada entrada lo decide `menuVisible`.
+ * la activa con relleno suave y contorno teal, y Logística como una fila que despliega Picking y la Consola del chofer. En tablet
+ * queda fijo, claro u oscuro según el tema, con la misma marca de activa. Quién ve cada entrada lo decide `menuVisible`.
  */
 export default function CustomDrawerContent(props: DrawerContentComponentProps) {
   const c = useColors()
+  const oscuro = useIsDark()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { isTablet } = useResponsive()
@@ -135,7 +136,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
       style={[
         {
           flex: 1,
-          backgroundColor: isTablet ? c.panelOscuro : c.bg,
+          backgroundColor: isTablet && !oscuro ? c.surface : c.bg,
           borderTopRightRadius: isTablet ? 0 : radii.tarjetaGrande,
           borderBottomRightRadius: isTablet ? 0 : radii.tarjetaGrande,
           overflow: 'hidden',
@@ -143,6 +144,10 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
         estiloEntrada,
       ]}
     >
+      {/* Tablet en claro: los íconos del sistema siguen claros (app/_layout), así que la franja de arriba va oscura, como en TopBar. */}
+      {isTablet && !oscuro ? (
+        <View testID="menu-franja-barra-de-estado" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.panelOscuro }} />
+      ) : null}
       <DrawerHeader iniciales={inicialesDeUsuario(user?.nombre, user?.apellido)} nombre={nombre} rol={[etiquetasDeRoles(user?.roles), deposito].filter(Boolean).join(' · ')} oscuro={isTablet} insetSuperior={insets.top} />
 
       <ScrollView
@@ -190,7 +195,7 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
       <View
         style={{
           borderTopWidth: 2,
-          borderTopColor: isTablet ? c.panelOscuroBorder : c.border,
+          borderTopColor: c.border,
           marginHorizontal: space[3],
           marginTop: space[1],
           paddingTop: space[1],

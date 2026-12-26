@@ -11,11 +11,11 @@ interface ProgressProps {
   accessibilityLabel: string
   /** Sobre la barra superior (consola del chofer) la pista cambia de color. */
   sobreBarra?: boolean
-  /** Sobre una tarjeta lime o teal: receta de la spec (pista ink al 20 %, relleno ink). Sin esto, pista `surfaceAlt` y relleno `accentText`, que se ven sobre `surface` y `bg` en los dos temas. */
+  /** Sobre una tarjeta de color: receta de la spec (pista ink al 20 %, relleno ink). Sin esto, pista `surfaceAlt` y relleno `accentText`, que se ven sobre `surface` y `bg` en los dos temas. */
   sobreColor?: boolean
 }
 
-/** Barra de avance FWD (spec §5): 12 de alto. Sobre lime o teal (`sobreColor`): pista ink al 20 %, relleno ink. Sin animación. */
+/** Barra de avance FWD (spec §5): 12 de alto. Sobre una tarjeta de color (`sobreColor`): pista ink al 20 %, relleno ink. Sin animación. */
 export function Progress({ value, max, accessibilityLabel, sobreBarra = false, sobreColor = false }: ProgressProps) {
   const c = useColors()
   const oscuro = useIsDark()

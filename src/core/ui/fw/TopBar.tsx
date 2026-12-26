@@ -51,7 +51,7 @@ export interface TopBarAction {
   disabled?: boolean
   /** Texto junto al ícono (p. ej. "Transferir"): la acción pasa a ser una pastilla con ícono y texto. Sin él, solo ícono. */
   label?: string
-  /** Avisos sin leer: pastilla lime de 22 con el número en ink ("99+" desde 100); con 0 o sin valor no hay pastilla. */
+  /** Avisos sin leer: pastilla en tinta de 22 con el número ("99+" desde 100); con 0 o sin valor no hay pastilla. */
   badge?: number
 }
 
@@ -92,7 +92,7 @@ export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; c
 }
 
 /**
- * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya lime. Sin señal,
+ * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya teal. Sin señal,
  * el aviso global va debajo de la barra (propuesta de Inicio, frame 10), sobre el fondo de la pantalla.
  */
 export function TopBar({ title, subtitle, leading, actions = [], syncLabel, textoDerecha, tabs, lineasMultiples = false, logo = false, campo }: TopBarProps) {
@@ -189,7 +189,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderBottomWidth: 3,
-                borderBottomColor: tab.selected ? colors.lime : 'transparent',
+                borderBottomColor: tab.selected ? colors.brand : 'transparent',
               }}
             >
               <Text
@@ -227,7 +227,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
 /** Texto de la pastilla: el número, o "99+" desde 100. */
 export const textoInsignia = (n: number) => (n > 99 ? '99+' : String(n))
 
-/** Pastilla lime de 22 sobre la esquina del botón, texto ink con cifras tabulares. `bump` (1, 1.25, 1) cuando cambia el número. */
+/** Pastilla en tinta de 22 sobre la esquina del botón (`text` con número en `surface`, se invierte con el tema), cifras tabulares. `bump` (1, 1.25, 1) cuando cambia el número. */
 function InsigniaDeAviso({ valor }: { valor: number }) {
   const colors = useColors()
   const reducido = useReducedMotion()
@@ -244,9 +244,9 @@ function InsigniaDeAviso({ valor }: { valor: number }) {
   return (
     <Animated.View
       testID="topbar-insignia"
-      style={[{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pastilla, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }, estilo]}
+      style={[{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pastilla, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }, estilo]}
     >
-      <Text maxFontSizeMultiplier={1} style={{ ...typeScale.etiquetaChip, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+      <Text maxFontSizeMultiplier={1} style={{ ...typeScale.etiquetaChip, color: colors.surface, fontVariant: ['tabular-nums'] }}>
         {textoInsignia(valor)}
       </Text>
     </Animated.View>

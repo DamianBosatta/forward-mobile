@@ -49,10 +49,10 @@ export interface ForwardColors {
   ink: string // texto sobre lime, teal y estados
   // ── Por tema (spec §2) ──
   surfaceAlt: string
-  accentText: string // texto de acento: petróleo en claro, lime en oscuro
+  accentText: string // texto de acento: el teal de los botones de cada tema
   primaryBg: string // botón principal
   primaryFg: string
-  fabBg: string // "Nueva venta": lime en los dos temas (el botón principal es teal en los dos; decisión del dueño 2026-12-06)
+  fabBg: string // "Nueva venta": el mismo teal del botón principal (dirección C, 2026-12-26)
   onFab: string
   /** Relleno de estado de la spec (solo estados, texto `onState`, siempre con el estado escrito). */
   dangerFill: string
@@ -130,7 +130,6 @@ function conLegados(t: {
   primaryBg: string
   primaryFg: string
   primaryPressed: string
-  fabBg: string
   danger: string
   glassBg: string
 }) {
@@ -151,8 +150,8 @@ function conLegados(t: {
     accentText: t.accentText,
     primaryBg: t.primaryBg,
     primaryFg: t.primaryFg,
-    fabBg: t.fabBg,
-    onFab: MARCA.ink,
+    fabBg: t.primaryBg,
+    onFab: t.primaryFg,
     bg: t.bg,
     background: t.bg,
     surface: t.surface,
@@ -215,15 +214,14 @@ const LIGHT_COLORS: ForwardColors = {
     primaryBg: '#00796A',
     primaryFg: '#FFFFFF',
     primaryPressed: '#005A4F',
-    fabBg: '#E0EB3C',
     danger: '#C52020',
     glassBg: 'rgba(255, 255, 255, 0.85)',
   }),
 }
 
 const DARK_COLORS: ForwardColors = {
-  brand: '#E0EB3C',
-  brandInk: '#E0EB3C',
+  brand: '#00B8A1',
+  brandInk: '#00B8A1',
   brandSoft: '#3A3637',
   action: '#00B8A1',
   onAction: '#201E1E',
@@ -256,11 +254,10 @@ const DARK_COLORS: ForwardColors = {
     borderStrong: '#8C8889',
     text: '#F5F5F1',
     textSecondary: '#B5B2B3',
-    accentText: '#E0EB3C',
+    accentText: '#00B8A1',
     primaryBg: '#00B8A1',
     primaryFg: '#201E1E',
     primaryPressed: '#00A18D',
-    fabBg: '#E0EB3C',
     danger: '#FF6B5E',
     glassBg: 'rgba(42, 39, 40, 0.85)',
   }),
@@ -269,6 +266,19 @@ const DARK_COLORS: ForwardColors = {
 export const themeColors: Record<'light' | 'dark', ForwardColors> = {
   light: LIGHT_COLORS,
   dark: DARK_COLORS,
+}
+
+// ── "Elegido" (dirección C) ─────────────────────────────────────────────────
+/** Grosor del contorno de lo elegido. Va también sin elegir (transparente), para que elegir no mueva nada. */
+export const BORDE_ELEGIDO = 1.5
+
+/** La única marca de "elegido o activo": relleno suave y contorno teal (texto e ícono en `brandInk`). El relleno teal lleno queda para los botones. */
+export function fondoElegido(c: ForwardColors, elegido: boolean, fondoSinElegir = 'transparent') {
+  return {
+    borderWidth: BORDE_ELEGIDO,
+    borderColor: elegido ? c.brand : 'transparent',
+    backgroundColor: elegido ? c.brandSoft : fondoSinElegir,
+  }
 }
 
 // ── Fuentes de marca ───────────────────────────────────────────────────────

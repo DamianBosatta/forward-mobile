@@ -25,7 +25,6 @@ export function DrawerExpandable({ label, icon, abierta, onToggle, oscuro = fals
     giro.value = reducido ? (abierta ? 1 : 0) : withTiming(abierta ? 1 : 0, { duration: 250 })
   }, [abierta, reducido, giro])
   const estiloChevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${giro.value * 180}deg` }] }))
-  const color = oscuro ? c.onPanelOscuroStrong : c.text
   const hijas = React.Children.toArray(children)
   return (
     <View>
@@ -38,7 +37,7 @@ export function DrawerExpandable({ label, icon, abierta, onToggle, oscuro = fals
         fondo={abierta && !oscuro ? c.surface : undefined}
         derecha={
           <Animated.View style={estiloChevron}>
-            <ChevronDown size={20} color={color} strokeWidth={2} />
+            <ChevronDown size={20} color={c.text} strokeWidth={2} />
           </Animated.View>
         }
       />

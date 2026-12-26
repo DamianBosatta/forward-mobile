@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface DrawerItemProps {
@@ -9,13 +9,13 @@ export interface DrawerItemProps {
   /** Sin ícono (p. ej. "Cerrar sesión"). */
   icon?: LucideIcon
   onPress: () => void
-  /** Pantalla actual: píldora lime con texto ink (la única pieza lime del menú). */
+  /** Pantalla actual: marca de "elegido" (`fondoElegido`) con texto e ícono `brandInk`. */
   activa?: boolean
   /** Texto chico a la derecha (p. ej. "Solo ver"). */
   hint?: string
-  /** Fila desplegada de un grupo: va sobre `surface` (en el panel oscuro, transparente) e ícono de 20. */
+  /** Fila desplegada de un grupo: va sobre `surface` (en el menú de tablet, transparente) e ícono de 20. */
   hija?: boolean
-  /** Menú fijo de tablet: panel oscuro, la activa en color de acción y sin ícono. */
+  /** Menú fijo de tablet: las filas van sin ícono. */
   oscuro?: boolean
   /** Reemplaza el `accessibilityLabel` (por defecto, el rótulo). */
   accessibilityLabel?: string
@@ -26,12 +26,12 @@ export interface DrawerItemProps {
   fondo?: string
 }
 
-/** Fila del menú lateral (FWD, lote drawer): 44 de alto, radio 22, activa en píldora lime con texto ink. */
+/** Fila del menú lateral (FWD, lote drawer): 44 de alto, radio 22, activa con relleno suave y contorno teal. */
 export function DrawerItem({ label, icon: Icono, onPress, activa = false, hint, hija = false, oscuro = false, accessibilityLabel, derecha, expandida, fondo }: DrawerItemProps) {
   const c = useColors()
-  const color = activa ? (oscuro ? c.onAction : c.ink) : oscuro ? c.onPanelOscuroStrong : c.text
-  const aux = activa ? color : oscuro ? c.onPanelOscuro : c.textMuted
-  const fondoFila = activa ? (oscuro ? c.action : c.lime) : (fondo ?? (hija && !oscuro ? c.surface : 'transparent'))
+  const color = activa ? c.brandInk : c.text
+  const aux = activa ? color : c.textMuted
+  const fondoSinElegir = fondo ?? (hija && !oscuro ? c.surface : 'transparent')
   return (
     <PressableFx
       accessibilityRole="button"
@@ -43,9 +43,9 @@ export function DrawerItem({ label, icon: Icono, onPress, activa = false, hint, 
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[3],
-        paddingHorizontal: space[3],
+        paddingHorizontal: space[3] - BORDE_ELEGIDO,
         borderRadius: radii.fila,
-        backgroundColor: fondoFila,
+        ...fondoElegido(c, activa, fondoSinElegir),
       }}
     >
       {oscuro || !Icono ? null : <Icono size={hija ? 20 : 22} color={color} strokeWidth={2} />}
