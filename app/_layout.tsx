@@ -19,6 +19,8 @@ import { OfertaDeHuella } from '@/core/auth/components/OfertaDeHuella'
 import { Appearance, View } from 'react-native'
 import { useFonts } from 'expo-font'
 // By subpath: the package root requires its seven weights and Metro ships them all.
+import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular'
+import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium'
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold'
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold'
@@ -74,6 +76,8 @@ function RootLayoutNav() {
   // Manrope 600/700/800 (spec FWD §3), una familia por peso vía FONT en libs/theme.ts.
   // Solo se cargan los pesos con uso verificado: REN-06.
   const [fontsLoaded, fontError] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
     Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,

@@ -243,8 +243,8 @@ describe('tokens FWD de la spec', () => {
 })
 
 describe('typeScale (spec FWD §3)', () => {
-  it('titulo va en peso 800', () => {
-    expect(typeScale.titulo).toMatchObject({ fontSize: 20, fontWeight: '800' })
+  it('titulo va en peso 700', () => {
+    expect(typeScale.titulo).toMatchObject({ fontSize: 20, fontWeight: '700' })
   })
   it('el texto de chipFill es ink salvo en pendiente (text sobre surfaceAlt)', () => {
     for (const modo of ['light', 'dark'] as const) {

@@ -5,6 +5,7 @@ import ClientesScreen from '../../../../app/(tabs)/socios/index'
 import { ClienteCard } from '../components/ClienteCard'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
+import { typeScale } from '@/libs/theme'
 
 const mockPush = jest.fn()
 jest.mock('@/core/ui/fw/useMenuLeading', () => ({ useMenuLeading: () => undefined }))
@@ -74,7 +75,10 @@ it('"N de M clientes" y "Saldo total" van en una tarjeta, con el saldo en cifra 
   const resumen = await screen.findByTestId('pie-clientes')
   expect(within(resumen).getByText('1 de 142 clientes')).toBeTruthy()
   expect(within(resumen).getByText('Saldo total')).toBeTruthy()
-  expect(estilo(within(resumen).getByText('$ 1.015.230,00'))).toMatchObject({ fontSize: 24, lineHeight: 32 })
+  expect(estilo(within(resumen).getByText('$ 1.015.230,00'))).toMatchObject({
+      fontSize: typeScale.tituloGrande.fontSize,
+      lineHeight: typeScale.tituloGrande.lineHeight,
+    })
 })
 
 it('el buscador es el grande de la venta (52 de alto)', async () => {

@@ -291,16 +291,18 @@ export const BRAND = {
 } as const
 
 // ── Fuente ─────────────────────────────────────────────────────────────────
-// Manrope 600/700/800 (spec §3). Con fuentes propias, Android no elige el peso por
-// fontWeight: el peso va en el nombre de la familia. No hay peso 400: `regular` es el 600.
+// Manrope 400/500/700/800. Con fuentes propias, Android no elige el peso por fontWeight: el peso va en
+// el nombre de la familia. `semibold` (600) queda solo para las pantallas que todavía la piden a mano.
 export const FONT = {
-  regular: 'Manrope_600SemiBold',
+  regular: 'Manrope_400Regular',
+  medium: 'Manrope_500Medium',
   semibold: 'Manrope_600SemiBold',
   bold: 'Manrope_700Bold',
   extrabold: 'Manrope_800ExtraBold',
 } as const
 
-// ── Escala tipográfica (plan §7.3) ─────────────────────────────────────────
+// ── Escala tipográfica (dirección C) ───────────────────────────────────────
+// Seis tamaños: 12, 14, 16, 20, 28 y 36. Pesos: 400 apoyo, 500 texto, 700 énfasis y títulos, 800 cifras.
 
 export interface TextToken {
   fontFamily: string
@@ -310,9 +312,9 @@ export interface TextToken {
   letterSpacing?: number
 }
 
-type Peso = 600 | 700 | 800
+type Peso = 400 | 500 | 700 | 800
 
-const FAMILIA_POR_PESO: Record<Peso, string> = { 600: FONT.semibold, 700: FONT.bold, 800: FONT.extrabold }
+const FAMILIA_POR_PESO: Record<Peso, string> = { 400: FONT.regular, 500: FONT.medium, 700: FONT.bold, 800: FONT.extrabold }
 
 /** `tracking` en em (spec §3: -0.03em en títulos y números protagonistas). */
 const texto = (fontSize: number, peso: Peso, lineHeight: number, tracking = 0): TextToken => ({
@@ -323,31 +325,33 @@ const texto = (fontSize: number, peso: Peso, lineHeight: number, tracking = 0): 
   ...(tracking ? { letterSpacing: Math.round(fontSize * tracking * 100) / 100 } : null),
 })
 
+// Los nombres se conservan (los usan las pantallas): varios comparten tamaño y peso. El renglón solo
+// crece si creció la letra, para no empujar lo que hay alrededor.
 export const typeScale = {
   // Roles de la spec §3.
-  tituloPantalla: texto(31, 800, 34, -0.03),
-  numeroProtagonista: texto(39, 800, 42, -0.03), // con `importe` (cifras tabulares)
-  tituloTarjeta: texto(26, 800, 30, -0.02),
-  textoFila: texto(16, 800, 22),
-  etiquetaChip: texto(12, 800, 16),
-  // Escala existente: mismos nombres y tamaños, pesos Manrope (spec §3: 600 secundario, 800 títulos y filas).
-  titulo: texto(20, 800, 28), // título de pantalla y totales (spec §3: 800)
-  seccion: texto(18, 800, 24),
-  cuerpo: texto(16, 600, 24),
-  cuerpoDestacado: texto(16, 800, 24), // nombres e importes de fila
-  secundario: texto(14, 600, 20),
-  filaCompacta: texto(14, 800, 18), // nombre y precio del renglón compacto del catálogo (maqueta aprobada)
-  detalleCompacto: texto(12, 600, 16), // marca, código, stock y "por unidad" de ese mismo renglón
-  etiqueta: texto(12, 800, 16), // solo chips y barra inferior
+  tituloPantalla: texto(28, 700, 34, -0.03),
+  numeroProtagonista: texto(36, 800, 42, -0.03), // con `importe` (cifras tabulares)
+  tituloTarjeta: texto(20, 700, 26, -0.02),
+  textoFila: texto(16, 700, 22),
+  etiquetaChip: texto(12, 700, 16),
+  // Escala general.
+  titulo: texto(20, 700, 26), // título de pantalla y totales
+  seccion: texto(20, 700, 26), // como en las láminas; revisar en capturas los nombres cortados a 1 o 2 renglones
+  cuerpo: texto(16, 500, 24),
+  cuerpoDestacado: texto(16, 700, 24), // nombres e importes de fila
+  secundario: texto(14, 400, 20),
+  filaCompacta: texto(14, 700, 18), // nombre y precio del renglón compacto del catálogo (maqueta aprobada)
+  detalleCompacto: texto(12, 400, 16), // marca, código, stock y "por unidad" de ese mismo renglón
+  etiqueta: texto(12, 700, 16), // solo chips y barra inferior
   // Cifras y títulos grandes (hero de reportes, consola del chofer, login).
-  seccionGrande: texto(19, 800, 26), // botones xl y opciones grandes
-  consolaTexto: texto(21, 800, 28), // acciones y direcciones de la consola
-  tituloGrande: texto(24, 800, 32), // título de hoja o paso
+  seccionGrande: texto(16, 700, 24), // botones xl y opciones grandes
+  consolaTexto: texto(20, 700, 26), // acciones y direcciones de la consola
+  tituloGrande: texto(20, 700, 26), // título de hoja o paso (y el campo de alto fijo del Stepper)
   destacado: texto(28, 800, 36), // importe grande
-  consolaCifra: texto(30, 800, 36), // cifra de la parada
-  cifraGrande: texto(32, 800, 40), // cifra del hero de inicio y saldo del cliente
+  consolaCifra: texto(28, 800, 36), // cifra de la parada
+  cifraGrande: texto(36, 800, 40), // cifra del hero de inicio y saldo del cliente
   cifra: texto(36, 800, 44), // cifra hero (reportes)
-  hero: texto(48, 800, 56), // marca en el login ancho
+  hero: texto(36, 800, 44), // marca en el login ancho
 } as const
 
 /**

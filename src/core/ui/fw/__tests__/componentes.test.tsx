@@ -35,11 +35,11 @@ describe('TotalsRow', () => {
     expect(screen.getByText('$ 48.049,50')).toBeTruthy()
   })
 
-  it('la variante destacada usa 20/800 para el total', () => {
+  it('la variante destacada usa 20/700 para el total', () => {
     render(<TotalsRow label="Total" importe={51350.13} destacado />)
     const total = flat(screen.getByText('$ 51.350,13').props.style)
     expect(total.fontSize).toBe(20)
-    expect(total.fontWeight).toBe('800')
+    expect(total.fontWeight).toBe('700')
   })
 })
 
