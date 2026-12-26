@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import { useRegistroGps } from '../useRegistroGps'
 import { aceptarPermisoGps, comenzarRegistroGps, pedirEncenderUbicacion, rechazarPermisoGps } from '../registroGps'
+import { permisoDeLaAppDenegado } from '../permisosGps'
 
 let mockEnfocar: (() => void | (() => void)) | null = null
 jest.mock('expo-router/react-navigation', () => ({
@@ -14,7 +15,10 @@ jest.mock('../registroGps', () => ({
   pedirEncenderUbicacion: jest.fn().mockResolvedValue(undefined),
 }))
 
+jest.mock('../permisosGps', () => ({ permisoDeLaAppDenegado: jest.fn() }))
+
 const comenzar = comenzarRegistroGps as jest.Mock
+const denegado = permisoDeLaAppDenegado as jest.Mock
 const flush = () => act(async () => { await new Promise((r) => setImmediate(r)) })
 let cambioDeEstado: ((s: string) => void) | null = null
 let bajaAppState: jest.Mock
@@ -163,5 +167,31 @@ describe('useRegistroGps', () => {
     act(() => result.current.rechazar())
     await act(async () => { await result.current.reintentar() })
     expect(result.current.preguntar).toBe(false)
+  })
+})
+
+describe('useRegistroGps: why nothing is recorded', () => {
+  it.each([
+    ['sinPermiso', true, 'denegado'],
+    // A native failure also answers sinPermiso: without a denied permission it is not reported as one.
+    ['sinPermiso', false, null],
+    ['sinServicio', false, null],
+  ] as const)('%s with the permission denied=%s gives %s', async (resultado, sinPermiso, esperado) => {
+    comenzar.mockResolvedValue(resultado)
+    denegado.mockResolvedValue(sinPermiso)
+    const { result } = montar()
+    await flush()
+    expect(result.current.sinUbicacion).toBe(true)
+    expect(result.current.permisoDenegado).toBe(esperado)
+  })
+
+  it('saying no to the system request leaves this trip out of the record', async () => {
+    comenzar.mockResolvedValue('preguntar')
+    ;(aceptarPermisoGps as jest.Mock).mockResolvedValue('sinPermiso')
+    denegado.mockResolvedValue(true)
+    const { result } = montar()
+    await flush()
+    await act(async () => { await result.current.aceptar() })
+    expect(result.current.permisoDenegado).toBe('denegadoEnEsteViaje')
   })
 })

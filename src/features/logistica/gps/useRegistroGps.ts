@@ -3,6 +3,10 @@ import { AppState, Linking, Platform } from 'react-native'
 import { storage } from '@/core/utils/storage'
 import { useFocusEffect } from 'expo-router/react-navigation'
 import { aceptarPermisoGps, comenzarRegistroGps, pedirEncenderUbicacion, rechazarPermisoGps } from './registroGps'
+import { permisoDeLaAppDenegado } from './permisosGps'
+
+/** `denegadoEnEsteViaje`: the driver said no to the system request, which leaves this trip out for good (`omitir`). */
+export type PermisoDenegado = 'denegado' | 'denegadoEnEsteViaje'
 
 /**
  * El GPS visto desde la consola. `hojaDeRutaId` va solo si el viaje es del chofer logueado. Abrir un viaje en curso lo
@@ -22,6 +26,7 @@ const marcarAvisoDeLaBateria = () => {
 export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: string | undefined, enCurso: boolean) {
   const [preguntar, setPreguntar] = useState(false)
   const [sinUbicacion, setSinUbicacion] = useState(false)
+  const [permisoDenegado, setPermisoDenegado] = useState<PermisoDenegado | null>(null)
   const [avisoBateria, setAvisoBateria] = useState(false)
   // Ya contestó: el refresco de la hoja tras iniciar no vuelve a abrir la pregunta con el pedido del sistema abierto.
   const contestada = useRef(false)
@@ -39,7 +44,13 @@ export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: stri
     if (r === 'registrando') pendienteDeReinicio.current = false
     // Android puede cortar la ubicación en segundo plano por ahorro de batería: se avisa una vez, cuando el viaje ya registra.
     if (r === 'registrando' && Platform.OS === 'android' && !yaSeAvisoDeLaBateria()) setAvisoBateria(true)
-    if (r === 'registrando' || r === 'sinPermiso' || r === 'sinServicio') setSinUbicacion(r !== 'registrando')
+    if (r === 'registrando' || r === 'sinPermiso' || r === 'sinServicio') {
+      // `sinPermiso` also covers a native failure: the permission itself says whether it was denied.
+      const denegado = r === 'sinPermiso' && (await permisoDeLaAppDenegado())
+      if (!vigente.current) return
+      setSinUbicacion(r !== 'registrando')
+      setPermisoDenegado(denegado ? 'denegado' : null)
+    }
     if (r === 'preguntar' && !contestada.current) setPreguntar(true)
   }, [hojaDeRutaId, usuarioId, enCurso])
 
@@ -76,7 +87,9 @@ export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: stri
     contestada.current = true
     setPreguntar(false)
     const r = await aceptarPermisoGps(hojaDeRutaId, usuarioId)
+    const denegado = r === 'sinPermiso' && (await permisoDeLaAppDenegado())
     setSinUbicacion(r === 'sinPermiso' || r === 'sinServicio')
+    setPermisoDenegado(denegado ? 'denegadoEnEsteViaje' : null)
   }, [hojaDeRutaId, usuarioId])
 
   /** "Reintentar" del aviso: ofrece prender la ubicación (diálogo de Android) y vuelve a intentar. */
@@ -102,5 +115,5 @@ export function useRegistroGps(hojaDeRutaId: string | undefined, usuarioId: stri
     void Linking.openSettings().catch(() => undefined)
   }, [descartarAvisoBateria])
 
-  return { avisoBateria, abrirAjustesDeBateria, descartarAvisoBateria, preguntar, sinUbicacion, alIniciar: intentar, reintentar: intentar, reintentarConDialogo, aceptar, rechazar }
+  return { avisoBateria, abrirAjustesDeBateria, descartarAvisoBateria, preguntar, sinUbicacion, permisoDenegado, alIniciar: intentar, reintentar: intentar, reintentarConDialogo, aceptar, rechazar }
 }

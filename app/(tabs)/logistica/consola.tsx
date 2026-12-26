@@ -429,7 +429,7 @@ export default function ConsolaChoferScreen() {
       {viaje.rutaCalculada === false && !finalizada && !cancelada ? (
         <Notice tone="info" title="Ruta sin recalcular.">La oficina cambió las paradas: el orden puede no ser el más corto.</Notice>
       ) : null}
-      {gps.sinUbicacion ? <AvisoSinRegistro alReintentar={() => { void gps.reintentarConDialogo() }} /> : null}
+      {gps.sinUbicacion ? <AvisoSinRegistro permiso={gps.permisoDenegado} alReintentar={() => { void gps.reintentarConDialogo() }} /> : null}
       {avisoPosponer ? <Notice tone="info">{avisoPosponer}</Notice> : null}
       {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
     </View>
