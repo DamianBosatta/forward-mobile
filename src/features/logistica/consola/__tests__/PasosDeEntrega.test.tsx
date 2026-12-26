@@ -9,5 +9,5 @@ it.each(TEMAS)('el paso actual se distingue del fondo y de los demás (%s)', (te
   const c = themeColors[tema]
   render(<PasosDeEntrega numero={2} total={3} />)
   const colores = screen.getByTestId('pasos-de-entrega', { includeHiddenElements: true }).children.map((s) => estilo(s as never).backgroundColor)
-  expect(colores).toEqual([c.teal, c.text, c.surfaceAlt])
+  expect(colores).toEqual([c.success, c.text, c.surfaceAlt])
 })

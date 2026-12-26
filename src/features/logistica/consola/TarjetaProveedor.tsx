@@ -65,7 +65,7 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, on
   return (
     <View
       accessibilityLabel={`Parada ${numero} de proveedor: ${parada.proveedorNombre}, ${tarea}`}
-      style={{ gap: space[2], padding: space[4], backgroundColor: c.surface, borderRadius: radii.fila }}
+      style={{ gap: space[2], padding: space[4], backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
         <Truck size={24} color={c.brandInk} strokeWidth={2} />

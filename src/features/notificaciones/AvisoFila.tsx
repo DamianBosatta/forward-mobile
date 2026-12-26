@@ -16,7 +16,7 @@ interface AvisoFilaProps {
   onDescartar?: () => void
   /**
    * 'fila' (por defecto): con borde (panel del calendario). 'tarjeta': tarjeta sin borde de la bandeja
-   * (FWD lote 6): tarjeta `surface` sin borde; el "Sin leer" lo marca la etiqueta lime, no el fondo.
+   * (FWD lote 6): tarjeta `surface` sin borde; el "Sin leer" va escrito, no lo marca el fondo.
    */
   variante?: 'fila' | 'tarjeta'
 }
@@ -42,10 +42,10 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
         padding: space[4],
         minHeight: 48,
         borderRadius: variante === 'tarjeta' ? radii.tarjetaGrande : radii.tarjeta,
-        ...(variante === 'tarjeta' ? null : { borderWidth: 1, borderColor: aviso.leida ? c.border : c.brand }),
+        ...(variante === 'tarjeta' ? null : { borderWidth: 1, borderColor: aviso.leida ? c.border : c.borderStrong }),
         // Crítico: borde izquierdo rojo de 4 (maqueta `.av.crit`); la gravedad también va escrita en la etiqueta.
         ...(critico ? { borderLeftWidth: 4, borderLeftColor: c.danger } : null),
-        backgroundColor: variante === 'tarjeta' || aviso.leida ? c.surface : c.brandSoft,
+        backgroundColor: variante === 'tarjeta' || aviso.leida ? c.surface : c.surfaceAlt,
         overflow: 'hidden',
       }}
     >
@@ -60,14 +60,14 @@ export function AvisoFila({ aviso, destino, cuando, onPress, onDescartar, varian
             {area ? <Text style={{ color: estilo.color }}>{area}</Text> : null}
             {area ? ' · ' : ''}
             {cuando}
-            {!aviso.leida ? <Text style={{ color: c.brandInk }}>{' · Sin leer'}</Text> : null}
+            {!aviso.leida ? <Text style={{ color: c.text }}>{' · ● Sin leer'}</Text> : null}
           </Text>
           {critico ? <StatusChip estado="anulado" label="Crítica" /> : aviso.severidad === 'Aviso' ? <StatusChip estado="porAutorizar" label="Aviso" /> : null}
         </View>
         {destino.tipo === 'ruta' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: variante === 'tarjeta' ? space[8] : undefined }}>
-            <Text style={{ ...typeScale.cuerpoDestacado, color: variante === 'tarjeta' ? c.text : c.brandInk }}>{destino.etiqueta}</Text>
-            <ChevronRight size={18} color={variante === 'tarjeta' ? c.text : c.brandInk} />
+            <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{destino.etiqueta}</Text>
+            <ChevronRight size={18} color={c.brandInk} />
           </View>
         ) : null}
         {destino.tipo === 'web' ? (

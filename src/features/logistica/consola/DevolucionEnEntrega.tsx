@@ -29,8 +29,8 @@ export function DevolucionEnviada({ onSeguir }: { onSeguir: () => void }) {
   const c = useColors()
   return (
     <View accessibilityLabel="Devolución enviada" style={{ gap: space[3], alignItems: 'center', paddingTop: space[6] }}>
-      <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.teal, alignItems: 'center', justifyContent: 'center' }}>
-        <CircleCheck size={56} color={c.ink} strokeWidth={2.5} />
+      <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+        <CircleCheck size={56} color={c.text} strokeWidth={2.5} />
       </View>
       <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text, textAlign: 'center' }}>Devolución enviada</Text>
       <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>Depósito la va a autorizar cuando reciba la mercadería. Seguí con el cobro.</Text>

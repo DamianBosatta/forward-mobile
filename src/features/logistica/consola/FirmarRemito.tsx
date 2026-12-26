@@ -45,20 +45,20 @@ export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, local, onLoc
           accessibilityRole="button"
           accessibilityLabel="Volver a sacar la foto del remito firmado"
           accessibilityHint={pendiente ? 'Foto pendiente de subir: se sube sola cuando vuelva la señal' : undefined}
-          android_ripple={{ color: c.ink }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radii.fila, backgroundColor: c.teal }}
+          android_ripple={{ color: c.border }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radii.fila, backgroundColor: c.chip.entregado.bg }}
         >
           <Image source={{ uri: foto }} accessibilityLabel="Miniatura del remito firmado" style={{ width: 52, height: 64, borderRadius: radii.campo, backgroundColor: c.border }} />
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-              <Check size={20} color={c.ink} strokeWidth={3} />
-              <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.ink }}>Remito firmado</Text>
+              <Check size={20} color={c.chip.entregado.text} strokeWidth={3} />
+              <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.chip.entregado.text }}>Remito firmado</Text>
             </View>
-            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.ink }}>
+            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.text }}>
               {pendiente ? 'Foto pendiente de subir · tocá para volver a sacarla' : 'Tocá para volver a sacarla'}
             </Text>
           </View>
-          {subiendo ? <ActivityIndicator color={c.ink} /> : null}
+          {subiendo ? <ActivityIndicator color={c.chip.entregado.text} /> : null}
         </PressableFx>
       ) : (
         <PressableFx
@@ -67,22 +67,22 @@ export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, local, onLoc
           accessibilityLabel="Firmar"
           accessibilityHint={obligatoria ? 'Abre la cámara: foto del remito firmado' : 'Opcional · foto del remito firmado'}
           accessibilityState={{ busy: subiendo }}
-          android_ripple={{ color: c.ink }}
-          style={{ alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[5], paddingVertical: space[6], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}
+          android_ripple={{ color: c.primaryFg }}
+          style={{ alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[5], paddingVertical: space[6], borderRadius: radii.tarjetaGrande, backgroundColor: c.primaryBg }}
         >
-          {/* Disco ink con la cámara en lime, con un aro de ink al 20 %. */}
+          {/* Disco claro con la cámara en el verde de los botones, con un aro de tinta al 20 %. */}
           <View style={{ width: 104, height: 104, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', borderWidth: 6, borderColor: c.veilInk20 }}>
-            <View style={{ width: 92, height: 92, borderRadius: radii.pastilla, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-              {subiendo ? <ActivityIndicator color={c.lime} /> : <Camera size={44} color={c.lime} strokeWidth={2.2} />}
+            <View style={{ width: 92, height: 92, borderRadius: radii.pastilla, backgroundColor: c.primaryFg, alignItems: 'center', justifyContent: 'center' }}>
+              {subiendo ? <ActivityIndicator color={c.primaryBg} /> : <Camera size={44} color={c.primaryBg} strokeWidth={2.2} />}
             </View>
           </View>
-          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.tituloPantalla, color: c.ink }}>Firmar</Text>
-          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.ink, textAlign: 'center' }}>
+          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.tituloPantalla, color: c.primaryFg }}>Firmar</Text>
+          <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.primaryFg, textAlign: 'center' }}>
             {obligatoria ? 'Abre la cámara: foto del remito firmado' : 'Opcional · foto del remito firmado'}
           </Text>
           {/* Excepción aprobada (chofer-05): la pastilla que dice dónde tocar. */}
-          <View style={{ backgroundColor: c.ink, borderRadius: radii.pastilla, paddingHorizontal: space[5], minHeight: 48, justifyContent: 'center' }}>
-            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.lime }}>Tocá para sacar la foto</Text>
+          <View style={{ backgroundColor: c.primaryFg, borderRadius: radii.pastilla, paddingHorizontal: space[5], minHeight: 48, justifyContent: 'center' }}>
+            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.primaryBg }}>Tocá para sacar la foto</Text>
           </View>
         </PressableFx>
       )}

@@ -83,8 +83,8 @@ export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntrega
                 android_ripple={{ color: c.surfaceAlt }}
                 style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: c.surface }}
               >
-                <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-                  <ScanLine size={24} color={c.ink} />
+                <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <ScanLine size={24} color={c.text} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...typeScale.seccion, color: c.text }}>Escanear etiqueta</Text>
@@ -125,8 +125,8 @@ export function LlegueParada({ parada, onVolver, onEntregueTodo, onNoPudeEntrega
 }
 
 /**
- * Una pieza con casilla de 36 px (se lee al sol). Tildada: tarjeta teal con casilla ink y tilde lime;
- * sin tildar: tarjeta superficie con casilla de borde 3. Nunca solo color: el tilde marca el estado.
+ * Una pieza con casilla de 36 px (se lee al sol). La tarjeta es neutra tildada o no: la marca la dan la casilla
+ * y el tilde, nunca solo el color.
  */
 function PiezaFila({ titulo, marcada, onPress }: { titulo: string; marcada: boolean; onPress: () => void }) {
   const c = useColors()
@@ -137,10 +137,10 @@ function PiezaFila({ titulo, marcada, onPress }: { titulo: string; marcada: bool
       accessibilityLabel={titulo}
       accessibilityState={{ checked: marcada }}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: marcada ? c.teal : c.surface }}
+      style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: c.surface }}
     >
-      <MarcaDeCasilla marcada={marcada} tamano={36} sobreTeal={marcada} />
-      <Text style={{ ...typeScale.seccion, color: marcada ? c.ink : c.text, flex: 1 }}>{titulo}</Text>
+      <MarcaDeCasilla marcada={marcada} tamano={36} />
+      <Text style={{ ...typeScale.seccion, color: c.text, flex: 1 }}>{titulo}</Text>
     </PressableFx>
   )
 }

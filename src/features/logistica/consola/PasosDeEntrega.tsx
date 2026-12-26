@@ -25,7 +25,7 @@ export function PasosDeEntrega({ numero, total }: Props) {
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
-          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, backgroundColor: i + 1 < numero ? c.teal : i + 1 === numero ? c.text : c.surfaceAlt }}
+          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, backgroundColor: i + 1 < numero ? c.success : i + 1 === numero ? c.text : c.surfaceAlt }}
         />
       ))}
     </View>

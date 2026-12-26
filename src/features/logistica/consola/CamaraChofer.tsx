@@ -91,7 +91,7 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = 
           <CameraView ref={camara} style={StyleSheet.absoluteFill} facing="back" flash={flash ? 'on' : 'off'} />
           <View
             pointerEvents="none"
-            style={{ position: 'absolute', top: space[10], bottom: space[10], left: space[8], right: space[8], borderWidth: 3, borderColor: c.brand, borderRadius: radii.tarjeta }}
+            style={{ position: 'absolute', top: space[10], bottom: space[10], left: space[8], right: space[8], borderWidth: 3, borderColor: claro, borderRadius: radii.tarjeta }}
           />
         </View>
         {guia ? <Text style={{ ...typeScale.cuerpo, color: claro, textAlign: 'center', marginTop: space[4], marginHorizontal: space[6] }}>{guia}</Text> : null}

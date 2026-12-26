@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, StatusChip } from '@/core/ui/fw'
 import { EstadoParada } from '@/libs/api-client/types'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
@@ -16,18 +16,14 @@ export function resumenDeGrupo(g: GrupoDeRuta): string {
 
 interface RemitosProps {
   grupo: GrupoDeRuta
-  /** Sobre la tarjeta lime de la próxima parada las filas van en velo de tinta; en las listas, sobre la superficie. */
-  sobreLime?: boolean
   /** "Entregar" del remito habilitado; sin esto (solo lectura, viaje sin iniciar) la fila no tiene botón. */
   onEntregar?: (paradaId: string) => void
 }
 
 /** Un renglón por pedido: "Remito 1 de N · NTE…", con Entregar el habilitado, el resultado el cerrado y "En espera" el resto. */
-export function RemitosDeGrupo({ grupo, sobreLime, onEntregar }: RemitosProps) {
+export function RemitosDeGrupo({ grupo, onEntregar }: RemitosProps) {
   const c = useColors()
   const n = grupo.miembros.length
-  const texto = sobreLime ? c.ink : c.text
-  const apoyo = sobreLime ? c.ink : c.textSecondary
   return (
     <View style={{ gap: space[2] }}>
       {grupo.miembros.map(({ parada }, i) => {
@@ -48,17 +44,17 @@ export function RemitosDeGrupo({ grupo, sobreLime, onEntregar }: RemitosProps) {
               paddingVertical: space[3],
               paddingHorizontal: space[4],
               borderRadius: radii.cantidad,
-              backgroundColor: sobreLime ? c.veilInk12 : c.surfaceAlt,
+              backgroundColor: c.surfaceAlt,
               opacity: espera ? 0.8 : 1,
             }}
           >
             <View style={{ flex: 1, gap: space[1] }}>
-              <Text style={{ ...typeScale.cuerpoDestacado, fontFamily: FONT.semibold, fontWeight: '600', color: texto }}>{titulo}</Text>
-              {numero ? <Text style={{ ...typeScale.secundario, color: apoyo }}>{numero}</Text> : null}
+              <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{titulo}</Text>
+              {numero ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{numero}</Text> : null}
               {parada.estado === EstadoParada.NoEntregado && parada.motivoRechazo ? (
-                <Text style={{ ...typeScale.secundario, color: apoyo }}>{`Motivo: ${parada.motivoRechazo}`}</Text>
+                <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Motivo: ${parada.motivoRechazo}`}</Text>
               ) : null}
-              {espera ? <Text style={{ ...typeScale.secundario, color: apoyo }}>Se habilita al cerrar el anterior</Text> : null}
+              {espera ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Se habilita al cerrar el anterior</Text> : null}
             </View>
             {parada.estado === EstadoParada.Entregado ? <StatusChip estado="entregado" /> : null}
             {parada.estado === EstadoParada.NoEntregado ? <StatusChip estado="porAutorizar" label="No entregado" /> : null}
@@ -93,7 +89,7 @@ export function TarjetaGrupo({ grupo, pospuestaA, onEntregar, onIrAhora }: Tarje
   return (
     <View
       testID={`grupo-${grupo.clave}`}
-      style={{ gap: space[3], paddingVertical: space[3], paddingHorizontal: space[5], backgroundColor: c.surface, borderRadius: radii.fila }}
+      style={{ gap: space[3], paddingVertical: space[3], paddingHorizontal: space[5], backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila }}
     >
       <View
         accessible

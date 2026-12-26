@@ -20,13 +20,20 @@ describe.each(['light', 'dark'] as const)('ParadaGrande (%s)', (tema) => {
     expect(orden.indexOf('Calle 1 123')).toBeLessThan(orden.indexOf('Abel'))
   })
 
-  it('MD-3: the shortcuts have a 2 px ink border so they read on the lime card', () => {
+  it('MD-3: the shortcuts have a 2 px strong border so they read on the neutral card', () => {
     render(<ParadaGrande {...props} />)
     for (const nombre of ['Llamar', 'Nota de entrega']) {
       const e = estilo(screen.getByLabelText(nombre))
       expect(e.borderWidth).toBe(2)
-      expect(e.borderColor).toBe(themeColors[tema].ink)
+      expect(e.borderColor).toBe(themeColors[tema].borderStrong)
     }
+  })
+
+  it('the next stop is a neutral card with a fine line and its text in the text colour', () => {
+    render(<ParadaGrande {...props} />)
+    const c = themeColors[tema]
+    expect(estilo(screen.getByLabelText('Próxima parada'))).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    for (const texto of ['Calle 1 123', 'Abel']) expect(estilo(screen.getByText(texto)).color).toBe(c.text)
   })
 
   it('the shortcuts sit right below the stop pill and above the address, and still fire their handlers', () => {

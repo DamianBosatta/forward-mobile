@@ -290,36 +290,26 @@ describe('Consola del chofer: hoja de ruta', () => {
     expect(mockPost.mock.calls.filter(([u]) => String(u).endsWith('/entregar'))).toHaveLength(1)
   })
 
-  it('en oscuro la tarjeta de la próxima parada es la tarjeta lime de la marca, sin borde', async () => {
+  it('en oscuro la tarjeta de la próxima parada es neutra, con línea fina', async () => {
     conTema('dark')
     pintar()
     const proxima = await screen.findByLabelText('Próxima parada')
-    expect(estilo(proxima).borderColor).toBeUndefined()
-    expect(estilo(proxima).backgroundColor).toBe(themeColors.dark.lime)
+    expect(estilo(proxima).borderColor).toBe(themeColors.dark.border)
+    expect(estilo(proxima).backgroundColor).toBe(themeColors.dark.surface)
+    // "¡Llegué!" es un botón de acción: va en el verde de los botones, no en el de "hecho".
+    expect(estilo(screen.getByRole('button', { name: '¡Llegué!' })).backgroundColor).toBe(themeColors.dark.primaryBg)
   })
 
-  describe.each(['light', 'dark'] as const)('tarjeta teal de progreso, tema %s (F720)', (tema) => {
-    const luminancia = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const contraste = (a: string, b: string) => {
-      const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m)
-      return (x + 0.05) / (y + 0.05)
-    }
-
-    it('"A cobrar hoy", el importe y "Recorrido" llevan el color de texto sobre teal con contraste de 4,5:1 o más, y la barra se ve', async () => {
+  describe.each(['light', 'dark'] as const)('tarjeta de progreso, tema %s', (tema) => {
+    it('es neutra, con línea fina, y sus textos van en los colores de texto', async () => {
       conTema(tema)
       const c = themeColors[tema]
       pintar({ ...HOJA, totalMontoCobrar: 130000, rutaCalculada: true, distanciaTotalMetros: 12500 })
       const tarjeta = await screen.findByTestId('consola-progreso')
-      expect(estilo(tarjeta).backgroundColor).toBe(c.teal)
-      for (const texto of [/A cobrar hoy/, /Recorrido/, /entregadas/]) {
-        const color = estilo(within(tarjeta).getByText(texto)).color as string
-        expect(color).toBe(c.ink)
-        expect(contraste(color, c.teal)).toBeGreaterThanOrEqual(4.5)
-      }
-      expect(estilo(within(tarjeta).getByLabelText('Entregas hechas')).backgroundColor).toBe(c.veilInk20)
+      expect(estilo(tarjeta)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+      expect(estilo(within(tarjeta).getByText(/entregadas/)).color).toBe(c.text)
+      for (const texto of [/A cobrar hoy/, /Recorrido/]) expect(estilo(within(tarjeta).getByText(texto)).color).toBe(c.textSecondary)
+      expect(estilo(within(tarjeta).getByLabelText('Entregas hechas')).backgroundColor).toBe(c.surfaceAlt)
     })
   })
 

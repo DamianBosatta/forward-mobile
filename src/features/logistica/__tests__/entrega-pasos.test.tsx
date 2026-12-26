@@ -431,7 +431,7 @@ describe('E3 Cobro mixto', () => {
     expect(within(opciones).getByLabelText('Efectivo')).toBeTruthy()
     expect(within(opciones).getByLabelText('Transferencia')).toBeTruthy()
     expect(within(opciones).getByText('Todo queda en su cuenta corriente')).toBeTruthy()
-    expect(within(opciones).getByText('No paga')).toHaveStyle({ color: themeColors.light.onState })
+    expect(within(opciones).getByText('No paga')).toHaveStyle({ color: themeColors.light.chip.anulado.text })
     expect(screen.queryByLabelText('Firma')).toBeNull()
     expect(screen.queryByText('Firma')).toBeNull()
   })
