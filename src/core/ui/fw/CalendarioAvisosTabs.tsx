@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Bell, CalendarDays, type LucideIcon } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 
 export type VistaCalendarioAvisos = 'calendario' | 'avisos'
 
@@ -29,16 +29,16 @@ export function CalendarioAvisosTabs({ actual, sinLeer = 0, onElegir }: { actual
           alignItems: 'center',
           justifyContent: 'center',
           gap: space[2],
-          paddingHorizontal: space[1],
-          borderRadius: radii.pastilla,
-          backgroundColor: elegido ? c.primaryBg : 'transparent',
+          paddingHorizontal: space[1] - BORDE_ELEGIDO,
+          borderRadius: radii.segmentoInterno,
+          ...fondoElegido(c, elegido),
         }}
       >
-        <Icono size={18} color={elegido ? c.primaryFg : c.textSecondary} />
-        <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: elegido ? c.primaryFg : c.textSecondary }}>{label}</Text>
+        <Icono size={18} color={elegido ? c.brandInk : c.textSecondary} />
+        <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: elegido ? c.brandInk : c.textSecondary }}>{label}</Text>
         {cuenta > 0 ? (
-          <View style={{ minWidth: 22, height: 22, paddingHorizontal: space[1], borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryFg }}>
-            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: c.primaryBg }}>{cuenta}</Text>
+          <View style={{ minWidth: 22, height: 22, paddingHorizontal: space[1], borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text }}>
+            <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: c.surface }}>{cuenta}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -49,7 +49,7 @@ export function CalendarioAvisosTabs({ actual, sinLeer = 0, onElegir }: { actual
       testID="vista-calendario-avisos"
       accessibilityRole="tablist"
       accessibilityLabel="Calendario o avisos"
-      style={{ flexDirection: 'row', gap: space[1], padding: space[1], backgroundColor: c.surface, borderRadius: radii.pastilla }}
+      style={{ flexDirection: 'row', gap: space[1], padding: space[1], backgroundColor: c.surface, borderRadius: radii.segmento, borderWidth: 1, borderColor: c.border }}
     >
       {segmento('calendario', 'Calendario', CalendarDays)}
       {segmento('avisos', 'Avisos', Bell, sinLeer)}

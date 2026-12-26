@@ -176,7 +176,7 @@ describe('tokens FWD de la spec', () => {
   it('tema claro', () => {
     const c = themeColors.light
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
-      ['#F1F2EE', '#FFFFFF', '#E2E3DE', '#201E1E', '#5A5757', '#E2E3DE'],
+      ['#F4F6F5', '#FFFFFF', '#EBEFEE', '#14201D', '#52655F', '#DCE2E0'],
     )
     expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#00796A', '#00796A', '#FFFFFF', '#00796A'])
   })
@@ -184,7 +184,7 @@ describe('tokens FWD de la spec', () => {
   it('tema oscuro', () => {
     const c = themeColors.dark
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
-      ['#141213', '#2A2728', '#3A3637', '#F5F5F1', '#B5B2B3', '#454142'],
+      ['#080D0C', '#121C1A', '#1A2623', '#EDF2F1', '#9DAFAC', '#283633'],
     )
     // Decisión del dueño (2026-12-06, MV-02): el botón principal es teal en los dos temas ("principal teal"). En oscuro
     // un teal más claro que el petróleo del claro, con texto `ink`. Dirección C (2026-12-26): ese mismo teal es el
@@ -196,15 +196,15 @@ describe('tokens FWD de la spec', () => {
   })
 
   it.each([
-    ['light', { borderStrong: '#7A7778', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#EAF4F1', action: '#00796A', onAction: '#FFFFFF' }],
-    ['dark', { borderStrong: '#8C8889', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#00B8A1', brandInk: '#00B8A1', brandSoft: '#3A3637', action: '#00B8A1', onAction: '#201E1E' }],
+    ['light', { borderStrong: '#6B807C', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#DDF3EE', action: '#00796A', onAction: '#FFFFFF' }],
+    ['dark', { borderStrong: '#6A807C', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#00B8A1', brandInk: '#00B8A1', brandSoft: '#0F2B26', action: '#00B8A1', onAction: '#201E1E' }],
   ] as const)('bordes de control, rojos, marca y acción en el tema %s', (tema, valores) => {
     expect(themeColors[tema]).toMatchObject(valores)
   })
 
   it.each(['light', 'dark'] as const)('los nombres viejos valen lo mismo que los de la spec en el tema %s', (tema) => {
     const c = themeColors[tema]
-    expect([c.surface2, c.surface3, c.textDisabled]).toEqual([c.surfaceAlt, c.surfaceAlt, c.textMuted])
+    expect([c.surface2, c.textDisabled]).toEqual([c.surfaceAlt, c.textMuted])
   })
 
   it.each(['light', 'dark'] as const)('el botón principal se distingue del fondo y de la tarjeta (3:1, contraste de control) en el tema %s', (tema) => {
@@ -237,8 +237,8 @@ describe('tokens FWD de la spec', () => {
     }
   })
 
-  it('los radios son los de la spec (sección 4)', () => {
-    expect([radii.tarjetaGrande, radii.tile, radii.fila, radii.cantidad, radii.pastilla]).toEqual([30, 28, 22, 16, 9999])
+  it('los radios son los de la dirección C', () => {
+    expect([radii.tarjetaGrande, radii.tile, radii.fila, radii.cantidad, radii.pastilla]).toEqual([16, 16, 16, 12, 9999])
   })
 })
 

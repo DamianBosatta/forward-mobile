@@ -64,7 +64,7 @@ export function DocumentCard(p: DocumentCardProps) {
         accessibilityLabel={etiquetaPlana}
         onPress={p.onPress}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, backgroundColor: c.surface }}
+        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}
       >
         {/* Título y importe en la misma fila: el importe no se parte ni se corre (cifras tabulares, a la derecha, ancho propio). */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -93,6 +93,8 @@ export function DocumentCard(p: DocumentCardProps) {
           minHeight: 68,
           padding: space[4],
           borderRadius: radii.fila,
+          borderWidth: 1,
+          borderColor: c.border,
           backgroundColor: c.surface,
       }}
     >

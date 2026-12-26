@@ -37,8 +37,9 @@ export function FiltroChip({ label, activo, onPress, oscuro = false, rol = 'butt
         justifyContent: 'center',
         gap: space[1],
         paddingHorizontal: space[4] - BORDE_ELEGIDO,
-        borderRadius: radii.pastilla,
-        ...fondoElegido(c, activo, oscuro ? 'transparent' : c.surface2),
+        borderRadius: radii.chip,
+        ...fondoElegido(c, activo, oscuro ? 'transparent' : c.surface),
+        ...(!oscuro && !activo ? { borderColor: c.border } : null),
         ...(oscuro && !activo ? { borderColor: c.topBarBorder } : null),
       }}
     >

@@ -107,10 +107,10 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('¿A quién le vendés?')).toBeNull()
   })
 
-  it('en teléfono es hoja inferior: radio 30 solo arriba y con manija', () => {
+  it('en teléfono es hoja inferior: radio de hoja solo arriba y con manija', () => {
     render(hoja(true))
     const panel = flat(screen.getByLabelText('Elegir cliente').props.style)
-    expect(panel).toMatchObject({ borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0 })
+    expect(panel).toMatchObject({ borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: 0 })
     expect(screen.getByTestId('hoja-manija')).toBeTruthy()
   })
 
@@ -119,7 +119,7 @@ describe('BottomSheet', () => {
     render(hoja(true))
     const panel = screen.getByLabelText('Elegir cliente')
     expect(panel.props.role).toBe('dialog')
-    expect(flat(panel.props.style)).toMatchObject({ borderRadius: 30, maxWidth: 600 })
+    expect(flat(panel.props.style)).toMatchObject({ borderRadius: 24, maxWidth: 600 })
     expect(screen.queryByTestId('hoja-manija')).toBeNull()
   })
 })

@@ -123,7 +123,7 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
             onPress={leading.onPress}
             accessibilityRole="button"
             accessibilityLabel={leading.kind === 'atras' ? 'Volver' : 'Abrir menú'}
-            style={{ width: TOCABLE, height: TOCABLE, borderRadius: radii.pastilla, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: TOCABLE, height: TOCABLE, borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
           >
             <Lead size={24} color={colors.onTopBarStrong} strokeWidth={2} />
           </PressableFx>
@@ -164,8 +164,8 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
             accessibilityState={{ disabled }}
             style={
               label
-                ? { minWidth: TOCABLE, height: TOCABLE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: colors.surface, opacity: disabled ? 0.4 : 1 }
-                : { width: TOCABLE, height: TOCABLE, borderRadius: radii.pastilla, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }
+                ? { minWidth: TOCABLE, height: TOCABLE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, opacity: disabled ? 0.4 : 1 }
+                : { width: TOCABLE, height: TOCABLE, borderRadius: radii.iconoBoton, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }
             }
           >
             <Icono size={22} color={colors.onTopBarStrong} strokeWidth={2} />

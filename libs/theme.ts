@@ -12,13 +12,13 @@ import { logger } from '@/core/utils/logger'
 // nunca apunta a un relleno (lime y rojo no se leen sobre blanco):
 //   bg, background      → bg
 //   surface, cardBg     → surface
-//   surface2, surface3, inputBg → surfaceAlt
+//   surface2, inputBg    → surfaceAlt (surface3 es un paso más marcado: manija de la hoja)
 //   border              → line (separadores); borderStrong → contorno de controles (3:1)
 //   text                → text
 //   textMuted, textSecondary, textDisabled → textMuted (el deshabilitado no baja el contraste)
 //   brand               → acento de contorno/indicador/tinte (accentText: 3:1 sobre surface y bg)
-//   brandInk            → accentText (texto de acento: petróleo en claro, lime en oscuro)
-//   brandSoft           → selección (tinte petróleo claro / surfaceAlt oscuro)
+//   brandInk            → accentText (texto de acento: el teal de cada tema)
+//   brandSoft           → selección (tinte teal suave en los dos temas)
 //   action, primary     → primaryBg (relleno de botón principal); onAction, onPrimary → primaryFg
 //   primaryHover        → primaryBg presionado
 //   danger              → rojo LEGIBLE como texto (claro #C52020, oscuro #FF6B5E); el relleno de la
@@ -77,7 +77,9 @@ export interface ForwardColors {
   veilInk12: string // `ink` al 12 %: dato o botón sobre una tarjeta lime o teal (igual en los dos temas)
   veilInk20: string // `ink` al 20 %: pista de barra y aro sobre lime o teal (igual en los dos temas)
   chip: Record<ChipEstado, ChipColors>
-  /** Chips de estado de la spec FWD §5: relleno pleno con texto `ink` (pendiente: `surfaceAlt` con `text`). El estado va siempre escrito. `chip` queda para texto sobre `surface` (p. ej. errores). */
+  /** Relleno suave de avisos y mensajes: el estado va en el borde y el ícono; el texto, en tinta. */
+  aviso: Record<'exito' | 'advertencia' | 'peligro' | 'info', { fondo: string; borde: string; icono: string; texto: string }>
+  /** Relleno pleno del estado con texto `ink` (pendiente: `surfaceAlt` con `text`). Los chips de estado usan `chip` (suave); este queda para las píldoras que lo pintan a mano. */
   chipFill: Record<ChipEstado, ChipColors>
   // ── Claves legadas (ver mapeo arriba) ──
   bg: string
@@ -122,6 +124,7 @@ function conLegados(t: {
   bg: string
   surface: string
   surfaceAlt: string
+  surface3: string
   border: string
   borderStrong: string
   text: string
@@ -156,7 +159,7 @@ function conLegados(t: {
     background: t.bg,
     surface: t.surface,
     surface2: t.surfaceAlt,
-    surface3: t.surfaceAlt,
+    surface3: t.surface3,
     border: t.border,
     borderStrong: t.borderStrong,
     text: t.text,
@@ -178,38 +181,45 @@ function conLegados(t: {
 const LIGHT_COLORS: ForwardColors = {
   brand: '#00796A',
   brandInk: '#00796A',
-  brandSoft: '#EAF4F1',
+  brandSoft: '#DDF3EE',
   action: '#00796A',
   onAction: '#FFFFFF',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
-  topBar: '#F1F2EE',
-  onTopBar: '#5A5757',
-  onTopBarStrong: '#201E1E',
-  topBarBorder: '#E2E3DE',
-  panelOscuro: '#201E1E',
-  onPanelOscuro: '#B5B2B3',
-  onPanelOscuroStrong: '#F5F5F1',
-  panelOscuroBorder: '#201E1E',
+  topBar: '#F4F6F5',
+  onTopBar: '#52655F',
+  onTopBarStrong: '#14201D',
+  topBarBorder: '#DCE2E0',
+  panelOscuro: '#14201D',
+  onPanelOscuro: '#9DAFAC',
+  onPanelOscuroStrong: '#EDF2F1',
+  panelOscuroBorder: '#14201D',
   veil: 'rgba(90, 87, 87, 0.85)', // textMuted #5A5757 al 85 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#E4F8EC', text: '#157A3A' },
-    pendiente: { bg: '#E2E3DE', text: '#5A5757' },
+    confirmado: { bg: '#E6F6EC', text: '#13753A' },
+    pendiente: { bg: '#EBEFEE', text: '#52655F' },
     porAutorizar: { bg: '#FFF1D6', text: '#8A5A00' },
-    enCurso: { bg: '#E2F4FC', text: '#0D6E9C' },
-    entregado: { bg: '#E4F8EC', text: '#157A3A' },
+    enCurso: { bg: '#E1EEFB', text: '#0A4A80' },
+    entregado: { bg: '#E6F6EC', text: '#13753A' },
     anulado: { bg: '#FFE6E3', text: '#B3261E' },
   },
+  aviso: {
+    exito: { fondo: '#E6F6EC', borde: '#8FD3A8', icono: '#13753A', texto: '#14201D' },
+    advertencia: { fondo: '#FFF3D6', borde: '#E9B949', icono: '#8A5A00', texto: '#14201D' },
+    peligro: { fondo: '#FFE6E3', borde: '#B3261E', icono: '#B3261E', texto: '#14201D' },
+    info: { fondo: '#FFFFFF', borde: '#DCE2E0', icono: '#52655F', texto: '#14201D' },
+  },
   ...conLegados({
-    bg: '#F1F2EE',
+    bg: '#F4F6F5',
     surface: '#FFFFFF',
-    surfaceAlt: '#E2E3DE',
-    border: '#E2E3DE',
-    borderStrong: '#7A7778',
-    text: '#201E1E',
-    textSecondary: '#5A5757',
+    surfaceAlt: '#EBEFEE',
+    border: '#DCE2E0',
+    borderStrong: '#6B807C',
+    text: '#14201D',
+    textSecondary: '#52655F',
+    surface3: '#DFE5E3',
     accentText: '#00796A',
     primaryBg: '#00796A',
     primaryFg: '#FFFFFF',
@@ -222,44 +232,51 @@ const LIGHT_COLORS: ForwardColors = {
 const DARK_COLORS: ForwardColors = {
   brand: '#00B8A1',
   brandInk: '#00B8A1',
-  brandSoft: '#3A3637',
+  brandSoft: '#0F2B26',
   action: '#00B8A1',
   onAction: '#201E1E',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
-  topBar: '#141213',
-  onTopBar: '#B5B2B3',
-  onTopBarStrong: '#F5F5F1',
-  topBarBorder: '#454142',
-  panelOscuro: '#141213',
-  onPanelOscuro: '#B5B2B3',
-  onPanelOscuroStrong: '#F5F5F1',
-  panelOscuroBorder: '#454142',
+  topBar: '#080D0C',
+  onTopBar: '#9DAFAC',
+  onTopBarStrong: '#EDF2F1',
+  topBarBorder: '#283633',
+  panelOscuro: '#0D1513',
+  onPanelOscuro: '#9DAFAC',
+  onPanelOscuroStrong: '#EDF2F1',
+  panelOscuroBorder: '#283633',
   veil: 'rgba(20, 18, 19, 0.80)', // fondo oscuro #141213 al 80 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
-    confirmado: { bg: '#113421', text: '#3BDE77' },
-    pendiente: { bg: '#3A3637', text: '#B5B2B3' },
-    porAutorizar: { bg: '#4A3A12', text: '#FFB020' },
-    enCurso: { bg: '#0E2E3A', text: '#26B2F3' },
-    entregado: { bg: '#113421', text: '#3BDE77' },
-    anulado: { bg: '#4A2320', text: '#FF8478' },
+    confirmado: { bg: '#0F2A1A', text: '#4ADE80' },
+    pendiente: { bg: '#23312E', text: '#9DAFAC' },
+    porAutorizar: { bg: '#3A2E0C', text: '#FFC14D' },
+    enCurso: { bg: '#0F2A42', text: '#8CC8FF' },
+    entregado: { bg: '#0F2A1A', text: '#4ADE80' },
+    anulado: { bg: '#3A1614', text: '#FF8A80' },
+  },
+  aviso: {
+    exito: { fondo: '#0F2A1A', borde: '#1F5A36', icono: '#4ADE80', texto: '#EDF2F1' },
+    advertencia: { fondo: '#2E2408', borde: '#6B5210', icono: '#FBBF24', texto: '#EDF2F1' },
+    peligro: { fondo: '#3A1614', borde: '#FF8A80', icono: '#FF8A80', texto: '#EDF2F1' },
+    info: { fondo: '#121C1A', borde: '#283633', icono: '#9DAFAC', texto: '#EDF2F1' },
   },
   ...conLegados({
-    bg: '#141213',
-    surface: '#2A2728',
-    surfaceAlt: '#3A3637',
-    border: '#454142',
-    borderStrong: '#8C8889',
-    text: '#F5F5F1',
-    textSecondary: '#B5B2B3',
+    bg: '#080D0C',
+    surface: '#121C1A',
+    surfaceAlt: '#1A2623',
+    border: '#283633',
+    borderStrong: '#6A807C',
+    text: '#EDF2F1',
+    textSecondary: '#9DAFAC',
+    surface3: '#23312E',
     accentText: '#00B8A1',
     primaryBg: '#00B8A1',
     primaryFg: '#201E1E',
     primaryPressed: '#00A18D',
     danger: '#FF6B5E',
-    glassBg: 'rgba(42, 39, 40, 0.85)',
+    glassBg: 'rgba(18, 28, 26, 0.85)',
   }),
 }
 
@@ -286,7 +303,7 @@ export function fondoElegido(c: ForwardColors, elegido: boolean, fondoSinElegir 
 // de useColors() y el estado, de StatusChip. Quedan solo los nombres de familia.
 
 export const BRAND = {
-  fontSans: 'Manrope_600SemiBold', // Manrope 600/700/800 (spec §3)
+  fontSans: 'Manrope_600SemiBold', // Familia de las pantallas viejas; la escala usa FONT (400/500/700/800)
   fontMono: 'JetBrains Mono',
 } as const
 
@@ -367,15 +384,21 @@ export const importe: TextStyle = { fontVariant: ['tabular-nums'] }
 // ── Radios, espaciado y sombra (plan §7.1) ─────────────────────────────────
 
 export const radii = {
-  campo: 10, // campos y botones legados (--radius-md)
-  tarjeta: 16, // legado (--radius-lg); en la spec equivale al bloque de cantidad
-  hoja: 24, // legado (--radius-xl); la fila de la spec es 22-24
-  pastilla: 9999, // chips y botones (spec: píldora)
-  // Spec FWD §4
-  tarjetaGrande: 30,
-  tile: 28,
-  fila: 22,
-  cantidad: 16,
+  campo: 12,
+  tarjeta: 16,
+  hoja: 24,
+  pastilla: 9999,
+  tarjetaGrande: 16,
+  tile: 16,
+  fila: 16,
+  cantidad: 12,
+  boton: 14,
+  chip: 10,
+  estado: 6,
+  iconoBoton: 12,
+  segmento: 12,
+  segmentoInterno: 9,
+  aviso: 12,
 } as const
 
 /** Base 4, como --space-1 … --space-12 de la web. */

@@ -36,7 +36,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
         gap: space[1],
         padding: space[1],
         backgroundColor: fondo,
-        borderRadius: radii.tarjetaGrande,
+        borderRadius: radii.segmento,
       }}
     >
       {options.map((op) => {
@@ -56,7 +56,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               gap: space[1],
               flexShrink: 0,
               minHeight: 44,
-              borderRadius: radii.pastilla,
+              borderRadius: radii.segmentoInterno,
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: space[1] - BORDE_ELEGIDO,

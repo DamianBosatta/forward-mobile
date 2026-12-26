@@ -37,10 +37,10 @@ describe('Field sufijo (opt-in, MV-10)', () => {
 describe('FilaDeAccion agrupada (opt-in)', () => {
   const estiloPlano = (el: { props: { style?: unknown } }) => ([] as Record<string, unknown>[]).concat(el.props.style as never).flat().reduce((a, s) => ({ ...a, ...(s as object) }), {} as Record<string, unknown>)
 
-  it('por defecto conserva radio propio y no lleva borde ni sombra', () => {
+  it('por defecto es una tarjeta: radio propio y contorno fino, sin sombra', () => {
     render(<FilaDeAccion icon={ArrowLeftRight} title="Fila" onPress={() => {}} />)
     const s = estiloPlano(screen.getByRole('button', { name: 'Fila' }))
-    expect(s.borderWidth ?? 0).toBe(0)
+    expect(s.borderWidth).toBe(1)
     expect(s.borderRadius).toBeGreaterThan(0)
   })
 

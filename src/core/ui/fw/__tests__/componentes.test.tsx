@@ -18,8 +18,8 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
   it('StatusChip usa los colores del chip de ese tema', () => {
     render(<StatusChip estado="porAutorizar" />)
     const label = screen.getByText('Por autorizar')
-    expect(flat(label.props.style).color).toBe(c.chipFill.porAutorizar.text)
-    expect(flat(screen.getByLabelText('Estado: Por autorizar').props.style).backgroundColor).toBe(c.chipFill.porAutorizar.bg)
+    expect(flat(label.props.style).color).toBe(c.chip.porAutorizar.text)
+    expect(flat(screen.getByLabelText('Estado: Por autorizar').props.style).backgroundColor).toBe(c.chip.porAutorizar.bg)
   })
 
   it('Fab usa fabBg', () => {

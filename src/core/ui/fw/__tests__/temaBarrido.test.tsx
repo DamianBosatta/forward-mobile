@@ -34,11 +34,11 @@ describe.each(TEMAS)('tema %s: los componentes base toman los colores del tema',
     )
     for (const [estado] of ESTADOS) {
       const chip = screen.getAllByLabelText(/^Estado: /)[ESTADOS.findIndex(([e]) => e === estado)]
-      expect(estilo(chip).backgroundColor).toBe(c.chipFill[estado].bg)
+      expect(estilo(chip).backgroundColor).toBe(c.chip[estado].bg)
     }
   })
 
-  it('Notice en sus cuatro tonos usa el relleno de estado del tema', () => {
+  it('Notice en sus cuatro tonos usa el relleno suave del tema', () => {
     render(
       <>
         <Notice tone="info" testID="n-info">a</Notice>
@@ -47,10 +47,10 @@ describe.each(TEMAS)('tema %s: los componentes base toman los colores del tema',
         <Notice tone="exito" testID="n-exi">d</Notice>
       </>,
     )
-    expect(estilo(screen.getByTestId('n-info')).backgroundColor).toBe(c.surface)
-    expect(estilo(screen.getByTestId('n-adv')).backgroundColor).toBe(c.warning)
-    expect(estilo(screen.getByTestId('n-pel')).backgroundColor).toBe(c.dangerFill)
-    expect(estilo(screen.getByTestId('n-exi')).backgroundColor).toBe(c.teal)
+    expect(estilo(screen.getByTestId('n-info')).backgroundColor).toBe(c.aviso.info.fondo)
+    expect(estilo(screen.getByTestId('n-adv')).backgroundColor).toBe(c.aviso.advertencia.fondo)
+    expect(estilo(screen.getByTestId('n-pel')).backgroundColor).toBe(c.aviso.peligro.fondo)
+    expect(estilo(screen.getByTestId('n-exi')).backgroundColor).toBe(c.aviso.exito.fondo)
     expect(estilo(screen.getByText('a')).color).toBe(c.text)
   })
 
@@ -127,9 +127,9 @@ describe('cambio de modo en vivo', () => {
     const etiqueta = () => estilo(screen.getByText('Cantidad')).color
     const aviso = () => estilo(screen.getByTestId('n')).backgroundColor
     expect(etiqueta()).toBe(themeColors.light.textMuted)
-    expect(aviso()).toBe(themeColors.light.teal)
+    expect(aviso()).toBe(themeColors.light.aviso.exito.fondo)
     act(() => conTema('dark'))
     expect(etiqueta()).toBe(themeColors.dark.textMuted)
-    expect(aviso()).toBe(themeColors.dark.teal)
+    expect(aviso()).toBe(themeColors.dark.aviso.exito.fondo)
   })
 })

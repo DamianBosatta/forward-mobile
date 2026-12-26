@@ -29,7 +29,7 @@ const ALTO = 56
 const etiqueta = { ...typeScale.secundario, fontFamily: FONT.bold, fontWeight: '700' as const }
 const tipeado = { ...typeScale.cuerpo, fontFamily: FONT.bold, fontWeight: '700' as const }
 
-/** Campo FWD: alto 56, radio de fila, relleno gris suave (surface2, P10) sin contorno; foco = borde `text` de 2 px y error en rojo. */
+/** Campo FWD: alto 56, radio de campo, relleno `surface` con borde visible (`borderStrong`, 3:1); foco = borde `text` de 2 px y error en rojo. */
 export function Field({ label, help, error, alignRight, verOcultar, labelSuffix, invalid, prefijo, sufijo, limpiable, secureTextEntry, onFocus, onBlur, ...input }: FieldProps) {
   const colors = useColors()
   const [foco, setFoco] = useState(false)
@@ -37,6 +37,10 @@ export function Field({ label, help, error, alignRight, verOcultar, labelSuffix,
   const [visible, setVisible] = useState(false)
   const ref = useRef<TextInputInstance>(null)
   const ojo = !!verOcultar && !!secureTextEntry
+  const conError = !!error || !!invalid
+  // El borde engrosa al enfocar o marcar error: el margen interno baja lo mismo para que el texto no se mueva.
+  const borde = conError || foco ? 2 : 1
+  const compensar = 2 - borde
   const conX = !!limpiable && !!input.value
 
   return (
@@ -65,13 +69,12 @@ export function Field({ label, help, error, alignRight, verOcultar, labelSuffix,
         style={{
           ...tipeado,
           height: ALTO,
-          borderRadius: radii.fila,
-          borderWidth: 2,
-          borderColor: error || invalid ? colorError : foco ? colors.text : 'transparent',
-          backgroundColor: colors.surface2,
-          paddingHorizontal: space[4],
-          paddingLeft: prefijo ? space[8] : space[4],
-          paddingRight: ojo || conX ? space[12] : sufijo ? space[8] : space[4],
+          borderRadius: radii.campo,
+          borderWidth: borde,
+          borderColor: conError ? colorError : foco ? colors.text : colors.borderStrong,
+          backgroundColor: colors.surface,
+          paddingLeft: (prefijo ? space[8] : space[4]) + compensar,
+          paddingRight: (ojo || conX ? space[12] : sufijo ? space[8] : space[4]) + compensar,
           paddingVertical: 0,
           color: colors.text,
           textAlign: alignRight ? 'right' : 'left',

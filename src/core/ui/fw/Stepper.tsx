@@ -93,8 +93,8 @@ export function Stepper({ value, max, onChange, nombre, paso = 1, acotar = true,
           textAlign: 'center',
           color: c.text,
           borderRadius: radii.cantidad,
-          borderWidth: 2,
-          borderColor: error ? c.chip.anulado.text : foco ? c.text : 'transparent',
+          borderWidth: error || foco ? 2 : 1,
+          borderColor: error ? c.chip.anulado.text : foco ? c.text : c.borderStrong,
           backgroundColor: c.surface,
         }}
       />

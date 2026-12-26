@@ -40,6 +40,7 @@ export function OptionCard({ label, detail, icon: Icono, selected = false, minHe
         paddingVertical: space[3] - BORDE_ELEGIDO,
         borderRadius: minHeight > 100 ? radii.tarjetaGrande : radii.tile,
         ...fondoElegido(c, selected, c.surface),
+        ...(selected ? null : { borderColor: c.border }),
       }}
     >
       {Icono ? <Icono size={minHeight > 100 ? 40 : 28} color={selected ? c.brandInk : c.text} strokeWidth={2.5} /> : null}
