@@ -37,12 +37,11 @@ describe.each(['light', 'dark'] as const)('menú lateral: fondo según el tema (
     expect(screen.queryByTestId('menu-franja-barra-de-estado')).toBeNull()
   })
 
-  it('tablet: en claro panel surface con franja oscura bajo la barra de estado; en oscuro, bg sin franja', () => {
+  it('tablet: en claro panel surface, en oscuro bg; sin franja bajo la barra de estado', () => {
     mockAncho = 1280
     menu()
     expect(panel().backgroundColor).toBe(modo === 'light' ? c.surface : c.bg)
-    const franja = screen.queryByTestId('menu-franja-barra-de-estado')
-    if (modo === 'dark') return expect(franja).toBeNull()
-    expect(StyleSheet.flatten(franja!.props.style)).toMatchObject({ position: 'absolute', height: 24, backgroundColor: c.panelOscuro })
+    // Los íconos del sistema siguen el tema (app/_layout): sobre el menú claro van oscuros y no hace falta franja.
+    expect(screen.queryByTestId('menu-franja-barra-de-estado')).toBeNull()
   })
 })

@@ -25,7 +25,6 @@ import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold'
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
-import { useResponsive } from '@/libs/useResponsive'
 import { useOrientacionDePantalla } from '@/core/orientacion/orientacion'
 import * as SplashScreen from 'expo-splash-screen'
 import { OfflineBanner } from '@/core/ui/OfflineBanner'
@@ -43,12 +42,11 @@ import { EnvioJornada, HojaIniciarJornada } from '@/features/jornada'
 SplashScreen.preventAutoHideAsync()
 
 /**
- * Íconos de la barra de estado según lo que hay pintado debajo. En teléfono, el fondo de la pantalla (oscuros en
- * claro, claros en oscuro). En tablet, el menú fijo y el panel izquierdo del login son oscuros en cualquier tema,
- * así que los íconos van claros (MB-19).
+ * Íconos de la barra de estado: siguen el tema (oscuros en claro, claros en oscuro), en teléfono y en tablet. Todo lo
+ * que queda debajo de la barra (fondo de pantalla, menú fijo, panel del ingreso) es una superficie del tema.
  */
-export function estiloDeBarraDeEstado(isDark: boolean, isTablet: boolean): 'light' | 'dark' {
-  return isDark || isTablet ? 'light' : 'dark'
+export function estiloDeBarraDeEstado(isDark: boolean): 'light' | 'dark' {
+  return isDark ? 'light' : 'dark'
 }
 
 const queryClient = crearQueryClient()
@@ -84,7 +82,6 @@ function RootLayoutNav() {
   })
   const colors = useColors()
   const isDark = useIsDark()
-  const { isTablet } = useResponsive()
   const orientation = useOrientacionDePantalla()
   const modoTema = useThemeStore((state) => state.mode)
 
@@ -114,7 +111,7 @@ function RootLayoutNav() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {/* La barra superior va sobre el fondo de la pantalla: íconos del sistema oscuros en claro y claros en oscuro. */}
-      <StatusBar style={estiloDeBarraDeEstado(isDark, isTablet)} />
+      <StatusBar style={estiloDeBarraDeEstado(isDark)} />
       <AuthGuardHandler />
       <AvisosAlVolver />
       <PushDeAvisos />

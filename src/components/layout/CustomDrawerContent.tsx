@@ -144,10 +144,6 @@ export default function CustomDrawerContent(props: DrawerContentComponentProps) 
         estiloEntrada,
       ]}
     >
-      {/* Tablet en claro: los íconos del sistema siguen claros (app/_layout), así que la franja de arriba va oscura, como en TopBar. */}
-      {isTablet && !oscuro ? (
-        <View testID="menu-franja-barra-de-estado" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.panelOscuro }} />
-      ) : null}
       <DrawerHeader iniciales={inicialesDeUsuario(user?.nombre, user?.apellido)} nombre={nombre} rol={[etiquetasDeRoles(user?.roles), deposito].filter(Boolean).join(' · ')} oscuro={isTablet} insetSuperior={insets.top} />
 
       <ScrollView

@@ -20,7 +20,7 @@ import { tiposOfrecidos } from './presentacion'
 import { agruparPorDia, filtrarPorDeposito, opcionesDeDeposito, TODOS_LOS_DEPOSITOS } from './resumen'
 import { cargarVista, guardarVista, type Vista } from './vista'
 import { useEntregasDelCalendario } from './entregas'
-import { ControlesCalendario } from './ControlesCalendario'
+import { FiltrosCalendario, PeriodoCalendario } from './ControlesCalendario'
 import { VistaSemanal } from './VistaSemanal'
 import { TarjetaLevantada, useArrastre } from './ArrastreSemana'
 import { ReprogramarForm } from './ReprogramarForm'
@@ -185,21 +185,25 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
     />
   )
 
+  const periodo = <PeriodoCalendario vista={vista} onVista={elegirVista} titulo={titulo} onMover={mover} onHoy={() => setElegido(null)} />
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Calendario" leading={menu} />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
+          {/* Tablet: el selector queda fijo. Va fuera de `arrastre.lista`, que se mide para desplazar al arrastrar. */}
+          {isTablet ? (
+            <View style={{ padding: space[4], paddingBottom: space[2], backgroundColor: c.bg }}>
+              <FormContainer>{periodo}</FormContainer>
+            </View>
+          ) : null}
           <View ref={arrastre.lista} collapsable={false} style={{ flex: 1 }}>
             <ScrollView {...arrastre.propsDeLaLista} ref={scroll} testID="calendario" style={{ flex: 1 }} contentContainerStyle={{ padding: space[4], paddingBottom: space[12] }}>
               <FormContainer style={{ gap: space[3] }}>
                 {!isTablet && onIrAAvisos ? <CalendarioAvisosTabs actual="calendario" sinLeer={avisosSinLeer} onElegir={onIrAAvisos} /> : null}
-                <ControlesCalendario
-                  vista={vista}
-                  onVista={elegirVista}
-                  titulo={titulo}
-                  onMover={mover}
-                  onHoy={() => setElegido(null)}
+                {isTablet ? null : periodo}
+                <FiltrosCalendario
                   ofrecidos={ofrecidos}
                   activos={activos}
                   onAlternar={alternar}

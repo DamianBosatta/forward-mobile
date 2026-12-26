@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, Segmented, pesoSemibold } from '@/core/ui/fw'
 import { useCrearEvento } from '@/libs/api-client/calendario'
 import { useSocios } from '@/libs/api-client/socios'
@@ -38,7 +38,7 @@ function FilaElegible({ texto, detalle, activo, onPress, rol }: { texto: string;
       accessibilityLabel={detalle ? `${texto}, ${detalle}` : texto}
       accessibilityState={{ checked: activo }}
       android_ripple={{ color: c.surface2 }}
-      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.campo, borderWidth: activo ? 2 : 1, borderColor: activo ? c.brand : c.borderStrong, backgroundColor: activo ? c.brandSoft : c.surface }}
+      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.campo, ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.borderStrong }) }}
     >
       {activo ? <Check size={18} color={c.brandInk} strokeWidth={2.5} /> : null}
       <View style={{ flex: 1 }}>

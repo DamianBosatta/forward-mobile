@@ -10,20 +10,17 @@ jest.setTimeout(60_000);
 const cargar = () =>
   require("../../../../app/_layout").estiloDeBarraDeEstado as (
     isDark: boolean,
-    isTablet: boolean,
   ) => string;
 
+// The tablet menu is light in the light theme too (direction C), so the icons follow the theme on every device.
 describe("estiloDeBarraDeEstado", () => {
-  it("phone, light theme: dark icons over the light screen (as before)", () => {
-    expect(cargar()(false, false)).toBe("dark");
+  it("light theme: dark icons over light surfaces", () => {
+    expect(cargar()(false)).toBe("dark");
   });
-  it("phone, dark theme: light icons (as before)", () => {
-    expect(cargar()(true, false)).toBe("light");
+  it("dark theme: light icons", () => {
+    expect(cargar()(true)).toBe("light");
   });
-  it("tablet, light theme: light icons over the dark side panel and login panel", () => {
-    expect(cargar()(false, true)).toBe("light");
-  });
-  it("tablet, dark theme: light icons", () => {
-    expect(cargar()(true, true)).toBe("light");
+  it("only the theme decides: the screen width is not an input", () => {
+    expect(cargar().length).toBe(1);
   });
 });

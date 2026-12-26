@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff, Fingerprint } from 'lucide-react-native'
-import { FONT, radii, useColors, space, typeScale } from '../libs/theme'
+import { radii, useColors, space, typeScale } from '../libs/theme'
 import { useResponsive } from '../libs/useResponsive'
 import { Button, Notice, PieFijo, Segmented, type SegmentedOption } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
 import { useAuth } from '@/core/auth/hooks/useAuth'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
+import { pesoRegular, pesoSemibold } from '@/core/ui/fw/tipografia'
 import { useTecladoVisible } from '@/core/utils/useTecladoVisible'
 import {
   deleteStoredPassword,
@@ -42,7 +43,7 @@ const HUELLAS_CAMBIADAS = 'Las huellas de este teléfono cambiaron. Entrá con t
 const HUELLA_DE_OTRO = 'La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.'
 const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.'
 
-// The token's 34 is too tight for the 31 px title: Android clips the descender of the "g".
+// The token's 34 is tight for the 28 px title: Android clipped the descender of the "g".
 const LINEA_DEL_TITULO = 40
 
 /**
@@ -179,15 +180,15 @@ export default function LoginScreen() {
   const quedan = INTENTOS_ANTES_DEL_BLOQUEO - failedAttempts
   const lineaIntentos =
     !isLocked && failedAttempts > 0 && quedan > 0 ? `Te quedan ${quedan} ${quedan === 1 ? 'intento' : 'intentos'} antes del bloqueo.` : null
-  const etiqueta = [typeScale.secundario, { fontFamily: FONT.extrabold, fontWeight: '800' as const, color: c.text }]
+  const etiqueta = [typeScale.secundario, pesoSemibold, { color: c.text }]
   // Los dos campos se marcan en error: el servidor no distingue cuál falló.
   const conError = !!error && !faltanDatos
   const campo = (enfocado: boolean) => ({
-    // Campo píldora (receta `.input`): 56 de alto, sin borde en reposo; el foco lo marca con el texto y el error con danger.
+    // Campo de 56 de alto con borde de control en reposo; el foco lo marca con el texto y el error con danger.
     height: 56,
-    borderRadius: radii.pastilla,
+    borderRadius: radii.campo,
     borderWidth: 2,
-    borderColor: conError ? c.dangerFill : enfocado ? c.text : 'transparent',
+    borderColor: conError ? c.dangerFill : enfocado ? c.text : c.borderStrong,
     backgroundColor: c.surface,
     paddingHorizontal: space[5] - 2,
     flexDirection: 'row' as const,
@@ -317,15 +318,15 @@ export default function LoginScreen() {
   if (isTablet) {
     return (
       <KeyboardAvoidingView testID="login-raiz" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
-        <View style={{ flex: 1, padding: 64, paddingTop: 64 + insets.top, paddingBottom: 64 + insetInferior, justifyContent: 'space-between', backgroundColor: c.panelOscuro }}>
+        <View testID="login-panel" style={{ flex: 1, padding: 64, paddingTop: 64 + insets.top, paddingBottom: 64 + insetInferior, justifyContent: 'space-between', backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.border }}>
           {logo(72)}
           <View style={{ gap: space[3] }}>
-            <Text accessibilityRole="header" style={{ ...typeScale.hero, color: c.onPanelOscuroStrong }}>Forward</Text>
-            <Text style={{ ...typeScale.titulo, fontFamily: FONT.semibold, fontWeight: '600', lineHeight: 30, color: c.onPanelOscuro, maxWidth: 420 }}>
+            <Text accessibilityRole="header" style={{ ...typeScale.hero, color: c.text }}>Forward</Text>
+            <Text style={{ ...typeScale.titulo, ...pesoRegular, lineHeight: 30, color: c.textSecondary, maxWidth: 420 }}>
               Vendé, cobrá y seguí tus pedidos desde la calle, con los mismos datos que la web.
             </Text>
           </View>
-          <Text style={[typeScale.secundario, { color: c.onPanelOscuro }]}>Forward Distribuidora</Text>
+          <Text style={[typeScale.secundario, { color: c.textSecondary }]}>Forward Distribuidora</Text>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: 64 + insets.top, paddingBottom: 64 + insetInferior, paddingHorizontal: 80 }} keyboardShouldPersistTaps="handled">
           {formulario}

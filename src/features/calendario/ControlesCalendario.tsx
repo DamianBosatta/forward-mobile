@@ -27,8 +27,11 @@ interface Props {
   onDeposito: (valor: string) => void
 }
 
-/** Lo de arriba del calendario de la web (CalendarioPage + FiltrosCalendario): vista, período, tipos, depósito y leyenda. */
-export function ControlesCalendario(p: Props) {
+/**
+ * Lo de arriba del calendario de la web (CalendarioPage + FiltrosCalendario), en dos partes. Esta es el selector (semana
+ * o mes y el período): en tablet queda fijo arriba de la lista.
+ */
+export function PeriodoCalendario(p: Pick<Props, 'vista' | 'onVista' | 'titulo' | 'onMover' | 'onHoy'>) {
   const c = useColors()
   const flecha = (Icono: typeof ChevronLeft, label: string, sentido: -1 | 1) => (
     <Pressable onPress={() => p.onMover(sentido)} accessibilityRole="button" accessibilityLabel={label} android_ripple={{ color: c.surfaceAlt, borderless: true }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -42,10 +45,18 @@ export function ControlesCalendario(p: Props) {
         {flecha(ChevronLeft, 'Anterior', -1)}
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ ...typeScale.seccion, color: c.text, flex: 1, textAlign: 'center' }}>{p.titulo}</Text>
         {flecha(ChevronRight, 'Siguiente', 1)}
-        <Pressable onPress={p.onHoy} accessibilityRole="button" accessibilityLabel="Hoy" android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, backgroundColor: c.lime }}>
-          <Text style={{ ...typeScale.cuerpoDestacado, color: c.ink }}>Hoy</Text>
+        <Pressable onPress={p.onHoy} accessibilityRole="button" accessibilityLabel="Hoy" android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface }}>
+          <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Hoy</Text>
         </Pressable>
       </View>
+    </View>
+  )
+}
+
+/** Tipos, depósito y leyenda de estados: se desplazan con la lista. */
+export function FiltrosCalendario(p: Pick<Props, 'ofrecidos' | 'activos' | 'onAlternar' | 'depositos' | 'deposito' | 'onDeposito'>) {
+  return (
+    <View style={{ gap: space[3] }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Filtrar por tipo" contentContainerStyle={{ gap: space[2] }}>
         {p.ofrecidos.map((t) => <FiltroChip key={t} label={ETIQUETA_TIPO[t]} activo={p.activos.has(t)} onPress={() => p.onAlternar(t)} />)}
       </ScrollView>
