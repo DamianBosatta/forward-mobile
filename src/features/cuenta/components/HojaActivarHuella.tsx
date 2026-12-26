@@ -3,7 +3,7 @@ import { Text } from 'react-native'
 import { Fingerprint } from 'lucide-react-native'
 import { BottomSheet, Button, Field, Notice } from '@/core/ui/fw'
 import { safeHaptics } from '@/core/utils/haptics'
-import { activarHuella } from '@/features/auth/lib/permisoDeHuella'
+import { activarHuella } from '@/core/auth/lib/permisoDeHuella'
 import { typeScale, useColors } from '@/libs/theme'
 
 interface Props {

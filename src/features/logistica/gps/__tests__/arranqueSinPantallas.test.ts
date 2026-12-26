@@ -108,7 +108,7 @@ const arrancar = (antes?: () => void) => {
   const { defineTask } = require('expo-task-manager') as { defineTask: jest.Mock }
   tarea = defineTask.mock.calls.find(([nombre]) => nombre === 'forward-gps-viaje')?.[1] as Tarea | undefined
 }
-const estadoDeSesion = () => (require('@/features/auth/store/auth.store') as typeof import('@/features/auth/store/auth.store')).useAuthStore.getState()
+const estadoDeSesion = () => (require('@/core/auth/store/auth.store') as typeof import('@/core/auth/store/auth.store')).useAuthStore.getState()
 
 /** Una lectura a los `minutos` del inicio de la jornada. */
 const llega = async (minutos: number) => {
@@ -131,7 +131,7 @@ const enCola = (prefijo: string) => {
   return clave ? (JSON.parse(disco().get(clave)!) as unknown[]).length : 0
 }
 
-const store = () => (require('@/features/auth/store/auth.store') as typeof import('@/features/auth/store/auth.store')).useAuthStore
+const store = () => (require('@/core/auth/store/auth.store') as typeof import('@/core/auth/store/auth.store')).useAuthStore
 /** Otra persona entra en el mismo teléfono, con la app abierta. */
 const entraOtraPersona = () => store().setState({
   user: { id: 'u2', username: 'beto', roles: [], permissions: [] } as never, accessToken: 'b1', refreshToken: 's1', isAuthenticated: true,
@@ -409,13 +409,13 @@ describe('S3.4: la dirección del servidor guardada', () => {
 })
 
 describe('S3.5: configurar el cliente falla', () => {
-  afterEach(() => { jest.dontMock('@/features/auth/lib/clienteDeLaSesion') })
+  afterEach(() => { jest.dontMock('@/core/auth/lib/clienteDeLaSesion') })
 
   it('la tarea queda definida igual y la lectura se guarda', async () => {
     guardarSesion({ accessToken: 'a1', refreshToken: 'r1' })
     guardarViaje()
     guardarJornada()
-    arrancar(() => { jest.doMock('@/features/auth/lib/clienteDeLaSesion', () => { throw new Error('no carga') }) })
+    arrancar(() => { jest.doMock('@/core/auth/lib/clienteDeLaSesion', () => { throw new Error('no carga') }) })
     expect(tarea).toEqual(expect.any(Function))
     await llega(10)
     expect([enCola('posiciones-viaje'), enCola('puntos-jornada')]).toEqual([1, 1])

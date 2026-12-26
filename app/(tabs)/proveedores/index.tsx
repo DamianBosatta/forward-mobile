@@ -17,7 +17,7 @@ import { useProveedores } from '@/features/proveedores/hooks/useProveedores'
 import { textoCantidadProveedores } from '@/features/proveedores/lib/proveedor'
 import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
 import { FichaProveedor } from '@/features/proveedores/components/FichaProveedor'
-import { Esqueletos, FILAS_CARGANDO } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 
 /** Desde este ancho la lista y la ficha van lado a lado (plan §8). */
 const ANCHO_DOS_PANELES = 900

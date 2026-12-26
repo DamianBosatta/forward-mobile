@@ -12,7 +12,7 @@ jest.mock('@/core/utils/storage', () => ({
     remove: (k: string) => { mockDisco.delete(k) },
   },
 }))
-jest.mock('@/features/auth/store/auth.store', () => ({
+jest.mock('@/core/auth/store/auth.store', () => ({
   useAuthStore: { getState: () => ({ user: mockUsuario ? { id: mockUsuario } : null }) },
 }))
 

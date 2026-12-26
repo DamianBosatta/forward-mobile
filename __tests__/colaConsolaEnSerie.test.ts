@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '@/features/logistica/cola/colaConsola'
 import { enviarPendientesConsola } from '@/features/logistica/cola/enviarConsola'
 

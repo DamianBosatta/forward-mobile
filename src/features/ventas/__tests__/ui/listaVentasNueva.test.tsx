@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, userEvent, waitFor, within } from '@testi
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { addDays, subDays } from 'date-fns'
 import { diaArgentina } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { formatImporte } from '@/core/ui/fw'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { ListaVentasNueva } from '../../components/ListaVentasNueva'

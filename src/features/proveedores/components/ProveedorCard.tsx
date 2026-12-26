@@ -6,7 +6,7 @@ import { formatearCuit } from '@/libs/reglas/cuit'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
-import { inicialesDeDireccion } from '@/features/clientes/lib/cliente'
+import { inicialesDeDireccion } from '@/core/utils/cliente'
 import { FALTAN_DATOS_DE_COMPRA, saldoDelProveedor } from '../lib/proveedor'
 
 interface ProveedorCardProps {

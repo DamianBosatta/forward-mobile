@@ -9,7 +9,7 @@
  */
 
 import { act } from '@testing-library/react-native'
-import { useAuthStore, parsePermissionsFromArray } from '@/src/features/auth/store/auth.store'
+import { useAuthStore, parsePermissionsFromArray } from '@/src/core/auth/store/auth.store'
 import { canViewCost } from '@/src/features/ventas/lib/descuentos'
 import type { AppRole } from '@/libs/api-client/types'
 

@@ -112,9 +112,6 @@ export * from './socios'
 // Administración (Usuarios y Auditoría)
 export * from './admin'
 
-// Cuentas Corrientes
-export * from './cuentas-corrientes'
-
 // Tesorería
 export * from './tesoreria'
 

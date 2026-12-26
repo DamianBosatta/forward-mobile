@@ -19,7 +19,7 @@ jest.mock('@/core/api/client', () => ({
 import { encolarVenta, leerCola, cambiarEstado, reintentarVenta } from '../lib/cola'
 import { TOPE_DE_INTENTOS, avisoDeTope } from '@/core/utils/colasSinSenal'
 import { enviarPendientes } from '../lib/enviar'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 const post = api.post as jest.Mock
 const get = api.get as jest.Mock

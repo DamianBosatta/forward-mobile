@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import type { AppModule } from '@/libs/api-client/types'
-import type { AppCapability } from '@/features/auth/lib/capabilities'
+import type { AppCapability } from '@/core/auth/lib/capabilities'
 import { puedeAbrir } from '@/core/auth/reglasDeRuta'
 
 type Accion = 'read' | 'create' | 'update' | 'delete'

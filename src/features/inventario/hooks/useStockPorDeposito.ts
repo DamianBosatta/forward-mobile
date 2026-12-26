@@ -7,8 +7,8 @@ import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import type { PagedResult, StockItem } from '@/libs/api-client/types'
 import type { components } from '@/libs/api-client/generated/schema'
 import { useDepositoSesionEfectivo } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
-import { hasCapability } from '@/features/auth/lib/capabilities'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCapability } from '@/core/auth/lib/capabilities'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { SIN_FILTROS, type FiltrosDeStock } from '../lib/stock-presentacion'
 
 /** "Todos" los depósitos: no se manda `DepositoId` y el servidor responde con los que el usuario puede ver. */

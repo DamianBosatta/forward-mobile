@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-react-native'
 import { BottomSheet, Button, formatImporte } from '@/core/ui/fw'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { partesArgentina } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { descartarAccion, reintentarAccion, type AccionEnCola } from './colaConsola'
 
 const horaDe = (ms: number) => {

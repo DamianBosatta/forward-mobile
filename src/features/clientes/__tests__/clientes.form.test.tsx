@@ -7,7 +7,7 @@ const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id
 import { api } from '@/core/api/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { sociosKeys } from '@/libs/api-client/socios'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../__testing__/ayuda'
 
 const mockReplace = jest.fn()

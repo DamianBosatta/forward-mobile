@@ -13,7 +13,7 @@ import { AvisosAlVolver, useAvisosNoLeidos } from '../noLeidos'
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({ api: { get: (url: string) => mockGet(url) } }))
 let mockAutenticado = true
-jest.mock('@/features/auth/store/auth.store', () => ({
+jest.mock('@/core/auth/store/auth.store', () => ({
   useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: mockAutenticado }),
 }))
 

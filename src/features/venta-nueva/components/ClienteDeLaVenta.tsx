@@ -2,7 +2,7 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { EstadoDeGuardado } from '@/core/ui/fw/TopBar'
-import { direccionDeEntrega, nombreDelCliente, type ClienteNombrable } from '@/features/clientes/lib/cliente'
+import { direccionDeEntrega, nombreDelCliente, type ClienteNombrable } from '@/core/utils/cliente'
 
 interface Props {
   cliente: ClienteNombrable

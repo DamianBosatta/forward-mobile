@@ -1,7 +1,7 @@
 // L-33: las etiquetas de hoja de ruta de mobile no cambian al resolver por la tabla compartida; el chip sale del tono.
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useNavigation: jest.fn(), useFocusEffect: jest.fn() }))
 jest.mock('@/libs/api-client/logistica', () => ({}))
-jest.mock('@/features/auth/store/auth.store', () => ({ useAuthStore: jest.fn() }))
+jest.mock('@/core/auth/store/auth.store', () => ({ useAuthStore: jest.fn() }))
 jest.mock('@/core/ui', () => ({}))
 jest.mock('moti', () => ({ MotiView: 'MotiView' }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({}) }))

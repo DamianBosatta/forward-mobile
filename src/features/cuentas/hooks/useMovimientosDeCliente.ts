@@ -3,7 +3,7 @@ import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { useCuentaMovimientos, useMovimientosSocio } from '../api/queries'
 import { unirMovimientos, type FiltroCuenta, type MovimientoConCuenta, type MovimientosDeCuenta } from '../lib/movimientos'
 import type { TipoCuentaSocio } from '@/libs/api-client/types'
-import type { RangoDeDias } from '../lib/periodo'
+import type { RangoDeDias } from '@/libs/api-client/types'
 
 interface CuentasDelCliente {
   /** La cuenta TST (la principal). El servidor la manda en null si el usuario no puede verla. */

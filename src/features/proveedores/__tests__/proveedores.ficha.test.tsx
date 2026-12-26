@@ -2,7 +2,7 @@ import React from 'react'
 import { Linking } from 'react-native'
 import { screen, userEvent } from '@testing-library/react-native'
 import { FichaProveedor } from '../components/FichaProveedor'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 

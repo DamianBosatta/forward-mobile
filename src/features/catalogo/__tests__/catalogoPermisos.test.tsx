@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import CatalogoScreen from '../../../../app/(tabs)/inventario/index'
 import StockScreen from '../../../../app/(tabs)/inventario/stock'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // S2 (#123): el catálogo lee de GET /api/v1/catalogo y se habilita con MOD_CATALOGO; Stock sigue pidiendo MOD_STOCK.
 

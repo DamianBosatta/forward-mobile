@@ -1,7 +1,7 @@
 import type { EventoCalendario, EventoDetalle, CrearEvento } from '@/libs/api-client/calendario'
 import type { components } from '@/libs/api-client/generated/schema'
 import type { ModulePermission } from '@/libs/api-client/types'
-import { permisosDesde } from '@/features/auth/lib/permisos'
+import { permisosDesde } from '@/core/auth/lib/permisos'
 
 export type TipoTarea = components['schemas']['TipoTarea']
 export type EstadoTarea = components['schemas']['EstadoTarea']

@@ -9,9 +9,9 @@
 import React from 'react'
 import { Text } from 'react-native'
 import { act, render, screen } from '@testing-library/react-native'
-import { useAuthStore, parsePermissionsFromArray } from '@/src/features/auth/store/auth.store'
+import { useAuthStore, parsePermissionsFromArray } from '@/src/core/auth/store/auth.store'
 import { RequirePermission } from '@/src/core/auth/RequirePermission'
-import { permisosDesde } from '@/src/features/auth/lib/permisos'
+import { permisosDesde } from '@/src/core/auth/lib/permisos'
 import type { AppRole } from '@/libs/api-client/types'
 
 function loguear(roles: string[], permisosDelServidor: string[]) {

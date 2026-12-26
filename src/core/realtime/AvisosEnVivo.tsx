@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { useAuth } from '@/core/auth/hooks/useAuth'
 import { gestorStock } from './stockEnVivo'
 import { useAvisosEnVivo } from './useAvisosEnVivo'
 

@@ -8,7 +8,7 @@ import { act, render, screen, userEvent } from '@testing-library/react-native'
 import CatalogoScreen from '../../../../app/(tabs)/inventario/index'
 import StockScreen from '../../../../app/(tabs)/inventario/stock'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { fichaDeCatalogo } from '@/features/catalogo/testing/fichasDeCatalogo'
 
 jest.mock('@/core/ui/fw/useMenuLeading', () => ({ useMenuLeading: () => undefined }))

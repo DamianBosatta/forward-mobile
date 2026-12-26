@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { safeHaptics } from '@/core/utils/haptics'
 import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSinSenal'

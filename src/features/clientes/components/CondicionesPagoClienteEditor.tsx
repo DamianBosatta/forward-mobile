@@ -5,7 +5,7 @@ import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Casilla, FiltroChip, Notice } from '@/core/ui/fw'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
-import { TIPOS_PAGO, textoCondicionPago } from '../lib/cliente'
+import { TIPOS_PAGO, textoCondicionPago } from '@/core/utils/cliente'
 import {
   AVISO_CONDICIONES_SOLO_LECTURA, AVISO_NO_COBRAR, AVISO_UNA_PREDETERMINADA, agregarFila, cambiarFila, marcarPredeterminada, quitarFila,
   type ErrorFilaCondicion, type FilaCondicion,

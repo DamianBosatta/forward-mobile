@@ -10,11 +10,11 @@ import { fetchSocio, sociosKeys, useClientesRecientes } from '@/libs/api-client/
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, CampoBuscador, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
 import { partesArgentina, parseDateSafe } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { FiltrosCartera, SIN_FILTROS, type FiltrosDeCartera } from '@/features/clientes/components/FiltrosCartera'
 import { useCartera } from '@/features/clientes/hooks/useCartera'
-import { direccionDeEntrega, nombreDelCliente } from '@/features/clientes/lib/cliente'
+import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { MarcaRadio } from './MarcaRadio'
 import { aElegido, fusionarRecientes, guardarReciente, leerRecientes, quitarReciente, type ClienteElegido } from '@/features/clientes/lib/recientes'
 

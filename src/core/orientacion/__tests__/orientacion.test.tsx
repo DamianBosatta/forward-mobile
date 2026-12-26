@@ -4,7 +4,7 @@ import path from 'path'
 import React from 'react'
 import { Dimensions, Platform, Text, View } from 'react-native'
 import { act, renderRouter, screen } from 'expo-router/testing-library'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useThemeStore } from '@/libs/theme'
 
 jest.mock('../../../../global.css', () => ({}))

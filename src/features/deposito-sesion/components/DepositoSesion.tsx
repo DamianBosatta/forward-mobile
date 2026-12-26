@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDepositos } from '@/libs/api-client/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import {
   depositoDeSesionDe,
   depositoPropioODefecto,

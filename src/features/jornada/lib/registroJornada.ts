@@ -1,7 +1,7 @@
 import * as Location from 'expo-location'
 import { logger } from '@/core/utils/logger'
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { aPosicion } from '@/features/logistica/gps/lecturas'
 import { AVISO_COMPARTIDO, INTERVALO_TAREA_MS, precisionGps, registrarConsumidorGps, soltarTareaGps } from '@/features/logistica/gps/tareaCompartida'
 import type { PosicionViaje } from '@/libs/api-client/types'

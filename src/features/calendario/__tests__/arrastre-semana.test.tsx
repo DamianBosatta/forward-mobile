@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
 import { CalendarioScreen } from '../CalendarioScreen'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useThemeStore } from '@/libs/theme'
 
 const mockGet = jest.fn()

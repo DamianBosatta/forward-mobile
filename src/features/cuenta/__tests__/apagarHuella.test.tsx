@@ -48,8 +48,8 @@ jest.mock('expo-secure-store', () => {
 
 import PerfilScreen from '../../../../app/(tabs)/perfil'
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { savePermission } from '@/features/auth/utils/biometrics'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { savePermission } from '@/core/auth/utils/biometrics'
 
 const mockDeleteItemAsync = jest.requireMock('expo-secure-store').deleteItemAsync as jest.Mock
 const PIDE_LA_CLAVE = 'Huella apagada. Si entraste con tu huella, en un rato te vamos a pedir la contraseña.'

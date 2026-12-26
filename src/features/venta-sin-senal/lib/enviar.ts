@@ -7,7 +7,7 @@ import type { components } from '@/libs/api-client/generated/schema'
 import { resolverEstadoVenta } from '@/libs/reglas/estados'
 import { redondear2 } from '@/libs/reglas/dinero'
 import type { AltaVenta, AutoguardadoVenta } from '@/features/venta-nueva/lib/payload'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { cambiarEstado, leerCola, llevaIva, type FaseEnvio, type VentaEnCola } from './cola'
 

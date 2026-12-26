@@ -27,10 +27,10 @@ jest.mock("@/features/cuenta/hooks/useCerrarSesion", () => ({
 jest.mock("@/core/auth/RequirePermission", () => ({
   usePermissions: () => ({ canDo: () => true }),
 }));
-jest.mock("@/features/auth/hooks/useAuth", () => ({
+jest.mock("@/core/auth/hooks/useAuth", () => ({
   useAuth: () => ({ refreshPermissions: jest.fn() }),
 }));
-jest.mock("@/features/auth/store/auth.store", () => ({
+jest.mock("@/core/auth/store/auth.store", () => ({
   useAuthStore: (seleccion?: (s: unknown) => unknown) => {
     const estado = {
       isAuthenticated: true,

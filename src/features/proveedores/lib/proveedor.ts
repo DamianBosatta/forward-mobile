@@ -1,4 +1,4 @@
-import type { CondicionPago } from '@/features/clientes/lib/cliente'
+import type { CondicionPago } from '@/core/utils/cliente'
 
 /**
  * Cómo se le paga al proveedor, en pocas palabras ("30 días de factura"). Null si el servidor no

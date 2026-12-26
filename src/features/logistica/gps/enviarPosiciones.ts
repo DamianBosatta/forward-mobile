@@ -1,5 +1,5 @@
 import { api, type OpcionesGet } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerPosiciones, descartarPosicionesDelViaje, quitarPosiciones, type PosicionEnCola } from './colaPosiciones'
 
 /** Tope del contrato por llamada (`POST hojas-ruta/{id}/posiciones`). */

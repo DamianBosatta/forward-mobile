@@ -1,5 +1,5 @@
 import { iniciales } from '../texto'
-import { inicialesDeDireccion } from '@/features/clientes/lib/cliente'
+import { inicialesDeDireccion } from '@/core/utils/cliente'
 import { iniciales as inicialesDeLaTarjeta } from '@/core/ui/fw/DocumentCard'
 
 describe('iniciales (avatar)', () => {

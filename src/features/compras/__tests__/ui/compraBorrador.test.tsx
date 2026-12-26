@@ -3,7 +3,7 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CompraNueva, CLAVE_COMPRA_EN_CURSO, RUTA_COMPRA_NUEVA } from '../../components/CompraNueva'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { leerBorrador } from '@/core/borradores/almacen'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'

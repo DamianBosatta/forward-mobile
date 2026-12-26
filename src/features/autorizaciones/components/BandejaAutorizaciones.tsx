@@ -7,7 +7,7 @@ import { Button, FiltroChip, Notice, StatusChip, TopBar, TotalsRow, TwoPane, for
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { usePendientesAutorizacion, type VentaPendienteAutorizacion } from '@/libs/api-client/ventas'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { formatRelativeTime } from '@/core/utils/fecha'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -17,7 +17,7 @@ import { filtrosConConteo, motivosDe, pideRazon, tieneMotivo, type ClaveMotivo }
 import { DecisionSheet, type Decision } from './DecisionSheet'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 /** Total de la bandeja: solo si todas las ventas son de la misma moneda; si no, no hay una cifra honesta. */
 export function totalDeBandeja(lista: VentaPendienteAutorizacion[]): number | null {

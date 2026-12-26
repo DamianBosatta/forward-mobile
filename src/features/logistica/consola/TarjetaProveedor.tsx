@@ -4,7 +4,7 @@ import { Check, Truck } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { esperaDeshacer, hayReporteEsperando, leerCola, useSaleDetras } from '@/features/logistica/cola'
 import {
   PARADA_PROVEEDOR_HECHA, PARADA_PROVEEDOR_NO_HECHA, PARADA_PROVEEDOR_PENDIENTE,

@@ -5,7 +5,7 @@ import { HandCoins } from 'lucide-react-native'
 import { importe, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { esSinRespuesta } from '@/core/api/errores'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useCobrarParadaCobro, useNoCobrarParadaCobro } from '@/features/cobros/api'
 import {

@@ -18,7 +18,7 @@
 import { conDescuento, multiplicarYRedondear, redondear2 } from '@/libs/reglas/dinero'
 
 import type { ModulePermission } from '@/libs/api-client/types'
-import { hasCapability } from '@/features/auth/lib/capabilities'
+import { hasCapability } from '@/core/auth/lib/capabilities'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // esPrecioValido — the single unified floor primitive

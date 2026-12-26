@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { inicioKeys } from '@/core/query/inicioKeys'
-import { cuentasKeys } from '@/features/cuentas/api/queries'
+import { cuentasKeys } from '@/libs/api-client/cuentas'
 import { CLAVE_CATALOGO } from '@/features/venta-nueva/hooks/useCatalogoVenta'
 import { invalidarCatalogoDeVenta, invalidarPorAvisos, invalidarPorCambioDeCompra, invalidarPorCambioDeSocio, invalidarPorCambioDeVenta, invalidarPorEntidad, invalidarStock, refrescarAlReconectar, refrescarMarcadas, refrescarVencidas } from '../invalidaciones'
 import { calendarioKeys } from '../calendario'

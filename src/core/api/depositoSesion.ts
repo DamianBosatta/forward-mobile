@@ -1,5 +1,5 @@
 import { storage } from '@/core/utils/storage'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /**
  * Depósito de la sesión (S8), como el cliente compartido de la web (forward-frontend:

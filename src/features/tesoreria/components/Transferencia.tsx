@@ -19,7 +19,7 @@ import { useRegistrarMovimientoInterno, useSaldoRestante, useTiposMovimientoInte
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { ElegirCuenta } from './ElegirCuenta'
 import { MontoGrande } from './MontoGrande'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 /** Valor de "Hacia" cuando la plata sale del sistema (un retiro): el servidor no recibe destino. */
 export const SIN_DESTINO = 'sin-destino'

@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { ApiError } from '@/core/api/client'
 import { guardadoMasViejo } from '@/core/api/errores'

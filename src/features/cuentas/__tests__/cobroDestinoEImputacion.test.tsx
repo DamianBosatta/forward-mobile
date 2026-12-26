@@ -3,7 +3,7 @@ import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-na
 import { RegistrarCobro, AVISO_IMPUTACION } from '../components/RegistrarCobro'
 import { IMPUTADO_DE_MAS } from '../lib/cobro'
 import { api, ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { estadoDeCuenta, fichaConCuentas, mov, movSocio, paginaDeMovimientos, paginaDeMovimientosSocio } from '../__testing__/servidor'
 

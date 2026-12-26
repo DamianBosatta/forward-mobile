@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { ApiError } from '@/core/api/client'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { encolarAccion, encolarDeshacerLlegada, encolarLlegada, leerCola, quitarDeCola } from '../cola'
 import { HojaDeRutaVista } from '../consola/HojaDeRutaVista'
 import { idDeItem, resumenRuta } from '../consola/hojaDeRuta'

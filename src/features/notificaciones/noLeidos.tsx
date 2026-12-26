@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useAvisosNoLeidosQuery } from '@/libs/api-client/notificaciones'
 import { fiscalesSinLeer } from './avisos'
 import { invalidarNotificaciones } from '@/libs/api-client/invalidaciones'

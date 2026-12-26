@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../../cola/colaConsola'
 import { callarAvisoDeLlegada, deshacerLlegada, marcarLlegada } from '../../consola/llegadaDeParada'

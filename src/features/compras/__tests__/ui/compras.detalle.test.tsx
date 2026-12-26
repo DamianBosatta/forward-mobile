@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import CompraDetailScreen, { CompraDetalle } from '../../../../../app/(tabs)/compras/[id]'
 import { AccessibilityInfo } from 'react-native'
 import { confirmarYRecibir, dejarAviso } from '../../lib/confirmar-y-recibir'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { diaArgentina, hoyTexto } from '@/core/utils/fecha'
 
 // Tipear fechas y motivos con userEvent es lento en una corrida completa: margen para no dar falsos rojos.

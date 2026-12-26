@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { leerJornada } from './estadoJornada'
 import { useUiJornada } from './uiJornada'
 

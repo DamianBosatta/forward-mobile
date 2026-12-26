@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
-import { hasCapability } from '@/features/auth/lib/capabilities'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCapability } from '@/core/auth/lib/capabilities'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useDepositoDeVenta } from './useDepositoDeVenta'
 import { fetchDisponibilidad, type DisponibilidadPedido } from '@/libs/api-client/stock'
 

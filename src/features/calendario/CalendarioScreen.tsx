@@ -6,7 +6,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, FormContainer, Notice, TopBar, useMenuLeading } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
-import { Esqueletos } from '@/features/clientes/components/Esqueletos'
+import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { CalendarioAvisosTabs } from '@/core/ui/fw/CalendarioAvisosTabs'
@@ -31,7 +31,7 @@ import { NuevaTareaSheet } from './NuevaTareaSheet'
 import { EventoSheet } from './EventoSheet'
 import { AvisoDeMovido } from './AvisoDeMovido'
 import type { Movido } from './ReprogramarForm'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /** Cuántos días abarca la Agenda, como la web (entra de sobra en el tope de 93 que acepta la API). */
 const DIAS_DE_AGENDA = 30

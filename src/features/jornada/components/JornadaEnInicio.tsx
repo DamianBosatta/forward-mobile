@@ -1,6 +1,6 @@
 import React from 'react'
 import { View } from 'react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { Button, Notice, formatImporte } from '@/core/ui/fw'
 import { formatToLocalTime } from '@/core/utils/fecha'

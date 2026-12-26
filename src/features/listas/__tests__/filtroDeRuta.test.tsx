@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 // Las filas de Inicio abren Ventas y Compras con el filtro en la ruta (?tipo=…&estado=…).
 const mockGet = jest.fn()

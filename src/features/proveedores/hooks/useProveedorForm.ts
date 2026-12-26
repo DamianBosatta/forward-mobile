@@ -4,11 +4,11 @@ import { cuitEsValido } from '@/libs/reglas'
 import { EmailDeSocioSchema } from '@/libs/validations/generated/reglas'
 import { esError } from '@/core/api/errores'
 import { expandirFilas, horaValida, validarFilas, type FilaHorario } from '@/core/utils/horario'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
 import { ERROR_CUIT_REQUERIDO, ERROR_EMAIL } from '@/features/clientes/lib/validarCliente'
-import { condicionPagoParaEnviar, type TipoCondicionPago } from '@/features/clientes/lib/cliente'
+import { condicionPagoParaEnviar, type TipoCondicionPago } from '@/core/utils/cliente'
 import { condicionesDeCompraFaltantesDeAlta, CUIT_INVALIDO, DIA_DEL_MES_FALTANTE, PLAZO_FALTANTE, RAZON_SOCIAL_CORTA } from '../lib/proveedor'
 
 export interface DatosProveedor {

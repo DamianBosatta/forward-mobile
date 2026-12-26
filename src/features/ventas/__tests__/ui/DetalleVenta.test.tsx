@@ -3,7 +3,7 @@ import { Alert, Linking } from 'react-native'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { formatImporte } from '@/core/ui/fw'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DetalleVenta } from '../../components/DetalleVenta'
 
 const mockGet = jest.fn()

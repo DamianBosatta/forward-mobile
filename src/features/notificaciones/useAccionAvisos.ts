@@ -1,6 +1,6 @@
 import { Bell } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
-import { useAvisosNoLeidos } from '@/features/notificaciones'
+import { useAvisosNoLeidos } from './noLeidos'
 import type { TopBarAction } from '@/core/ui/fw'
 
 /**

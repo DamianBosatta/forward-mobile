@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { hasCapability } from '@/features/auth/lib/capabilities'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCapability } from '@/core/auth/lib/capabilities'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import {
   depositoDeSesionDe,
   depositoParaRegistrarDe,

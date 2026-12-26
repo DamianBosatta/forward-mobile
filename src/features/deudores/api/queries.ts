@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api, API_URL } from '@/core/api/client'
 import type { components } from '@/libs/api-client/generated/schema'
-import { cuentasKeys } from '@/features/cuentas/api/queries'
-import type { RangoDeDias } from '@/features/cuentas/lib/periodo'
+import { cuentasKeys } from '@/libs/api-client/cuentas'
+import type { RangoDeDias } from '@/libs/api-client/types'
 
 export type Deudor = components['schemas']['DeudaSocioDto']
 type DeudoresPagina = components['schemas']['DeudasSocioPagedResult']

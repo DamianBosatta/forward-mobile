@@ -1,4 +1,4 @@
-import type { Permisos } from '@/features/auth/lib/permisos'
+import type { Permisos } from '@/core/auth/lib/permisos'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Reglas de ruta de la web, copiadas tal cual (ARQ-04, decisión #32 del dueño)

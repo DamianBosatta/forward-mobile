@@ -1,11 +1,11 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { AvisosEnVivo } from '../AvisosEnVivo'
 
 const mockRefresh = jest.fn().mockResolvedValue(true)
-jest.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ refreshPermissions: mockRefresh }) }))
+jest.mock('@/core/auth/hooks/useAuth', () => ({ useAuth: () => ({ refreshPermissions: mockRefresh }) }))
 let mockOyente: { alAvisos: (a: unknown) => void; alReconectar: () => void } | undefined
 jest.mock('../stockEnVivo', () => ({
   gestorStock: { suscribirAvisos: (o: never) => { mockOyente = o; return () => undefined } },

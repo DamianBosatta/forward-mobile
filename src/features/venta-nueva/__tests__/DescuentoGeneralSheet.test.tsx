@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DescuentoGeneralSheet } from '../components/DescuentoGeneralSheet'
 import type { LineaCarrito } from '../lib/carrito'
 import { producto } from '../__testing__/producto'

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, Notice, StatusChip, formatImporte } from '@/core/ui/fw'
 import { formatToLocalTime } from '@/core/utils/fecha'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useCancelarTransferenciaEfectivo, useRechazarTransferenciaEfectivo, useRecibirTransferenciaEfectivo, type TransferenciaEfectivo } from '../api/transferenciasEfectivo'
 import { etiquetaDeCuenta, mensajeDeTransferencia, verboDelPaso, type PasoDeTransferencia } from '../lib/mensajes'
 

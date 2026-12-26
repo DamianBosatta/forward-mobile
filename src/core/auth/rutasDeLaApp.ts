@@ -1,4 +1,4 @@
-import type { Permisos } from '@/features/auth/lib/permisos'
+import type { Permisos } from '@/core/auth/lib/permisos'
 import { puedeAbrir } from './reglasDeRuta'
 
 /**

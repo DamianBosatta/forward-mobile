@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, renderHook } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
 import { useConfirmarVenta } from '../hooks/useConfirmarVenta'
 import { MOTIVO_CALCULANDO_IVA, ERROR_IVA } from '../components/TotalConIvaVista'

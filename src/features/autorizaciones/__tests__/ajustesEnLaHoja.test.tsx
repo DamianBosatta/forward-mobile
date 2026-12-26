@@ -1,7 +1,7 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DetalleAutorizacion } from '../components/DetalleAutorizacion'
 
 /** Lámina "Autorizaciones: solo los productos con problema", sección 3 (teléfono): resumen, detalle y hoja "Revisar y autorizar". */

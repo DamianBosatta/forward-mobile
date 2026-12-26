@@ -1,6 +1,6 @@
 import { storage } from '@/core/utils/storage'
 import { VIGENCIA_INTENTO_MS } from '@/core/utils/idempotencia'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /**
  * Borradores locales de operaciones que todavía no existen en el servidor (cobro, pago, transferencia) y punteros al

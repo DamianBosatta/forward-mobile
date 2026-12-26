@@ -1,7 +1,7 @@
 import { ApiError } from '@/core/api/client'
 import { storage } from '@/core/utils/storage'
 import { TOPE_DE_INTENTOS } from '@/core/utils/colasSinSenal'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { ParadaCobro } from '@/features/cobros/paradaCobro'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { cambiarEstado, encolarAccion, leerCola, quitarDeCola, resuelveParada, type DatosAccion } from '../cola/colaConsola'

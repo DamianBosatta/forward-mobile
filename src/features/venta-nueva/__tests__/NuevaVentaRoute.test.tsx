@@ -2,7 +2,7 @@ import React from 'react'
 import { act, render, screen } from '@testing-library/react-native'
 
 import NuevaVentaRoute from '../../../../app/(tabs)/ventas/nueva'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { cambiarJornada } from '@/features/jornada/lib/estadoJornada'
 
 let mockParams: Record<string, string> = {}

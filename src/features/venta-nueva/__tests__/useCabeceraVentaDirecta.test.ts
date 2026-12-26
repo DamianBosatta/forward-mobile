@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, renderHook as renderizar } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { METODO_ENTREGA } from '@/features/ventas/lib/venta-form-retiro'
 import { useCabeceraVenta } from '../hooks/useCabeceraVenta'
 

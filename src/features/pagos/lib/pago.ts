@@ -1,7 +1,5 @@
-import type { RangoDeDias } from '@/features/cuentas/lib/periodo'
-
-/** Chips de la lista: pagos a proveedores, cobros de clientes o los dos. */
-export type FiltroDePagos = 'proveedor' | 'cliente' | 'todos'
+import type { FiltroDePagos } from '@/libs/api-client/pagos'
+import type { RangoDeDias } from '@/libs/api-client/types'
 
 export const FILTROS_DE_PAGOS: { value: FiltroDePagos; label: string }[] = [
   { value: 'proveedor', label: 'Pagos' },

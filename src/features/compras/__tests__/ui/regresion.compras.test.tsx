@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CompraNueva } from '@/features/compras/components/CompraNueva'
 import { CompraDetalle } from '../../../../../app/(tabs)/compras/[id]'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 jest.setTimeout(30000)
 type Call = [string, string, unknown]

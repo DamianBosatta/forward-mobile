@@ -3,7 +3,7 @@ import { logger } from '@/src/core/utils/logger'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { mmkvPersister } from '@/core/query/persistConfig'
 import { CATALOGO_DE_ERRORES, type CodigoError } from '@/libs/api-client/generated/codigos-error'
-import { numeroDeSesion } from '@/features/auth/lib/numeroDeSesion'
+import { numeroDeSesion } from '@/core/auth/lib/numeroDeSesion'
 import { ponerEncabezadoDepositoDeSesion } from './depositoSesion'
 import { pedirSinReloj, vaSinReloj, type OpcionesDeTransporte } from './pedidoSinReloj'
 

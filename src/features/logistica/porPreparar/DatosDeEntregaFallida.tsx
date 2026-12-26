@@ -4,7 +4,7 @@ import { space, typeScale, useColors } from '@/libs/theme'
 import { pesoSemibold } from '@/core/ui/fw'
 import { useHojaRuta, type VentaPreparacion } from '@/libs/api-client/logistica'
 import { useVenta } from '@/libs/api-client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 
 /**
  * Datos de una entrega fallida tal como los devuelve el servidor: el motivo y el chofer salen de la

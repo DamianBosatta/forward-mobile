@@ -1,5 +1,5 @@
 import { ApiError } from '@/core/api/client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { LineaParada } from '@/libs/api-client/logistica'
 import { encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../cola/colaConsola'
 import { enviarPendientesConsola } from '../cola/enviarConsola'

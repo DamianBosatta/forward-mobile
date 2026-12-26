@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/core/api/client'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'
 import type { components } from '@/libs/api-client/generated/schema'
-import { cuentasKeys } from '@/features/cuentas/api/queries'
+import { cuentasKeys } from '@/libs/api-client/cuentas'
 import { invalidarPorMovimientoInterno } from '@/libs/api-client/invalidaciones'
 
 export type TipoMovimientoInterno = components['schemas']['TipoMovimientoInternoResponse']

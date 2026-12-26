@@ -1,7 +1,7 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { themeColors, useThemeStore } from '@/libs/theme'
 import type { VentaPreparacion } from '@/libs/api-client/logistica'
 import { ApiError } from '@/core/api/client'

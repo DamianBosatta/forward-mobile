@@ -1,5 +1,5 @@
 import { esError } from '@/core/api/errores'
-import { hasCapability } from '@/features/auth/lib/capabilities'
+import { hasCapability } from '@/core/auth/lib/capabilities'
 import type { ModulePermission } from '@/libs/api-client/types'
 import { faltaStock, type YaReservadas } from './avisos'
 import type { LineaCarrito } from './carrito'

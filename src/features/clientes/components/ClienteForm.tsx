@@ -14,10 +14,10 @@ import { PieDeFormulario } from '@/features/socios/components/PieDeFormulario'
 import { useClienteForm, type PuntoConError } from '../hooks/useClienteForm'
 import { ERROR_UBICACION, direccionDeMiUbicacion } from '../lib/ubicacion'
 import { HorarioEntregaEditor } from './HorarioEntregaEditor'
-import { Esqueletos, FORMULARIO_CARGANDO } from './Esqueletos'
+import { Esqueletos, FORMULARIO_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { CondicionesPagoClienteEditor } from './CondicionesPagoClienteEditor'
 import { GestionDelCliente } from './GestionDelCliente'
-import { CONDICIONES_IVA } from '../lib/cliente'
+import { CONDICIONES_IVA } from '@/core/utils/cliente'
 
 
 export const AYUDA_PROVISORIA = 'Para no perder la venta: el CUIT y los datos que falten se completan después. Mientras tanto el cliente queda provisorio.'
