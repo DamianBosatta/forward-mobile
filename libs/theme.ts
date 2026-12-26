@@ -74,8 +74,8 @@ export interface ForwardColors {
   onPanelOscuroStrong: string
   panelOscuroBorder: string
   veil: string // velo de la hoja inferior
-  veilInk12: string // `ink` al 12 %: dato o botón sobre una tarjeta lime o teal (igual en los dos temas)
-  veilInk20: string // `ink` al 20 %: pista de barra y aro sobre lime o teal (igual en los dos temas)
+  veilInk12: string // `ink` al 12 %: dato o botón sobre una superficie de color (igual en los dos temas)
+  veilInk20: string // `ink` al 20 %: pista de barra y aro sobre una superficie de color (igual en los dos temas)
   chip: Record<ChipEstado, ChipColors>
   /** Relleno suave de avisos y mensajes: el estado va en el borde y el ícono; el texto, en tinta. */
   aviso: Record<'exito' | 'advertencia' | 'peligro' | 'info', { fondo: string; borde: string; icono: string; texto: string }>
@@ -194,7 +194,7 @@ const LIGHT_COLORS: ForwardColors = {
   onPanelOscuro: '#9DAFAC',
   onPanelOscuroStrong: '#EDF2F1',
   panelOscuroBorder: '#14201D',
-  veil: 'rgba(90, 87, 87, 0.85)', // textMuted #5A5757 al 85 %
+  veil: 'rgba(82, 101, 95, 0.85)', // textMuted #52655F al 85 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {
@@ -245,7 +245,7 @@ const DARK_COLORS: ForwardColors = {
   onPanelOscuro: '#9DAFAC',
   onPanelOscuroStrong: '#EDF2F1',
   panelOscuroBorder: '#283633',
-  veil: 'rgba(20, 18, 19, 0.80)', // fondo oscuro #141213 al 80 %
+  veil: 'rgba(8, 13, 12, 0.80)', // fondo oscuro #080D0C al 80 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
   chip: {

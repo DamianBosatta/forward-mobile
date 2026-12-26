@@ -53,7 +53,7 @@ export function BuscarScreen() {
             placeholder="Cliente, venta o cuenta"
             autoFocus
             colores={{ icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.onTopBarStrong }}
-            style={{ height: space[12] + space[1], borderRadius: radii.pastilla, backgroundColor: c.surface, paddingHorizontal: space[4] }}
+            style={{ height: space[12] + space[1], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[4] }}
           />
         }
       />

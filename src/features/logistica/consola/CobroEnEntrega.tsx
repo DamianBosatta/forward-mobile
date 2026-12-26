@@ -170,7 +170,7 @@ function BotonQuitar({ etiqueta, onPress }: { etiqueta: string; onPress: () => v
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       android_ripple={{ color: c.border }}
-      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.iconoBoton, backgroundColor: c.surfaceAlt }}
     >
       <X size={22} color={c.text} strokeWidth={3} />
     </PressableFx>

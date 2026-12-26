@@ -101,7 +101,7 @@ function Atajo({ label, onPress, disabled, busy }: { label: string; onPress: () 
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactivo, busy: !!busy }}
       android_ripple={{ color: c.border }}
-      style={{ flexGrow: 1, flexBasis: 120, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, borderWidth: 2, borderColor: c.borderStrong, opacity: inactivo ? 0.5 : 1 }}
+      style={{ flexGrow: 1, flexBasis: 120, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: radii.boton, backgroundColor: c.surfaceAlt, borderWidth: 2, borderColor: c.borderStrong, opacity: inactivo ? 0.5 : 1 }}
     >
       <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.cuerpoDestacado, color: c.text, textAlign: 'center' }}>{label}</Text>
     </PressableFx>

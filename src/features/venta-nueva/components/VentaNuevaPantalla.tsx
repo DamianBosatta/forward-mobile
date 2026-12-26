@@ -426,7 +426,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const ajustesCarrito = (
     <View style={{ gap: space[2] }}>
       <Pressable accessibilityRole="button" onPress={() => setVista('catalogo')} android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.pastilla, borderWidth: BORDE_ELEGIDO, borderColor: c.brand }}>
+        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.boton, borderWidth: BORDE_ELEGIDO, borderColor: c.brand }}>
         <Plus size={20} color={c.brandInk} />
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Agregar productos</Text>
       </Pressable>

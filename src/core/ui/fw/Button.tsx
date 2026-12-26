@@ -33,13 +33,13 @@ interface ButtonProps {
   testID?: string
 }
 
-/** Spec FWD §5: píldora sin borde; el contorno solo lo lleva el destructivo suave. `ondas`: color del ripple. */
+/** Dirección C: el contorno lo llevan el secundario (1 px) y los destructivos suaves (2 px). `ondas`: color del ripple. */
 function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   if (inactivo) return { fondo: c.surfaceAlt, texto: c.textMuted, borde: null, ondas: c.border }
   if (variant === 'peligro') return { fondo: c.dangerFill, texto: c.onState, borde: null, ondas: c.ink }
   if (variant === 'peligroContorno') return { fondo: c.surface, texto: c.chip.anulado.text, borde: c.chip.anulado.text, ondas: c.border }
   if (variant === 'peligroContornoNeutro') return { fondo: 'transparent', texto: c.text, borde: c.dangerFill, ondas: c.surfaceAlt }
-  if (variant === 'secundario') return { fondo: c.surface, texto: c.text, borde: null, ondas: c.surfaceAlt }
+  if (variant === 'secundario') return { fondo: c.surface, texto: c.text, borde: c.borderStrong, ondas: c.surfaceAlt }
   if (variant === 'listo') {
     const { fondo, tinta } = marcaDeHecho(c)
     return { fondo, texto: tinta, borde: null, ondas: tinta }
@@ -47,7 +47,7 @@ function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   return { fondo: c.primaryBg, texto: c.primaryFg, borde: null, ondas: c.primaryFg }
 }
 
-/** Botón FWD: píldora de 48 de alto (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
+/** Botón FWD: rectángulo redondeado de 48 de alto (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
 export function Button({
   label,
   onPress,
@@ -84,8 +84,8 @@ export function Button({
       style={{
         height: ALTO[size],
         paddingHorizontal: space[6],
-        borderRadius: radii.pastilla,
-        ...(p.borde ? { borderWidth: 2, borderColor: p.borde } : null),
+        borderRadius: radii.boton,
+        ...(p.borde ? { borderWidth: variant === 'secundario' ? 1 : 2, borderColor: p.borde } : null),
         backgroundColor: p.fondo,
         alignItems: 'center',
         justifyContent: 'center',

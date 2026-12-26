@@ -45,7 +45,7 @@ export function PeriodoCalendario(p: Pick<Props, 'vista' | 'onVista' | 'titulo' 
         {flecha(ChevronLeft, 'Anterior', -1)}
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ ...typeScale.seccion, color: c.text, flex: 1, textAlign: 'center' }}>{p.titulo}</Text>
         {flecha(ChevronRight, 'Siguiente', 1)}
-        <Pressable onPress={p.onHoy} accessibilityRole="button" accessibilityLabel="Hoy" android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface }}>
+        <Pressable onPress={p.onHoy} accessibilityRole="button" accessibilityLabel="Hoy" android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.boton, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface }}>
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Hoy</Text>
         </Pressable>
       </View>

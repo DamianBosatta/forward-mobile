@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen } from '@testing-library/react-native'
-import { BORDE_ELEGIDO, fondoElegido, themeColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, themeColors } from '@/libs/theme'
 import { DepositoCompra } from '../../components/RecepcionCompra'
 import { ProductoCompraCard } from '../../components/ProductoCompraCard'
 import type { LineaCompra } from '../../lib/lineaCompra'
@@ -20,7 +20,7 @@ describe.each(['light', 'dark'] as const)('Compras, dirección C (%s)', (modo) =
 
   it('la cantidad cargada se marca como todo lo elegido, no en lima', () => {
     render(<ProductoCompraCard producto={PRODUCTO} linea={LINEA} onAgregar={jest.fn()} onAbrir={jest.fn()} />)
-    expect(estilo(screen.getByTestId('fila-cantidad-p1', { includeHiddenElements: true }))).toMatchObject(fondoElegido(c, true))
+    expect(estilo(screen.getByTestId('fila-cantidad-p1', { includeHiddenElements: true }))).toMatchObject({ ...fondoElegido(c, true), borderRadius: radii.cantidad })
     expect(estilo(screen.getByText('1 u', { includeHiddenElements: true })).color).toBe(c.brandInk)
   })
 
@@ -31,7 +31,7 @@ describe.each(['light', 'dark'] as const)('Compras, dirección C (%s)', (modo) =
 
   it('el "+" va en contorno, igual al de ventas: el teal lleno queda para los botones', () => {
     render(<ProductoCompraCard producto={PRODUCTO} onAgregar={jest.fn()} onAbrir={jest.fn()} />)
-    expect(estilo(screen.getByTestId('fila-mas-p1', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand })
+    expect(estilo(screen.getByTestId('fila-mas-p1', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand, borderRadius: radii.cantidad })
   })
 
   it('el depósito elegido lleva la marca de "elegido"', () => {

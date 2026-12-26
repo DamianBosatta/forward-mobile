@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ActivityIndicator, Text, View } from 'react-native'
-import { CircleCheck, PackageCheck, PackageX } from 'lucide-react-native'
+import { PackageCheck, PackageX } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Field, Notice, OptionCard, Stepper } from '@/core/ui/fw'
+import { Button, Field, Notice, OptionCard, Stepper, TildeDeExito } from '@/core/ui/fw'
 import type { LineaParada } from '@/libs/api-client/logistica'
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { leerNumero } from '@/core/utils/numero'
@@ -29,9 +29,7 @@ export function DevolucionEnviada({ onSeguir }: { onSeguir: () => void }) {
   const c = useColors()
   return (
     <View accessibilityLabel="Devolución enviada" style={{ gap: space[3], alignItems: 'center', paddingTop: space[6] }}>
-      <View style={{ width: 96, height: 96, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-        <CircleCheck size={56} color={c.text} strokeWidth={2.5} />
-      </View>
+      <TildeDeExito />
       <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text, textAlign: 'center' }}>Devolución enviada</Text>
       <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>Depósito la va a autorizar cuando reciba la mercadería. Seguí con el cobro.</Text>
       <View style={{ alignSelf: 'stretch' }}>

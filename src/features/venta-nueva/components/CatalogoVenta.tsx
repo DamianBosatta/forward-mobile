@@ -138,7 +138,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
               <ArrowLeft size={22} color={c.onTopBarStrong} />
             </Pressable>
           ) : undefined}
-          style={compacto ? { height: 56, paddingLeft: space[1], paddingRight: space[1] } : { height: 48, borderRadius: radii.fila, backgroundColor: c.surface, paddingLeft: space[4] }}
+          style={compacto ? { height: 56, paddingLeft: space[1], paddingRight: space[1] } : { height: 48, borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingLeft: space[4] }}
         >
           <Pressable accessibilityRole="button" accessibilityLabel="Escanear código de barras" onPress={() => setEscaneando(true)} android_ripple={{ color: c.surfaceAlt }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <ScanBarcode size={22} color={compacto ? c.onTopBarStrong : c.text} />

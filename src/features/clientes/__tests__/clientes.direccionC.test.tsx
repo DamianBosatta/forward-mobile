@@ -1,13 +1,15 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen, within } from '@testing-library/react-native'
-import { BORDE_ELEGIDO, fondoElegido, themeColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, themeColors } from '@/libs/theme'
+import { BuscadorCartera } from '../components/BuscadorCartera'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
 import { HeroSaldo, SaldosPorCuenta } from '../components/SaldoDelCliente'
 import { ClienteCard } from '../components/ClienteCard'
 import { nombreDelDia } from '@/core/utils/horario'
 import { HorarioEntregaEditor } from '../components/HorarioEntregaEditor'
 import { clienteDeLista } from '../__testing__/ayuda'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 let mockModo: 'light' | 'dark' = 'light'
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockModo }))
@@ -26,6 +28,11 @@ describe.each(['light', 'dark'] as const)('Dirección C en clientes (%s)', (modo
     expect(plano(hero)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
     expect(plano(within(hero).getByText(/1\.000/, { includeHiddenElements: true })).color).toBe(c.text)
     expect(plano(screen.getByTestId('hero-credito-relleno')).backgroundColor).toBe(c.text)
+  })
+
+  it('el buscador de la cartera es un rectángulo redondeado con el borde de los campos', async () => {
+    await render(<BuscadorCartera valor="" onCambio={jest.fn()} />)
+    expect(cajaDe(screen.getByLabelText('Buscar cliente'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong })
   })
 
   it('las dos cuentas llevan línea fina', async () => {

@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native'
 import { radii, themeColors } from '@/libs/theme'
 import { BuscarScreen } from '../BuscarScreen'
 import { clientesConCuenta, seccionesVisibles } from '../lib/secciones'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({
@@ -86,6 +87,11 @@ describe('seccionesVisibles / clientesConCuenta', () => {
 })
 
 describe('Buscar', () => {
+  it('el campo es un rectángulo redondeado con el borde de los campos', () => {
+    pintar()
+    expect(cajaDe(screen.getByLabelText('Buscar'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors.light.borderStrong })
+  })
+
   it('sin texto no consulta nada', async () => {
     pintar()
     expect(screen.getByText('Escribí al menos 2 letras para buscar.')).toBeTruthy()

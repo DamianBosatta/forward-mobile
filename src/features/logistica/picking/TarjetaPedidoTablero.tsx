@@ -99,7 +99,7 @@ export function TarjetaPedidoTablero({ venta, hoy, opciones = {}, onAbrir, child
   const ultimoCambio = mostrarUltimoCambio && pasos.length === 0 ? textoUltimoCambio(venta) : null
   return (
     // Los pasos quedan fuera del Pressable: su "Ver todos" es un botón propio, no puede anidarse en otro accesible.
-    <View testID={`tarjeta-${venta.id}`} style={{ backgroundColor: hecho ? listo.fondo : c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[2] }}>
+    <View testID={`tarjeta-${venta.id}`} style={{ backgroundColor: hecho ? listo.fondo : c.surface, borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, padding: space[5], gap: space[2] }}>
     <Pressable
       onPress={onAbrir}
       android_ripple={{ color: c.surfaceAlt }}

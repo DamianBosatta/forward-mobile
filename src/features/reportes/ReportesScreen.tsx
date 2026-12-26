@@ -74,7 +74,7 @@ export function ReportesScreen() {
               accessibilityLabel={`Vendedor: ${vendedor?.nombre ?? 'Todos'}`}
               accessibilityHint="Elegí de qué vendedor ver los reportes"
               onPress={() => setEligiendo(true)}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.pastilla, backgroundColor: c.surface }}
+              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.boton, backgroundColor: c.surface }}
             >
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Vendedor</Text>
               <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }} numberOfLines={1}>{vendedor?.nombre ?? 'Todos'}</Text>
@@ -144,7 +144,7 @@ function Cifra({ etiqueta, importe, apoyo, testID }: { etiqueta: string; importe
       testID={testID}
       accessible
       accessibilityLabel={[`${etiqueta}: ${monto}`, apoyo].filter(Boolean).join(', ')}
-      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
+      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
     >
       <Text style={[typeScale.cuerpoDestacado, pesoRegular, { color: c.textSecondary }]}>{etiqueta}</Text>
       {/* Una sola línea: en una tarjeta de medio ancho el importe se achica en vez de partirse. */}

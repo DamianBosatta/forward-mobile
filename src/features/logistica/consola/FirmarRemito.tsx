@@ -80,8 +80,8 @@ export function FirmarRemito({ obligatoria, url, onUrl, onSubiendo, local, onLoc
           <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.primaryFg, textAlign: 'center' }}>
             {obligatoria ? 'Abre la cámara: foto del remito firmado' : 'Opcional · foto del remito firmado'}
           </Text>
-          {/* Excepción aprobada (chofer-05): la pastilla que dice dónde tocar. */}
-          <View style={{ backgroundColor: c.primaryFg, borderRadius: radii.pastilla, paddingHorizontal: space[5], minHeight: 48, justifyContent: 'center' }}>
+          {/* Excepción aprobada (chofer-05): la marca que dice dónde tocar. */}
+          <View style={{ backgroundColor: c.primaryFg, borderRadius: radii.boton, paddingHorizontal: space[5], minHeight: 48, justifyContent: 'center' }}>
             <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.primaryBg }}>Tocá para sacar la foto</Text>
           </View>
         </PressableFx>

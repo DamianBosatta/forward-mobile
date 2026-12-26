@@ -1,10 +1,12 @@
 import React from 'react'
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { radii, themeColors } from '@/libs/theme'
 import { SeleccionarClienteSheet } from '../components/SeleccionarClienteSheet'
 import { guardarReciente, leerRecientes } from '../lib/recientes'
 import { storage } from '@/core/utils/storage'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: 390, isLarge: false }) }))
@@ -20,6 +22,11 @@ beforeEach(() => {
   storage.clearAll()
   conPermisos([{ module: 'MOD_CLIENTES', canRead: true }])
   get.mockResolvedValue(pagina([clienteDeLista()], 1))
+})
+
+it('el buscador es un rectángulo redondeado con el borde de los campos', () => {
+  renderConQuery(hoja())
+  expect(cajaDe(screen.getByLabelText('Buscar cliente'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors.light.borderStrong })
 })
 
 it('devuelve el cliente elegido y el tipo de documento', async () => {

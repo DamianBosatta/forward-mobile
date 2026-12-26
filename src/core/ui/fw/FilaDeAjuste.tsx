@@ -70,7 +70,7 @@ export function FilaInterruptor({
           value={prendido}
           disabled={disabled}
           trackColor={{ false: c.borderStrong, true: c.action }}
-          thumbColor={prendido ? c.onAction : c.textSecondary}
+          thumbColor={prendido ? c.onAction : c.surface}
         />
       </View>
     </Pressable>

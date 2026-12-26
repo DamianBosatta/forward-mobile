@@ -45,14 +45,14 @@ it('las filas van sueltas: cada una con su radio de fila y sin separador', async
   expect(estilo(primera).borderBottomWidth ?? 0).toBe(0)
 })
 
-it('MC-13: "Nueva compra" es una pastilla con ícono y el texto "Comprar" (48 de alto) y no abre la ficha', async () => {
+it('MC-13: "Nueva compra" es un botón redondeado con ícono y el texto "Comprar" (48 de alto) y no abre la ficha', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   await screen.findByText('Insumos del Sur SA')
   const comprar = screen.getByLabelText('Nueva compra')
   expect(within(comprar).getByText('Comprar')).toBeTruthy()
   expect(estilo(comprar).minHeight).toBeGreaterThanOrEqual(48)
-  expect(estilo(comprar).borderRadius).toBe(9999)
+  expect(estilo(comprar).borderRadius).toBe(radii.boton)
   await userEvent.press(comprar)
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva')
   expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/(tabs)/proveedores/[id]' }))

@@ -19,7 +19,7 @@ export function CampoBusqueda({ value, onChangeText }: Props) {
         label="Buscar por código o nombre"
         placeholder="Buscar por código o nombre"
         autoCapitalize="none"
-        style={{ height: space[12], borderRadius: radii.campo, backgroundColor: c.surface, paddingHorizontal: space[3] }}
+        style={{ height: space[12], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[3] }}
       />
     </View>
   )

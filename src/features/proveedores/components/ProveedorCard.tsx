@@ -80,7 +80,7 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
           accessibilityHint={proveedor.razonSocial}
           onPress={onNuevaCompra}
           android_ripple={{ color: c.surface2 }}
-          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }}
+          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radii.boton, backgroundColor: c.surfaceAlt }}
         >
           <ShoppingCart size={18} color={c.brandInk} />
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Comprar</Text>

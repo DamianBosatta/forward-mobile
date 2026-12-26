@@ -28,7 +28,7 @@ const VISTAS = [
 export function SelectorDeVista({ vista, onCambiar }: { vista: VistaDeStock; onCambiar: (v: VistaDeStock) => void }) {
   const c = useColors()
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Cambiar vista de stock" style={{ flexDirection: 'row', gap: space[1], padding: space[1], borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Cambiar vista de stock" style={{ flexDirection: 'row', gap: space[1], padding: space[1], borderRadius: radii.segmento, backgroundColor: c.surfaceAlt }}>
       {VISTAS.map(({ valor, label, Icono }) => {
         const elegido = vista === valor
         return (
@@ -41,7 +41,7 @@ export function SelectorDeVista({ vista, onCambiar }: { vista: VistaDeStock; onC
               if (!elegido) onCambiar(valor)
             }}
             android_ripple={{ color: c.border }}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla, ...fondoElegido(c, elegido) }}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.segmentoInterno, ...fondoElegido(c, elegido) }}
           >
             <Icono size={20} color={elegido ? c.brandInk : c.textSecondary} />
           </Pressable>
@@ -69,7 +69,7 @@ export function BotonFiltros({ filtros, onPress }: { filtros: FiltrosDeStock; on
         alignItems: 'center',
         gap: space[2],
         paddingHorizontal: space[4] - BORDE_ELEGIDO,
-        borderRadius: radii.pastilla,
+        borderRadius: radii.boton,
         ...fondoElegido(c, activo, c.surface),
         ...(activo ? null : { borderColor: c.border }),
       }}

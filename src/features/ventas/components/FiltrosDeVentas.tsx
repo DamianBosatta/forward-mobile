@@ -92,7 +92,7 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
                     accessibilityState={{ selected: sel }}
                     onPress={() => onEstado(e.value)}
                     android_ripple={{ color: c.surfaceAlt }}
-                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.pastilla, ...fondoElegido(c, sel, c.surface2) }}
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.boton, ...fondoElegido(c, sel, c.surface2) }}
                   >
                     <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: sel ? c.brandInk : c.text }]}>{e.label}</Text>
                     {e.value === 'PendienteAutorizacion' && porAutorizar ? (

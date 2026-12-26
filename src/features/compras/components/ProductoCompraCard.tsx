@@ -1,8 +1,8 @@
 import React, { memo } from 'react'
 import { Text, View } from 'react-native'
 import { Layers, Plus } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { formatImporte } from '@/core/ui/fw'
+import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { formatImporte, MarcaDeCantidad } from '@/core/ui/fw'
 import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { getFullImageUrl } from '@/libs/api-client'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
@@ -107,13 +107,13 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[1] }}>
           {linea ? (
-            <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.pastilla, ...fondoElegido(c, true), alignItems: 'center', justifyContent: 'center' }}>
+            <MarcaDeCantidad testID={`fila-cantidad-${p.id}`} cargada>
               <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.brandInk }}>{cantidadCorta(linea)}</Text>
-            </View>
+            </MarcaDeCantidad>
           ) : (
-            <View testID={`fila-mas-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+            <MarcaDeCantidad testID={`fila-mas-${p.id}`}>
               <Plus size={20} color={c.brandInk} />
-            </View>
+            </MarcaDeCantidad>
           )}
         </View>
       </>}

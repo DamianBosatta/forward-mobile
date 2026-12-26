@@ -16,6 +16,12 @@ describe.each(['light', 'dark'] as const)('dirección C: superficies y estados (
     expect(c).toMatchObject(NEUTROS[modo])
   })
 
+  it('el velo de la hoja sale de los neutros del tema, con la misma transparencia', () => {
+    const [hex, alfa] = modo === 'light' ? [c.textMuted, '0.85'] : [c.bg, '0.80']
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    expect(c.veil).toBe(`rgba(${r}, ${g}, ${b}, ${alfa})`)
+  })
+
   it('el borde de control llega a 3:1 sobre tarjeta y fondo', () => {
     for (const fondo of [c.surface, c.bg]) expect(contraste(c.borderStrong, fondo)).toBeGreaterThanOrEqual(3)
   })

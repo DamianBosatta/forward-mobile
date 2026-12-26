@@ -26,7 +26,7 @@ function DiaChip({ dia, activo, onPress }: { dia: number; activo: boolean; onPre
       accessibilityState={{ selected: activo }}
       android_ripple={{ color: c.surface2 }}
       style={{
-        width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla,
+        width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.iconoBoton,
         ...fondoElegido(c, activo, c.surface2),
       }}
     >

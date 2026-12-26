@@ -31,7 +31,7 @@ export function PestanasEstado({ activa, conteos, onCambiar }: { activa: Columna
                 accessibilityState={{ selected: sel }}
                 style={{
                   flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2] - BORDE_ELEGIDO, paddingHorizontal: space[4] - BORDE_ELEGIDO,
-                  borderRadius: radii.pastilla, ...fondoElegido(c, sel, c.surface),
+                  borderRadius: radii.chip, ...fondoElegido(c, sel, c.surface),
                 }}
               >
                 <Icono size={20} color={sel ? c.brandInk : c.text} />

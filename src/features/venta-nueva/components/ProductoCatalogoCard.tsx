@@ -2,8 +2,8 @@ import React from 'react'
 import { FilaProductoCatalogo } from '@/core/ui/fw/FilaProductoCatalogo'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronRight, Plus } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, importe, useColors } from '@/libs/theme'
-import { formatImporte } from '@/core/ui/fw'
+import { maxFontScale, radii, space, typeScale, importe, useColors } from '@/libs/theme'
+import { formatImporte, MarcaDeCantidad } from '@/core/ui/fw'
 import type { ForwardColors } from '@/libs/theme'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { cantidadEnPresentacion, precioServidor, stockDeTarjeta, type LineaCarrito } from '../lib/carrito'
@@ -96,14 +96,14 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[1] }}>
           {enPedido ? (
-            <View testID={`fila-cantidad-${p.id}`} style={{ minWidth: 36, height: 36, paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.pastilla, ...fondoElegido(c, true), alignItems: 'center', justifyContent: 'center' }}>
+            <MarcaDeCantidad testID={`fila-cantidad-${p.id}`} cargada>
               <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.brandInk }}>{cantidadEnPresentacion(p, cantidad)}</Text>
-            </View>
+            </MarcaDeCantidad>
           ) : null}
           {enPedido && !padre ? null : (
-            <View testID={`${padre ? 'elegir-fragancias' : 'fila-mas'}-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+            <MarcaDeCantidad testID={`${padre ? 'elegir-fragancias' : 'fila-mas'}-${p.id}`}>
               <Accion size={20} color={c.brandInk} />
-            </View>
+            </MarcaDeCantidad>
           )}
         </View>
       </>}

@@ -1,9 +1,8 @@
 import React from 'react'
 import { Pressable, Text, View, type TextStyle } from 'react-native'
-import Svg, { Polygon } from 'react-native-svg'
 import { ChevronRight } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Notice, pesoSemibold } from '@/core/ui/fw'
+import { MotivoDeMarca, Notice, pesoSemibold } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 
 /**
@@ -20,17 +19,6 @@ function useTarjetaHero() {
 /** La cifra protagonista del hero (spec §3: 38-40, 800, cifras tabulares). */
 const CIFRA_HERO: TextStyle = { ...typeScale.numeroProtagonista, ...importe }
 
-/** Triángulo del logo, en el teal de marca, sobre el borde derecho de la tarjeta. Decorativo. */
-function MotivoDeHero() {
-  const c = useColors()
-  return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: space[8] * 2 }}>
-      <Svg width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
-        <Polygon points="1,0 1,1 0,1" fill={c.brand} />
-      </Svg>
-    </View>
-  )
-}
 const TOCABLE = { minHeight: 44, minWidth: 44, justifyContent: 'center' as const }
 
 export function HeroDeInicio({ etiqueta, cifra, meta, atencion = false, accessibilityLabel, children, testID }: {
@@ -47,7 +35,7 @@ export function HeroDeInicio({ etiqueta, cifra, meta, atencion = false, accessib
   const tarjeta = useTarjetaHero()
   return (
     <View testID={testID} style={{ ...tarjeta, gap: space[2], overflow: 'hidden' }}>
-      <MotivoDeHero />
+      <MotivoDeMarca />
       <View accessible accessibilityLabel={accessibilityLabel ?? [`${etiqueta}: ${cifra}`, meta].filter(Boolean).join(', ')} style={{ gap: space[1], paddingRight: space[8] }}>
         <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{etiqueta}</Text>
         <Text style={[CIFRA_HERO, { color: atencion ? c.chip.porAutorizar.text : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{cifra}</Text>

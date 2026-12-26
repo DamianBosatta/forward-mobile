@@ -16,7 +16,7 @@ export function BuscadorCartera({
   onCambio: (texto: string) => void
   etiqueta?: string
   placeholder?: string
-  /** 'barra' (por defecto): pegado a la barra superior; 'pantalla': sobre el fondo, en pastilla sin borde (lámina clientes-lista). */
+  /** 'barra' (por defecto): pegado a la barra superior; 'pantalla': sobre el fondo (lámina clientes-lista). */
   sobre?: 'barra' | 'pantalla'
   /** El buscador grande de "Elegir cliente" de la venta (52 de alto; lista de Clientes). */
   grande?: boolean
@@ -30,7 +30,7 @@ export function BuscadorCartera({
         onChangeText={onCambio}
         label={etiqueta}
         placeholder={placeholder}
-        style={{ height: grande ? 52 : space[12], borderRadius: radii.pastilla, backgroundColor: c.surface, paddingHorizontal: space[3] }}
+        style={{ height: grande ? 52 : space[12], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[3] }}
       />
     </View>
   )

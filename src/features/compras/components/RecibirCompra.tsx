@@ -150,7 +150,7 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
     )
   }
 
-  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
+  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
