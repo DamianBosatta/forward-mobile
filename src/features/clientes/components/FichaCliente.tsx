@@ -7,7 +7,7 @@ import { formatearCuit } from '@/libs/reglas/cuit'
 import { formatearTelefono } from '@/libs/reglas/telefono'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { AvisoPagadoAlChofer, Button, Notice, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Notice, PieFijo, Segmented, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useSocio } from '@/libs/api-client/socios'
 import { useVentas } from '@/libs/api-client/ventas'
@@ -125,6 +125,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const tope = cliente.topeCredito != null && cliente.topeCredito > 0 ? cliente.topeCredito : null
   // Cobrar es siempre la acción primaria; Nueva venta, la secundaria (lámina clientes-ficha).
   const alVender = venderA ? () => router.push(venderA(id) as never) : null
+  const hayPie = !!alVender || verCuenta
   const alCobrar = () => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: id } })
   const solapas = [
     { value: 'compras' as const, label: 'Compras' },
@@ -144,7 +145,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
           actions={puedeEditar ? [{ icon: Pencil, accessibilityLabel: 'Editar', onPress: () => router.push({ pathname: '/(tabs)/socios/nuevo', params: { id } }) }] : []}
         />
       ) : null}
-      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }, columna]}>
+      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + (hayPie ? 0 : insetInferior), gap: space[4] }, columna]}>
         {!conBarra ? (
           <View style={{ gap: space[1] }}>
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{direccion}</Text>
@@ -275,8 +276,8 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
         {solapa === 'datos' ? <LocalesDeEntrega clienteId={id} puedeAgregar={puedeSolicitar} /> : null}
       </ScrollView>
 
-      {alVender || verCuenta ? (
-        <View style={{ padding: space[4], gap: space[2], backgroundColor: c.bg }}>
+      {hayPie ? (
+        <PieFijo testID="ficha-pie" fondo="bg">
           <View style={{ flexDirection: 'row', gap: space[2] }}>
             {alVender ? (
               <View style={{ flex: 1 }}>
@@ -290,7 +291,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             ) : null}
           </View>
           {verCuenta && !puedeCobrar ? <MotivoDeshabilitado>{MOTIVO_SIN_COBRO}</MotivoDeshabilitado> : null}
-        </View>
+        </PieFijo>
       ) : null}
 
       <HojaEstadoDeCuenta socio={compartiendo ? { id, razonSocial: cliente.razonSocial } : null} onClose={() => setCompartiendo(false)} />

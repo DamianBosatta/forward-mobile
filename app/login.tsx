@@ -48,6 +48,9 @@ const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o e
  * Las builds que van a los teléfonos entran siempre a producción; el selector de servidor queda
  * solo en la build de desarrollo.
  */
+// The token's 34 is too tight for the 31 px title: Android clips the descender of the "g".
+const LINEA_DEL_TITULO = 40
+
 export default function LoginScreen() {
   const router = useRouter()
   const c = useColors()
@@ -218,7 +221,7 @@ export default function LoginScreen() {
   const formulario = (
     <View style={{ gap: space[3] + 2 }}>
       {isTablet ? (
-        <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, color: c.text, marginBottom: space[2] }}>
+        <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: LINEA_DEL_TITULO, color: c.text, marginBottom: space[2] }}>
           Ingresá
         </Text>
       ) : null}
@@ -347,7 +350,7 @@ export default function LoginScreen() {
           </View>
           {teclado ? null : (
             <View style={{ gap: space[1], marginTop: space[4] }}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.tituloPantalla, { color: c.text }]}>Ingresá a tu cuenta</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.tituloPantalla, { color: c.text, lineHeight: LINEA_DEL_TITULO }]}>Ingresá a tu cuenta</Text>
               <Text style={[typeScale.cuerpo, { color: c.textSecondary }]}>Usá el mismo usuario y contraseña de la web.</Text>
             </View>
           )}
