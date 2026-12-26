@@ -167,3 +167,25 @@ describe('cerrarSesion(): the next user of the phone sees nothing of the previou
     },
   )
 })
+
+// S9: a step that fails must not leave the person's data on the phone for the steps after it.
+describe.each([
+  ['emptying the saved cache', () => jest.spyOn(mmkvPersister, 'removeClient')],
+  ['the first registered cleanup', () => jest.spyOn(useLogisticaStore.persist, 'clearStorage')],
+])('when %s fails', (_, espiar) => {
+  it('every later step still runs and the logout still rejects', async () => {
+    const { qc, soltar } = await conSesion('p-1')
+    const falla = espiar().mockImplementationOnce(() => Promise.reject(new Error('disco')))
+    await expect(cerrarSesion({ forzado: true })).rejects.toThrow('disco')
+
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
+    expect(useHojaRutaGuardada.getState().hoja).toBeNull()
+    expect(storage.getString('forward-hoja-ruta-guardada')).toBeUndefined()
+    expect(useFiltrosStore.getState().valores).toEqual({})
+    expect(useOfertaDeHuella.getState().pendiente).toBeNull()
+    expect(mockSecure.has(PERMISO_HUELLA)).toBe(false)
+    expect(qc.getQueryCache().getAll()).toHaveLength(0)
+    falla.mockRestore()
+    soltar()
+  })
+})
