@@ -123,4 +123,14 @@ describe('the trip at logout', () => {
     expect(useLogisticaStore.persist.clearStorage).toHaveBeenCalled()
     expect(useHojaRutaGuardada.persist.clearStorage).toHaveBeenCalled()
   })
+
+  it('a sheet that cannot be dropped does not leave the trip or the postponed stops behind', async () => {
+    jest.spyOn(useHojaRutaGuardada.getState(), 'borrar').mockImplementation(() => { throw new Error('disco') })
+    const olvidar = jest.spyOn(useParadasPospuestas.getState(), 'olvidarTodo')
+
+    await expect(cerrarSesion()).rejects.toThrow('disco')
+
+    expect(olvidar).toHaveBeenCalled()
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
+  })
 })

@@ -38,9 +38,16 @@ export const useLogisticaStore = create<LogisticaState>()(
       },
 
       reset: () => {
-        useHojaRutaGuardada.getState().borrar();
-        useParadasPospuestas.getState().olvidarTodo();
-        set((state) => { state.activeTripId = null; });
+        // Logout cleanup: each step runs even if the one before it throws.
+        try {
+          useHojaRutaGuardada.getState().borrar();
+        } finally {
+          try {
+            useParadasPospuestas.getState().olvidarTodo();
+          } finally {
+            set((state) => { state.activeTripId = null; });
+          }
+        }
       },
     })),
     {

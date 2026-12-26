@@ -55,6 +55,8 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       pintar()
       const hero = await screen.findByTestId('deposito-hero')
       expect(within(hero).getByText('Bajo el mínimo')).toBeTruthy()
+      // With a large system font the header date wraps instead of being cut.
+      expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /).props.numberOfLines).toBe(2)
       expect(within(hero).getByText('4 productos')).toBeTruthy()
       const user = userEvent.setup()
       await user.press(await screen.findByText('4 productos bajo el mínimo'))
