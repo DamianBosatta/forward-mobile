@@ -1,6 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen } from '@testing-library/react-native'
+import { Polygon } from 'react-native-svg'
 import { themeColors, useThemeStore } from '@/libs/theme'
 import { HeroCargando, HeroDeInicio } from '../components/PiezasDeInicio'
 
@@ -12,19 +13,31 @@ describe.each(['light', 'dark'] as const)('el hero de Inicio sigue el tema (%s)'
   beforeEach(() => useThemeStore.setState({ mode: modo }))
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
 
-  it('fondo lima de marca con cifra y apoyo en tinta', () => {
+  it('tarjeta neutra con línea fina, cifra en el color del texto y apoyo en el secundario', () => {
     render(<HeroDeInicio testID="hero" etiqueta="Mi día" cifra="10 pendientes" meta="Todo al día." />)
-    expect(estilo('hero').backgroundColor).toBe(c.lime)
-    expect(colorDe('10 pendientes')).toBe(c.ink)
-    expect(colorDe('Mi día')).toBe(c.ink)
-    expect(colorDe('Todo al día.')).toBe(c.ink)
+    expect(estilo('hero')).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(colorDe('10 pendientes')).toBe(c.text)
+    expect(colorDe('Mi día')).toBe(c.textSecondary)
+    expect(colorDe('Todo al día.')).toBe(c.textSecondary)
   })
 
-  it('mientras carga, el mismo fondo con bloques en tinta del tema', () => {
+  it('el motivo es un solo triángulo en el teal de marca', () => {
+    render(<HeroDeInicio testID="hero" etiqueta="Mi día" cifra="10 pendientes" />)
+    const triangulos = screen.UNSAFE_getAllByType(Polygon)
+    expect(triangulos).toHaveLength(1)
+    expect(triangulos[0]!.props.fill).toBe(c.brand)
+  })
+
+  it('una cifra que pide atención usa el color de ese estado', () => {
+    render(<HeroDeInicio testID="hero" etiqueta="Bajo el mínimo" cifra="3 productos" atencion />)
+    expect(colorDe('3 productos')).toBe(c.chip.porAutorizar.text)
+  })
+
+  it('mientras carga, la misma tarjeta neutra con bloques grises', () => {
     render(<HeroCargando accessibilityLabel="Cargando Mi día" />)
     const hero = screen.getByTestId('hero-cargando')
-    expect(StyleSheet.flatten(hero.props.style).backgroundColor).toBe(c.lime)
+    expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
     const bloques = hero.children as unknown as { props: { style: unknown } }[]
-    for (const b of bloques) expect(StyleSheet.flatten(b.props.style as never).backgroundColor).toBe(c.ink)
+    for (const b of bloques) expect(StyleSheet.flatten(b.props.style as never).backgroundColor).toBe(c.surface2)
   })
 })

@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { Search } from 'lucide-react-native'
 import { useVentas } from '@/libs/api-client/ventas'
-import { FONT, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useResumenVendedor } from '@/libs/api-client/reportes'
@@ -185,7 +185,7 @@ export function MiDiaScreen() {
     <SeccionDeInicio titulo={`Tus números de ${mesNombre}`}>
       <ListaEnTarjeta testID="mi-dia-cifras">
         <Cifra etiqueta={`Vendido en ${mesNombre}`} importe={resumen.data.ventas.facturado} />
-        <Cifra etiqueta="Tu comisión" importe={resumen.data.comisiones.neto} resaltada />
+        <Cifra etiqueta="Tu comisión" importe={resumen.data.comisiones.neto} />
       </ListaEnTarjeta>
     </SeccionDeInicio>
   )
@@ -256,9 +256,9 @@ export function MiDiaScreen() {
   )
 }
 
-function Cifra({ etiqueta, importe, resaltada }: { etiqueta: string; importe: number; resaltada?: boolean }) {
+function Cifra({ etiqueta, importe }: { etiqueta: string; importe: number }) {
   const texto = formatImporte(importe)
-  return <FilaDeInicio titulo={etiqueta} accessibilityLabel={`${etiqueta}: ${texto}`} derecha={<ImporteDeFila texto={texto} resaltado={resaltada} />} />
+  return <FilaDeInicio titulo={etiqueta} accessibilityLabel={`${etiqueta}: ${texto}`} derecha={<ImporteDeFila texto={texto} />} />
 }
 
 /** Avatar con las iniciales de la dirección, como los Recientes del paso 1 de la venta. */
@@ -266,7 +266,7 @@ function Iniciales({ texto }: { texto: string }) {
   const c = useColors()
   return (
     <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[typeScale.cuerpoDestacado, { fontFamily: FONT.semibold, color: c.brandInk }]}>{texto}</Text>
+      <Text style={[typeScale.cuerpoDestacado, { color: c.brandInk }]}>{texto}</Text>
     </View>
   )
 }

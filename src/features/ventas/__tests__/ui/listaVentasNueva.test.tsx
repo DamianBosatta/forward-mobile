@@ -10,6 +10,8 @@ import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { ListaVentasNueva } from '../../components/ListaVentasNueva'
 
 const mockGet = jest.fn()
+const { StyleSheet } = require('react-native')
+const { themeColors, useThemeStore } = require('@/libs/theme')
 jest.mock('@/core/api/client', () => ({ api: { get: (...a: unknown[]) => mockGet(...a) }, API_URL: 'x' }))
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }))
@@ -214,6 +216,15 @@ describe('lista de ventas nueva: total del filtro (GET /Ventas/resumen)', () => 
   const servidorNuevo = { totalVendido: 6860919, pendientes: 3, porAutorizar: 1, entregadas: 20, cantidad: 58 }
   /** Deja correr las respuestas ya resueltas (react-query avisa en un timeout). */
   const procesar = () => act(() => new Promise((r) => setTimeout(r, 50)))
+
+  it.each(['light', 'dark'] as const)('la tarjeta de totales es neutra, con línea fina (%s)', async (modo) => {
+    useThemeStore.setState({ mode: modo })
+    conResumen(servidorNuevo)
+    pantalla()
+    const c = themeColors[modo]
+    expect(StyleSheet.flatten((await screen.findByTestId('totales-lista')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    useThemeStore.setState({ mode: 'system' })
+  })
 
   it('la tarjeta de totales dice lo vendido sin anuladas y cuántas esperan autorización', async () => {
     conResumen(servidorNuevo)

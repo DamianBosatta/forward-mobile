@@ -64,6 +64,7 @@ export function InicioDeposito() {
     <HeroDeInicio
       testID="deposito-hero"
       etiqueta="Bajo el mínimo"
+      atencion={!!alertas}
       cifra={alertas == null ? '—' : alertas === 0 ? 'Todo en orden' : plural(alertas, 'producto', 'productos')}
       meta={alertas ? 'Revisá el stock antes de preparar' : null}
     />

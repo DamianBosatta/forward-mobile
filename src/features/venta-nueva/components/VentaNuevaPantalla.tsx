@@ -4,7 +4,7 @@ import { Alert, BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { useRouter } from 'expo-router'
 import { Plus, Trash2 } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, TopBar, formatImporte } from '@/core/ui/fw'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -426,9 +426,9 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const ajustesCarrito = (
     <View style={{ gap: space[2] }}>
       <Pressable accessibilityRole="button" onPress={() => setVista('catalogo')} android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.pastilla, backgroundColor: c.primaryBg }}>
-        <Plus size={20} color={c.primaryFg} />
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.primaryFg }}>Agregar productos</Text>
+        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.pastilla, borderWidth: BORDE_ELEGIDO, borderColor: c.brand }}>
+        <Plus size={20} color={c.brandInk} />
+        <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Agregar productos</Text>
       </Pressable>
       {avisoRestaurada}
       {Object.entries(stockVivo.avisos).map(([id, texto]) => <Notice key={id} tone="advertencia" testID={`aviso-stock-${id}`}>{texto}</Notice>)}

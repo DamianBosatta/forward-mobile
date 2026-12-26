@@ -132,7 +132,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           onFocus={() => onBuscando?.(true)}
           onBlur={() => onBuscando?.(false)}
           placeholder="Producto, marca o código"
-          colores={compacto ? { icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.lime } : undefined}
+          colores={compacto ? { icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.brand } : undefined}
           inicio={compacto ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar búsqueda" onPress={() => Keyboard.dismiss()} android_ripple={{ color: c.surfaceAlt, borderless: true }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
               <ArrowLeft size={22} color={c.onTopBarStrong} />

@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen, within } from '@testing-library/react-native'
 import { ScrollView, StyleSheet } from 'react-native'
 import { Pencil } from 'lucide-react-native'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
 import { TiraDeDias } from '../components/TiraDeDias'
 import { CreditoDeudaVenta } from '../components/CreditoDeudaVenta'
@@ -69,6 +70,11 @@ describe.each(['light', 'dark'] as const)('venta nueva: ajustes visuales (%s)', 
       const domingo = screen.getByText('dom')
       expect(StyleSheet.flatten(domingo.props.style).textDecorationLine).toBe('line-through')
       expect(StyleSheet.flatten(screen.getByText('mar').props.style).textDecorationLine).toBeUndefined()
+    })
+    it('el día elegido se marca con fondo suave y borde teal', () => {
+      render(<TiraDeDias cab={{ ...(cab as object), cabecera: { fecha: '2026-11-24' } } as never} />)
+      const c = themeColors[useThemeStore.getState().mode === 'dark' ? 'dark' : 'light']
+      expect(StyleSheet.flatten(screen.getByRole('radio', { name: 'mar 24' }).props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
     })
     it('la barra de desplazamiento horizontal queda a la vista (MV-30)', () => {
       render(<TiraDeDias cab={cab} />)

@@ -32,7 +32,7 @@ export const RenglonDeCatalogo = memo(function RenglonDeCatalogo({ producto, dis
   const foto = urlMiniaturaDeProducto(getFullImageUrl(producto.imageUrl))
   const hayStock = disponible === true
   const estado = disponible == null ? null : hayStock ? 'Hay stock' : 'Sin stock'
-  const colorPunto = hayStock ? c.teal : c.dangerFill
+  const colorPunto = hayStock ? c.success : c.dangerFill
   const conPrecio = !padre || producto.precioVenta > 0
   const precio = formatImporte(producto.precioVenta)
 

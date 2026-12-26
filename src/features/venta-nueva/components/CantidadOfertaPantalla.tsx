@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { Image } from 'expo-image'
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Package, Trash2 } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
-import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte, pesoSemibold } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -181,7 +181,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
                   ) : (
                     <View style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }} />
                   )}
-                  <Text style={{ ...typeScale.secundario, fontWeight: '600', flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
+                  <Text style={{ ...typeScale.secundario, ...pesoSemibold, flexShrink: 1, color: estadoConexion === 'enVivo' ? c.chip.entregado.text : c.textSecondary }}>{TEXTO_CONEXION[estadoConexion]}</Text>
                 </View>
               )}
             </View>
@@ -195,8 +195,8 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
                   <View accessibilityRole="radiogroup" accessibilityLabel="Presentación" style={{ flexDirection: 'row', padding: 3, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.border, ...sombra }}>
                     {pr.modos.map((m) => (
                       <Pressable key={m} accessibilityRole="button" accessibilityLabel={ROTULO_MODO[m]} accessibilityState={{ selected: modo === m }} onPress={() => cambiarModo(m)}
-                        style={{ minHeight: 44, paddingHorizontal: space[3], borderRadius: radii.campo, justifyContent: 'center', backgroundColor: modo === m ? c.action : 'transparent' }}>
-                        <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.onAction : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
+                        style={{ minHeight: 44, paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.campo, justifyContent: 'center', ...fondoElegido(c, modo === m) }}>
+                        <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.brandInk : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -228,8 +228,8 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
                   const activo = !pctInvalido && pct === o
                   return (
                     <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
-                      style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? c.action : c.surface2, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong }}>
-                      <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${o} %`}</Text>
+                      style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', ...fondoElegido(c, activo, c.surface2), ...(activo ? null : { borderColor: c.borderStrong }) }}>
+                      <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{`${o} %`}</Text>
                     </Pressable>
                   )
                 })}

@@ -1,4 +1,6 @@
 import React from 'react'
+import { StyleSheet } from 'react-native'
+import { BORDE_ELEGIDO, themeColors, useThemeStore } from '@/libs/theme'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DescuentoGeneralSheet } from '../components/DescuentoGeneralSheet'
@@ -31,6 +33,12 @@ describe('R6 Descuento a toda la venta', () => {
     for (const name of ['5 %', '10 %', '15 %', '20 %', 'Otro porcentaje']) expect(screen.getByRole('button', { name })).not.toBeSelected()
     expect(screen.queryByText(/(^|\s)0 %/)).toBeNull()
     expect(screen.queryByLabelText('Descuento general (%)')).toBeNull()
+  })
+
+  it('el elegido se marca con fondo suave y borde teal, sin relleno lleno', async () => {
+    abrirGeneral(5)
+    const c = themeColors[useThemeStore.getState().mode === 'dark' ? 'dark' : 'light']
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: '5 %' }).props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand, borderWidth: BORDE_ELEGIDO })
   })
 
   it('tocar de nuevo el elegido saca el descuento y se aplica 0', async () => {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Clock, Plus } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, MarcaRadio, Notice } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { Esqueletos } from '@/core/ui/estados'
@@ -87,7 +87,7 @@ export function DireccionDeEntrega({ dir }: Props) {
                     accessibilityLabel={[d.direccion, lineaDeLocalidad(d), d.esPrincipal ? 'Principal' : '', d.sinUbicar ? 'Sin ubicar' : ''].filter(Boolean).join(', ')}
                     accessibilityState={{ checked: elegida }}
                     android_ripple={{ color: c.surfaceAlt }}
-                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[3], borderRadius: radii.tile, backgroundColor: elegida ? c.brandSoft : c.surface2 }}
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[3] - BORDE_ELEGIDO, borderRadius: radii.tile, ...fondoElegido(c, elegida, c.surface2) }}
                   >
                     <View style={{ paddingTop: 2 }}><MarcaRadio elegido={elegida} /></View>
                     <Datos d={d} />

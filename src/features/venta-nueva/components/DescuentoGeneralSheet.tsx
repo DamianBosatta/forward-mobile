@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, TotalsRow } from '@/core/ui/fw'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { hasCapability } from '@/core/auth/lib/capabilities'
@@ -40,8 +40,8 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
   const t = totalesEstimados(lineas, pct, flete)
   const aviso = avisoTope(pct, tope, exento)
   const chip = (activo: boolean) => ({
-    minHeight: 44, paddingHorizontal: space[4], borderRadius: radii.pastilla, justifyContent: 'center' as const,
-    backgroundColor: activo ? c.action : c.surface, borderWidth: activo ? 0 : 1, borderColor: c.borderStrong,
+    minHeight: 44, paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.campo, justifyContent: 'center' as const,
+    ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.borderStrong }),
   })
 
   return (
@@ -53,12 +53,12 @@ function Contenido({ valor, lineas, flete, onClose, onAplicar }: Props) {
           return (
             <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${mostrarNumero(o)} %`} accessibilityState={{ selected: activo }}
               onPress={() => { setOtro(false); setTexto(mostrarNumero(activo ? 0 : o)) }} style={chip(activo)}>
-              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.onAction : c.text }}>{`${mostrarNumero(o)} %`}</Text>
+              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{`${mostrarNumero(o)} %`}</Text>
             </Pressable>
           )
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Otro porcentaje" accessibilityState={{ selected: otro }} onPress={() => setOtro(true)} style={chip(otro)}>
-          <Text style={{ ...typeScale.cuerpoDestacado, color: otro ? c.onAction : c.text }}>Otro</Text>
+          <Text style={{ ...typeScale.cuerpoDestacado, color: otro ? c.brandInk : c.text }}>Otro</Text>
         </Pressable>
       </View>
       {otro ? (

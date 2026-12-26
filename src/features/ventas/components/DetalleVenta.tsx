@@ -42,7 +42,7 @@ export function LineaDeTiempo({ pasos }: { pasos: NonNullable<ReturnType<typeof 
       {pasos.map((p) => (
         <View key={p.etiqueta} accessibilityState={{ selected: p.actual }} style={{ flex: 1, gap: 6 }}>
           <View testID={`tramo-${p.etiqueta}`} style={{ height: 6, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-            <View style={{ height: 6, width: p.avance === 'completo' ? '100%' : p.avance === 'medio' ? '50%' : '0%', backgroundColor: c.teal }} />
+            <View style={{ height: 6, width: p.avance === 'completo' ? '100%' : p.avance === 'medio' ? '50%' : '0%', backgroundColor: c.brand }} />
           </View>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiqueta, ...(p.actual ? null : pesoRegular), color: p.actual ? c.text : c.textSecondary }}>{p.etiqueta}</Text>
         </View>
@@ -164,7 +164,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
             {cobro ? (
               <View style={{ gap: space[2] }}>
                 <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Cobro</Text>
-                <View testID="detalle-cobro" style={{ gap: space[2], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}>
+                <View testID="detalle-cobro" style={{ gap: space[2], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
                   {cobro.filas.map((f) => <TotalsRow key={f.clave} tono="sobreLima" label={f.texto} importe={f.monto} />)}
                   {cobro.saldo !== null ? <TotalsRow tono="sobreLima" destacado label="Saldo" importe={cobro.saldo} /> : null}
                 </View>

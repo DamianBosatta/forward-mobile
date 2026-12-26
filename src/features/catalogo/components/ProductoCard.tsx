@@ -2,7 +2,7 @@ import React, { memo } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { Pressable, Text, View } from 'react-native'
 import { Package } from 'lucide-react-native'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ProductoIdentidad, StatusChip, formatImporte } from '@/core/ui/fw'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { chipDeTarjeta, detalleDeTarjeta, textoVariacion, type ProductoDeTarjeta } from '../lib/presentacion'
@@ -44,12 +44,12 @@ export const ProductoCard = memo(function ProductoCard({ producto, disponible, g
         flex: grilla ? 1 : undefined,
         flexDirection: grilla ? 'column' : 'row',
         gap: space[3],
-        padding: space[3],
+        padding: space[3] - BORDE_ELEGIDO,
         borderRadius: radii.tile,
         // Clips the Android ripple to the rounded corners.
         overflow: 'hidden',
-        // Sin borde ni sombra (receta FWD): la elegida se distingue por el fondo y por accessibilityState.selected.
-        backgroundColor: seleccionado ? c.brandSoft : c.surface,
+        // Sin sombra: la elegida lleva fondo suave y borde teal, además de accessibilityState.selected.
+        ...fondoElegido(c, !!seleccionado, c.surface),
       }}
     >
       <View

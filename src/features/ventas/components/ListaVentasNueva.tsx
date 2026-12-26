@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
   Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
-  type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
+  type SegmentedOption, useInsetInferior, StatusChip } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
@@ -150,15 +150,10 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
         porAutorizar={contadorPorAutorizar}
       />
       {l.totales ? (
-        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.lime }}>
-          <Text style={[typeScale.secundario, { color: c.ink }]}>{l.totales.rotulo}</Text>
-          <Text style={[typeScale.titulo, cifras, { color: c.ink }]}>{l.totales.importe}</Text>
-          {l.totales.porAutorizar > 0 ? (
-            <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], minHeight: 32, borderRadius: radii.pastilla, backgroundColor: c.ink }}>
-              <View style={{ width: 10, height: 10, borderRadius: radii.pastilla, backgroundColor: c.warning }} />
-              <Text style={[typeScale.etiquetaChip, { color: c.lime }]}>{`${l.totales.porAutorizar} por autorizar`}</Text>
-            </View>
-          ) : null}
+        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+          <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{l.totales.rotulo}</Text>
+          <Text style={[typeScale.titulo, cifras, { color: c.text }]}>{l.totales.importe}</Text>
+          {l.totales.porAutorizar > 0 ? <StatusChip estado="porAutorizar" label={`${l.totales.porAutorizar} por autorizar`} /> : null}
         </View>
       ) : null}
       {l.contador ? <Text style={secundario}>{l.contador}</Text> : null}

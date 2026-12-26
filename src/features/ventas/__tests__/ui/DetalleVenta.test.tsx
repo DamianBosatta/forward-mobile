@@ -1,5 +1,6 @@
 import React from 'react'
-import { Alert, Linking } from 'react-native'
+import { Alert, Linking, StyleSheet } from 'react-native'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { formatImporte } from '@/core/ui/fw'
@@ -63,6 +64,22 @@ beforeEach(() => {
     if (url === '/api/v1/socios-comerciales/c7') return Promise.resolve(socio)
     if (url === '/api/v1/Ventas/v9/pagos') return Promise.resolve({ ventaId: 'v9', total: 88738.89, montoPagado: 0, saldoPendiente: 88738.89, estadoPago: 'Pendiente', imputaciones: [] })
     return Promise.resolve(undefined)
+  })
+})
+
+describe.each(['light', 'dark'] as const)('detalle del pedido: la tarjeta de cobro (%s)', (modo) => {
+  afterEach(() => useThemeStore.setState({ mode: 'system' }))
+
+  it('es neutra, con línea fina', async () => {
+    useThemeStore.setState({ mode: modo })
+    const base = mockGet.getMockImplementation()!
+    const imputacion = { numeroPago: 'P-1', medioPago: 'Efectivo', cuentaNombre: null, monto: 40000, fechaImputacion: '2026-10-30T15:00:00Z', origen: 'AutomaticaFifo' }
+    mockGet.mockImplementation((url: string) => (url === '/api/v1/Ventas/v9/pagos'
+      ? Promise.resolve({ ventaId: 'v9', total: 88738.89, montoPagado: 40000, saldoPendiente: 48738.89, estadoPago: 'Parcial', imputaciones: [imputacion] })
+      : base(url)))
+    pantalla()
+    const c = themeColors[modo]
+    expect(StyleSheet.flatten((await screen.findByTestId('detalle-cobro')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
   })
 })
 

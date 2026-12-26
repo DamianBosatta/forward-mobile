@@ -1,7 +1,7 @@
 import React from 'react'
 import { Alert, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { FONT, space, typeScale, useColors } from '@/libs/theme'
+import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice } from '@/core/ui/fw'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
@@ -57,7 +57,7 @@ function Bloque({ items }: { items: VentaEnCola[] }) {
   }
   return (
     <View style={{ gap: space[2], paddingHorizontal: 20, paddingBottom: space[3] }}>
-      <Text accessibilityRole="header" style={[typeScale.titulo, { fontFamily: FONT.semibold, color: c.text }]}>{`Pendientes de enviar (${porEnviar})`}</Text>
+      <Text accessibilityRole="header" style={[typeScale.titulo, { color: c.text }]}>{`Pendientes de enviar (${porEnviar})`}</Text>
       {cambiadas.map((l) => <Notice key={`${l.clave}:${l.productoId}`} tone="advertencia" title="Cambió el stock:">{textoDeLineaCambiada(l)}</Notice>)}
       <VentasSinSenalLista items={items} sinSenal={sinSenal} horaCatalogo={horaCatalogo} onAbrir={abrir} onDescartar={usuarioId ? (v) => confirmarDescarte(usuarioId, v) : undefined} />
       {porEnviar > 0 && usuarioId ? (
