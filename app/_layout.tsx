@@ -17,12 +17,11 @@ import { limpiarEvento, limpiarMigaDePan, limpiarTransaccion, vincularUsuarioASe
 import { integracionDeRutas, iniciarMedicionDeConexion } from '@/core/observability/medicionPantallas'
 import { OfertaDeHuella } from '@/core/auth/components/OfertaDeHuella'
 import { View } from 'react-native'
-import { useFonts } from '@expo-google-fonts/inter'
-import {
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  Manrope_800ExtraBold,
-} from '@expo-google-fonts/manrope'
+import { useFonts } from 'expo-font'
+// By subpath: the package root requires its seven weights and Metro ships them all.
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold'
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold'
 import { colorScheme } from 'nativewind'
 import { useColors, useIsDark, useThemeStore } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
