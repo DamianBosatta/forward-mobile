@@ -1,6 +1,6 @@
 /**
  * What a logout does with the trip of the driver console, and when (F7): `cerrarSesion` (core) runs the cleanups this
- * store registers. The order, the awaits and what a failure stops are fixed here; `cerrarSesion.test.ts` covers that
+ * store registers. The order, the awaits and what still runs after a failure are fixed here; `cerrarSesion.test.ts` covers that
  * nothing of the session is left.
  */
 const mockPasos: string[] = []
@@ -103,24 +103,46 @@ describe('the trip at logout', () => {
     ['rejects', () => Promise.reject(new Error('disco'))],
   ] as const
 
-  it.each(FALLAS)('deleting the trip that %s rejects the logout and stops the steps after it', async (_caso, falla) => {
+  it.each(FALLAS)('deleting the trip that %s rejects the logout and the steps after it still run', async (_caso, falla) => {
     jest.spyOn(useLogisticaStore.persist, 'clearStorage').mockImplementation(falla as never)
     await expect(cerrarSesion({ forzado: true })).rejects.toThrow('disco')
-    expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco', 'viaje'])
+    expect(mockPasos.filter((p) => !p.startsWith('borrar '))).toEqual(EN_ORDEN.filter((p) => p !== 'viaje en disco'))
+    expect(mockPasos).toContain('borrar forward_biometric_permiso')
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
   })
 
-  it.each(FALLAS)('deleting the sheet that %s rejects the logout and stops the steps after it', async (_caso, falla) => {
+  it.each(FALLAS)('deleting the sheet that %s rejects the logout and the steps after it still run', async (_caso, falla) => {
     jest.spyOn(useHojaRutaGuardada.persist, 'clearStorage').mockImplementation(falla as never)
     await expect(cerrarSesion({ forzado: true })).rejects.toThrow('disco')
-    expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco', 'viaje', 'viaje en disco'])
+    expect(mockPasos.filter((p) => !p.startsWith('borrar '))).toEqual(EN_ORDEN.filter((p) => p !== 'hoja en disco'))
   })
 
-  it('a reset that throws rejects the logout before the trip and the sheet are deleted', async () => {
+  it('a reset that throws rejects the logout and the trip and the sheet are still deleted', async () => {
     jest.spyOn(useLogisticaStore.getState(), 'reset').mockImplementation(() => { throw new Error('memoria') })
     await expect(cerrarSesion({ forzado: true })).rejects.toThrow('memoria')
-    expect(mockPasos).toEqual(['tokens', 'cache', 'cache en disco'])
-    expect(useLogisticaStore.persist.clearStorage).not.toHaveBeenCalled()
-    expect(useHojaRutaGuardada.persist.clearStorage).not.toHaveBeenCalled()
+    expect(useLogisticaStore.persist.clearStorage).toHaveBeenCalled()
+    expect(useHojaRutaGuardada.persist.clearStorage).toHaveBeenCalled()
+  })
+
+  it('a sheet that cannot be dropped does not leave the trip or the postponed stops behind', async () => {
+    jest.spyOn(useHojaRutaGuardada.getState(), 'borrar').mockImplementation(() => { throw new Error('disco') })
+    const olvidar = jest.spyOn(useParadasPospuestas.getState(), 'olvidarTodo')
+
+    await expect(cerrarSesion()).rejects.toThrow('disco')
+
+    expect(olvidar).toHaveBeenCalled()
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
+  })
+})
+
+describe('the trip reset when more than one step fails', () => {
+  it('runs every step and rejects the logout with the first error', async () => {
+    jest.spyOn(useHojaRutaGuardada.getState(), 'borrar').mockImplementation(() => { throw new Error('hoja') })
+    const olvidar = jest.spyOn(useParadasPospuestas.getState(), 'olvidarTodo').mockImplementation(() => { throw new Error('paradas') })
+
+    await expect(cerrarSesion()).rejects.toThrow('hoja')
+
+    expect(olvidar).toHaveBeenCalled()
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
   })
 })

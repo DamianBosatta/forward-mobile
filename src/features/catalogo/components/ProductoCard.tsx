@@ -46,6 +46,8 @@ export const ProductoCard = memo(function ProductoCard({ producto, disponible, g
         gap: space[3],
         padding: space[3],
         borderRadius: radii.tile,
+        // Clips the Android ripple to the rounded corners.
+        overflow: 'hidden',
         // Sin borde ni sombra (receta FWD): la elegida se distingue por el fondo y por accessibilityState.selected.
         backgroundColor: seleccionado ? c.brandSoft : c.surface,
       }}

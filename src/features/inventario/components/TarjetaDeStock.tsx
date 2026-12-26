@@ -47,6 +47,9 @@ interface TarjetaProps {
   onPress: (item: StockItem) => void
 }
 
+// In a grid card the name takes the whole width and the code badge goes below it: sharing the row cut long names.
+const NOMBRE_EN_GRILLA = { flexBasis: '100%' } as const
+
 /**
  * Tarjeta de producto de la web (ProductoCard): foto, marca, nombre y código, el disponible para vender grande con
  * "disponible", o en ámbar con "En alerta" (ícono y texto, nunca solo el color). Tocarla abre el detalle. Sin el menú
@@ -65,12 +68,12 @@ export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
       accessibilityLabel={`${item.producto}, disponible: ${disponible}${alerta ? ', en alerta de stock' : sinStock ? ', sin stock' : ''}`}
       onPress={() => onPress(item)}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}
+      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, overflow: 'hidden', backgroundColor: c.surface }}
     >
       <FotoDeProducto imageUrl={item.imageUrl} alto={72} />
       {/* flex 1: the identity absorbs the free height so every card's quantity block sits at the same bottom line */}
       <View style={{ flex: 1 }}>
-        <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} />
+        <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} estiloNombre={NOMBRE_EN_GRILLA} />
       </View>
       <View style={{ alignSelf: 'flex-start' }}>
         <BloqueDisponible numero={item.cantidadDisponible ?? 0} cantidad={disponible} estado={chip?.estado === 'porAutorizar' || chip?.estado === 'anulado' ? chip.estado : 'entregado'} />
@@ -101,7 +104,7 @@ export function TarjetaDeLinea({ item, onPress, abierta, onAlternar }: TarjetaLi
         style={{ gap: space[2] }}
       >
         <FotoDeProducto imageUrl={item.imageUrl} alto={72} />
-        <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} />
+        <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} estiloNombre={NOMBRE_EN_GRILLA} />
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space[1] }}>
           <Text style={[typeScale.titulo, importe, { color: c.text }]}>{disponible}</Text>
           <Text style={[typeScale.secundario, { color: c.textSecondary }]}>en stock (línea)</Text>

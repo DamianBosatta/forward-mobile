@@ -13,6 +13,16 @@ export async function ubicacionApagada(): Promise<boolean> {
   }
 }
 
+/** The app has no location permission, as opposed to the phone's location being off. A failed read proves nothing. */
+export async function permisoDeLaAppDenegado(): Promise<boolean> {
+  try {
+    return !(await Location.getForegroundPermissionsAsync()).granted
+  } catch (e) {
+    logger.warn('No se pudo leer el permiso de ubicación', e)
+    return false
+  }
+}
+
 /**
  * Android 13+: la notificación del servicio de ubicación necesita el permiso de notificaciones. Se pide sin que una
  * falla o un "no" frenen el trabajo: el servicio corre igual, solo sin aviso visible.

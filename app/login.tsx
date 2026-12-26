@@ -42,6 +42,9 @@ const HUELLAS_CAMBIADAS = 'Las huellas de este teléfono cambiaron. Entrá con t
 const HUELLA_DE_OTRO = 'La huella guardada en este teléfono es de otra persona. Entrá con tu contraseña y activala de nuevo.'
 const HUELLA_ILEGIBLE = 'No pudimos leer tu huella guardada. Probá de nuevo o entrá con tu contraseña.'
 
+// The token's 34 is too tight for the 31 px title: Android clips the descender of the "g".
+const LINEA_DEL_TITULO = 40
+
 /**
  * Ingreso (variante A de la maqueta del login; reglas mobile §15): usuario y contraseña o huella.
  * Sigue el tema del sistema; en teléfono el botón queda fijo sobre el teclado (`PieFijo`).
@@ -218,7 +221,7 @@ export default function LoginScreen() {
   const formulario = (
     <View style={{ gap: space[3] + 2 }}>
       {isTablet ? (
-        <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, color: c.text, marginBottom: space[2] }}>
+        <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: LINEA_DEL_TITULO, color: c.text, marginBottom: space[2] }}>
           Ingresá
         </Text>
       ) : null}
@@ -347,7 +350,7 @@ export default function LoginScreen() {
           </View>
           {teclado ? null : (
             <View style={{ gap: space[1], marginTop: space[4] }}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.tituloPantalla, { color: c.text }]}>Ingresá a tu cuenta</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.tituloPantalla, { color: c.text, lineHeight: LINEA_DEL_TITULO }]}>Ingresá a tu cuenta</Text>
               <Text style={[typeScale.cuerpo, { color: c.textSecondary }]}>Usá el mismo usuario y contraseña de la web.</Text>
             </View>
           )}
