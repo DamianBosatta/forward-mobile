@@ -55,11 +55,9 @@ let cerrando = false
 async function borrarDatosDeLaSesion({ forzado, permisoDeOrigen }: OpcionesDeCierre & { permisoDeOrigen: string | null }): Promise<void> {
   darPorTerminadaLaSesion()
   await correrTodos([
-    async () => {
-      if (!cacheDeLaApp) return
-      cacheDeLaApp.queryClient.clear()
-      await cacheDeLaApp.persister.removeClient()
-    },
+    // Two steps: a `clear()` that throws must not leave the saved cache on disk.
+    () => cacheDeLaApp?.queryClient.clear(),
+    async () => { await cacheDeLaApp?.persister.removeClient() },
     // What the features registered: today, the active trip (`features/logistica/store/logistica.store.ts`).
     ...limpiezasDeSesion(),
     olvidarFiltros,

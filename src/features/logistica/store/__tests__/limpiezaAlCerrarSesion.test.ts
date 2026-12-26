@@ -134,3 +134,15 @@ describe('the trip at logout', () => {
     expect(useLogisticaStore.getState().activeTripId).toBeNull()
   })
 })
+
+describe('the trip reset when more than one step fails', () => {
+  it('runs every step and rejects the logout with the first error', async () => {
+    jest.spyOn(useHojaRutaGuardada.getState(), 'borrar').mockImplementation(() => { throw new Error('hoja') })
+    const olvidar = jest.spyOn(useParadasPospuestas.getState(), 'olvidarTodo').mockImplementation(() => { throw new Error('paradas') })
+
+    await expect(cerrarSesion()).rejects.toThrow('hoja')
+
+    expect(olvidar).toHaveBeenCalled()
+    expect(useLogisticaStore.getState().activeTripId).toBeNull()
+  })
+})
