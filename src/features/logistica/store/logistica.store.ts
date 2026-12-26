@@ -38,16 +38,21 @@ export const useLogisticaStore = create<LogisticaState>()(
       },
 
       reset: () => {
-        // Logout cleanup: each step runs even if the one before it throws.
-        try {
-          useHojaRutaGuardada.getState().borrar();
-        } finally {
+        // Logout cleanup: each step runs even if the one before it throws; the first error is the one rethrown.
+        // Synchronous on purpose (callers do not await it), unlike the async runner of `cerrarSesion.ts`.
+        const fallos: unknown[] = [];
+        for (const paso of [
+          () => useHojaRutaGuardada.getState().borrar(),
+          () => useParadasPospuestas.getState().olvidarTodo(),
+          () => set((state) => { state.activeTripId = null; }),
+        ]) {
           try {
-            useParadasPospuestas.getState().olvidarTodo();
-          } finally {
-            set((state) => { state.activeTripId = null; });
+            paso();
+          } catch (error) {
+            fallos.push(error);
           }
         }
+        if (fallos.length) throw fallos[0];
       },
     })),
     {

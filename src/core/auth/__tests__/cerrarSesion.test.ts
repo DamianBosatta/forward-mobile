@@ -189,3 +189,16 @@ describe.each([
     soltar()
   })
 })
+
+describe('when clearing the query cache fails', () => {
+  it('the saved cache is still deleted and the logout rejects', async () => {
+    const { qc, soltar } = await conSesion()
+    const limpiar = jest.spyOn(qc, 'clear').mockImplementation(() => { throw new Error('memoria') })
+
+    await expect(cerrarSesion()).rejects.toThrow('memoria')
+
+    expect(await mmkvPersister.restoreClient()).toBeUndefined()
+    limpiar.mockRestore()
+    soltar()
+  })
+})
