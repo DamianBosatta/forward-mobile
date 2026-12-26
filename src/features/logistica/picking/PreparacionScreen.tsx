@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useIsFocused } from 'expo-router/react-navigation'
 import { ScrollView, Text, View } from 'react-native'
 import { Filter } from 'lucide-react-native'
-import { space, typeScale, useColors } from '@/libs/theme'
+import { fondoElegido, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, TopBar, useMenuLeading, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -152,10 +152,11 @@ function Tablero() {
           accessibilityLabel="Filtros: rango exacto, método de entrega y vendedor"
           style={{
             width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: deApertura ? c.surface : c.primaryBg,
+            ...fondoElegido(c, !deApertura, c.surface),
+            ...(deApertura ? { borderColor: c.border } : null),
           }}
         >
-          <Filter size={20} color={deApertura ? c.text : c.primaryFg} strokeWidth={2.5} />
+          <Filter size={20} color={deApertura ? c.text : c.brandInk} strokeWidth={2.5} />
         </PressableFx>
       </View>
     </View>

@@ -11,7 +11,7 @@ import { nivelDeStock, textoNivelDeStock, textoReservadasDeRenglon, type NivelDe
 /** Punto de color + texto escrito del estado de stock: el color nunca va solo. */
 function EstadoDeStock({ id, nivel, texto }: { id: string; nivel: NivelDeStock; texto: string }) {
   const c = useColors()
-  const punto = nivel === 'hay' ? c.teal : nivel === 'poco' ? c.warning : c.dangerFill
+  const punto = nivel === 'hay' ? c.success : nivel === 'poco' ? c.warning : c.dangerFill
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       <View testID={`stock-punto-${id}`} style={{ width: 8, height: 8, borderRadius: radii.pastilla, backgroundColor: punto }} />
@@ -59,7 +59,7 @@ export const RenglonDeStock = React.memo(function RenglonDeStock({ item, onPress
       )}
       derecha={(
         <>
-          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.seccionGrande, importe, { color: nivel === 'sin' ? c.danger : c.text }]}>{numero}</Text>
+          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: nivel === 'sin' ? c.danger : c.text }]}>{numero}</Text>
           <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>unidades</Text>
           <Text style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{reservadas}</Text>
         </>

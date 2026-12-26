@@ -1,6 +1,6 @@
 import React from 'react'
 import { FlatList, StyleSheet } from 'react-native'
-import { themeColors, useThemeStore } from '@/libs/theme'
+import { radii, themeColors, useThemeStore } from '@/libs/theme'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { crearQueryClient } from '@/core/query/queryClient'
@@ -98,22 +98,25 @@ const estiloDe = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.p
 describe.each(['light', 'dark'] as const)('Hojas de ruta: receta FWD (%s)', (modo) => {
   beforeEach(() => useThemeStore.setState({ mode: modo }))
 
-  it('cada fila es su tarjeta, sin bordes, con el bloque de entregas lime', async () => {
+  const c = themeColors[modo]
+
+  it('cada fila es su tarjeta neutra con línea fina, con el bloque de entregas neutro', async () => {
     mockGet.mockResolvedValue([HOJA('aaaaaaaa-1111', 'Juan Pérez', 'AB123CD', 4)])
     pintar()
     const fila = estiloDe(await screen.findByRole('button', { name: /Hoja HR-0142/ }))
-    expect(fila).toMatchObject({ borderRadius: 22, backgroundColor: themeColors[modo].surface })
-    expect(fila.borderBottomWidth ?? 0).toBe(0)
-    expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(themeColors[modo].lime)
+    expect(fila).toMatchObject({ borderRadius: radii.fila, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(c.surfaceAlt)
+    expect(estiloDe(screen.getByText('4') as never).color).toBe(c.text)
   })
 
-  it('una hoja finalizada va en teal, con bloque tinta y texto lime, y el estado escrito', async () => {
+  it('una hoja finalizada queda neutra, sin lima ni teal, legible y con el estado escrito', async () => {
     mockGet.mockResolvedValue([HOJA('cccccccc-3333', 'Ramiro Benítez', 'AB123CD', 8, 3, 'HR-0150')])
     pintar()
     const fila = estiloDe(await screen.findByRole('button', { name: /Hoja HR-0150/ }))
-    expect(fila.backgroundColor).toBe(themeColors[modo].teal)
-    expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(themeColors[modo].ink)
-    expect(estiloDe(screen.getByText('8') as never).color).toBe(themeColors[modo].lime)
+    expect(fila.backgroundColor).toBe(c.surface)
+    expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(c.surfaceAlt)
+    expect(estiloDe(screen.getByText('8') as never).color).toBe(c.text)
+    expect(estiloDe(screen.getByText('Ramiro Benítez') as never).color).toBe(c.text)
     expect(screen.getByLabelText('Estado: Finalizada')).toBeTruthy()
   })
 })

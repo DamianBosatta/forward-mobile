@@ -38,7 +38,7 @@ export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
   )
 
   return (
-    <View accessibilityLabel={`Fragancias de ${linea.producto}`} style={{ borderRadius: radii.tarjeta, backgroundColor: c.surface, overflow: 'hidden' }}>
+    <View accessibilityLabel={`Fragancias de ${linea.producto}`} style={{ borderRadius: radii.tarjeta, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }}>
       <Text style={[typeScale.cuerpoDestacado, { color: c.text, paddingHorizontal: space[3], paddingVertical: space[3] }]}>{linea.producto}</Text>
       {guardado ? <View style={{ paddingHorizontal: space[3], paddingBottom: space[3] }}><AvisoGuardado guardadoA={dataUpdatedAt} /></View> : null}
       {isLoading ? (
