@@ -1,19 +1,27 @@
 /**
  * Todos los textos de la jornada del vendedor (maqueta aprobada `maquetas-jornada-vendedores`, secciones 1 a 4).
  *
- * De la ubicación se dice un solo hecho: que se guarda durante la jornada. La maqueta agregaba "cada 5 minutos"; no va,
- * porque el intervalo puede ser otro mientras la jornada está en curso y el texto sería falso.
+ * De la ubicación se dice que se guarda durante la jornada, también con la app cerrada o la pantalla apagada (Google Play
+ * pide avisarlo antes del permiso). La maqueta agregaba "cada 5 minutos"; no va, porque el intervalo puede ser otro
+ * mientras la jornada está en curso y el texto sería falso.
  */
+
+/** Said before asking for location, for the workday and for the trip. */
+export const TAMBIEN_SIN_MIRAR = 'también con la app cerrada o la pantalla apagada'
+const REQUISITO = 'Para vender y cobrar tenés que iniciar la jornada.'
+const NO_OBLIGATORIA = 'La ubicación no es obligatoria: si no la activás, trabajás igual.'
+
 export const TEXTOS = {
   inicio: {
-    explicacion: (horaDeCierre: string) => `Mientras la jornada esté abierta se guarda tu ubicación, hasta que la cierres o hasta las ${horaDeCierre}.`,
-    condicion: 'Para vender y cobrar tenés que iniciar la jornada. La ubicación no es obligatoria: si no la activás, trabajás igual.',
+    explicacion: (horaDeCierre: string) => `Mientras la jornada esté abierta se guarda tu ubicación, ${TAMBIEN_SIN_MIRAR}, hasta que la cierres o hasta las ${horaDeCierre}.`,
+    condicion: `${REQUISITO} ${NO_OBLIGATORIA}`,
+    noObligatoria: NO_OBLIGATORIA,
     iniciar: 'Iniciar jornada',
     soloConsultar: 'Ahora no, solo consultar',
   },
   exigida: {
     titulo: 'Iniciá la jornada',
-    texto: 'Para vender y cobrar tenés que iniciar la jornada.',
+    texto: REQUISITO,
     ahoraNo: 'Ahora no',
   },
   enCurso: {

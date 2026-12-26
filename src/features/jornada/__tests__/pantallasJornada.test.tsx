@@ -55,6 +55,14 @@ const U = 'vendedor-1'
 const LAS_0804 = Date.parse('2026-12-21T11:04:00Z')
 const ABIERTA = { id: 'j1', iniciadaEn: '2026-12-21T11:04:00.000Z', cierreAutomaticoEl: '2026-12-22T00:00:00.000Z', conUbicacion: true }
 const guardar = (cambio: Partial<EstadoJornada>) => act(() => { cambiarJornada(U, (e) => ({ ...e, ...cambio })) })
+const UBICACION = 'Mientras la jornada esté abierta se guarda tu ubicación, también con la app cerrada o la pantalla apagada, hasta que la cierres o hasta las 21:00.'
+const NO_OBLIGATORIA = /La ubicación no es obligatoria: si no la activás, trabajás igual\./
+/** Each fact is said once on the screen, and no recording interval is promised. */
+const explicaUnaVez = (requisito = 1) => {
+  expect(screen.getAllByText(/también con la app cerrada o la pantalla apagada/)).toHaveLength(1)
+  expect(screen.queryAllByText(/Para vender y cobrar tenés que iniciar/)).toHaveLength(requisito)
+  expect(screen.queryByText(/\d+\s*(minutos?|segundos?|min\b|seg\b)/)).toBeNull()
+}
 const boton = (name: string) => screen.getByRole('button', { name })
 const sinBoton = (name: string) => expect(screen.queryByRole('button', { name })).toBeNull()
 const Inicio = () => <JornadaEnInicio><Text>MI_DIA</Text><FranjaJornada /><BotonCerrarJornada /></JornadaEnInicio>
@@ -79,7 +87,7 @@ describe.each(cada)('pantallas de la jornada (%s, %s)', (tema, _equipo, ancho) =
   it('S1: sin jornada, el inicio la pide y dice qué se guarda y hasta cuándo', async () => {
     render(<Inicio />)
     expect(screen.getByText('Hola, Ana')).toBeTruthy()
-    expect(screen.getByText('Mientras la jornada esté abierta se guarda tu ubicación, hasta que la cierres o hasta las 21:00.')).toBeTruthy()
+    expect(screen.getByText(UBICACION)).toBeTruthy()
     expect(screen.getByText('Para vender y cobrar tenés que iniciar la jornada. La ubicación no es obligatoria: si no la activás, trabajás igual.')).toBeTruthy()
     expect(screen.queryByText('MI_DIA')).toBeNull()
     await act(async () => { fireEvent.press(boton('Iniciar jornada')); await jest.advanceTimersByTimeAsync(0) })
@@ -152,6 +160,43 @@ describe.each(cada)('pantallas de la jornada (%s, %s)', (tema, _equipo, ancho) =
     expect(mockBack).toHaveBeenCalled()
     await act(async () => { fireEvent.press(boton('Iniciar jornada')); await jest.advanceTimersByTimeAsync(0) })
     expect(screen.getByText('VENTA')).toBeTruthy()
+  })
+
+  it('the full screen start says it is also recorded with the app closed or the screen off', () => {
+    render(<Inicio />)
+    expect(screen.getByText(UBICACION)).toBeTruthy()
+    explicaUnaVez()
+  })
+
+  it('the screen that blocks collecting explains the location before its button', () => {
+    render(<ExigeJornada><Text>VENTA</Text></ExigeJornada>)
+    expect(screen.getByText(UBICACION)).toBeTruthy()
+    expect(screen.getByText(NO_OBLIGATORIA)).toBeTruthy()
+    explicaUnaVez()
+  })
+
+  it('the sheet that blocks confirming explains the location before its button', () => {
+    render(<HojaIniciarJornada />)
+    act(() => { exigirJornada() })
+    expect(screen.getByText(UBICACION)).toBeTruthy()
+    expect(screen.getByText(NO_OBLIGATORIA)).toBeTruthy()
+    explicaUnaVez()
+  })
+
+  it('the home strip explains the location before "Iniciar jornada"', () => {
+    render(<FranjaJornada />)
+    expect(screen.getByText(NO_OBLIGATORIA).props.children).toContain(UBICACION)
+    expect(boton('Iniciar jornada')).toBeTruthy()
+    explicaUnaVez()
+  })
+
+  it('"Activar ubicación" explains what the permission is for, without repeating that selling works anyway', () => {
+    guardar({ jornada: { ...ABIERTA, conUbicacion: false } })
+    render(<FranjaJornada />)
+    expect(screen.getByText(UBICACION)).toBeTruthy()
+    expect(screen.queryByText(NO_OBLIGATORIA)).toBeNull()
+    expect(boton('Activar ubicación')).toBeTruthy()
+    explicaUnaVez(0)
   })
 
   it('la hoja que frena al confirmar inicia la jornada y se cierra', async () => {
