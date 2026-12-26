@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen } from '@testing-library/react-native'
-import { themeColors, useThemeStore } from '@/libs/theme'
+import { radii, themeColors, useThemeStore } from '@/libs/theme'
 import { ConfirmModal } from '../ConfirmModal'
 
 const fondoDe = (texto: string) => {
@@ -21,6 +21,13 @@ describe.each(['light', 'dark'] as const)('ConfirmModal con los colores del tema
     expect(fondoDe('Cancelar')).toBe(c.surface2)
     expect(fondoDe('Anular')).toBe(c.dangerStrong)
     expect(StyleSheet.flatten(screen.getByText('Anular').props.style).color).toBe(c.onDangerStrong)
+  })
+
+  it('las esquinas salen de los radios: botones con `radii.boton`, cuadro del ícono con `radii.tile`', () => {
+    render(<ConfirmModal visible title="Anular pedido" confirmLabel="Anular" onConfirm={jest.fn()} onCancel={jest.fn()} />)
+    const esquinas = screen.UNSAFE_root.findAll((n) => (n.type as unknown) === 'View').map((n) => StyleSheet.flatten(n.props.style) ?? {})
+    expect(esquinas.find((e) => e.width === 64)?.borderRadius).toBe(radii.tile)
+    expect(esquinas.filter((e) => e.backgroundColor === c.surface2 || e.backgroundColor === c.dangerStrong).map((e) => e.borderRadius)).toEqual([radii.boton, radii.boton])
   })
 
   it.each(['success', 'warning', 'info'] as const)('la variante %s escribe el botón con onState (tinta) sobre su relleno', (variant) => {

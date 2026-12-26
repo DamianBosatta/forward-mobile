@@ -24,14 +24,6 @@ describe.each(['light', 'dark'] as const)('ProductoIdentidad (%s)', (modo) => {
     render(<ProductoIdentidad nombre="Esencia Lavanda" marca="Aromas" codigo="  " />)
     expect(screen.queryByLabelText(/^Código/)).toBeNull()
   })
-  it('sobreTeal pone toda la tipografía en ink (legible sobre la tarjeta teal en los dos temas)', () => {
-    const c = themeColors[modo]
-    render(<ProductoIdentidad nombre="Esencia Lavanda" marca="Aromas del Sur" codigo="LAV-01" sobreTeal />)
-    for (const t of ['Esencia Lavanda', 'Aromas del Sur', 'LAV-01']) {
-      expect(StyleSheet.flatten(screen.getByText(t).props.style).color).toBe(c.ink)
-    }
-  })
-
   it('por defecto conserva los colores de siempre', () => {
     const c = themeColors[modo]
     render(<ProductoIdentidad nombre="Esencia Lavanda" marca="Aromas del Sur" codigo="LAV-01" />)

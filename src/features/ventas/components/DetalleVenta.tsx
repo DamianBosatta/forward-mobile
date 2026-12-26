@@ -165,8 +165,8 @@ export function DetalleVenta({ id, onVolver }: Props) {
               <View style={{ gap: space[2] }}>
                 <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Cobro</Text>
                 <View testID="detalle-cobro" style={{ gap: space[2], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-                  {cobro.filas.map((f) => <TotalsRow key={f.clave} tono="sobreLima" label={f.texto} importe={f.monto} />)}
-                  {cobro.saldo !== null ? <TotalsRow tono="sobreLima" destacado label="Saldo" importe={cobro.saldo} /> : null}
+                  {cobro.filas.map((f) => <TotalsRow key={f.clave} tono="tarjeta" label={f.texto} importe={f.monto} />)}
+                  {cobro.saldo !== null ? <TotalsRow tono="tarjeta" destacado label="Saldo" importe={cobro.saldo} /> : null}
                 </View>
               </View>
             ) : null}

@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { Lock } from 'lucide-react-native'
 import { themeColors } from '@/libs/theme'
-import { Button, FilaDeAjuste, IconoEnCuadro, MarcaDeCasilla, MarcaRadio, PasosNumerados, Segmented, TotalsRow } from '../index'
+import { Button, FilaDeAjuste, IconoEnCuadro, MarcaDeCasilla, MarcaRadio, PasosNumerados, TotalsRow } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
 afterEach(() => conTema('light'))
@@ -32,8 +32,6 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
     const { rerender, toJSON } = render(<MarcaRadio elegido />)
     expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.primaryBg })
     expect(screen.UNSAFE_root.findAll((n) => n.props.color === c.primaryFg).length).toBeGreaterThan(0)
-    rerender(<MarcaRadio elegido sobreTeal />)
-    expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: c.primaryBg })
     rerender(<MarcaRadio elegido={false} />)
     expect(estilo(toJSON() as never)).toMatchObject({ backgroundColor: 'transparent', borderWidth: 2 })
   })
@@ -41,15 +39,8 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
   it('MarcaDeCasilla: tildada en el teal de los botones, en cualquier fila', () => {
     const { rerender } = render(<MarcaDeCasilla marcada />)
     expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.primaryBg, borderColor: c.primaryBg })
-    rerender(<MarcaDeCasilla marcada tamano={36} sobreTeal />)
+    rerender(<MarcaDeCasilla marcada tamano={36} />)
     expect(estilo(screen.getByTestId('casilla-caja', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: c.primaryBg, width: 36 })
-  })
-
-  it('Segmented sobreTeal: píldora ink con la marca de elegido', () => {
-    render(<Segmented tono="sobreTeal" accessibilityLabel="Unidad" options={[{ value: 'a', label: 'Bulto' }, { value: 'b', label: 'Pack' }]} value="a" onChange={jest.fn()} />)
-    expect(estilo(screen.getByLabelText('Unidad'))).toMatchObject({ backgroundColor: c.ink })
-    expect(estilo(screen.getByRole('radio', { name: 'Bulto' }))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
-    expect(estilo(screen.getByText('Bulto')).color).toBe(c.brandInk)
   })
 
   it('FilaDeAjuste: el ícono va en un cuadro de 48 surfaceAlt', () => {
@@ -70,8 +61,8 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
     expect(estilo(screen.getByText('Cerrar sesión')).color).toBe(c.text)
   })
 
-  it('TotalsRow sobreLima: neutro y el total con una línea fina', () => {
-    render(<><TotalsRow tono="sobreLima" label="Cobrado" importe={100} /><TotalsRow tono="sobreLima" destacado label="Saldo" importe={50} /></>)
+  it('TotalsRow tarjeta: neutro y el total con una línea fina', () => {
+    render(<><TotalsRow tono="tarjeta" label="Cobrado" importe={100} /><TotalsRow tono="tarjeta" destacado label="Saldo" importe={50} /></>)
     expect(estilo(screen.getByText('Cobrado')).color).toBe(c.text)
     const fila = estilo(screen.getByLabelText(/^Saldo:/))
     expect(fila).toMatchObject({ borderTopWidth: 1, borderTopColor: c.border })

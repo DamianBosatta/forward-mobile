@@ -58,7 +58,7 @@ describe('TopBar', () => {
     render(<TopBar title="Inicio" leading={{ kind: 'menu', onPress: jest.fn() }} syncLabel="Guardado" />)
     expect(screen.getByRole('button', { name: 'Abrir menú' })).toBeTruthy()
     expect(estilo(screen.getByRole('header')).color).toBe(c.onTopBarStrong)
-    expect(estilo(screen.getByTestId('topbar-sync-dot')).backgroundColor).toBe(c.brand)
+    expect(estilo(screen.getByTestId('topbar-sync-dot')).backgroundColor).toBe(c.success)
   })
 })
 

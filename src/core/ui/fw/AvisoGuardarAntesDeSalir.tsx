@@ -97,7 +97,7 @@ export function AvisoGuardarAntesDeSalirHost() {
       {resumen ? <TarjetaDeResumen resumen={resumen} /> : null}
       {error ? <Notice tone="peligro" testID="aviso-salida-error">{error}</Notice> : null}
       <View style={{ gap: space[2] }}>
-        <Button variant="listo" label="Guardar borrador" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.guardar, ERROR_AL_GUARDAR_BORRADOR) }} />
+        <Button variant="primario" label="Guardar borrador" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.guardar, ERROR_AL_GUARDAR_BORRADOR) }} />
         <Button variant="secundario" label="Seguir editando" disabled={ocupado} onPress={() => cerrar(false)} />
         <Button variant="peligroContorno" label="Descartar" disabled={ocupado} onPress={() => { if (acciones) void correr(acciones.descartar, ERROR_AL_DESCARTAR_BORRADOR) }} />
       </View>

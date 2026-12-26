@@ -5,8 +5,6 @@ import { useColors } from '@/libs/theme'
 
 interface Props {
   elegido: boolean
-  /** Sin efecto en la marca: ninguna fila va ya en teal lleno. Se conserva por los llamadores actuales. */
-  sobreTeal?: boolean
 }
 
 /**

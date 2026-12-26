@@ -3,8 +3,7 @@ import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { ArrowLeft, Menu, type LucideIcon } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors, useIsDark } from '@/libs/theme'
-import { useResponsive } from '@/libs/useResponsive'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { AvisoSenalDebil } from './AvisoSenalDebil'
 import { Notice } from './Notice'
@@ -85,7 +84,7 @@ export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; c
   const colors = useColors()
   return (
     <View accessible accessibilityLabel={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.brand }} />
+      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.success }} />
       <Text style={{ ...(compacto ? typeScale.detalleCompacto : typeScale.secundario), color: colors.onTopBar }}>{texto}</Text>
     </View>
   )
@@ -101,8 +100,6 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
   const accionesEnEspera = useContext(AccionesEnEsperaContext)
   const reintentarConSenalDebil = useContext(AvisoSenalDebilContext)
   const insets = useSafeAreaInsets()
-  const oscuro = useIsDark()
-  const { isTablet } = useResponsive()
   const Lead = leading?.kind === 'atras' ? ArrowLeft : Menu
   const maxLineas = lineasMultiples ? 2 : 1
 
@@ -113,10 +110,6 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
         paddingTop: insets.top,
       }}
     >
-      {/* Tablet en claro: los íconos del sistema van claros por el menú fijo oscuro (app/_layout); acá la franja sigue ese color. */}
-      {isTablet && !oscuro ? (
-        <View testID="franja-barra-de-estado" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.panelOscuro }} />
-      ) : null}
       <View style={{ minHeight: 64, paddingVertical: space[1], flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[1] }}>
         {leading ? (
           <PressableFx

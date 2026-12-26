@@ -44,8 +44,8 @@ describe.each(['light', 'dark'] as const)('piezas compartidas en dirección C (%
     expect(screen.UNSAFE_getByType(CircleCheck).props.color).toBe(c.aviso.exito.icono)
   })
 
-  it.each([false, true])('StatusChip: relleno suave con texto del estado, sin lima (sobreTeal=%s)', (sobreTeal) => {
-    render(<StatusChip estado="entregado" sobreTeal={sobreTeal} />)
+  it('StatusChip: relleno suave con texto del estado, sin lima', () => {
+    render(<StatusChip estado="entregado" />)
     expect(estilo(screen.getByLabelText('Estado: Entregado'))).toMatchObject({ backgroundColor: c.chip.entregado.bg, borderRadius: radii.estado })
     expect(estilo(screen.getByText('Entregado')).color).toBe(c.chip.entregado.text)
   })

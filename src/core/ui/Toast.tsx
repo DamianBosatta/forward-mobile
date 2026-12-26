@@ -94,13 +94,13 @@ function ToastHost({ toast }: { toast: ToastEntry | null }) {
             transition={{ type: 'timing', duration: reducido ? 120 : 250 } as MotiTransitionProp}
             style={[
               styles.card,
-              { backgroundColor: variantPaleta(toast.variant, colors).fondo },
+              { backgroundColor: variantPaleta(toast.variant, colors).fondo, borderColor: variantPaleta(toast.variant, colors).borde },
             ]}
             // @ts-ignore — MotiView forwards these to the underlying View
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
           >
-            <ToastIcon variant={toast.variant} color={variantPaleta(toast.variant, colors).texto} />
+            <ToastIcon variant={toast.variant} color={variantPaleta(toast.variant, colors).icono} />
             <Text style={[styles.message, { color: variantPaleta(toast.variant, colors).texto }]} numberOfLines={2}>
               {toast.message}
             </Text>
@@ -126,11 +126,12 @@ function ToastIcon({ variant, color }: { variant: ToastVariant; color: string })
 // Paleta
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Recetas FWD: éxito = teal con texto ink; error = `dangerFill` con `onState`; info = `surfaceAlt` con texto `text`. Sin borde ni sombra; el estado va escrito en el mensaje y en el ícono. */
-function variantPaleta(variant: ToastVariant, colors: ForwardColors): { fondo: string; texto: string } {
-  if (variant === 'success') return { fondo: colors.teal, texto: colors.ink }
-  if (variant === 'error') return { fondo: colors.dangerFill, texto: colors.onState }
-  return { fondo: colors.surfaceAlt, texto: colors.text }
+/** Recetas FWD: éxito = el aviso suave de éxito (`aviso.exito`, como `Notice`); error = `dangerFill` con `onState`; info = `surfaceAlt` con texto `text`. Sin sombra; el estado va escrito en el mensaje y en el ícono. */
+function variantPaleta(variant: ToastVariant, colors: ForwardColors): { fondo: string; borde: string; icono: string; texto: string } {
+  if (variant === 'success') return colors.aviso.exito
+  // Error e info no llevan contorno a la vista: el borde va del color del relleno y la tarjeta mide igual en las tres.
+  if (variant === 'error') return { fondo: colors.dangerFill, borde: colors.dangerFill, icono: colors.onState, texto: colors.onState }
+  return { fondo: colors.surfaceAlt, borde: colors.surfaceAlt, icono: colors.text, texto: colors.text }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -148,9 +149,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 19,
+    paddingVertical: 15,
     borderRadius: radii.fila,
+    borderWidth: 1,
   },
   message: {
     flex: 1,

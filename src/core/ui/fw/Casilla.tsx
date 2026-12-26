@@ -9,8 +9,6 @@ interface MarcaProps {
   error?: boolean
   /** Lado de la caja: 24 en listas y filtros, 36 en la consola del chofer. */
   tamano?: 24 | 36
-  /** Sin efecto en la marca: ninguna fila va ya en teal lleno. Se conserva por los llamadores actuales. */
-  sobreTeal?: boolean
 }
 
 /** Caja de la casilla sin comportamiento: para filas que ya son un solo `Pressable` con rol checkbox. */
@@ -48,7 +46,7 @@ interface CasillaProps extends MarcaProps {
 }
 
 /** Casilla de 44 pt de alto: borde de 2 px (3 en la de 36) `borderStrong`; tildada = relleno del botón principal con tilde `primaryFg`, nunca solo color. */
-export function Casilla({ label, marcada, onPress, accessibilityLabel, detalle, error, tamano, sobreTeal }: CasillaProps) {
+export function Casilla({ label, marcada, onPress, accessibilityLabel, detalle, error, tamano }: CasillaProps) {
   const c = useColors()
   return (
     <Pressable
@@ -59,7 +57,7 @@ export function Casilla({ label, marcada, onPress, accessibilityLabel, detalle, 
       android_ripple={{ color: c.border }}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[3] }}
     >
-      <MarcaDeCasilla marcada={marcada} error={error} tamano={tamano} sobreTeal={sobreTeal} />
+      <MarcaDeCasilla marcada={marcada} error={error} tamano={tamano} />
       <Text numberOfLines={1} maxFontSizeMultiplier={maxFontScale} style={[typeScale.cuerpo, { flex: 1, color: c.text }]}>{label}</Text>
       {detalle}
     </Pressable>

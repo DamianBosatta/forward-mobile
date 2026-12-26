@@ -33,6 +33,18 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
   const c = themeColors[modo]
   beforeEach(() => useThemeStore.setState({ mode: modo }))
 
+  it('DocumentCard elegida: relleno suave y el mismo borde, para que nada se mueva', () => {
+    render(<DocumentCard {...venta} seleccionado onPress={() => {}} />)
+    const tarjeta = screen.getByRole('button')
+    expect(flat(tarjeta.props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: 1 })
+    expect(tarjeta.props.accessibilityState).toMatchObject({ selected: true })
+  })
+
+  it('DocumentCard plana (compras) elegida: el mismo relleno suave', () => {
+    render(<DocumentCard {...venta} plano seleccionado onPress={() => {}} />)
+    expect(flat(screen.getByRole('button').props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: 1 })
+  })
+
   it('DocumentCard se pinta sobre la superficie del tema', () => {
     render(<DocumentCard {...venta} onPress={() => {}} />)
     expect(flat(screen.getByRole('button').props.style).backgroundColor).toBe(c.surface)

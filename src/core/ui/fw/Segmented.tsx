@@ -14,16 +14,11 @@ interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   accessibilityLabel: string
-  /** `sobreTeal`: dentro de una tarjeta teal (producto en la compra): píldora `ink`; el elegido se marca igual que siempre. */
-  tono?: 'normal' | 'sobreTeal'
 }
 
-/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido lleva la marca de "elegido" (`fondoElegido`) y tilde. Variante `sobreTeal`: píldora `ink`. */
-export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel, tono = 'normal' }: SegmentedProps<T>) {
+/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido lleva la marca de "elegido" (`fondoElegido`) y tilde. */
+export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const colors = useColors()
-  const sobreTeal = tono === 'sobreTeal'
-  const fondo = sobreTeal ? colors.ink : colors.surfaceAlt
-  const textoComun = sobreTeal ? colors.onPanelOscuro : colors.textMuted
 
   return (
     <View
@@ -35,7 +30,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
         flexWrap: 'wrap',
         gap: space[1],
         padding: space[1],
-        backgroundColor: fondo,
+        backgroundColor: colors.surfaceAlt,
         borderRadius: radii.segmento,
       }}
     >
@@ -69,7 +64,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               maxFontSizeMultiplier={maxFontScale}
               style={{
                 ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo),
-                color: elegido ? colors.brandInk : textoComun,
+                color: elegido ? colors.brandInk : colors.textMuted,
               }}
             >
               {op.label}

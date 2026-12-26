@@ -32,9 +32,9 @@ describe('Entrada', () => {
   })
 })
 
-describe('StatusChip sobreTeal', () => {
+describe('StatusChip', () => {
   it('conserva el estado escrito', () => {
-    const { getByLabelText, getByText } = render(<StatusChip estado="entregado" label="Finalizada" sobreTeal />)
+    const { getByLabelText, getByText } = render(<StatusChip estado="entregado" label="Finalizada" />)
     expect(getByLabelText('Estado: Finalizada')).toBeTruthy()
     expect(getByText('Finalizada')).toBeTruthy()
   })

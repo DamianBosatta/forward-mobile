@@ -9,22 +9,22 @@ interface TotalsRowProps {
   /** El total: etiqueta 16/800, importe 20/800 y una línea arriba. */
   destacado?: boolean
   /**
-   * `sobreLima`: dentro de la tarjeta Cobro del detalle de venta: neutro (texto `text`) y el total con una línea fina arriba.
+   * `tarjeta`: filas de una tarjeta de cobro: neutro, en cuerpo y texto `text`, y el total con una línea fina arriba.
    * `acento`: el total sin línea y con el importe en `accentText` (Neto del mes de reportes). Sin tono, lo de siempre.
    */
-  tono?: 'normal' | 'sobreLima' | 'acento'
+  tono?: 'normal' | 'tarjeta' | 'acento'
 }
 
 /** Fila de totales de la lámina F4 (subtotal, flete, total). */
 export function TotalsRow({ label, importe, destacado = false, tono = 'normal' }: TotalsRowProps) {
   const c = useColors()
-  const sobreLima = tono === 'sobreLima'
+  const tarjeta = tono === 'tarjeta'
   const acento = tono === 'acento'
   const etiqueta = destacado ? [typeScale.cuerpoDestacado, { color: c.text }]
-    : sobreLima ? [typeScale.cuerpo, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
+    : tarjeta ? [typeScale.cuerpo, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
   const valor = destacado ? [typeScale.titulo, { color: acento ? c.accentText : c.text }]
-    : sobreLima ? [typeScale.cuerpoDestacado, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
-  const linea = destacado && !acento ? (sobreLima ? { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3] } : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[2], marginTop: space[1] }) : null
+    : tarjeta ? [typeScale.cuerpoDestacado, { color: c.text }] : [typeScale.secundario, { color: c.textSecondary }]
+  const linea = destacado && !acento ? (tarjeta ? { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3] } : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[2], marginTop: space[1] }) : null
   return (
     <View
       accessible

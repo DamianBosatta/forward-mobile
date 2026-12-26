@@ -1,5 +1,7 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
+import { BORDE_ELEGIDO, space, themeColors } from '@/libs/theme'
+import { TEMAS, conTema, estilo } from '../__testing__/tema'
 import { FilaDeSocio } from '../FilaDeSocio'
 
 describe('FilaDeSocio', () => {
@@ -30,5 +32,39 @@ describe('FilaDeSocio', () => {
     expect(screen.getByText('Av. del Valle 89').props.numberOfLines).toBe(1)
     rerender(<FilaDeSocio titulo="Av. del Valle 89" accessibilityLabel="x" onPress={jest.fn()} lineasTitulo={2} />)
     expect(screen.getByText('Av. del Valle 89').props.numberOfLines).toBe(2)
+  })
+})
+
+describe.each(TEMAS)('FilaDeSocio elegida, tema %s (S4)', (tema) => {
+  const c = themeColors[tema]
+  beforeEach(() => conTema(tema))
+  afterAll(() => conTema('light'))
+  const fila = (seleccionado: boolean) => {
+    const { unmount } = render(<FilaDeSocio titulo="Molinos SA" accessibilityLabel="Molinos SA" onPress={jest.fn()} seleccionado={seleccionado} />)
+    const e = estilo(screen.getByRole('button'))
+    unmount()
+    return e
+  }
+  /** Lo que ocupa cada lado: borde más relleno. */
+  const lados = (e: ReturnType<typeof fila>) => [
+    Number(e.borderTopWidth ?? e.borderWidth ?? 0) + Number(e.paddingTop ?? e.paddingVertical ?? 0),
+    Number(e.borderBottomWidth ?? e.borderWidth ?? 0) + Number(e.paddingBottom ?? e.paddingVertical ?? 0),
+    Number(e.borderLeftWidth ?? e.borderWidth ?? 0) + Number(e.paddingLeft ?? 0),
+    Number(e.borderRightWidth ?? e.borderWidth ?? 0) + Number(e.paddingRight ?? 0),
+  ]
+
+  it('lleva el relleno suave y el contorno teal en los cuatro lados', () => {
+    const e = fila(true)
+    expect(e).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: BORDE_ELEGIDO, borderColor: c.brand, borderBottomWidth: BORDE_ELEGIDO, borderBottomColor: c.brand })
+  })
+
+  it('sin elegir queda como siempre: superficie y solo la línea de abajo', () => {
+    const e = fila(false)
+    expect(e).toMatchObject({ backgroundColor: c.surface, borderColor: 'transparent', borderBottomWidth: 1, borderBottomColor: c.border })
+  })
+
+  it('elegirla no mueve el contenido', () => {
+    expect(lados(fila(true))).toEqual([space[3], space[3] + 1, space[4], space[2]])
+    expect(lados(fila(false))).toEqual([space[3], space[3] + 1, space[4], space[2]])
   })
 })
