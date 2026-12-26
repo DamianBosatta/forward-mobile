@@ -191,9 +191,10 @@ describe.each(cada)('pantallas de la jornada (%s, %s)', (tema, _equipo, ancho) =
   })
 
   it('"Activar ubicación" explains what the permission is for, without repeating that selling works anyway', () => {
-    guardar({ jornada: { ...ABIERTA, conUbicacion: false } })
+    // The hour comes from the open workday, which the server may set, not from the phone's default.
+    guardar({ jornada: { ...ABIERTA, conUbicacion: false, cierreAutomaticoEl: '2026-12-21T23:00:00.000Z' } })
     render(<FranjaJornada />)
-    expect(screen.getByText(UBICACION)).toBeTruthy()
+    expect(screen.getByText('Si la activás, mientras la jornada esté abierta se guarda tu ubicación, también con la app cerrada o la pantalla apagada, hasta que la cierres o hasta las 20:00.')).toBeTruthy()
     expect(screen.queryByText(NO_OBLIGATORIA)).toBeNull()
     expect(boton('Activar ubicación')).toBeTruthy()
     explicaUnaVez(0)

@@ -10,10 +10,12 @@
 export const TAMBIEN_SIN_MIRAR = 'también con la app cerrada o la pantalla apagada'
 const REQUISITO = 'Para vender y cobrar tenés que iniciar la jornada.'
 const NO_OBLIGATORIA = 'La ubicación no es obligatoria: si no la activás, trabajás igual.'
+const registro = (horaDeCierre: string) =>
+  `la jornada esté abierta se guarda tu ubicación, ${TAMBIEN_SIN_MIRAR}, hasta que la cierres o hasta las ${horaDeCierre}.`
 
 export const TEXTOS = {
   inicio: {
-    explicacion: (horaDeCierre: string) => `Mientras la jornada esté abierta se guarda tu ubicación, ${TAMBIEN_SIN_MIRAR}, hasta que la cierres o hasta las ${horaDeCierre}.`,
+    explicacion: (horaDeCierre: string) => `Mientras ${registro(horaDeCierre)}`,
     condicion: `${REQUISITO} ${NO_OBLIGATORIA}`,
     noObligatoria: NO_OBLIGATORIA,
     iniciar: 'Iniciar jornada',
@@ -33,6 +35,7 @@ export const TEXTOS = {
     titulo: 'Jornada sin ubicación',
     texto: 'No diste permiso. Podés vender y cobrar igual.',
     accion: 'Activar ubicación',
+    siLaActivas: (horaDeCierre: string) => `Si la activás, mientras ${registro(horaDeCierre)}`,
   },
   fallaGps: {
     titulo: 'No pudimos guardar tu ubicación',

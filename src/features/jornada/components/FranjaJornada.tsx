@@ -16,7 +16,7 @@ export function FranjaJornada() {
   if (usuarioId && jornada) {
     if (!jornada.conUbicacion) {
       const { titulo, texto, accion } = TEXTOS.sinUbicacion
-      const detalle = textoDeUbicacion(Date.parse(jornada.iniciadaEn))
+      const detalle = TEXTOS.sinUbicacion.siLaActivas(formatToLocalTime(jornada.cierreAutomaticoEl, 'HH:mm'))
       return <ConAccion titulo={titulo} texto={texto} detalle={detalle} accion={accion} onPress={() => void activarUbicacion(usuarioId)} />
     }
     if (fallaGps) {
