@@ -152,6 +152,6 @@ describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
     await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
 
     const listo = await screen.findByTestId('listo-icono', { includeHiddenElements: true }, ESPERA)
-    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.success)
+    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.aviso.exito.fondo)
   })
 })

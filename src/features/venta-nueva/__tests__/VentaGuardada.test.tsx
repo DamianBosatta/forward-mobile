@@ -67,7 +67,7 @@ describe('venta guardada (PR 2.9)', () => {
     pantalla()
     const c = themeColors[modo]
     expect(StyleSheet.flatten((await screen.findByTestId('venta-guardada-resumen')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
-    expect(StyleSheet.flatten(screen.getByTestId('venta-guardada-marca').props.style).backgroundColor).toBe(c.chip.entregado.bg)
+    expect(StyleSheet.flatten(screen.getByTestId('venta-guardada-marca').props.style).backgroundColor).toBe(c.aviso.exito.fondo)
     useThemeStore.setState({ mode: 'system' })
   })
 

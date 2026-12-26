@@ -1,6 +1,6 @@
 import React from 'react'
 import { View } from 'react-native'
-import { radii, space, useColors } from '@/libs/theme'
+import { fondoElegido, radii, space, useColors } from '@/libs/theme'
 
 interface Props {
   /** Paso actual, desde 1. */
@@ -9,9 +9,9 @@ interface Props {
 }
 
 /**
- * Los pasos de la entrega como segmentos bajo la barra superior (chofer-03 a chofer-05): hechos en teal, el actual en el
- * color del texto (se ve en claro y en oscuro) y los que faltan en `surfaceAlt`. Es un refuerzo visual: "Paso N de M" ya
- * está escrito en el subtítulo de la barra.
+ * Los pasos de la entrega como segmentos bajo la barra superior (chofer-03 a chofer-05): hechos en el verde de "bien", el
+ * actual con la marca de "elegido" (relleno suave y contorno teal) y los que faltan en `surfaceAlt`. Es un refuerzo visual:
+ * "Paso N de M" ya está escrito en el subtítulo de la barra.
  */
 export function PasosDeEntrega({ numero, total }: Props) {
   const c = useColors()
@@ -25,7 +25,7 @@ export function PasosDeEntrega({ numero, total }: Props) {
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
-          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, backgroundColor: i + 1 < numero ? c.success : i + 1 === numero ? c.text : c.surfaceAlt }}
+          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, ...fondoElegido(c, i + 1 === numero, i + 1 < numero ? c.success : c.surfaceAlt) }}
         />
       ))}
     </View>

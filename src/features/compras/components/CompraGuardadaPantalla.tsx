@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check } from 'lucide-react-native'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, TopBar, chipForEstado, formatImporte, pesoSemibold } from '@/core/ui/fw'
 import { useAsignarFotoFacturaCompra, useCompra, useConfirmarCompra, useGuardarComprobanteCompra, type CompraFaltante } from '@/libs/api-client/compras'
@@ -142,9 +142,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
         <View testID="compra-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, gap: space[2] }}>
           <View style={{ alignItems: 'center', gap: space[1], paddingBottom: space[2] }}>
-            <View testID="compra-guardada-tilde" style={{ width: 56, height: 56, borderRadius: radii.pastilla, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={30} color={c.ink} strokeWidth={2.5} />
-            </View>
+            <TildeDeExito testID="compra-guardada-tilde" />
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, ...pesoSemibold, color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, textAlign: 'center' }}>{compra.razonSocialProveedor}</Text>
             {socio.data?.cuit ? <Text style={{ ...secundario, ...importe, textAlign: 'center' }}>{`CUIT ${formatearCuit(socio.data.cuit)}`}</Text> : null}

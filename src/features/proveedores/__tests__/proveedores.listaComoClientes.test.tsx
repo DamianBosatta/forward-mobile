@@ -1,3 +1,4 @@
+import { radii } from '@/libs/theme'
 import React from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { screen, userEvent, within } from '@testing-library/react-native'
@@ -39,8 +40,8 @@ it('las filas van sueltas: cada una con su radio de fila y sin separador', async
 
   const primera = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
   const ultima = screen.getByRole('button', { name: /^Limpieza Norte SRL/ })
-  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: 22 })
-  expect(estilo(ultima)).toMatchObject({ borderRadius: 22 })
+  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.fila })
+  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.fila })
   expect(estilo(primera).borderBottomWidth ?? 0).toBe(0)
 })
 

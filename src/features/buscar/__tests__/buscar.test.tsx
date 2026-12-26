@@ -2,7 +2,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { themeColors } from '@/libs/theme'
+import { radii, themeColors } from '@/libs/theme'
 import { BuscarScreen } from '../BuscarScreen'
 import { clientesConCuenta, seccionesVisibles } from '../lib/secciones'
 
@@ -215,14 +215,14 @@ describe('Buscar como venta (propuesta Cuenta, frames 14 a 17)', () => {
     expect(screen.getByText('La búsqueda solo muestra lo que tu usuario puede ver.')).toBeTruthy()
   })
 
-  it('cada resultado es una fila suelta de 22 de radio, sin borde ni sombra', async () => {
+  it('cada resultado es una fila suelta con el radio de fila, sin borde ni sombra', async () => {
     pintar()
     await userEvent.type(screen.getByLabelText('Buscar'), 'Tarantino')
     const clientes = await screen.findByTestId('buscar-clientes')
     await within(clientes).findByText('CLIENTES · 1')
     const tarjeta = within(clientes).getByTestId('tarjeta-seccion')
     const suelta = tarjeta.children[0] as never
-    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: 22 }))
+    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: radii.fila }))
     expect(estilo(suelta).borderWidth ?? 0).toBe(0)
     const fila = within(tarjeta).getByRole('button', { name: 'Tarantino 1898, Autoservicio Abel' })
     expect(estilo(fila).elevation).toBeUndefined()

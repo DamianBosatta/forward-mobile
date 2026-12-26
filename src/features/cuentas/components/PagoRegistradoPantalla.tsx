@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, TopBar, formatImporte } from '@/core/ui/fw'
-import { TildeDeExito } from '@/features/socios/components/TildeDeExito'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import type { CobroRegistrado } from '../api/cobros'
 import type { LineaDeRecibo } from '../lib/cobro'
 

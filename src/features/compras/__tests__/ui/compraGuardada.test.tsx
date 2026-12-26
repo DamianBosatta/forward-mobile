@@ -62,7 +62,7 @@ describe('Compra guardada (frames 17 a 20)', () => {
     await screen.findByText('Compra C-00232 confirmada', {}, ESPERA)
     const c = themeColors[modo]
     expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-resumen').props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
-    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-tilde').props.style).backgroundColor).toBe(c.success)
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-tilde').props.style).backgroundColor).toBe(c.aviso.exito.fondo)
   })
 
   it('confirmada: título, proveedor, resumen, estado "Por recibir" y qué falta para que entre el stock', async () => {

@@ -123,7 +123,7 @@ export function RouteSelector({ routes, onSelect }: RouteSelectorProps) {
         animate={{ opacity: 1, translateY: 0 }}
         style={{ paddingHorizontal: 20, paddingBottom: 12 }}
       >
-        <Text style={{ ...typeScale.etiqueta, color: colors.primary, letterSpacing: 2 }}>
+        <Text style={{ ...typeScale.etiqueta, color: colors.textSecondary, letterSpacing: 2 }}>
           CONSOLA DEL CHOFER
         </Text>
         <Text style={{ ...typeScale.titulo, color: colors.text }}>

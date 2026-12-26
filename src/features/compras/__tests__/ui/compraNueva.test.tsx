@@ -1,4 +1,5 @@
 import { storage } from '@/core/utils/storage'
+import { themeColors } from '@/libs/theme'
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
@@ -230,6 +231,8 @@ describe('paso 4: recepción', () => {
     await prender()
     expect(screen.getByRole('switch', { name: 'Recibir ahora' })).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }))
     expect(screen.getByRole('button', { name: 'Confirmar y recibir' })).toBeTruthy()
+    // S8: es una acción, no algo ya hecho: teal de los botones, no el verde de "bien".
+    expect(screen.getByRole('button', { name: 'Confirmar y recibir' })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg })
     expect(screen.queryByRole('button', { name: 'Confirmar compra' })).toBeNull()
     expect(screen.queryByText('Factura del proveedor')).toBeNull() // S9: sin plazo desde la factura no hay nada de factura
     await prender()

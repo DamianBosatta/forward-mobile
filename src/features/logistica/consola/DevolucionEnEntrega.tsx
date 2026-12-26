@@ -35,7 +35,7 @@ export function DevolucionEnviada({ onSeguir }: { onSeguir: () => void }) {
       <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text, textAlign: 'center' }}>Devolución enviada</Text>
       <Text style={{ ...typeScale.cuerpo, color: c.textSecondary, textAlign: 'center' }}>Depósito la va a autorizar cuando reciba la mercadería. Seguí con el cobro.</Text>
       <View style={{ alignSelf: 'stretch' }}>
-        <Button size="xl" variant="listo" label="Seguir con el cobro" onPress={onSeguir} />
+        <Button size="xl" variant="primario" label="Seguir con el cobro" onPress={onSeguir} />
       </View>
     </View>
   )

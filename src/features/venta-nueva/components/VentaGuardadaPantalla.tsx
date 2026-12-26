@@ -4,7 +4,7 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import { Check } from 'lucide-react-native'
+import { TildeDeExito } from '@/core/ui/fw/TildeDeExito'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, TopBar, chipForEstado, formatImporte } from '@/core/ui/fw'
 import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
@@ -82,9 +82,7 @@ export function VentaGuardadaPantalla({ id, mensaje }: Props) {
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
         <View testID="venta-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: space[2] }}>
           <View style={{ gap: space[1], paddingBottom: space[2] }}>
-            <View testID="venta-guardada-marca" style={{ width: 56, height: 56, borderRadius: radii.pastilla, backgroundColor: c.chip.entregado.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={30} color={c.chip.entregado.text} strokeWidth={2.5} />
-            </View>
+            <TildeDeExito testID="venta-guardada-marca" />
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, marginTop: space[2] }}>
               {`${tipo === 'Pedido' ? 'Venta' : tipo} ${codigoDeVenta(h)} ${esPedido && confirmada ? 'confirmada' : esPedido ? 'guardada' : 'guardado'}`}
             </Text>

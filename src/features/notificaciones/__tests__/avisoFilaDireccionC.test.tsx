@@ -13,7 +13,11 @@ describe.each(TEMAS)('fila de aviso, dirección C (%s)', (tema) => {
 
   it('"Sin leer" se marca con punto y texto, sin el verde de marca', () => {
     render(<AvisoFila aviso={aviso} destino={destino} cuando="10:42" onPress={jest.fn()} />)
-    expect(estilo(screen.getByText(' · ● Sin leer'))).toMatchObject({ color: c.text })
+    expect(estilo(screen.getByText(' · Sin leer'))).toMatchObject({ color: c.text })
+    expect(screen.queryByText(/●/)).toBeNull()
+    const punto = screen.getByTestId('punto-sin-leer', { includeHiddenElements: true })
+    expect(estilo(punto).backgroundColor).toBe(c.text)
+    expect(punto.props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no' })
     expect(estilo(screen.getByLabelText('Venta autorizada, sin leer'))).toMatchObject({ borderColor: c.borderStrong, backgroundColor: c.surfaceAlt })
   })
 

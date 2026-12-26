@@ -29,6 +29,11 @@ describe.each(['light', 'dark'] as const)('Compras, dirección C (%s)', (modo) =
     expect(estilo(screen.getByTestId('stock-punto-p1', { includeHiddenElements: true })).backgroundColor).toBe(c.success)
   })
 
+  it('el "+" va en contorno, igual al de ventas: el teal lleno queda para los botones', () => {
+    render(<ProductoCompraCard producto={PRODUCTO} onAgregar={jest.fn()} onAbrir={jest.fn()} />)
+    expect(estilo(screen.getByTestId('fila-mas-p1', { includeHiddenElements: true }))).toMatchObject({ backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand })
+  })
+
   it('el depósito elegido lleva la marca de "elegido"', () => {
     render(<DepositoCompra depositos={[{ id: 'a', nombre: 'Central' }, { id: 'b', nombre: 'Sur' }]} depositoId="a" onDeposito={jest.fn()} puedeElegir />)
     expect(estilo(screen.getByRole('radio', { name: 'Central' }))).toMatchObject(fondoElegido(c, true, c.surface))

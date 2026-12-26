@@ -6,6 +6,7 @@ import { themeColors } from '@/libs/theme'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { CamaraChofer } from '../CamaraChofer'
 import { CobroEnEntrega } from '../CobroEnEntrega'
+import { DevolucionEnviada } from '../DevolucionEnEntrega'
 import { ContadorCobro } from '../ContadorCobro'
 import { FirmarRemito } from '../FirmarRemito'
 import { FotoEntrega } from '../FotoEntrega'
@@ -36,6 +37,11 @@ describe.each(TEMAS)('consola del chofer, dirección C (%s)', (tema) => {
     expect(estilo(screen.getByLabelText('Firmar')).backgroundColor).toBe(c.primaryBg)
     expect(color('Firmar')).toBe(c.primaryFg)
     expect(color('Tocá para sacar la foto')).toBe(c.primaryBg)
+  })
+
+  it('"Seguir con el cobro" es una acción: botón del verde de los botones, no el de "hecho"', () => {
+    render(<DevolucionEnviada onSeguir={jest.fn()} />)
+    expect(estilo(screen.getByRole('button', { name: 'Seguir con el cobro' })).backgroundColor).toBe(c.primaryBg)
   })
 
   it('el remito firmado va en verde de éxito', () => {

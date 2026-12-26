@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native'
 import { render, screen, within } from '@testing-library/react-native'
 import { BORDE_ELEGIDO, fondoElegido, themeColors } from '@/libs/theme'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
-import { TildeDeExito } from '@/features/socios/components/TildeDeExito'
 import { HeroSaldo, SaldosPorCuenta } from '../components/SaldoDelCliente'
 import { ClienteCard } from '../components/ClienteCard'
 import { nombreDelDia } from '@/core/utils/horario'
@@ -53,10 +52,5 @@ describe.each(['light', 'dark'] as const)('Dirección C en clientes (%s)', (modo
     await render(<HorarioEntregaEditor filas={[{ dias: [1], desde: '08:00', hasta: '12:00' }]} onChange={jest.fn()} />)
     expect(plano(screen.getByRole('button', { name: nombreDelDia(1) }))).toMatchObject(fondoElegido(c, true))
     expect(plano(screen.getByRole('button', { name: nombreDelDia(2) }))).toMatchObject(fondoElegido(c, false, c.surface2))
-  })
-
-  it('el tilde de "guardado" usa el color de "bien", no el de los botones', async () => {
-    await render(<TildeDeExito testID="tilde" />)
-    expect(plano(screen.getByTestId('tilde', { includeHiddenElements: true })).backgroundColor).toBe(c.chip.entregado.bg)
   })
 })

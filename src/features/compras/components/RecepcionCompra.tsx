@@ -151,7 +151,7 @@ export function RecepcionCompra(p: Props) {
             {p.faltanCostos > 0 ? '—' : formatImporte(p.total)}
           </Text>
         </View>
-        <Button size="lg" variant={recibir && !bloqueado && (!p.pideFactura || p.fechaValida) ? 'listo' : 'primario'} label={recibir ? 'Confirmar y recibir' : 'Confirmar compra'} loading={p.ocupado}
+        <Button size="lg" variant="primario" label={recibir ? 'Confirmar y recibir' : 'Confirmar compra'} loading={p.ocupado}
           disabled={bloqueado || (recibir && p.pideFactura && !p.fechaValida)} onPress={p.onConfirmar} />
         <Pressable accessibilityRole="button" accessibilityLabel="Guardar nota de pedido" accessibilityState={{ disabled: bloqueado }} disabled={bloqueado} onPress={p.onGuardarNota}
           style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

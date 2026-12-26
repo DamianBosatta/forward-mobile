@@ -111,8 +111,8 @@ export const ProductoCompraCard = memo(function ProductoCompraCard({ producto: p
               <Text numberOfLines={1} style={{ ...typeScale.filaCompacta, color: c.brandInk }}>{cantidadCorta(linea)}</Text>
             </View>
           ) : (
-            <View testID={`fila-mas-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: c.primaryBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Plus size={20} color={c.primaryFg} />
+            <View testID={`fila-mas-${p.id}`} style={{ width: 36, height: 36, borderRadius: radii.pastilla, backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+              <Plus size={20} color={c.brandInk} />
             </View>
           )}
         </View>
