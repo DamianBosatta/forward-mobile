@@ -29,4 +29,21 @@ describe.each(['light', 'dark'] as const)('AvisoSinRegistro (%s)', (modo) => {
     expect(abrir).toHaveBeenCalledTimes(1)
     abrir.mockRestore()
   })
+
+  it('a failed permission request says so, with no button that could not help', () => {
+    render(<AvisoSinRegistro permiso="pedidoFallido" alReintentar={jest.fn()} />)
+    expect(screen.getByText(/No se pudo pedir el permiso de ubicación: este viaje sigue sin registrarse\./)).toBeTruthy()
+    expect(screen.queryByText(/No diste permiso/)).toBeNull()
+    expect(screen.queryByText('Reintentar')).toBeNull()
+    expect(screen.queryByText('Abrir la configuración')).toBeNull()
+  })
+
+  it('a phone that cannot open its settings does not leave an unhandled rejection', () => {
+    const atrapar = jest.fn()
+    const abrir = jest.spyOn(Linking, 'openSettings').mockReturnValue({ catch: atrapar } as unknown as Promise<void>)
+    render(<AvisoSinRegistro permiso="denegado" alReintentar={jest.fn()} />)
+    fireEvent.press(screen.getByText('Abrir la configuración'))
+    expect(atrapar).toHaveBeenCalledTimes(1)
+    abrir.mockRestore()
+  })
 })

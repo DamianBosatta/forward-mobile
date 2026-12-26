@@ -195,3 +195,147 @@ describe('useRegistroGps: why nothing is recorded', () => {
     expect(result.current.permisoDenegado).toBe('denegadoEnEsteViaje')
   })
 })
+
+describe('useRegistroGps: the notice never promises a registration that cannot happen', () => {
+  const aceptar = aceptarPermisoGps as jest.Mock
+  const diferido = <T,>() => {
+    let resolver: (v: T) => void = () => {}
+    const promesa = new Promise<T>((r) => { resolver = r })
+    return { promesa, resolver }
+  }
+  const montarViaje = () => renderHook(
+    (p: { hoja: string; enCurso: boolean }) => useRegistroGps(p.hoja, 'u1', p.enCurso),
+    { initialProps: { hoja: 'h1', enCurso: true } },
+  )
+
+  beforeEach(() => {
+    comenzar.mockReset().mockResolvedValue('preguntar')
+    aceptar.mockReset().mockResolvedValue('sinPermiso')
+    denegado.mockReset().mockResolvedValue(true)
+  })
+
+  it.each([
+    ['before', 'sinPermiso'],
+    ['after', 'sinPermiso'],
+    ['before', 'preguntar'],
+    ['after', 'preguntar'],
+  ] as const)('an attempt on return to the app, resolving %s the answer with %s, keeps the denial of this trip', async (cuando, resultado) => {
+    const pedido = diferido<string>()
+    const regreso = diferido<string>()
+    aceptar.mockReturnValue(pedido.promesa)
+    const { result } = await montarViaje()
+    await flush()
+    comenzar.mockReturnValueOnce(regreso.promesa)
+    let contestando: Promise<void> = Promise.resolve()
+    await act(async () => {
+      contestando = result.current.aceptar()
+      cambioDeEstado!('active')
+    })
+    if (cuando === 'before') await act(async () => { regreso.resolver(resultado) })
+    await act(async () => { pedido.resolver('sinPermiso'); await contestando })
+    if (cuando === 'after') await act(async () => { regreso.resolver(resultado) })
+    await flush()
+    expect(result.current.permisoDenegado).toBe('denegadoEnEsteViaje')
+    expect(result.current.sinUbicacion).toBe(true)
+  })
+
+  it.each(['sinPermiso', 'omitido'])('a later attempt answering %s keeps the denial of this trip', async (resultado) => {
+    const { result } = await montarViaje()
+    await flush()
+    await act(async () => { await result.current.aceptar() })
+    comenzar.mockResolvedValue(resultado)
+    await act(async () => { await result.current.reintentar() })
+    expect(result.current.permisoDenegado).toBe('denegadoEnEsteViaje')
+  })
+
+  it('"Ahora no" after a denied notice drops it, also against an attempt still in flight', async () => {
+    comenzar.mockResolvedValue('sinPermiso')
+    const { result } = await montarViaje()
+    await flush()
+    expect(result.current.permisoDenegado).toBe('denegado')
+    const enVuelo = diferido<string>()
+    comenzar.mockReturnValueOnce(enVuelo.promesa)
+    await act(async () => { cambioDeEstado!('active') })
+    await act(async () => { result.current.rechazar() })
+    await act(async () => { enVuelo.resolver('sinPermiso') })
+    await flush()
+    expect(result.current.sinUbicacion).toBe(false)
+    expect(result.current.permisoDenegado).toBeNull()
+  })
+
+  it.each(['sinPermiso', 'sinServicio'])('a trip that stops being recorded (omitido) drops the %s notice', async (resultado) => {
+    comenzar.mockResolvedValue(resultado)
+    const { result } = await montarViaje()
+    await flush()
+    expect(result.current.sinUbicacion).toBe(true)
+    comenzar.mockResolvedValue('omitido')
+    await act(async () => { await result.current.reintentar() })
+    expect(result.current.sinUbicacion).toBe(false)
+    expect(result.current.permisoDenegado).toBeNull()
+  })
+
+  it('denied, then granted in the settings: the return to the app clears the notice', async () => {
+    comenzar.mockResolvedValue('sinPermiso')
+    const { result } = await montarViaje()
+    await flush()
+    comenzar.mockResolvedValue('registrando')
+    await act(async () => { cambioDeEstado!('active') })
+    await flush()
+    expect(result.current.sinUbicacion).toBe(false)
+    expect(result.current.permisoDenegado).toBeNull()
+  })
+
+  it('the notice of one trip does not show for another', async () => {
+    const h = await montarViaje()
+    await flush()
+    await act(async () => { await h.result.current.aceptar() })
+    await act(async () => { h.rerender({ hoja: 'h2', enCurso: false }) })
+    expect(h.result.current.sinUbicacion).toBe(false)
+    expect(h.result.current.permisoDenegado).toBeNull()
+  })
+
+  it('an older attempt resolving late does not overwrite a newer result', async () => {
+    const lectura = diferido<boolean>()
+    comenzar.mockReset().mockResolvedValueOnce('sinPermiso').mockResolvedValue('registrando')
+    denegado.mockReturnValueOnce(lectura.promesa)
+    const { result } = await montarViaje()
+    await flush()
+    await act(async () => { await result.current.reintentar() })
+    await act(async () => { lectura.resolver(false) })
+    await flush()
+    expect(result.current.sinUbicacion).toBe(false)
+  })
+
+  it('a system request that failed is not reported as the driver saying no', async () => {
+    aceptar.mockResolvedValue('pedidoFallido')
+    const { result } = await montarViaje()
+    await flush()
+    await act(async () => { await result.current.aceptar() })
+    expect(result.current.sinUbicacion).toBe(true)
+    expect(result.current.permisoDenegado).toBe('pedidoFallido')
+  })
+})
+
+describe('useRegistroGps: the question belongs to its trip', () => {
+  beforeEach(() => { comenzar.mockReset().mockResolvedValue('preguntar') })
+  const montarViaje = () => renderHook((p: { hoja: string }) => useRegistroGps(p.hoja, 'u1', true), { initialProps: { hoja: 'h1' } })
+
+  it('the next trip on the same console is asked again', async () => {
+    const h = await montarViaje()
+    await flush()
+    await act(async () => { h.result.current.rechazar() })
+    await act(async () => { h.rerender({ hoja: 'h2' }) })
+    await flush()
+    expect(h.result.current.preguntar).toBe(true)
+  })
+
+  it('an unanswered question of one trip does not stay open on another', async () => {
+    const h = await montarViaje()
+    await flush()
+    expect(h.result.current.preguntar).toBe(true)
+    comenzar.mockResolvedValue('omitido')
+    await act(async () => { h.rerender({ hoja: 'h2' }) })
+    await flush()
+    expect(h.result.current.preguntar).toBe(false)
+  })
+})

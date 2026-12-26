@@ -138,6 +138,13 @@ describe('al iniciar el recorrido', () => {
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
   })
 
+  it('a system request that fails answers pedidoFallido and leaves the trip out, as a denial does', async () => {
+    loc.requestForegroundPermissionsAsync.mockRejectedValue(new Error('nativo'))
+    await expect(aceptarPermisoGps(HOJA, USUARIO)).resolves.toBe('pedidoFallido')
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
+    await expect(comenzarRegistroGps(HOJA, USUARIO)).resolves.toBe('omitido')
+  })
+
   it('"Ahora no" no se vuelve a preguntar en ese viaje, pero sí en el siguiente', async () => {
     loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false, true))
     rechazarPermisoGps(HOJA, USUARIO)
