@@ -25,8 +25,11 @@ export { pedirEncenderUbicacion } from './permisosGps'
 const CLAVE_ACTIVO = 'gps-viaje:activo'
 const claveSinRegistro = (usuarioId: string) => `gps-viaje:sin-registro:${usuarioId}`
 
-/** `omitido`: este viaje ya no se registra (terminó, el servidor lo cerró o el chofer dijo "Ahora no"). */
-export type ResultadoRegistro = 'registrando' | 'preguntar' | 'sinPermiso' | 'sinServicio' | 'omitido'
+/**
+ * `omitido`: este viaje ya no se registra (terminó, el servidor lo cerró o el chofer dijo "Ahora no").
+ * `pedidoFallido`: the system request itself failed (nobody said no); the trip is left out, as with a denial.
+ */
+export type ResultadoRegistro = 'registrando' | 'preguntar' | 'sinPermiso' | 'sinServicio' | 'omitido' | 'pedidoFallido'
 
 interface ViajeActivo {
   hojaDeRutaId: string
@@ -104,6 +107,8 @@ export async function aceptarPermisoGps(hojaDeRutaId: string, usuarioId: string)
     }
   } catch (e) {
     logger.warn('No se pudo pedir el permiso de ubicación', e)
+    omitir(hojaDeRutaId, usuarioId)
+    return 'pedidoFallido'
   }
   omitir(hojaDeRutaId, usuarioId)
   return 'sinPermiso'

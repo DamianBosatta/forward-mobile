@@ -220,6 +220,7 @@ export function MiDiaScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar
         logo
+        lineasMultiples
         title={`Hola, ${nombre}`.trim()}
         subtitle={fecha}
         leading={menu}

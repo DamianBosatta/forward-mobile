@@ -105,6 +105,7 @@ export function InicioDeposito() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar
         logo
+        lineasMultiples
         title={`Hola, ${nombre}`.trim()}
         subtitle={nombreLargo(diaDe(ahora))}
         leading={menu}

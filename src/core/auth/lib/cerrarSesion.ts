@@ -54,19 +54,37 @@ let cerrando = false
  */
 async function borrarDatosDeLaSesion({ forzado, permisoDeOrigen }: OpcionesDeCierre & { permisoDeOrigen: string | null }): Promise<void> {
   darPorTerminadaLaSesion()
-  if (cacheDeLaApp) {
-    cacheDeLaApp.queryClient.clear()
-    await cacheDeLaApp.persister.removeClient()
+  await correrTodos([
+    // Two steps: a `clear()` that throws must not leave the saved cache on disk.
+    () => cacheDeLaApp?.queryClient.clear(),
+    async () => { await cacheDeLaApp?.persister.removeClient() },
+    // What the features registered: today, the active trip (`features/logistica/store/logistica.store.ts`).
+    ...limpiezasDeSesion(),
+    olvidarFiltros,
+    () => useOfertaDeHuella.getState().descartar(),
+    async () => {
+      if (!forzado) return
+      // With the encrypted store unreadable nobody knows what opened the session: the whole fingerprint goes.
+      if (estadoDelAlmacen().bloqueado) await forgetBiometricLogin()
+      else if (permisoDeOrigen) await forgetPermission(permisoDeOrigen)
+    },
+  ])
+}
+
+/**
+ * One at a time and in order. A step that fails does not stop the next ones (they would leave the person's data on the
+ * phone); the logout still rejects, with the first failure.
+ */
+async function correrTodos(pasos: readonly (() => void | Promise<void>)[]): Promise<void> {
+  const fallos: unknown[] = []
+  for (const paso of pasos) {
+    try {
+      await paso()
+    } catch (error) {
+      fallos.push(error)
+    }
   }
-  // What the features registered: today, the active trip (`features/logistica/store/logistica.store.ts`).
-  // One at a time and in order; one that fails rejects the logout and stops what follows.
-  for (const limpiar of limpiezasDeSesion()) await limpiar()
-  olvidarFiltros()
-  useOfertaDeHuella.getState().descartar()
-  if (!forzado) return
-  // With the encrypted store unreadable nobody knows what opened the session: the whole fingerprint goes.
-  if (estadoDelAlmacen().bloqueado) await forgetBiometricLogin()
-  else if (permisoDeOrigen) await forgetPermission(permisoDeOrigen)
+  if (fallos.length) throw fallos[0]
 }
 
 /**

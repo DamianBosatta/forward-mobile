@@ -572,7 +572,8 @@ describe('Inicio: Reciente · Hoy', () => {
       const url = mockGet.mock.calls.map(([u]) => String(u)).find((u) => u.includes('fechaDesde')) ?? ''
       expect(url).toContain('fechaDesde=2026-10-10')
       expect(url).toContain('fechaHasta=2026-10-10')
-      expect(screen.getByText('Sábado 10 de octubre')).toBeTruthy()
+      // With a large system font the date wraps instead of being cut.
+      expect(screen.getByText('Sábado 10 de octubre').props.numberOfLines).toBe(2)
     } finally {
       jest.useRealTimers()
     }

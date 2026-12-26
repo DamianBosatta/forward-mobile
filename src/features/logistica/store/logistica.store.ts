@@ -38,9 +38,21 @@ export const useLogisticaStore = create<LogisticaState>()(
       },
 
       reset: () => {
-        useHojaRutaGuardada.getState().borrar();
-        useParadasPospuestas.getState().olvidarTodo();
-        set((state) => { state.activeTripId = null; });
+        // Logout cleanup: each step runs even if the one before it throws; the first error is the one rethrown.
+        // Synchronous on purpose (callers do not await it), unlike the async runner of `cerrarSesion.ts`.
+        const fallos: unknown[] = [];
+        for (const paso of [
+          () => useHojaRutaGuardada.getState().borrar(),
+          () => useParadasPospuestas.getState().olvidarTodo(),
+          () => set((state) => { state.activeTripId = null; }),
+        ]) {
+          try {
+            paso();
+          } catch (error) {
+            fallos.push(error);
+          }
+        }
+        if (fallos.length) throw fallos[0];
       },
     })),
     {
@@ -66,8 +78,7 @@ export const useLogisticaStore = create<LogisticaState>()(
 
 // Logout deletes the trip: the open one in memory, its saved id and the saved sheet, in that order. `app/_layout.tsx`
 // imports this file so it is registered on every start, not only when the console opens.
-registrarLimpiezaDeSesion(() => {
-  useLogisticaStore.getState().reset();
-  return useLogisticaStore.persist.clearStorage();
-});
+// One registration per step: a step that fails must not skip the next one.
+registrarLimpiezaDeSesion(() => useLogisticaStore.getState().reset());
+registrarLimpiezaDeSesion(() => useLogisticaStore.persist.clearStorage());
 registrarLimpiezaDeSesion(() => useHojaRutaGuardada.persist.clearStorage());

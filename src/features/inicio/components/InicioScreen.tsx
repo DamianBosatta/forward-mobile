@@ -111,6 +111,7 @@ export function InicioScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar
         logo
+        lineasMultiples
         title={`Hola, ${nombre.split(' ')[0] || ''}`.trim()}
         subtitle={nombreLargo(diaDe(ahora))}
         leading={menuLeading}
