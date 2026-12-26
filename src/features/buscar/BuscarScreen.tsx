@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { Button, CampoBuscador, Notice, StatusChip, TopBar, chipForEstado, formatImporte, iniciales, useInsetInferior } from '@/core/ui/fw'
+import { Button, CampoBuscador, Notice, StatusChip, TopBar, chipForEstado, formatImporte, iniciales, useInsetInferior, pesoSemibold } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useInfiniteVentas } from '@/libs/api-client/ventas'
@@ -146,7 +146,7 @@ function Fila({ etiqueta, avatar, titulo, detalle, detalleEnRojo = false, derech
         ) : null}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={2} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{titulo}</Text>
-          {detalle ? <Text numberOfLines={1} style={detalleEnRojo ? { ...typeScale.secundario, fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: '800', color: c.text } : { ...typeScale.secundario, color: c.textSecondary }}>{detalle}</Text> : null}
+          {detalle ? <Text numberOfLines={1} style={detalleEnRojo ? { ...typeScale.secundario, ...pesoSemibold, color: c.danger } : { ...typeScale.secundario, color: c.textSecondary }}>{detalle}</Text> : null}
         </View>
         {derecha || chip ? (
           <View style={{ alignItems: 'flex-end', gap: space[1] }}>

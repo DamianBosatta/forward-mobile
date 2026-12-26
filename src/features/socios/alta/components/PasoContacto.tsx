@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { maxFontScale, space, typeScale, useColors } from '@/libs/theme'
+import { pesoRegular, pesoSemibold } from '@/core/ui/fw'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { HorarioEntregaEditor } from '@/features/clientes/components/HorarioEntregaEditor'
 import { CondicionesPagoClienteEditor } from '@/features/clientes/components/CondicionesPagoClienteEditor'
@@ -15,8 +16,8 @@ export const AVISO_PROVEEDOR_UNICO = 'Un proveedor es uno solo por lugar: no lle
 function Opcional({ texto }: { texto: string }) {
   const c = useColors()
   return (
-    <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, fontWeight: '600', color: c.text }}>
-      {texto} <Text style={{ fontWeight: '400', color: c.textSecondary }}>(opcional)</Text>
+    <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>
+      {texto} <Text style={{ ...pesoRegular, color: c.textSecondary }}>(opcional)</Text>
     </Text>
   )
 }

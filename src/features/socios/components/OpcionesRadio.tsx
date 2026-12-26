@@ -1,6 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { pesoSemibold } from '@/core/ui/fw'
 import { MarcaRadio } from '@/core/ui/fw/MarcaRadio'
 
 /**
@@ -15,7 +16,7 @@ export function OpcionesRadio<T extends string>({ titulo, opciones, valor, onCha
   const c = useColors()
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={titulo} style={{ gap: space[1] }}>
-      <Text style={{ ...typeScale.secundario, fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: '600', color: c.text }}>{titulo}</Text>
+      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>{titulo}</Text>
       {enPastilla ? (
         <View style={{ gap: space[2] }}>
           {opciones.map(op => {
@@ -27,13 +28,13 @@ export function OpcionesRadio<T extends string>({ titulo, opciones, valor, onCha
                 accessibilityLabel={op.label}
                 accessibilityState={{ checked: elegido, selected: elegido }}
                 onPress={() => onChange(op.value)}
-                android_ripple={{ color: c.ink }}
-                style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: elegido ? c.teal : c.surfaceAlt }}
+                android_ripple={{ color: c.border }}
+                style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, elegido, c.surfaceAlt) }}
               >
                 <View testID={elegido ? 'marca-radio-elegida' : undefined}>
-                  <MarcaRadio elegido={elegido} sobreTeal={elegido} />
+                  <MarcaRadio elegido={elegido} />
                 </View>
-                <Text style={{ ...typeScale.cuerpoDestacado, color: elegido ? c.ink : c.text, flex: 1 }}>{op.label}</Text>
+                <Text style={{ ...typeScale.cuerpoDestacado, color: elegido ? c.brandInk : c.text, flex: 1 }}>{op.label}</Text>
               </Pressable>
             )
           })}
@@ -51,14 +52,14 @@ export function OpcionesRadio<T extends string>({ titulo, opciones, valor, onCha
                 onPress={() => onChange(op.value)}
                 android_ripple={{ color: c.surface2 }}
                 style={{
-                  minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[3],
-                  backgroundColor: 'transparent',
+                  minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] - BORDE_ELEGIDO, paddingHorizontal: space[3] - BORDE_ELEGIDO,
+                  borderRadius: radii.fila, ...fondoElegido(c, elegido),
                 }}
               >
                 <View testID={elegido ? 'marca-radio-elegida' : undefined}>
                   <MarcaRadio elegido={elegido} />
                 </View>
-                <Text style={{ ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: c.text, flex: 1 }}>{op.label}</Text>
+                <Text style={{ ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: elegido ? c.brandInk : c.text, flex: 1 }}>{op.label}</Text>
               </Pressable>
             )
           })}
@@ -74,11 +75,11 @@ export function OpcionesRadio<T extends string>({ titulo, opciones, valor, onCha
               accessibilityState={{ checked: elegido, selected: elegido }}
               onPress={() => onChange(op.value)}
               style={{
-                minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radii.fila,
-                backgroundColor: elegido ? c.surfaceAlt : c.surface,
+                minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.fila,
+                ...fondoElegido(c, elegido, c.surface),
               }}
             >
-              <Text style={{ ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: c.text }}>{op.label}</Text>
+              <Text style={{ ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: elegido ? c.brandInk : c.text }}>{op.label}</Text>
             </Pressable>
           )
         })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
-import { FiltroChip } from '@/core/ui/fw'
+import { FiltroChip, pesoSemibold } from '@/core/ui/fw'
 
 interface Props {
   titulo: string
@@ -27,7 +27,7 @@ export function ElegirChip({ titulo, opciones, valor, onCambio, tituloVisible = 
   if (!tituloVisible) return chips
   return (
     <View style={{ gap: space[1] }}>
-      <Text style={{ ...typeScale.secundario, fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: '600', color: c.textSecondary }}>{titulo}</Text>
+      <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.textSecondary }}>{titulo}</Text>
       {chips}
     </View>
   )

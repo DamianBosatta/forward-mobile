@@ -32,8 +32,8 @@ function ReglasDeClave({ clave }: { clave: string }) {
         return (
           <View key={codigo} accessible accessibilityLabel={etiqueta} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
             {/* Estado en el ícono (tilde / más) y escrito en el texto; nunca solo el color. */}
-            <View style={{ width: 28, height: 28, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: cumple ? c.teal : c.surfaceAlt }}>
-              <Icono size={16} color={cumple ? c.ink : c.text} strokeWidth={2.5} />
+            <View testID="regla-marca" style={{ width: 28, height: 28, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: cumple ? c.chip.entregado.bg : c.surfaceAlt }}>
+              <Icono size={16} color={cumple ? c.chip.entregado.text : c.text} strokeWidth={2.5} />
             </View>
             <Text style={[typeScale.cuerpoDestacado, { color: c.text, flexShrink: 1 }]}>{etiqueta}</Text>
           </View>

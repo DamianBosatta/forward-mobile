@@ -3,7 +3,7 @@ import { FlashList } from '@shopify/flash-list'
 import { Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { AvisoPagadoAlChofer, Button, Notice, PieFijo, TotalsRow } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, Notice, PieFijo, TotalsRow, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
@@ -98,7 +98,7 @@ export function ElegirClienteCobro({ seleccionadoId, onElegir, onContinuar, pued
                 <Button label="Reintentar" variant="secundario" onPress={() => { void refetch() }} />
               </View>
             ) : null}
-            <Text accessibilityRole="header" style={{ ...typeScale.secundario, fontFamily: typeScale.cuerpoDestacado.fontFamily, fontWeight: '600', color: c.textSecondary, paddingHorizontal: space[4] }}>
+            <Text accessibilityRole="header" style={{ ...typeScale.secundario, ...pesoSemibold, color: c.textSecondary, paddingHorizontal: space[4] }}>
               {buscando ? 'Resultados' : 'Clientes'}
             </Text>
           </View>

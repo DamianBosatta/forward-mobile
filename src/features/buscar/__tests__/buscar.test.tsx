@@ -246,7 +246,7 @@ describe('Buscar como venta (propuesta Cuenta, frames 14 a 17)', () => {
     expect(estilo(importe).fontVariant).toEqual(['tabular-nums'])
     const cuentas = screen.getByTestId('buscar-cuentas')
     expect(estilo(within(cuentas).getByText('$ 214.560,00')).fontVariant).toEqual(['tabular-nums'])
-    expect(estilo(within(cuentas).getByText('Vencido $ 84.300,00'))).toEqual(expect.objectContaining({ color: themeColors.light.text, fontWeight: '800' }))
+    expect(estilo(within(cuentas).getByText('Vencido $ 84.300,00'))).toEqual(expect.objectContaining({ color: themeColors.light.danger, fontWeight: '700' }))
   })
 
   it('mientras busca, un esqueleto de fila por sección', async () => {

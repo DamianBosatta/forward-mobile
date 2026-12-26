@@ -63,7 +63,7 @@ function LineaDeDetalle({ partes }: { partes: string[] }) {
 
 /**
  * Un movimiento como una línea del carrito de la venta (propuesta "Clientes como venta", frame 13): la fecha en
- * pastilla, el detalle en una línea, el importe y el saldo a la derecha (lo cobrado en accentText, cada importe con su palabra).
+ * pastilla, el detalle en una línea, el importe y el saldo a la derecha (cada importe en color de texto, con su palabra).
  */
 function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
   const c = useColors()
@@ -97,8 +97,8 @@ function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
       </View>
       {tabla ? <Text style={{ ...typeScale.secundario, color: c.textSecondary, width: 120 }}>{vence ?? '—'}</Text> : null}
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        {/* El signo va siempre con el color: lo cobrado en accentText, lo que se debe en el color base. */}
-        <Text style={[typeScale.cuerpoDestacado, importe, { color: esDebe ? c.text : c.accentText }]}>{monto}</Text>
+        {/* El signo dice si es cobro o deuda; el importe va en color de texto. */}
+        <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{monto}</Text>
         <Text style={[typeScale.secundario, importe, { color: c.textSecondary }]}>{saldo}</Text>
       </View>
     </View>

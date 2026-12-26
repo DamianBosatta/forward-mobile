@@ -31,6 +31,8 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
         minHeight: 64,
         borderRadius: radii.fila,
         backgroundColor: c.surface,
+        borderWidth: 1,
+        borderColor: c.border,
         alignItems: 'center',
         justifyContent: 'center',
         gap: space[1],

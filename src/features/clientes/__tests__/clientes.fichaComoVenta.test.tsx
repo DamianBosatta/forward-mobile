@@ -31,15 +31,15 @@ beforeEach(() => {
 })
 
 describe('hero de saldo (frames 5 y 11)', () => {
-  it('el saldo va en una tarjeta lime con la cifra grande y el crédito libre', async () => {
+  it('el saldo va en una tarjeta neutra con la cifra grande y el crédito libre', async () => {
     servidor(detalle(), { creditoDisponible: 250000 })
     renderConQuery(<FichaCliente id="c1" />)
 
     const hero = await screen.findByTestId('hero-saldo')
-    expect(estilo(hero).backgroundColor).toBe(themeColors.light.lime)
+    expect(estilo(hero).backgroundColor).toBe(themeColors.light.surface)
     expect(within(hero).getByLabelText('Saldo $ 186.420,00')).toBeTruthy()
     expect(within(hero).getByText('Crédito libre')).toBeTruthy()
-    expect(estilo(within(hero).getByTestId('hero-credito-relleno')).backgroundColor).toBe(themeColors.light.ink)
+    expect(estilo(within(hero).getByTestId('hero-credito-relleno')).backgroundColor).toBe(themeColors.light.text)
   })
 
   it('pasado del tope: la barra pasa a rojo y el importe va en un chip rojo con "Pasado del tope"', async () => {
@@ -104,12 +104,12 @@ describe('solapas (frames 5, 6 y 7)', () => {
   })
 })
 
-describe('acciones sin borde (frame 5)', () => {
-  it('Llamar, WhatsApp y Cómo llegar no llevan borde', async () => {
+describe('acciones con línea fina (lámina C-04)', () => {
+  it('Llamar, WhatsApp y Cómo llegar llevan una línea fina', async () => {
     renderConQuery(<FichaCliente id="c1" />)
 
     const llamar = await screen.findByRole('button', { name: 'Llamar' })
-    expect(estilo(llamar).borderWidth ?? 0).toBe(0)
+    expect(estilo(llamar).borderWidth).toBe(1)
   })
 })
 

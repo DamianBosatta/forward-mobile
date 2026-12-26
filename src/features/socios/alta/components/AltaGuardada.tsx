@@ -1,9 +1,10 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Check, Package } from 'lucide-react-native'
+import { Package } from 'lucide-react-native'
 import { maxFontScale, space, typeScale, useColors } from '@/libs/theme'
 import { Button, FormContainer } from '@/core/ui/fw'
+import { TildeDeExito } from '@/features/socios/components/TildeDeExito'
 import { PieDeFormulario } from '@/features/socios/components/PieDeFormulario'
 import { avisoFaltanCondicionesDeCompra } from '@/features/proveedores/lib/proveedor'
 import type { SocioGuardado } from '../hooks/useAltaDeSocio'
@@ -22,9 +23,7 @@ export function AltaGuardada({ guardado, onOtro, onSalir }: { guardado: SocioGua
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[8] }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt }}>
-          <Check size={28} color={c.accentText} />
-        </View>
+        <TildeDeExito />
         <Text accessibilityRole="header" maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.tituloPantalla, color: c.text, textAlign: 'center' }}>{`${guardado.nombre} quedó guardado`}</Text>
         <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary, textAlign: 'center' }}>{esCliente ? 'Ya está en tu cartera.' : incompleto ? avisoFaltanCondicionesDeCompra(faltan) : 'Ya lo podés usar en tus compras.'}</Text>
       </View>

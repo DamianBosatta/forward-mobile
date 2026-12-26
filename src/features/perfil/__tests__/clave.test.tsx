@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
+import { themeColors } from '@/libs/theme'
 import ClaveRoute from '../../../../app/(tabs)/perfil/clave'
 
 const mockPost = jest.fn()
@@ -89,6 +90,13 @@ describe('Reglas de la contraseña nueva en vivo (S6)', () => {
     await userEvent.type(nueva, 'corta')
     expect(screen.getByText('Mínimo 10 caracteres · falta')).toBeTruthy()
     expect(regla('Un símbolo').props.accessibilityLabel).toBe('Un símbolo · falta')
+  })
+
+  it('la regla cumplida se marca con el color de "bien", nunca con el de marca', async () => {
+    pintar()
+    await userEvent.type(screen.getByLabelText('Contraseña nueva'), 'abcdefghij')
+    const circulos = screen.getAllByTestId('regla-marca', { includeHiddenElements: true })
+    expect(StyleSheet.flatten(circulos[0].props.style).backgroundColor).toBe(themeColors.light.chip.entregado.bg)
   })
 
   it('no deja enviar mientras la regla no pase, aunque las dos nuevas coincidan', async () => {

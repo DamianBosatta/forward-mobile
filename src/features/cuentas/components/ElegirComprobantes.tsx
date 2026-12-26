@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import { esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Field, MarcaDeCasilla, Notice, formatImporte } from '@/core/ui/fw'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { mostrarNumero } from '@/core/utils/numero'
@@ -52,9 +52,9 @@ export function ElegirComprobantes({ socioId, valor, onCambio, sinPendientes = '
               accessibilityState={{ checked: elegido }}
               onPress={() => alternar(d)}
               style={{
-                minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[3],
+                minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[3] - BORDE_ELEGIDO,
                 borderRadius: radii.fila,
-                backgroundColor: elegido ? c.brandSoft : c.surface,
+                ...fondoElegido(c, elegido, c.surface),
               }}
             >
               <MarcaDeCasilla marcada={elegido} />
