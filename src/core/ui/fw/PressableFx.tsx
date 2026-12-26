@@ -8,7 +8,7 @@ export const PRESS = { escala: 0.95, opacidad: 0.85, duracion: 120 } as const
 const PressableAnimado = Animated.createAnimatedComponent(Pressable)
 
 interface Props extends Omit<PressableProps, 'style'> {
-  /** Estilo fijo (nunca una función de `pressed`: NativeWind 4 la descarta). */
+  /** Estilo fijo (nunca una función de `pressed`: pressableEstiloFijo.test.ts). */
   style?: StyleProp<ViewStyle>
 }
 

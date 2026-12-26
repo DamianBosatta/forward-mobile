@@ -5,7 +5,6 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(),
 }));
 jest.mock("expo-local-authentication", () => ({}));
-jest.mock("../../../../global.css", () => ({}));
 jest.setTimeout(60_000);
 
 const cargar = () =>

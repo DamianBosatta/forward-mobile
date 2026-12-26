@@ -37,8 +37,8 @@ export const ProductoCard = memo(function ProductoCard({ producto, disponible, g
       accessibilityRole="button"
       accessibilityLabel={[`${producto.nombre}, código ${producto.codigoPropio}`, conNovedad ? chip?.label : null, variacion].filter(Boolean).join(', ')}
       accessibilityState={{ selected: !!seleccionado }}
-      // Estilo fijo y no una función de `pressed`: con NativeWind 4 la función se pierde (sin fila en la lista ni
-      // flex en la grilla). El toque se marca con el ripple nativo.
+      // Estilo fijo y no una función de `pressed` (regla de pressableEstiloFijo.test.ts). El toque se marca con el
+      // ripple nativo.
       android_ripple={{ color: c.surface2 }}
       style={{
         flex: grilla ? 1 : undefined,

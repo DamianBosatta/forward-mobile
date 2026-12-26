@@ -7,15 +7,17 @@ import { useIniciarJornada } from '../hooks/useIniciarJornada'
 import { useJornada } from '../hooks/useJornada'
 import { activarUbicacion, cerrarJornada, revisarUbicacion } from '../lib/acciones'
 import { TEXTOS } from '../textos'
+import { textoDeUbicacion } from './ExplicacionDeJornada'
 
 /** Cómo está la jornada (maqueta, secciones 2 y 4). Quien no usa jornada no ve nada. */
 export function FranjaJornada() {
-  const { usuarioId, jornada, falta, fallaGps } = useJornada()
+  const { usuarioId, ahora, jornada, falta, fallaGps } = useJornada()
   const { iniciar, iniciando } = useIniciarJornada()
   if (usuarioId && jornada) {
     if (!jornada.conUbicacion) {
       const { titulo, texto, accion } = TEXTOS.sinUbicacion
-      return <ConAccion titulo={titulo} texto={texto} accion={accion} onPress={() => void activarUbicacion(usuarioId)} />
+      const detalle = TEXTOS.sinUbicacion.siLaActivas(formatToLocalTime(jornada.cierreAutomaticoEl, 'HH:mm'))
+      return <ConAccion titulo={titulo} texto={texto} detalle={detalle} accion={accion} onPress={() => void activarUbicacion(usuarioId)} />
     }
     if (fallaGps) {
       const { titulo, texto, accion } = TEXTOS.fallaGps
@@ -31,15 +33,23 @@ export function FranjaJornada() {
   return (
     <View style={{ gap: space[2] }}>
       <Notice tone="info">{TEXTOS.exigida.texto}</Notice>
+      <Detalle texto={`${textoDeUbicacion(ahora)} ${TEXTOS.inicio.noObligatoria}`} />
       <Button label={TEXTOS.inicio.iniciar} loading={iniciando} onPress={() => void iniciar()} />
     </View>
   )
 }
 
-function ConAccion({ titulo, texto, accion, onPress }: { titulo: string; texto: string; accion: string; onPress: () => void }) {
+/** What the location is used for, read before the button that leads to the permission. */
+function Detalle({ texto }: { texto: string }) {
+  const c = useColors()
+  return <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{texto}</Text>
+}
+
+function ConAccion({ titulo, texto, detalle, accion, onPress }: { titulo: string; texto: string; detalle?: string; accion: string; onPress: () => void }) {
   return (
     <View style={{ gap: space[2] }}>
       <Notice tone="advertencia" title={titulo}>{texto}</Notice>
+      {detalle ? <Detalle texto={detalle} /> : null}
       <Button variant="secundario" label={accion} onPress={onPress} />
     </View>
   )

@@ -127,59 +127,6 @@ describe('modo del tema', () => {
   })
 })
 
-describe('global.css (nativewind) usa los mismos valores que libs/theme.ts', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const fs = require('fs') as typeof import('fs')
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const path = require('path') as typeof import('path')
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'global.css'), 'utf8')
-
-  function variables(selector: string): Record<string, string> {
-    const inicio = css.indexOf(`${selector} {`)
-    const bloque = inicio < 0 ? '' : css.slice(inicio, css.indexOf('}', inicio))
-    return Object.fromEntries(
-      [...bloque.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toUpperCase()]),
-    )
-  }
-
-  it.each([
-    ['light', ':root'],
-    ['dark', '.dark'],
-  ] as const)('tema %s', (tema, selector) => {
-    const c = themeColors[tema]
-    expect(variables(selector)).toEqual({
-      'color-bg': c.bg,
-      'color-surface': c.surface,
-      'color-surface-2': c.surface2,
-      'color-surface-3': c.surface3,
-      'color-border': c.border,
-      'color-border-strong': c.borderStrong,
-      'color-text': c.text,
-      'color-text-muted': c.textMuted,
-      'color-text-disabled': c.textDisabled,
-      'color-brand': c.brand,
-      'color-lime': c.lime,
-      'color-teal': c.teal,
-      'color-ink': c.ink,
-      'color-surface-alt': c.surfaceAlt,
-      'color-accent-text': c.accentText,
-      'color-primary-bg': c.primaryBg,
-      'color-primary-fg': c.primaryFg,
-      'color-fab-bg': c.fabBg,
-      'color-danger': c.danger,
-      'color-danger-fill': c.dangerFill,
-      'color-warning': c.warning,
-      'color-brand-ink': c.brandInk,
-      'color-brand-soft': c.brandSoft,
-      'color-action': c.action,
-      'color-on-action': c.onAction,
-      'color-danger-strong': c.dangerStrong,
-      'color-top-bar': c.topBar,
-      'color-on-top-bar': c.onTopBar,
-    })
-  })
-})
-
 // Valores aprobados por el dueño (docs/mobile/restyle-fwd/00-spec.md, secciones 2 y 4). Defienden la regla escrita.
 describe('tokens FWD de la spec', () => {
   it.each(['light', 'dark'] as const)('la barra superior va sobre el fondo de la pantalla, sin franja oscura (receta .header) en el tema %s', (tema) => {
@@ -211,6 +158,18 @@ describe('tokens FWD de la spec', () => {
     expect([c.action, c.onAction, c.primary, c.onPrimary, c.primaryHover]).toEqual(
       ['#00B8A1', '#201E1E', '#00B8A1', '#201E1E', '#00A18D'],
     )
+  })
+
+  it.each([
+    ['light', { borderStrong: '#7A7778', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#EAF4F1', action: '#00796A', onAction: '#FFFFFF' }],
+    ['dark', { borderStrong: '#8C8889', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#E0EB3C', brandInk: '#E0EB3C', brandSoft: '#3A3637', action: '#00B8A1', onAction: '#201E1E' }],
+  ] as const)('bordes de control, rojos, marca y acción en el tema %s', (tema, valores) => {
+    expect(themeColors[tema]).toMatchObject(valores)
+  })
+
+  it.each(['light', 'dark'] as const)('los nombres viejos valen lo mismo que los de la spec en el tema %s', (tema) => {
+    const c = themeColors[tema]
+    expect([c.surface2, c.surface3, c.textDisabled]).toEqual([c.surfaceAlt, c.surfaceAlt, c.textMuted])
   })
 
   it.each(['light', 'dark'] as const)('el botón principal se distingue del fondo y de la tarjeta (3:1, contraste de control) en el tema %s', (tema) => {
