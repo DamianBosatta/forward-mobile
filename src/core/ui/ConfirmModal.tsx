@@ -162,7 +162,7 @@ export function ConfirmModal({
             {footer ? footer : !hideButtons && (
               <View style={{ flexDirection: 'column-reverse', width: '100%', gap: space[2] }}>
                 <Button label={cancelLabel || 'Cancelar'} variant="secundario" disabled={loading} onPress={onCancel} />
-                <Button label={confirmLabel} variant={variant === 'danger' ? 'peligro' : 'primario'} loading={loading} onPress={onConfirm} />
+                <Button label={confirmLabel} variant={variant === 'danger' ? 'peligroFuerte' : 'primario'} loading={loading} onPress={onConfirm} />
               </View>
             )}
           </View>

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react-native'
 import { radii, themeColors } from '@/libs/theme'
 import { Button, type ButtonSize } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
+import { contraste } from '../__testing__/contraste'
 
 afterEach(() => conTema('light'))
 
@@ -39,5 +40,21 @@ describe.each(TEMAS)('Button, medidas de la estética neutra (%s)', (tema) => {
   it('el destructivo con contorno conserva su borde de 2 px', () => {
     render(<Button label="Volver" variant="peligroContorno" onPress={jest.fn()} />)
     expect(boton().borderWidth).toBe(2)
+  })
+
+  const colorDelTexto = () => estilo(screen.getByText('Volver')).color as string
+
+  it('el destructivo de las ventanas va en rojo pleno con texto blanco, sin borde y con 4,5:1', () => {
+    render(<Button label="Volver" variant="peligroFuerte" onPress={jest.fn()} />)
+    expect(boton().backgroundColor).toBe(c.dangerStrong)
+    expect(colorDelTexto()).toBe(c.onDangerStrong)
+    expect(boton().borderWidth).toBeUndefined()
+    expect(contraste(c.onDangerStrong, c.dangerStrong)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('el destructivo de las hojas conserva el coral', () => {
+    render(<Button label="Volver" variant="peligro" onPress={jest.fn()} />)
+    expect(boton().backgroundColor).toBe(c.dangerFill)
+    expect(colorDelTexto()).toBe(c.onState)
   })
 })

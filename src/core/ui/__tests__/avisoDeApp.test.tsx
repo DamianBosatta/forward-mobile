@@ -79,9 +79,9 @@ describe.each([['light', 390], ['dark', 390], ['light', 1024], ['dark', 1024]] a
     disparar('¿Guardar?', undefined, [{ text: 'Seguir editando', style: 'cancel' }, { text: 'Descartar', style: 'destructive' }, { text: 'Guardar' }])
     expect(botones()).toEqual(['Descartar', 'Guardar', 'Seguir editando'])
     const fondo = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style).backgroundColor
-    expect(fondo('Descartar')).toBe(c.dangerFill)
+    expect(fondo('Descartar')).toBe(c.dangerStrong)
     expect(fondo('Guardar')).toBe(c.primaryBg)
-    expect(fondo('Seguir editando')).toBe(c.surface)
+    expect(fondo('Seguir editando')).toBe(c.surfaceAlt)
   })
 
   it('regla 3: dos principales conservan el orden en que se pasaron', () => {
@@ -159,7 +159,9 @@ describe.each([['light', 390], ['dark', 390], ['light', 1024], ['dark', 1024]] a
   it('regla 10: se anuncia como alerta, con botones nombrados, de 48 o más y letra con tope', () => {
     disparar('Sin señal', 'La venta queda en el teléfono.')
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Sin señal. La venta queda en el teléfono.')
-    expect(screen.UNSAFE_root.findAll((n) => n.props.accessibilityRole === 'alert').length).toBeGreaterThan(0)
+    // Solo nodos nativos: los compuestos repiten la prop. Una sola alerta, en el texto y no en el pie de botones.
+    const alertas = screen.UNSAFE_root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'alert')
+    expect(alertas.map((n) => [n.type, n.props.children])).toEqual([['Text', 'La venta queda en el teléfono.']])
     const ok = screen.getByRole('button', { name: 'OK' })
     expect(StyleSheet.flatten(ok.props.style).minHeight).toBeGreaterThanOrEqual(48)
     const rotulo = screen.UNSAFE_getAllByType(Text).find((t) => t.props.children === 'OK')!

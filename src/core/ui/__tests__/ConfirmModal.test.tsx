@@ -34,7 +34,7 @@ describe.each(['light', 'dark'] as const)('ConfirmModal con los colores del tema
 
   it('los botones son el Button compartido en `md`, apilados: confirmar arriba y cancelar abajo', () => {
     abrir()
-    expect(boton('Anular')).toMatchObject({ variant: 'peligro', loading: false })
+    expect(boton('Anular')).toMatchObject({ variant: 'peligroFuerte', loading: false })
     expect(boton('Cancelar')).toMatchObject({ variant: 'secundario', disabled: false })
     expect([boton('Anular').size, boton('Cancelar').size]).toEqual([undefined, undefined])
     // El árbol queda cancelar y confirmar; `column-reverse` los dibuja al revés.
@@ -56,6 +56,21 @@ describe.each(['light', 'dark'] as const)('ConfirmModal con los colores del tema
     fireEvent.press(screen.getByRole('button', { name: 'Anular' }))
     fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
     expect([onConfirm.mock.calls.length, onCancel.mock.calls.length]).toEqual([1, 1])
+  })
+
+  const colores = (name: string) => [
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style).backgroundColor,
+    StyleSheet.flatten(screen.getByText(name).props.style).color,
+  ]
+
+  it('en `danger`, confirmar se dibuja en rojo pleno con texto blanco', () => {
+    abrir({ variant: 'danger' })
+    expect(colores('Anular')).toEqual([c.dangerStrong, c.onDangerStrong])
+  })
+
+  it('en `primary`, confirmar se dibuja como el botón principal', () => {
+    abrir({ variant: 'primary' })
+    expect(colores('Anular')).toEqual([c.primaryBg, c.primaryFg])
   })
 
   it.each(['success', 'warning', 'info', 'primary'] as const)('la variante %s confirma con el botón principal', (variant) => {
