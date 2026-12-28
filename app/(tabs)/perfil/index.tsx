@@ -126,7 +126,7 @@ export default function PerfilScreen() {
     cambiandoEntorno.current = true
     const destino = entornoPendiente
     // La hoja se cierra antes de esperar al servidor: Cancelar no puede quedar vivo a mitad de camino
-    // y el aviso de falla (Alert) no sale encima de un Modal visible.
+    // y el aviso de falla (`avisar`) no sale encima de un Modal visible.
     setEntornoPendiente(null)
     try {
       await cambiarDeServidor(destino)

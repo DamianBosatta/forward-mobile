@@ -2,7 +2,7 @@
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { ApiError } from '@/core/api/client'
 import { AccionesDeVenta, BarraDeLaVenta } from '../components/AccionesDeVenta'
 import type { AccionesDeVenta as Acciones } from '../lib/accionesVenta'
@@ -19,6 +19,8 @@ jest.mock('@/libs/api-client/ventas', () => ({
   useAnularVenta: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }))
 jest.mock('../hooks/useReabrirPresupuesto', () => ({ useReabrirPresupuesto: () => ({ mutateAsync: mockReabrir, isPending: false }) }))
+const mockExigirJornada = jest.fn()
+jest.mock('@/features/jornada/lib/exigirJornada', () => ({ exigirJornada: () => mockExigirJornada() }))
 jest.mock('@/features/pedidos/lib/sharePdf', () => ({ sharePdf: (...a: unknown[]) => mockShare(...a) }))
 
 const venta = { venta: { id: 77, version: 1, tipoOperacion: 'Presupuesto', codigoPedido: 'P-1', totalAmount: 100, totalCurrency: 'ARS' } } as unknown as VentaDetalleDto
@@ -27,7 +29,6 @@ const LISTO = 'El presupuesto pasó a pedido. Si algo necesita autorización, qu
 const DIRECCION = 'La dirección de entrega no es de este cliente o está dada de baja. Elegí otra.'
 const sinDireccion = () => new ApiError(422, DIRECCION, undefined, 'VentaDireccionEntregaNoValida')
 
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
 const acciones = (o: Record<string, unknown>) => ({ anular: { visible: false }, ...o }) as unknown as Acciones
 function pantalla(o: Record<string, unknown> = { pasarAPedido: true }) {
@@ -65,6 +66,7 @@ beforeEach(() => {
   mockConvertir.mockReset().mockResolvedValue(undefined)
   mockReabrir.mockReset()
   mockShare.mockReset()
+  mockExigirJornada.mockReset().mockReturnValue(true)
 })
 afterEach(() => {
   jest.useRealTimers()
@@ -81,6 +83,18 @@ describe('avisos de las acciones de la venta en Android', () => {
     tocar('Pasar a pedido')
     esperaVentana('Pasar a pedido', CONVERTIR, PREGUNTA)
     atrasNoCierra(PREGUNTA)
+    expect(mockConvertir).not.toHaveBeenCalled()
+  })
+
+  it('fila 22: sin la jornada iniciada no hay pregunta', async () => {
+    mockExigirJornada.mockReturnValue(false)
+    pantalla()
+    tocar('Pasar a pedido')
+    await asentar()
+    pasarPausa()
+    expect(mockExigirJornada).toHaveBeenCalledTimes(1)
+    expect(botonesDelAviso()).toEqual([])
+    expect(Alert.alert).not.toHaveBeenCalled()
     expect(mockConvertir).not.toHaveBeenCalled()
   })
 

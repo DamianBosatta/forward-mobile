@@ -1,5 +1,4 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert } from 'react-native'
 import { api } from '@/core/api/client'
 import { SIN_DEPOSITO_DE_SESION } from '@/core/api/depositoSesion'
 import { conClave, crearIntento } from '@/core/utils/idempotencia'

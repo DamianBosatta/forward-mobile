@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { setApiUrl } from '@/core/api/client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import PerfilScreen from '../../../../app/(tabs)/perfil'
@@ -34,17 +34,16 @@ jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: 390, i
 jest.mock('@/core/utils/haptics', () => ({ safeHaptics: { impact: jest.fn(), notification: jest.fn() } }))
 
 const TITULO = 'No se pudo cambiar de servidor'
-const asentar = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve() })
 
 /** Elige el servidor Local, confirma, y el cambio de URL falla con `falla`. */
 async function cambiarYFallar(falla: unknown) {
   jest.mocked(setApiUrl).mockRejectedValueOnce(falla)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   render(<AnfitrionDeAvisos><QueryClientProvider client={qc}><PerfilScreen /></QueryClientProvider></AnfitrionDeAvisos>)
-  await asentar()
+  await asentar(20)
   fireEvent.press(screen.getByRole('radio', { name: 'Local' }))
   fireEvent.press(screen.getByRole('button', { name: 'Cambiar y salir' }))
-  await asentar()
+  await asentar(20)
 }
 
 beforeEach(() => {
@@ -81,7 +80,7 @@ describe('falla al cambiar de servidor en Android', () => {
   it('«OK» solo cierra: no reintenta ni sale', async () => {
     await cambiarYFallar(new Error('disco lleno'))
     tocarBoton('OK')
-    await asentar()
+    await asentar(20)
     pasarPausa()
     expect(botonesDelAviso()).toEqual([])
     expect(setApiUrl).toHaveBeenCalledTimes(1)

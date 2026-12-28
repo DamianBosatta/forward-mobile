@@ -32,3 +32,6 @@ export const atrasDeAndroid = () => act(() => { anfitrion().findByType(Modal).pr
 
 /** Más que la pausa entre un aviso y el siguiente. */
 export const pasarPausa = () => act(() => { jest.advanceTimersByTime(1000) })
+
+/** Deja correr las promesas pendientes sin mover el reloj. `vueltas`: cuántas encadenadas alcanza a resolver. */
+export const asentar = (vueltas = 10) => act(async () => { for (let i = 0; i < vueltas; i++) await Promise.resolve() })

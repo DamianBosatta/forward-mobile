@@ -2,14 +2,13 @@
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, render } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import {
   ERROR_AL_DESCARTAR_BORRADOR, ERROR_AL_GUARDAR_BORRADOR, MENSAJE_GUARDAR_ANTES_DE_SALIR, TITULO_GUARDAR_ANTES_DE_SALIR,
   preguntarGuardarAntesDeSalir,
 } from '../salidaConTrabajo'
 
 const acciones = () => ({ guardar: jest.fn(), descartar: jest.fn() })
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
 /** Pide la salida y anota cada vez que se resuelve. */
 function pedir(a: ReturnType<typeof acciones>) {

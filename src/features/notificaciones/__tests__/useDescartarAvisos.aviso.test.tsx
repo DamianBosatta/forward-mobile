@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { BandejaAvisos } from '../BandejaAvisos'
 
 jest.mock('expo-updates', () => ({ isEnabled: true, reloadAsync: jest.fn() }))
@@ -32,7 +32,6 @@ async function pedirDescartarTodas() {
   await screen.findByText('Aviso a1')
   fireEvent.press(screen.getByLabelText('Descartar todas'))
 }
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -54,6 +53,18 @@ describe('descartar todas en Android', () => {
     expect(ventana().getByText(MENSAJE)).toBeTruthy()
     expect(botonesDelAviso()).toEqual(['Descartar', 'Cancelar'])
     expect(mockPost).not.toHaveBeenCalled()
+    expect(Alert.alert).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['varios cargados', '¿Descartar tus 2 avisos?', false],
+    ['más que los cargados', '¿Descartar todos tus avisos?', true],
+  ])('con %s el título es «%s»', async (_caso, titulo, hayMas) => {
+    mockGet.mockResolvedValue({ items: [aviso, { ...aviso, id: 'a2', titulo: 'Aviso a2' }], noLeidas: 2, hayMas })
+    await pedirDescartarTodas()
+    expect(ventana().getByText(titulo)).toBeTruthy()
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    expect(botonesDelAviso()).toEqual(['Descartar', 'Cancelar'])
     expect(Alert.alert).not.toHaveBeenCalled()
   })
 

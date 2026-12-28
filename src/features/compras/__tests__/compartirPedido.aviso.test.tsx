@@ -2,7 +2,7 @@
 import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { BotonCompartirPedido } from '../components/BotonCompartirPedido'
 
 const mockShare = jest.fn()
@@ -10,7 +10,6 @@ jest.mock('@/features/pedidos/lib/sharePdf', () => ({ sharePdf: (...a: unknown[]
 
 const TITULO = 'No se pudo compartir el pedido'
 const MENSAJE = 'La descarga tardó demasiado. Probá de nuevo.'
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
 async function compartir() {
   render(<AnfitrionDeAvisos><BotonCompartirPedido compra={{ id: 'c1', numero: 12, estado: 'Confirmado' }} /></AnfitrionDeAvisos>)

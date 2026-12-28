@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import type { BorradorVenta } from '@/libs/api-client/ventas'
 import { ListaBorradores } from '../components/ListaBorradores'
 
@@ -19,7 +19,6 @@ const borrador = {
 /** Mismo cliente y mismas líneas: su aviso dice lo mismo que el de `borrador`. */
 const gemelo = { ...borrador, id: 'b2', totalAmount: 999 } as BorradorVenta
 const onSeguir = jest.fn()
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
 /** Toca Descartar en cada borrador, sin que nada se redibuje entre un toque y otro. */
 function pedirDescarte(borradores = [borrador]) {

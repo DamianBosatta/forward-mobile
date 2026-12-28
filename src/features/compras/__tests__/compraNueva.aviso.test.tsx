@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
@@ -27,7 +27,6 @@ const TITULO = 'Descartar la compra'
 const MENSAJE = 'Se borra este borrador. No se puede deshacer.'
 const FALLA = 'La compra ya fue confirmada.'
 const BOTONES = ['Descartar', 'Volver']
-const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 const descartes = () => mockPost.mock.calls.filter(([u]) => String(u).endsWith('/Compras/c1/descartar-borrador'))
 
 /** Retoma la compra a medias y toca el tacho de la barra. */

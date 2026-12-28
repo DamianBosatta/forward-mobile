@@ -38,7 +38,7 @@ function TarjetaDeResumen({ resumen }: { resumen: ResumenDeBorrador }) {
 }
 
 /**
- * La hoja de «¿Querés guardar antes de salir?» que reemplaza al Alert nativo. Se monta una sola vez en
+ * La hoja de «¿Querés guardar antes de salir?» que se muestra en lugar de un aviso de `avisar()`. Se monta una sola vez en
  * `app/_layout.tsx`; `preguntarGuardarAntesDeSalir` le pasa cada pedido y espera lo que la persona elija.
  */
 export function AvisoGuardarAntesDeSalirHost() {

@@ -4,6 +4,7 @@ import path from 'path'
 import { AccessibilityInfo, Alert, Modal, Platform, StyleSheet, Text } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { avisar } from '@/core/avisos/avisar'
+import { enPlataforma, pasarPausa } from '@/core/avisos/testing/avisosEnPrueba'
 import { logger } from '@/core/utils/logger'
 import { maxFontScale, themeColors, useThemeStore } from '@/libs/theme'
 import { AvisoDeAppHost } from '../fw/AvisoDeApp'
@@ -15,21 +16,12 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockAncho, height: 700, scale: 2, fontScale: 1 }),
 }))
 
-/** Más que la pausa entre un aviso y el siguiente. */
-const pasarPausa = () => act(() => { jest.advanceTimersByTime(1000) })
 const disparar = (...args: Parameters<typeof avisar>) => act(() => { avisar(...args) })
 const tocar = (texto: string) => fireEvent.press(screen.getByRole('button', { name: texto }))
 const botones = () => screen.queryAllByRole('button').map((b) => b.props.accessibilityLabel)
 /** El `onPress` ya dibujado de un botón: guardado, es el de un toque que llega tarde. */
 const onPressDe = (texto: string) => screen.UNSAFE_getAllByType(Button).find((b) => b.props.label === texto)!.props.onPress as () => void
 const atras = () => act(() => { screen.UNSAFE_getByType(Modal).props.onRequestClose() })
-
-/** Jest corre como iPhone en este repo: cada `describe` fija la suya, y se devuelve aunque la prueba falle. */
-function enPlataforma(cual: 'android' | 'ios') {
-  let os: { restore: () => void }
-  beforeEach(() => { os = jest.replaceProperty(Platform, 'OS', cual) })
-  afterEach(() => os.restore())
-}
 
 beforeEach(() => {
   jest.useFakeTimers()

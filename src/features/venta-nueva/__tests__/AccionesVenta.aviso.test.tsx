@@ -175,11 +175,40 @@ describe('avisos de una venta guardada en Android', () => {
   })
 })
 
-// Las filas 11, 13 y 17 ya fijan sus argumentos como iPhone en `VentaGuardada.test.tsx`.
 describe('avisos de una venta guardada en iPhone', () => {
   enPlataforma('ios')
 
   const nativo = () => (Alert.alert as jest.Mock).mock.calls
+
+  it('fila 11: el fallo al compartir el PDF sale en el aviso del sistema', async () => {
+    mockShare.mockResolvedValue({ ok: false, message: 'No se pudo conectar al servidor.' })
+    montar()
+    await tocar('Compartir PDF con el cliente')
+    expect(nativo()).toEqual([['No se pudo compartir el PDF', 'No se pudo conectar al servidor.']])
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it.each([
+    [16, 'Porque el cliente tiene deuda de más de 30 días. Te avisamos cuando lo resuelvan.'],
+    [0, 'Te avisamos cuando lo resuelvan.'],
+  ])('fila 13: «Quedó por autorizar» (motivo %i) sale en el aviso del sistema', async (motivo, mensaje) => {
+    convertidoQueda(9, motivo)
+    montar(PRESUPUESTO)
+    await tocar('Convertir en pedido')
+    act(() => { nativo()[0][2][1].onPress() })
+    await asentar()
+    expect(nativo().slice(1)).toEqual([['Quedó por autorizar', mensaje]])
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('fila 17: «Agendado» sale en el aviso del sistema', async () => {
+    mockPost.mockResolvedValue('e1')
+    montar()
+    await tocar('Agendar')
+    await tocar('Agendar')
+    expect(nativo()).toEqual([['Agendado', 'Quedó en tu calendario.']])
+    expect(botonesDelAviso()).toEqual([])
+  })
 
   it('filas 12 y 14: la pregunta y el resultado son los del sistema', async () => {
     convertidoQueda(2)
