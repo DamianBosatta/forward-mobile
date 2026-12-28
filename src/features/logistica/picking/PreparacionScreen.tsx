@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useIsFocused } from 'expo-router/react-navigation'
 import { ScrollView, Text, View } from 'react-native'
 import { Filter } from 'lucide-react-native'
-import { fondoElegido, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, TopBar, useMenuLeading, pesoSemibold } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
@@ -147,16 +147,15 @@ function Tablero() {
         </View>
         <PressableFx
           onPress={() => setFiltrando(true)}
-          android_ripple={{ color: c.surfaceAlt, borderless: true }}
+          android_ripple={{ color: c.border, borderless: true }}
           accessibilityRole="button"
           accessibilityLabel="Filtros: rango exacto, método de entrega y vendedor"
           style={{
-            width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-            ...fondoElegido(c, !deApertura, c.surface),
-            ...(deApertura ? { borderColor: c.border } : null),
+            width: 48, height: 48, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center',
+            ...marcaDePastilla(c, !deApertura).caja,
           }}
         >
-          <Filter size={20} color={deApertura ? c.text : c.brandInk} strokeWidth={2.5} />
+          <Filter size={20} color={marcaDePastilla(c, !deApertura).texto} strokeWidth={2.5} />
         </PressableFx>
       </View>
     </View>

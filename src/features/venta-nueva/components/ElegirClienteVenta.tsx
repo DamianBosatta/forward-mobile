@@ -144,7 +144,7 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
           onChangeText={setBusqueda}
           label="Buscar cliente"
           placeholder="Dirección, nombre o código"
-          style={{ height: 56, borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[4] }}
+          style={{ height: 56 }}
         />
         {aviso ? <Notice tone="peligro">{aviso}</Notice> : null}
         {error ? <Notice tone="peligro">{mensajeDelServidor(error, 'No se pudo cargar la cartera.')}</Notice> : null}

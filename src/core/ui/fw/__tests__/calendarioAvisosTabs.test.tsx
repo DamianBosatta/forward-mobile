@@ -16,10 +16,10 @@ describe.each(['light', 'dark'] as const)('CalendarioAvisosTabs (%s)', (modo) =>
     const calendario = screen.getByRole('tab', { name: 'Calendario' })
     expect(avisos.props.accessibilityState.selected).toBe(true)
     expect(calendario.props.accessibilityState.selected).toBe(false)
-    expect(estilo(avisos).backgroundColor).toBe(c.brandSoft)
-    expect(estilo(calendario).backgroundColor).toBe('transparent')
+    expect(estilo(avisos).backgroundColor).toBe(c.elegidoFill)
+    expect(estilo(calendario).backgroundColor).toBe(c.surfaceAlt)
     expect(estilo(avisos).minHeight).toBeGreaterThanOrEqual(44)
-    expect(estilo(screen.getByTestId('vista-calendario-avisos')).backgroundColor).toBe(c.surface)
+    expect(estilo(screen.getByTestId('vista-calendario-avisos')).backgroundColor).toBeUndefined()
   })
 
   it('avisa solo al tocar la vista que no está elegida', () => {

@@ -6,10 +6,12 @@ import { CampoBusqueda } from '../components/CampoBusqueda'
 
 afterEach(() => conTema('light'))
 
-describe.each(TEMAS)('CampoBusqueda, dirección C (%s)', (tema) => {
-  it('el buscador es un rectángulo redondeado con el borde de los campos', () => {
+describe.each(TEMAS)('CampoBusqueda (%s)', (tema) => {
+  it('el buscador es una píldora de relleno suave, sin borde', () => {
     conTema(tema)
     render(<CampoBusqueda value="" onChangeText={jest.fn()} />)
-    expect(cajaDe(screen.getByLabelText('Buscar por código o nombre'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors[tema].borderStrong })
+    const caja = cajaDe(screen.getByLabelText('Buscar por código o nombre'))
+    expect(caja).toMatchObject({ borderRadius: radii.pastilla, backgroundColor: themeColors[tema].surfaceAlt })
+    expect(caja.borderWidth).toBeUndefined()
   })
 })

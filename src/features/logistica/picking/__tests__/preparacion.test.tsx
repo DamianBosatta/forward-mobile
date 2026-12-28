@@ -2,7 +2,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
-import { BORDE_ELEGIDO, themeColors, useThemeStore } from '@/libs/theme'
+import { themeColors, useThemeStore } from '@/libs/theme'
 import { estilo } from '@/core/ui/fw/__testing__/tema'
 import { PreparacionScreen } from '../PreparacionScreen'
 import { elegirDepositoDeSesion, limpiarDepositoDeSesion } from '@/features/deposito-sesion'
@@ -120,21 +120,21 @@ describe.each(['light', 'dark'] as const)('Preparación de pedidos (%s)', (esque
     for (const f of filas) expect(within(f).getAllByRole('tab')).toHaveLength(2)
     const activa = screen.getByRole('tab', { name: 'A preparar: 12 pedidos' })
     expect(activa.props.accessibilityState).toMatchObject({ selected: true })
-    // La elegida lleva la marca de "elegido": relleno suave y contorno; el relleno lleno queda para los botones.
-    expect(flat(activa.props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
+    // La elegida es una píldora rellena con el color del texto.
+    expect(flat(activa.props.style)).toMatchObject({ backgroundColor: c.elegidoFill, borderWidth: 0 })
   })
 
-  it('el día elegido y el botón con filtros puestos llevan la marca de "elegido", no el relleno teal', async () => {
+  it('el día elegido y el botón con filtros puestos llevan la píldora rellena, no el relleno teal', async () => {
     pintar()
     const filtros = await screen.findByRole('button', { name: 'Filtros: rango exacto, método de entrega y vendedor' })
-    expect(flat(filtros.props.style).backgroundColor).toBe(c.surface)
+    expect(flat(filtros.props.style).backgroundColor).toBe(c.surfaceAlt)
     const dia = screen.getAllByRole('radio').find((r) => !r.props.accessibilityState.disabled)!
     await userEvent.press(dia)
     const elegido = screen.getAllByRole('radio').find((r) => r.props.accessibilityState.checked)!
     for (const marcado of [elegido, screen.getByRole('button', { name: 'Filtros: rango exacto, método de entrega y vendedor' })]) {
-      expect(flat(marcado.props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand, borderWidth: BORDE_ELEGIDO })
+      expect(flat(marcado.props.style)).toMatchObject({ backgroundColor: c.elegidoFill, borderWidth: 0 })
     }
-    expect(flat(within(elegido).getByText(/^\d+$/).props.style).color).toBe(c.brandInk)
+    expect(flat(within(elegido).getByText(/^\d+$/).props.style).color).toBe(c.onElegido)
   })
 
   it('cada columna lleva su subtotal y su cantidad: unidades, piezas o "Hay que reprogramar"', async () => {

@@ -53,7 +53,7 @@ export function BuscarScreen() {
             placeholder="Cliente, venta o cuenta"
             autoFocus
             colores={{ icono: c.onTopBarStrong, texto: c.onTopBarStrong, placeholder: c.onTopBar, cursor: c.onTopBarStrong }}
-            style={{ height: space[12] + space[1], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[4] }}
+            style={{ height: space[12] + space[1] }}
           />
         }
       />
@@ -106,7 +106,7 @@ function Seccion({ titulo, cantidad, testID, columna, estado, pie, children }: {
         // Receta FWD: una fila suelta de 22 de radio por resultado, sin bordes; las separa el espacio.
         <View testID="tarjeta-seccion" style={{ gap: space[2] }}>
           {React.Children.toArray(children).map((fila, i) => (
-            <View key={React.isValidElement(fila) && fila.key !== null ? fila.key : i} style={{ backgroundColor: c.surface, borderRadius: radii.fila, overflow: 'hidden' }}>{fila}</View>
+            <View key={React.isValidElement(fila) && fila.key !== null ? fila.key : i} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, overflow: 'hidden' }}>{fila}</View>
           ))}
         </View>
       ) : null}
