@@ -6,7 +6,7 @@ import { logger } from '@/core/utils/logger'
 
 // ── Tokens FWD (restyle, spec docs/mobile/restyle-fwd/00-spec.md §2-4) ────
 // Los dos temas usan los MISMOS nombres: la pantalla se programa una vez y el
-// tema cambia los valores. Los hex son los aprobados por el dueño (2026-11-20/21).
+// tema cambia los valores. Los hex son los aprobados por el dueño (2026-11-20/21; base neutra: 2026-12-28).
 //
 // Claves legadas (las consumen ~230 archivos) → token FWD. Una clave que se usa como TEXTO
 // nunca apunta a un relleno (lime y rojo no se leen sobre blanco):
@@ -55,6 +55,14 @@ export interface ForwardColors {
   /** Relleno de estado de la spec (solo estados, texto `onState`, siempre con el estado escrito). */
   dangerFill: string
   onState: string
+  // ── "Hecho" y avance: un verde propio, con un tono por uso para que se lea ──
+  hechoFill: string // relleno de lo hecho o de lo que tiene que saltar a la vista (letra o tilde en `onHecho`)
+  onHecho: string
+  hechoIcon: string // ícono o barra de avance sin relleno (3:1); no es color de letra
+  hechoText: string // texto "hecho" sobre fondo o tarjeta (4,5:1)
+  // ── Pestaña o filtro elegido: negro en claro, blanco en oscuro ──
+  elegidoFill: string
+  onElegido: string
   // ── Tokens aprobados ──
   brand: string // acentos (pestaña activa, foco, borde de selección): legible como contorno 3:1
   brandInk: string // enlaces y texto de acento (= accentText)
@@ -110,6 +118,8 @@ const MARCA = { ink: '#201E1E' } as const
 // `ink` (#201E1E) al 12 % y al 20 %: velos sobre una superficie de color, que no cambian con el tema.
 const VELO_INK_12 = 'rgba(32, 30, 30, 0.12)'
 const VELO_INK_20 = 'rgba(32, 30, 30, 0.2)'
+// "Hecho": el mismo relleno con letra negra en los dos temas.
+const HECHO = { hechoFill: '#06C167', onHecho: '#000000' } as const
 const ESTADOS = {
   success: '#21C45D',
   warning: '#FFB020', // spec: solo estados, texto ink
@@ -137,6 +147,7 @@ function conLegados(t: {
   return {
     ...MARCA,
     ...ESTADOS,
+    ...HECHO,
     chipFill: {
       // Estados con colores de estado, nunca de marca: el lima y el teal son acción y marca (MV-06). Confirmado y
       // entregado son "bien" (success); los distingue la etiqueta, que el chip lleva siempre escrita.
@@ -184,40 +195,44 @@ const LIGHT_COLORS: ForwardColors = {
   onAction: '#FFFFFF',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
-  topBar: '#F4F6F5',
-  onTopBar: '#52655F',
-  onTopBarStrong: '#14201D',
-  topBarBorder: '#DCE2E0',
-  panelOscuro: '#14201D',
-  onPanelOscuro: '#9DAFAC',
-  onPanelOscuroStrong: '#EDF2F1',
-  panelOscuroBorder: '#14201D',
-  veil: 'rgba(82, 101, 95, 0.85)', // textMuted #52655F al 85 %
+  topBar: '#F6F6F6',
+  onTopBar: '#545454',
+  onTopBarStrong: '#141414',
+  topBarBorder: '#E4E4E4',
+  panelOscuro: '#141414',
+  onPanelOscuro: '#ABABAB',
+  onPanelOscuroStrong: '#F2F2F2',
+  panelOscuroBorder: '#141414',
+  veil: 'rgba(0, 0, 0, 0.5)', // negro al 50 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
+  hechoIcon: '#0E8345',
+  hechoText: '#13753A',
+  elegidoFill: '#141414',
+  onElegido: '#FFFFFF',
   chip: {
     confirmado: { bg: '#E6F6EC', text: '#13753A' },
-    pendiente: { bg: '#EBEFEE', text: '#52655F' },
+    pendiente: { bg: '#EEEEEE', text: '#545454' },
     porAutorizar: { bg: '#FFF1D6', text: '#8A5A00' },
     enCurso: { bg: '#E1EEFB', text: '#0A4A80' },
     entregado: { bg: '#E6F6EC', text: '#13753A' },
     anulado: { bg: '#FFE6E3', text: '#B3261E' },
   },
   aviso: {
-    exito: { fondo: '#E6F6EC', borde: '#8FD3A8', icono: '#13753A', texto: '#14201D' },
-    advertencia: { fondo: '#FFF3D6', borde: '#E9B949', icono: '#8A5A00', texto: '#14201D' },
-    peligro: { fondo: '#FFE6E3', borde: '#B3261E', icono: '#B3261E', texto: '#14201D' },
-    info: { fondo: '#FFFFFF', borde: '#DCE2E0', icono: '#52655F', texto: '#14201D' },
+    exito: { fondo: '#E6F6EC', borde: '#8FD3A8', icono: '#13753A', texto: '#141414' },
+    advertencia: { fondo: '#FFF3D6', borde: '#E9B949', icono: '#8A5A00', texto: '#141414' },
+    peligro: { fondo: '#FFE6E3', borde: '#B3261E', icono: '#B3261E', texto: '#141414' },
+    info: { fondo: '#FFFFFF', borde: '#E4E4E4', icono: '#545454', texto: '#141414' },
   },
   ...conLegados({
-    bg: '#F4F6F5',
+    bg: '#F6F6F6',
     surface: '#FFFFFF',
-    surfaceAlt: '#EBEFEE',
-    border: '#DCE2E0',
-    borderStrong: '#6B807C',
-    text: '#14201D',
-    textSecondary: '#52655F',
-    surface3: '#DFE5E3',
+    surfaceAlt: '#EEEEEE',
+    border: '#E4E4E4',
+    borderStrong: '#868686',
+    text: '#141414',
+    textSecondary: '#545454',
+    surface3: '#868686',
     accentText: '#00796A',
     primaryBg: '#00796A',
     primaryFg: '#FFFFFF',
@@ -235,46 +250,50 @@ const DARK_COLORS: ForwardColors = {
   onAction: '#201E1E',
   dangerStrong: '#C52020',
   onDangerStrong: '#FFFFFF',
-  topBar: '#080D0C',
-  onTopBar: '#9DAFAC',
-  onTopBarStrong: '#EDF2F1',
-  topBarBorder: '#283633',
-  panelOscuro: '#0D1513',
-  onPanelOscuro: '#9DAFAC',
-  onPanelOscuroStrong: '#EDF2F1',
-  panelOscuroBorder: '#283633',
-  veil: 'rgba(8, 13, 12, 0.80)', // fondo oscuro #080D0C al 80 %
+  topBar: '#000000',
+  onTopBar: '#ABABAB',
+  onTopBarStrong: '#F2F2F2',
+  topBarBorder: '#333333',
+  panelOscuro: '#161616',
+  onPanelOscuro: '#ABABAB',
+  onPanelOscuroStrong: '#F2F2F2',
+  panelOscuroBorder: '#333333',
+  veil: 'rgba(0, 0, 0, 0.7)', // negro al 70 %
   veilInk12: VELO_INK_12,
   veilInk20: VELO_INK_20,
+  hechoIcon: '#06C167',
+  hechoText: '#06C167',
+  elegidoFill: '#F2F2F2',
+  onElegido: '#161616',
   chip: {
     confirmado: { bg: '#0F2A1A', text: '#4ADE80' },
-    pendiente: { bg: '#23312E', text: '#9DAFAC' },
+    pendiente: { bg: '#292929', text: '#ABABAB' },
     porAutorizar: { bg: '#3A2E0C', text: '#FFC14D' },
     enCurso: { bg: '#0F2A42', text: '#8CC8FF' },
     entregado: { bg: '#0F2A1A', text: '#4ADE80' },
     anulado: { bg: '#3A1614', text: '#FF8A80' },
   },
   aviso: {
-    exito: { fondo: '#0F2A1A', borde: '#1F5A36', icono: '#4ADE80', texto: '#EDF2F1' },
-    advertencia: { fondo: '#2E2408', borde: '#6B5210', icono: '#FBBF24', texto: '#EDF2F1' },
-    peligro: { fondo: '#3A1614', borde: '#FF8A80', icono: '#FF8A80', texto: '#EDF2F1' },
-    info: { fondo: '#121C1A', borde: '#283633', icono: '#9DAFAC', texto: '#EDF2F1' },
+    exito: { fondo: '#0F2A1A', borde: '#1F5A36', icono: '#4ADE80', texto: '#F2F2F2' },
+    advertencia: { fondo: '#2E2408', borde: '#6B5210', icono: '#FBBF24', texto: '#F2F2F2' },
+    peligro: { fondo: '#3A1614', borde: '#FF8A80', icono: '#FF8A80', texto: '#F2F2F2' },
+    info: { fondo: '#161616', borde: '#333333', icono: '#ABABAB', texto: '#F2F2F2' },
   },
   ...conLegados({
-    bg: '#080D0C',
-    surface: '#121C1A',
-    surfaceAlt: '#1A2623',
-    border: '#283633',
-    borderStrong: '#6A807C',
-    text: '#EDF2F1',
-    textSecondary: '#9DAFAC',
-    surface3: '#23312E',
+    bg: '#000000',
+    surface: '#161616',
+    surfaceAlt: '#292929',
+    border: '#333333',
+    borderStrong: '#7A7A7A',
+    text: '#F2F2F2',
+    textSecondary: '#ABABAB',
+    surface3: '#7A7A7A',
     accentText: '#00B8A1',
     primaryBg: '#00B8A1',
     primaryFg: '#201E1E',
     primaryPressed: '#00A18D',
     danger: '#FF6B5E',
-    glassBg: 'rgba(18, 28, 26, 0.85)',
+    glassBg: 'rgba(22, 22, 22, 0.85)',
   }),
 }
 
@@ -430,22 +449,18 @@ export const shadowMd = {
   },
 } as const
 
-/** Sombra suave de las tarjetas de contenido (S2): separa la tarjeta blanca del fondo `bg` sin competir con `shadowMd`. */
+/** Las tarjetas de contenido son planas: no dibujan sombra. Lo que flota usa `shadowMd`. */
+const SIN_SOMBRA = {
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 0 },
+  shadowOpacity: 0,
+  shadowRadius: 0,
+  elevation: 0,
+} as const
+
 export const shadowSm = {
-  light: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  dark: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.4,
-    shadowRadius: 2,
-    elevation: 1,
-  },
+  light: SIN_SOMBRA,
+  dark: SIN_SOMBRA,
 } as const
 
 // ── Design Tokens (legado) ─────────────────────────────────────────────────

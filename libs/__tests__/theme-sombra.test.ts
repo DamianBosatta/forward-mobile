@@ -1,13 +1,13 @@
 import { shadowMd, shadowSm } from '../theme'
 
-describe.each(['light', 'dark'] as const)('shadowSm (%s)', (esquema) => {
-  it('es más suave que shadowMd: la tarjeta se separa del fondo sin competir con lo que flota', () => {
-    expect(shadowSm[esquema].shadowOpacity).toBeLessThan(shadowMd[esquema].shadowOpacity)
-    expect(shadowSm[esquema].elevation).toBeLessThan(shadowMd[esquema].elevation)
+// Las tarjetas de contenido son planas (sin sombra); solo lo que flota tiene sombra.
+describe.each(['light', 'dark'] as const)('sombra (%s)', (esquema) => {
+  it('shadowSm, la de las tarjetas, no dibuja nada', () => {
+    expect(shadowSm[esquema]).toMatchObject({ shadowOpacity: 0, shadowRadius: 0, elevation: 0 })
   })
 
-  it('se nota: no es cero', () => {
-    expect(shadowSm[esquema].shadowOpacity).toBeGreaterThan(0)
-    expect(shadowSm[esquema].elevation).toBeGreaterThanOrEqual(1)
+  it('shadowMd, la de lo que flota, se sigue viendo', () => {
+    expect(shadowMd[esquema].shadowOpacity).toBeGreaterThan(0)
+    expect(shadowMd[esquema].elevation).toBeGreaterThan(0)
   })
 })
