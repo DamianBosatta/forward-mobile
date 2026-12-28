@@ -7,7 +7,7 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { themeColors } from '@/libs/theme'
+import { marcaDePastilla, themeColors } from '@/libs/theme'
 import { useActualizacionLista } from '@/core/updates/useActualizacionPendiente'
 import { BandejaAvisos } from '../BandejaAvisos'
 
@@ -201,11 +201,11 @@ describe('Bandeja de avisos', () => {
 describe('Avisos como venta (propuesta Cuenta, frames 8 a 11)', () => {
   const estilo = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>
 
-  it('"Calendario | Avisos N" es un segmentado dentro del cuerpo, arriba de "Todos / Sin leer · N"', async () => {
+  it('"Calendario | Avisos N" son pastillas dentro del cuerpo, arriba de "Todos / Sin leer · N"', async () => {
     pintar()
     await screen.findByText('Venta A00421 autorizada')
     const vista = screen.getByTestId('vista-calendario-avisos')
-    expect(estilo(vista).backgroundColor).toBe(themeColors.light.surface)
+    expect(estilo(within(vista).getByRole('tab', { name: 'Avisos (2)' }))).toMatchObject(marcaDePastilla(themeColors.light, true).caja)
     const avisos = within(vista).getByRole('tab', { name: 'Avisos (2)' })
     expect(avisos.props.accessibilityState.selected).toBe(true)
     expect(within(vista).getByRole('tab', { name: 'Calendario' }).props.accessibilityState.selected).toBe(false)

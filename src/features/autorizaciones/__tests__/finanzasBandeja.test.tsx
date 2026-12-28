@@ -78,11 +78,11 @@ describe('hero "Por autorizar" (frame 16)', () => {
   })
 })
 
-it('filtros de 44 px con tilde en el elegido y "·" antes de la cantidad (frame 16)', async () => {
+it('filtros de 48 px con tilde en el elegido y "·" antes de la cantidad (frame 16)', async () => {
   pintar([venta('a', 4, 100), venta('b', 2, 500)])
 
   const todas = await screen.findByLabelText('Todas: 2')
-  expect(StyleSheet.flatten(todas.props.style).minHeight).toBe(44)
+  expect(StyleSheet.flatten(todas.props.style).minHeight).toBe(48)
   expect(within(todas).getByText('Todas · 2')).toBeTruthy()
   expect(within(todas).getByTestId('chip-tilde')).toBeTruthy()
   expect(within(screen.getByLabelText('Margen: 1')).queryByTestId('chip-tilde')).toBeNull()
