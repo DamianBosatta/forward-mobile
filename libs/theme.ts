@@ -315,6 +315,34 @@ export function fondoElegido(c: ForwardColors, elegido: boolean, fondoSinElegir 
   }
 }
 
+// ── "Elegido" en la estética nueva: una marca por grupo ─────────────────────
+// Reemplazan a `fondoElegido` (la marca anterior), que queda hasta que se migren todos sus usos.
+
+/** Grosor del contorno de una fila, tarjeta u opción elegida. */
+export const GROSOR_CONTORNO = 2
+
+/** Pestañas y filtros en píldora (radio `radii.pastilla`): `caja` va al estilo del control; `texto` es el color del rótulo y del ícono. */
+export function marcaDePastilla(c: ForwardColors, elegido: boolean) {
+  return {
+    caja: { backgroundColor: elegido ? c.elegidoFill : c.surfaceAlt, borderWidth: 0 },
+    texto: elegido ? c.onElegido : c.text,
+  }
+}
+
+/** Fila, tarjeta u opción: contorno en el color del texto (transparente sin elegir). El radio (`radii.contorno` en opciones) lo pone quien la usa; `fondo` es el relleno propio, igual elegida o no. */
+export function marcaDeContorno(c: ForwardColors, elegido: boolean, fondo = 'transparent') {
+  return {
+    borderWidth: GROSOR_CONTORNO,
+    borderColor: elegido ? c.text : 'transparent',
+    backgroundColor: fondo,
+  }
+}
+
+/** Ítem del menú lateral: relleno suave sin borde. El texto y el ícono van en `text` si está elegido; sin elegir quedan como los tenga el menú. */
+export function marcaDeMenu(c: ForwardColors, elegido: boolean) {
+  return { backgroundColor: elegido ? c.surfaceAlt : 'transparent', borderWidth: 0 }
+}
+
 // ── Fuentes de marca ───────────────────────────────────────────────────────
 // Los colores sueltos de la app vieja (BRAND.blue, orange, green, red...) se quitaron: el color sale
 // de useColors() y el estado, de StatusChip. Quedan solo los nombres de familia.
@@ -416,6 +444,19 @@ export const radii = {
   segmento: 12,
   segmentoInterno: 9,
   aviso: 12,
+  // Estética nueva (maqueta 06). Las claves de arriba se van reemplazando archivo por archivo.
+  /** Tarjeta de contenido, plana. */
+  tarjetaPlana: 12,
+  /** Botón de acción. */
+  botonRecto: 8,
+  /** Campo de texto (el buscador va en `pastilla`). */
+  entradaDeTexto: 8,
+  /** Esquinas de arriba de la hoja inferior. */
+  hojaSuperior: 16,
+  /** Ventana de diálogo. */
+  ventana: 12,
+  /** Contorno de la opción elegida (`marcaDeContorno`). */
+  contorno: 12,
 } as const
 
 /** Base 4, como --space-1 … --space-12 de la web. */
