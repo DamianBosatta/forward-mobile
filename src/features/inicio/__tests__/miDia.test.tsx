@@ -290,13 +290,6 @@ describe('MiDiaScreen', () => {
     expect(screen.queryByLabelText('Nueva venta')).toBeNull()
   })
 
-  it('en tablet "Nueva venta" tampoco va dentro de la pantalla: es la pastilla flotante de la ruta (accionPrincipal), un solo "+"', async () => {
-    mockAncho.mockReturnValue(900)
-    pintar()
-    await screen.findByTestId('mi-dia-hero')
-    expect(screen.queryByLabelText('Nueva venta')).toBeNull()
-  })
-
   it('sin permiso para crear ventas no ofrece "Nueva venta" ni en tablet (decisión del dueño 22-10)', async () => {
     mockAncho.mockReturnValue(900)
     useAuthStore.setState({
@@ -326,5 +319,17 @@ describe('MiDiaScreen', () => {
     pintar()
     await waitFor(() => expect(screen.getByText(ars('171.000,00'))).toBeTruthy())
     expect(screen.getByTestId('tarjeta-deudores')).toBeTruthy()
+  })
+})
+
+describe('MiDiaScreen: on a tablet the primary action sits in the top bar', () => {
+  it('beside the greeting, keeping the date, and opens a new sale', async () => {
+    mockAncho.mockReturnValue(1194)
+    useAuthStore.setState({ user: { id: 'u1', username: 'u', nombre: 'Ana', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] } } as never)
+    pintar()
+    const accion = within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva venta' })
+    expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /)).toBeTruthy()
+    await userEvent.press(accion)
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 })

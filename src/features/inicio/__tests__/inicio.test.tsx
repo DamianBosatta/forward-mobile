@@ -685,17 +685,6 @@ describe('Inicio: encabezado y "Para resolver" (lámina inicio-general)', () => 
     expect(screen.queryByLabelText(/por recibir/)).toBeNull()
   })
 
-  it('en tablet la pantalla tampoco dibuja "Nueva venta": es del botón "+" de la ruta', async () => {
-    mockAncho.mockReturnValue(1194)
-    useAuthStore.setState({
-      user: { id: 'u1', username: 'emanuel', nombre: 'Emanuel', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] },
-    } as never)
-    servidor({ resumen: RESUMEN, hoy: pagina(0, []) })
-    pintar()
-    await screen.findByText('Hola, Emanuel')
-    expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
-  })
-
   it('en teléfono la pantalla no dibuja "Nueva venta": es del botón central de la barra', async () => {
     conPermisos('MOD_VENTAS')
     servidor({ resumen: RESUMEN, hoy: pagina(0, []) })
@@ -770,5 +759,18 @@ describe('Inicio: lo guardado se marca una sola vez', () => {
     await cargarYFallar(['MOD_VENTAS', 'MOD_PAGOS'], { dashboard: new ApiError(403, 'No podés ver esto.') })
     expect(screen.queryByText(ars('1.284.500,00'))).toBeNull()
     expect(screen.queryByText(MARCA)).toBeNull()
+  })
+})
+
+describe('InicioScreen: on a tablet the primary action sits in the top bar', () => {
+  it('beside the greeting, keeping the date, and opens a new sale', async () => {
+    mockAncho.mockReturnValue(1194)
+    useAuthStore.setState({ user: { id: 'u1', username: 'u', nombre: 'Ana', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] } } as never)
+    servidor({ resumen: RESUMEN })
+    pintar()
+    const accion = within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva venta' })
+    expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /)).toBeTruthy()
+    await userEvent.press(accion)
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 })

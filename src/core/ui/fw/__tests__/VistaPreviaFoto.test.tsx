@@ -1,4 +1,5 @@
 import React from 'react'
+import { StatusBar } from 'expo-status-bar'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { VistaPreviaFoto } from '../VistaPreviaFoto'
 import { conTema, TEMAS } from '../__testing__/tema'
@@ -17,6 +18,11 @@ describe.each(TEMAS)('VistaPreviaFoto (%s)', (tema) => {
     expect(onRepetir).toHaveBeenCalledTimes(1)
     await userEvent.press(screen.getByText('Se ve bien, usar'))
     expect(onUsar).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for light status bar icons, because its panel is dark in both themes', () => {
+    render(<VistaPreviaFoto uri="file:///f.jpg" ayuda="x" onRepetir={jest.fn()} onUsar={jest.fn()} />)
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light')
   })
 
   it('muestra la advertencia solo cuando se la pasan', () => {

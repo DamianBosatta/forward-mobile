@@ -34,17 +34,25 @@ describe.each(['light', 'dark'] as const)('pantalla Llegué (%s)', (tema) => {
     expect(onEntregueTodo).toHaveBeenCalledTimes(1)
   })
 
-  it('"No pude entregar" sigue su camino y "Entregué todo" mide 72 y "No pude entregar" 64', async () => {
+  it('"No pude entregar" sigue su camino; "Entregué todo" mide al menos 72 y "No pude entregar" al menos 64, y pueden crecer', async () => {
     const onNo = jest.fn()
     render(<LlegueParada parada={parada} onVolver={jest.fn()} onEntregueTodo={jest.fn()} onNoPudeEntregar={onNo} />)
     await userEvent.press(screen.getByLabelText('No pude entregar'))
     expect(onNo).toHaveBeenCalledTimes(1)
-    expect(estilo(screen.getByLabelText('Entregué todo')).height).toBe(72)
+    expectMinHeight(screen.getByLabelText('Entregué todo'), 72)
     // Dirección C: el secundario es `surface` con línea fina `borderStrong`; el texto va en `text`.
-    expect(estilo(screen.getByLabelText('No pude entregar'))).toMatchObject({ height: 64, backgroundColor: themeColors[tema].surface })
+    expectMinHeight(screen.getByLabelText('No pude entregar'), 64)
+    expect(estilo(screen.getByLabelText('No pude entregar')).backgroundColor).toBe(themeColors[tema].surface)
     expect(estilo(screen.getByLabelText('No pude entregar')).borderColor).toBe(themeColors[tema].borderStrong)
   })
 })
+
+/** A button is at least this tall and can grow with a large system font: never a fixed height. */
+function expectMinHeight(boton: ReturnType<typeof screen.getByLabelText>, alto: number) {
+  const estiloDelBoton = StyleSheet.flatten(boton.props.style)
+  expect(estiloDelBoton.minHeight).toBe(alto)
+  expect(estiloDelBoton.height).toBeUndefined()
+}
 
 describe('encabezado de "Llegué"', () => {
   beforeEach(() => conTema('light'))
@@ -68,11 +76,11 @@ describe('encabezado de "Llegué"', () => {
 })
 
 describe('Button size', () => {
-  it('md conserva el alto de siempre (48) y xl llega a 72', () => {
+  it('md mide al menos 48 y xl al menos 72; ninguno fija el alto', () => {
     conTema('light')
     render(<><Button label="Normal" onPress={jest.fn()} /><Button label="Grande" size="xl" onPress={jest.fn()} /></>)
-    expect(StyleSheet.flatten(screen.getByLabelText('Normal').props.style).height).toBe(48)
-    expect(StyleSheet.flatten(screen.getByLabelText('Grande').props.style).height).toBe(72)
+    expectMinHeight(screen.getByLabelText('Normal'), 48)
+    expectMinHeight(screen.getByLabelText('Grande'), 72)
   })
 
   it('con bultos del servidor lista cada uno ("Bulto N") sin escanear; sin bultos no dice "Bulto"', () => {

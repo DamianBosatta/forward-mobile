@@ -410,8 +410,8 @@ describe('lista de ventas nueva: botón "Nueva venta" (S1)', () => {
     conPermiso(true)
     pantalla(ancho)
     await screen.findByText('Mostrando 2 de 61')
-    const header = within(screen.getByTestId('titulo-con-accion'))
-    expect(header.getByText('Ventas', { includeHiddenElements: true })).toBeTruthy()
+    const header = within(screen.getByTestId('topbar-accion'))
+    expect(screen.getByRole('header', { name: 'Ventas' })).toBeTruthy()
     expect(StyleSheet.flatten(header.getByRole('button', { name: 'Nueva venta' }).props.style).position).toBe('relative')
   })
 
@@ -419,7 +419,7 @@ describe('lista de ventas nueva: botón "Nueva venta" (S1)', () => {
     conPermiso(true)
     pantalla(390)
     await screen.findByText('Mostrando 2 de 61')
-    expect(screen.queryByTestId('titulo-con-accion')).toBeNull()
+    expect(screen.queryByTestId('topbar-accion')).toBeNull()
     expect(screen.getByRole('header', { name: 'Ventas' })).toBeTruthy()
   })
 

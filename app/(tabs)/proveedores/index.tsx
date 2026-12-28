@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { useEspacioBajoLaPastilla } from '@/src/components/layout/AccionPrincipalFab'
+import { PastillaDeBarra, useEspacioBajoLaPastilla } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
@@ -34,10 +34,14 @@ export default function ProveedoresScreen() {
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
-  const { width } = useResponsive()
+  const { width, isTablet } = useResponsive()
   const columna = useColumnaDeFormulario()
   const { canCreate } = usePermissions()
-  const espacioBajoLista = useEspacioBajoLaPastilla(canCreate('MOD_PROVEEDORES'), space[6] + useInsetInferior())
+  const puedeCrear = canCreate('MOD_PROVEEDORES')
+  const nuevoProveedor = () => router.push('/(tabs)/proveedores/nuevo')
+  // Phone: floating button over the list. Tablet: fixed beside the title, so the list reserves no room for it.
+  const conPastillaFlotante = puedeCrear && !isTablet
+  const espacioBajoLista = useEspacioBajoLaPastilla(conPastillaFlotante, space[6] + useInsetInferior())
   const [busqueda, setBusqueda] = useFiltroPersistente('proveedores.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
   const { proveedores, totalCount, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
@@ -106,9 +110,7 @@ export default function ProveedoresScreen() {
           )
         }
       />
-      {canCreate('MOD_PROVEEDORES') ? (
-        <Fab label="Nuevo proveedor" accessibilityLabel="Nuevo proveedor" onPress={() => router.push('/(tabs)/proveedores/nuevo')} />
-      ) : null}
+      {conPastillaFlotante ? <Fab label="Nuevo proveedor" accessibilityLabel="Nuevo proveedor" onPress={nuevoProveedor} /> : null}
     </View>
   )
 
@@ -125,6 +127,7 @@ export default function ProveedoresScreen() {
         title="Proveedores"
         subtitle="A quién le compramos"
         leading={leading}
+        accion={puedeCrear && isTablet ? <PastillaDeBarra label="Nuevo proveedor" onPress={nuevoProveedor} /> : undefined}
       />
       {dosPaneles ? null : buscador}
 

@@ -20,7 +20,7 @@ import { useComprasList, type PeriodoCompras, type PestanaCompras } from '../hoo
 import { fechaHoraTexto, llegaTexto } from '../lib/fecha'
 import type { EstadoCompraRuta } from '@/features/listas/lib/filtroDeRuta'
 import { numeroDeCompra } from '../lib/numero'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 
 const PESTANAS: SegmentedOption<PestanaCompras>[] = [
   { value: 'pendientes', label: 'Pendientes' },
@@ -100,7 +100,8 @@ interface Props {
 
 /** Lista de compras con el formato nuevo (láminas Compras y TabCompras). */
 export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
-  const espacioBajoLista = useEspacioBajoLaAccion('compras', space[6] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('compras')
+  const espacioBajoLista = space[6] + useInsetInferior()
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -237,15 +238,13 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title="Compras" leading={leading} />
+      <TopBar title="Compras" leading={leading} accion={accionEnBarra} />
       {isTabletLandscape ? null : selector}
       <TwoPane
         list={
           <View style={{ flex: 1 }}>
             {isTabletLandscape ? selector : null}
             {l.pestana === 'borradores' ? listaBorradores : listaCompras}
-            {/* En teléfono "Nueva compra" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá, en el panel de la lista. */}
-            <AccionPrincipalFab seccion="compras" />
           </View>
         }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}

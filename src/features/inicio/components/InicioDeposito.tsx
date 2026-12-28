@@ -9,6 +9,7 @@ import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { useAccionAvisos } from '@/features/notificaciones'
@@ -34,6 +35,7 @@ export function InicioDeposito() {
   const accionAvisos = useAccionAvisos()
   const menu = useMenuLeading()
   const insetInferior = useInsetInferior()
+  const accionEnBarra = useAccionEnBarra('inicio')
   const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
   const ahora = useAhoraArgentina()
   const veStock = canDo('MOD_STOCK', 'read')
@@ -110,6 +112,7 @@ export function InicioDeposito() {
         title={`Hola, ${nombre}`.trim()}
         subtitle={nombreLargo(diaDe(ahora))}
         leading={menu}
+        accion={accionEnBarra}
         actions={[{ icon: Search, accessibilityLabel: 'Buscar', onPress: () => router.push('/buscar') }, accionAvisos]}
       />
       <ScrollView

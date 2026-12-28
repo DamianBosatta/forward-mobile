@@ -1,5 +1,5 @@
 import React from 'react'
-import { Text } from 'react-native'
+import { Text, View } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { House, User } from 'lucide-react-native'
 import { maxFontScale, themeColors } from '@/libs/theme'
@@ -84,5 +84,14 @@ describe.each(TEMAS)('NuevaVentaCentral y BottomBar con botón central (%s)', (t
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Mi día', 'Nueva venta', 'Clientes'])
     await userEvent.press(screen.getByRole('button', { name: 'Nueva venta' }))
     expect(alTocar).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the items row 3 above the bottom edge with the centre button and 10 without it', () => {
+    const bordeDeLaFila = () =>
+      screen.UNSAFE_getAllByType(View).map((v) => estilo(v)).find((e) => e.position === 'absolute' && e.flexDirection === 'row' && e.alignItems === 'center')?.bottom
+    const { rerender } = render(<BottomBar items={items} center={<NuevaVentaCentral onPress={jest.fn()} />} />)
+    expect(bordeDeLaFila()).toBe(3)
+    rerender(<BottomBar items={items} />)
+    expect(bordeDeLaFila()).toBe(10)
   })
 })

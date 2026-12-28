@@ -361,3 +361,18 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
     expect(await screen.findByRole('header', { name: 'Elegí una compra para ver el detalle.' })).toBeTruthy()
   })
 })
+
+describe('compras: on a tablet the primary action sits in the top bar', () => {
+  it.each([768, 1200])('on a %s wide tablet "Nueva compra" is beside the title and nothing floats', async (ancho) => {
+    pantalla(ancho)
+    await screen.findByText('Mostrando 2 de 5')
+    expect(within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva compra' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Nueva compra' })).toHaveLength(1)
+  })
+
+  it('on a phone the top bar has no action', async () => {
+    pantalla(390)
+    await screen.findByText('Mostrando 2 de 5')
+    expect(screen.queryByTestId('topbar-accion')).toBeNull()
+  })
+})

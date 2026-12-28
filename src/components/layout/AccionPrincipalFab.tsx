@@ -1,5 +1,4 @@
 import React from 'react'
-import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { irASeccion } from '@/core/borradores/irASeccion'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -8,7 +7,6 @@ import { Fab } from '@/core/ui/fw/Fab'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
 import { useInsetInferior } from '@/core/ui/fw/insetInferior'
 import { useResponsive } from '@/libs/useResponsive'
-import { maxFontScale, space, typeScale, useColors } from '@/libs/theme'
 import { accionPrincipal, type AccionPrincipal, type SeccionPrincipal } from './accionPrincipal'
 
 /** La acción del "+" de una sección para el usuario de la sesión, o `null` si no puede hacerla. */
@@ -31,53 +29,19 @@ export function useEspacioBajoLaPastilla(hayPastilla: boolean, base: number): nu
   return espacioBajoLaLista(hayPastilla, useInsetInferior(), base)
 }
 
-/** Relleno inferior de la lista de una sección con `AccionPrincipalFab`: reserva el lugar solo si la pastilla se dibuja (tablet y con permiso). */
-export function useEspacioBajoLaAccion(seccion: SeccionPrincipal, base: number): number {
-  const { isTablet } = useResponsive()
-  const accion = useAccionPrincipal(seccion)
-  return useEspacioBajoLaPastilla(isTablet && accion !== null, base)
+/** The same pill as the floating button, but in the flow of the top bar (`TopBar`'s `accion`). */
+export function PastillaDeBarra({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Fab accessibilityLabel={label} label={label} onPress={onPress} style={{ position: 'relative', right: 0, bottom: 0 }} />
 }
 
 /**
- * El "+" de la tablet: pastilla teal con la etiqueta de la acción, abajo a la derecha de quien la monte (el panel de
- * la lista, para que no tape el detalle). En teléfono no dibuja nada: ahí la acción va al centro de la barra inferior.
+ * Tablet: the section's primary action, fixed at the top beside the list title so it floats over no row; it goes in
+ * `TopBar`'s `accion`. `undefined` on a phone (there it is the centre of the bottom bar) or without permission.
  */
-export function AccionPrincipalFab({ seccion }: { seccion: SeccionPrincipal }) {
+export function useAccionEnBarra(seccion: SeccionPrincipal): React.ReactNode | undefined {
   const router = useRouter()
-  const { isTablet } = useResponsive()
-  const accion = useAccionPrincipal(seccion)
-  if (!isTablet || !accion) return null
-  return <Fab accessibilityLabel={accion.label} label={accion.label} onPress={() => void irASeccion(router, accion.ruta)} />
-}
-
-/**
- * Tablet: the section's primary action fixed at the top, beside the list title, so it floats over no row. The result
- * goes in `TopBar`'s `campo`, which keeps `title` as the header for screen readers. `undefined` (phone, or no
- * permission) leaves the normal title.
- */
-export function useTituloConAccion(seccion: SeccionPrincipal, titulo: string): React.ReactNode | undefined {
-  const router = useRouter()
-  const c = useColors()
   const { isTablet } = useResponsive()
   const accion = useAccionPrincipal(seccion)
   if (!isTablet || !accion) return undefined
-  return (
-    <View testID="titulo-con-accion" style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-      <Text
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-        numberOfLines={1}
-        maxFontSizeMultiplier={maxFontScale}
-        style={{ ...typeScale.titulo, color: c.onTopBarStrong, flexShrink: 1 }}
-      >
-        {titulo}
-      </Text>
-      <Fab
-        accessibilityLabel={accion.label}
-        label={accion.label}
-        onPress={() => void irASeccion(router, accion.ruta)}
-        style={{ position: 'relative', right: 0, bottom: 0 }}
-      />
-    </View>
-  )
+  return <PastillaDeBarra label={accion.label} onPress={() => void irASeccion(router, accion.ruta)} />
 }

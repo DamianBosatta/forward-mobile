@@ -10,8 +10,8 @@ export interface AccionPrincipal {
 }
 
 /**
- * Una sola fuente de verdad del "+" de cada sección: lo usan la barra del teléfono (`AccesosRapidos`) y el botón
- * flotante de la tablet (`AccionPrincipalFab`), así no pueden divergir. Sin permiso para la acción de esa sección
+ * Una sola fuente de verdad del "+" de cada sección: lo usan la barra del teléfono (`AccesosRapidos`) y la pastilla
+ * de la barra de arriba en la tablet (`useAccionEnBarra`), así no pueden divergir. Sin permiso para la acción de esa sección
  * devuelve `null` (el "+" no se dibuja; no cae a "Nueva venta"). Los permisos son los de siempre: `veEntradaDeVentas`,
  * `canDo(..., 'create')` y `usePuedeTransferir` (que llega ya resuelto en `puedeTransferir`).
  */

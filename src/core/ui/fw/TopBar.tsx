@@ -77,6 +77,8 @@ interface TopBarProps {
   logo?: boolean
   /** Contenido de la fila en lugar del título (p. ej. el campo de Buscar, propuesta de Cuenta). */
   campo?: React.ReactNode
+  /** The section's primary action (tablet): fixed beside the title, which keeps its subtitle and save state. */
+  accion?: React.ReactNode
 }
 
 /** Green only for a text that says it is saved; "Sin …" failed to save; anything else is still in progress. */
@@ -100,7 +102,7 @@ export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; c
  * Barra superior sobre el fondo de la pantalla (receta .header del FWD, sin franja oscura): alto 64, título 20/800, botones redondos de 48 sobre `surface` (spec FWD §4) y pestañas de 48 con raya teal. Sin señal,
  * el aviso global va debajo de la barra (propuesta de Inicio, frame 10), sobre el fondo de la pantalla.
  */
-export function TopBar({ title, subtitle, leading, actions = [], syncLabel, textoDerecha, tabs, lineasMultiples = false, logo = false, campo }: TopBarProps) {
+export function TopBar({ title, subtitle, leading, actions = [], syncLabel, textoDerecha, tabs, lineasMultiples = false, logo = false, campo, accion }: TopBarProps) {
   const colors = useColors()
   const avisoSinConexion = useContext(AvisoSinConexionContext)
   const accionesEnEspera = useContext(AccionesEnEsperaContext)
@@ -108,6 +110,24 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
   const insets = useSafeAreaInsets()
   const Lead = leading?.kind === 'atras' ? ArrowLeft : Menu
   const maxLineas = lineasMultiples ? 2 : 1
+  const margenDelTitulo = leading || logo ? 0 : space[3]
+
+  const bloqueDelTitulo = (
+    // With an action the block only takes what its text needs, so the action sits right beside the title.
+    <View style={accion ? { flexShrink: 1, minWidth: 0 } : { flex: 1, minWidth: 0, paddingLeft: margenDelTitulo }}>
+      {/* No fixed lineHeight: with a large system font Android does not grow it as much as the glyphs, and the descenders were clipped. */}
+      <Text accessibilityRole="header" numberOfLines={maxLineas} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.titulo, lineHeight: undefined, color: colors.onTopBarStrong }}>
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text numberOfLines={maxLineas} style={{ ...typeScale.secundario, color: colors.onTopBar }}>
+          {subtitle}
+        </Text>
+      ) : null}
+      {/* Debajo del título y no a su lado: con la fuente grande, al lado partía el título en dos líneas. */}
+      {syncLabel ? <EstadoDeGuardado texto={syncLabel} compacto /> : null}
+    </View>
+  )
 
   const barra = (
     <View
@@ -134,20 +154,13 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
             <Text accessibilityRole="header" numberOfLines={1} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>{title}</Text>
             {campo}
           </View>
-        ) : (
-          <View style={{ flex: 1, minWidth: 0, paddingLeft: leading || logo ? 0 : space[3] }}>
-            {/* No fixed lineHeight: with a large system font Android does not grow it as much as the glyphs, and the descenders were clipped. */}
-            <Text accessibilityRole="header" numberOfLines={maxLineas} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.titulo, lineHeight: undefined, color: colors.onTopBarStrong }}>
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text numberOfLines={maxLineas} style={{ ...typeScale.secundario, color: colors.onTopBar }}>
-                {subtitle}
-              </Text>
-            ) : null}
-            {/* Debajo del título y no a su lado: con la fuente grande, al lado partía el título en dos líneas. */}
-            {syncLabel ? <EstadoDeGuardado texto={syncLabel} compacto /> : null}
+        ) : accion ? (
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[4], paddingLeft: margenDelTitulo }}>
+            {bloqueDelTitulo}
+            <View testID="topbar-accion">{accion}</View>
           </View>
+        ) : (
+          bloqueDelTitulo
         )}
         {textoDerecha ? (
           <Text numberOfLines={1} style={{ ...typeScale.secundario, color: colors.onTopBar, paddingRight: space[3] }}>

@@ -17,7 +17,7 @@ import { agruparPorDia, entregaDe, horaDe } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ListaBorradores } from './ListaBorradores'
-import { useTituloConAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
@@ -95,7 +95,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
 /** Lista de ventas con el formato nuevo (láminas Ventas y TabVentas). Detrás del switch de la venta nueva. */
 export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const espacioBajoLista = space[12] * 2 + useInsetInferior()
-  const tituloConAccion = useTituloConAccion('ventas', 'Ventas')
+  const accionEnBarra = useAccionEnBarra('ventas')
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -225,7 +225,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* On a phone "Nueva venta" is the centre button of the bottom bar; on a tablet it sits here, beside the title. */}
-      <TopBar title="Ventas" leading={leading} campo={tituloConAccion} />
+      <TopBar title="Ventas" leading={leading} accion={accionEnBarra} />
       {isTabletLandscape ? null : selector}
       <TwoPane
         list={

@@ -8,8 +8,11 @@ import { PressableFx } from './PressableFx'
 /** Diámetro del botón central: spec FWD (`.tcenter .cb`, 84). */
 export const DIAMETRO_NUEVA_VENTA = 84
 const PADDING_ETIQUETA = 2
-/** How far above the bar's bottom edge the circle starts (`BottomBar`: 12 of air minus the 9 the circle sticks out below the pill). */
-const BASE_DEL_CIRCULO = 3
+/** Height of the bottom bar's pill and its air from the bottom edge when it carries this button. */
+export const ALTO_PASTILLA = 66
+export const AIRE_CON_CENTRO = 12
+/** How far above the bar's bottom edge the circle starts: the air minus what the circle sticks out below the pill. */
+export const BASE_DEL_CIRCULO = AIRE_CON_CENTRO - (DIAMETRO_NUEVA_VENTA - ALTO_PASTILLA) / 2
 /** Label height at the largest font scale the app allows. */
 const ALTO_ETIQUETA = Math.ceil(typeScale.etiqueta.lineHeight * maxFontScale) + PADDING_ETIQUETA * 2
 /**

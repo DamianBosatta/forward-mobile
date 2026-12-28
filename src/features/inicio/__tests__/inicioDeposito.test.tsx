@@ -154,3 +154,16 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
     })
   })
 })
+
+describe('InicioDeposito: on a tablet the primary action sits in the top bar', () => {
+  it('beside the greeting, keeping the date, and opens a new sale', async () => {
+    mockAncho.mockReturnValue(1194)
+    useAuthStore.setState({ user: { id: 'u1', username: 'u', nombre: 'Ana', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] } } as never)
+    servidor({})
+    pintar()
+    const accion = within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva venta' })
+    expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /)).toBeTruthy()
+    await userEvent.press(accion)
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
+  })
+})
