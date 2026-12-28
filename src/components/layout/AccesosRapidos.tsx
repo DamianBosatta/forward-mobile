@@ -44,7 +44,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
 
   // El "+" del centro cambia con la sección y se esconde sin permiso para su acción (el mismo resolver que usa la tablet).
   const accion = useAccionPrincipal(activa)
-  const centro = accion ? <NuevaVentaCentral label={accion.label} onPress={ir(accion.ruta)} /> : undefined
+  const centro = accion ? <NuevaVentaCentral label={accion.label} icon={accion.icon} onPress={ir(accion.ruta)} /> : undefined
 
   return <BottomBar items={items} activeKey={activa} center={centro} />
 }

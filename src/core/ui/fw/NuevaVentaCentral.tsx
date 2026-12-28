@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { Text, View } from 'react-native'
-import { Plus } from 'lucide-react-native'
+import { ShoppingCart, type LucideIcon } from 'lucide-react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { maxFontScale, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
@@ -28,14 +28,16 @@ interface Props {
   onPress: () => void
   /** Lo que abre el botón ("Nueva compra", "Nuevo cliente"…): se ve sobre el círculo y es su nombre accesible. */
   label?: string
+  /** Ícono del círculo (por defecto el carrito de "Nueva venta"). */
+  icon?: LucideIcon
 }
 
 /**
- * El "+" contextual al centro de la barra inferior ("Nueva venta" por defecto): círculo de 84 con el ícono
+ * El botón de acción contextual al centro de la barra inferior ("Nueva venta" por defecto): círculo de 84 con el ícono
  * (`fabBg` con ícono `onFab`), un halo que respira y la etiqueta corta de lo que abre, encima. Con Reduce Motion el
  * halo no se anima ni se dibuja. Quien lo monta decide si el usuario puede hacer la acción; sin permiso no se renderiza.
  */
-export function NuevaVentaCentral({ onPress, label = 'Nueva venta' }: Props) {
+export function NuevaVentaCentral({ onPress, label = 'Nueva venta', icon: Icono = ShoppingCart }: Props) {
   const c = useColors()
   const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const reducido = useReducedMotion()
@@ -92,7 +94,7 @@ export function NuevaVentaCentral({ onPress, label = 'Nueva venta' }: Props) {
           sombra,
         ]}
       >
-        <Plus size={44} strokeWidth={3.2} color={c.onFab} />
+        <Icono size={44} strokeWidth={2.25} color={c.onFab} />
       </PressableFx>
     </View>
   )

@@ -1,6 +1,7 @@
 import React from 'react'
 import { useRouter } from 'expo-router'
 import { irASeccion } from '@/core/borradores/irASeccion'
+import type { LucideIcon } from 'lucide-react-native'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { usePuedeTransferir } from '@/features/cuentas/lib/permiso'
 import { Fab } from '@/core/ui/fw/Fab'
@@ -30,8 +31,8 @@ export function useEspacioBajoLaPastilla(hayPastilla: boolean, base: number): nu
 }
 
 /** The same pill as the floating button, but in the flow of the top bar (`TopBar`'s `accion`). */
-export function PastillaDeBarra({ label, onPress }: { label: string; onPress: () => void }) {
-  return <Fab accessibilityLabel={label} label={label} onPress={onPress} style={{ position: 'relative', right: 0, bottom: 0 }} />
+export function PastillaDeBarra({ label, icon, onPress }: { label: string; icon?: LucideIcon; onPress: () => void }) {
+  return <Fab accessibilityLabel={label} label={label} icon={icon} onPress={onPress} style={{ position: 'relative', right: 0, bottom: 0 }} />
 }
 
 /**
@@ -43,5 +44,5 @@ export function useAccionEnBarra(seccion: SeccionPrincipal): React.ReactNode | u
   const { isTablet } = useResponsive()
   const accion = useAccionPrincipal(seccion)
   if (!isTablet || !accion) return undefined
-  return <PastillaDeBarra label={accion.label} onPress={() => void irASeccion(router, accion.ruta)} />
+  return <PastillaDeBarra label={accion.label} icon={accion.icon} onPress={() => void irASeccion(router, accion.ruta)} />
 }

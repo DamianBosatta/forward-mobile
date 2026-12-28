@@ -1,3 +1,4 @@
+import { ArrowLeftRight, PackagePlus, ShoppingCart, UserPlus, type LucideIcon } from 'lucide-react-native'
 import { veEntradaDeVentas, type CanDo } from './menuModules'
 
 /** Secciones con barra inferior en teléfono (y con botón "+" propio en tablet). */
@@ -7,6 +8,8 @@ export interface AccionPrincipal {
   /** Texto corto del botón y nombre accesible: lo que abre. */
   label: string
   ruta: string
+  /** Ícono del círculo del teléfono y de la pastilla de la tablet. */
+  icon: LucideIcon
 }
 
 /**
@@ -19,12 +22,12 @@ export function accionPrincipal(seccion: SeccionPrincipal, canDo: CanDo, puedeTr
   switch (seccion) {
     case 'inicio':
     case 'ventas':
-      return veEntradaDeVentas(canDo) ? { label: 'Nueva venta', ruta: '/(tabs)/ventas/nueva' } : null
+      return veEntradaDeVentas(canDo) ? { label: 'Nueva venta', ruta: '/(tabs)/ventas/nueva', icon: ShoppingCart } : null
     case 'compras':
-      return canDo('MOD_COMPRAS', 'create') ? { label: 'Nueva compra', ruta: '/(tabs)/compras/nueva' } : null
+      return canDo('MOD_COMPRAS', 'create') ? { label: 'Nueva compra', ruta: '/(tabs)/compras/nueva', icon: PackagePlus } : null
     case 'clientes':
-      return canDo('MOD_CLIENTES', 'create') ? { label: 'Nuevo cliente', ruta: '/(tabs)/socios/nuevo' } : null
+      return canDo('MOD_CLIENTES', 'create') ? { label: 'Nuevo cliente', ruta: '/(tabs)/socios/nuevo', icon: UserPlus } : null
     case 'cobros':
-      return puedeTransferir ? { label: 'Nueva transferencia', ruta: '/(tabs)/tesoreria/transferencia' } : null
+      return puedeTransferir ? { label: 'Nueva transferencia', ruta: '/(tabs)/tesoreria/transferencia', icon: ArrowLeftRight } : null
   }
 }
