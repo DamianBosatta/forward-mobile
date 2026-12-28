@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, BackHandler } from 'react-native'
+import { BackHandler } from 'react-native'
 import { router } from 'expo-router'
 import { useFocusEffect, usePreventRemove } from 'expo-router/react-navigation'
+import { avisar } from '@/core/avisos/avisar'
 import { preguntarGuardarAntesDeSalir, registrarPantallaConTrabajo, type AccionesDeBorrador } from '@/core/borradores/salidaConTrabajo'
 
 export const TITULO_SALIR_SIN_GUARDAR = 'Salir sin guardar'
@@ -52,7 +53,7 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
       void preguntarGuardarAntesDeSalir(acciones.current).then((sale) => { if (sale) { setSuelto(true); repeat() } })
       return
     }
-    Alert.alert(TITULO_SALIR_SIN_GUARDAR, MENSAJE_SALIR_SIN_GUARDAR, [
+    avisar(TITULO_SALIR_SIN_GUARDAR, MENSAJE_SALIR_SIN_GUARDAR, [
       { text: 'Seguir editando', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: () => { setSuelto(true); repeat() } },
     ])

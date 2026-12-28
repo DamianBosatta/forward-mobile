@@ -1,4 +1,4 @@
-import { Alert } from 'react-native'
+import { avisar } from '@/core/avisos/avisar'
 
 export const TITULO_GUARDAR_ANTES_DE_SALIR = '¿Querés guardar antes de salir?'
 export const MENSAJE_GUARDAR_ANTES_DE_SALIR = 'Guardamos lo que cargaste como borrador y lo retomás cuando vuelvas.'
@@ -63,11 +63,11 @@ export function preguntarGuardarAntesDeSalir(acciones: AccionesDeBorrador): Prom
         await hacer()
         resolver(true)
       } catch {
-        Alert.alert('No se pudo', falla)
+        avisar('No se pudo', falla)
         resolver(false)
       }
     }
-    Alert.alert(
+    avisar(
       TITULO_GUARDAR_ANTES_DE_SALIR,
       MENSAJE_GUARDAR_ANTES_DE_SALIR,
       [

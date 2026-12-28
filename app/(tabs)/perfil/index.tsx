@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Alert, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Bell, Fingerprint, Lock, LogOut } from 'lucide-react-native'
+import { avisar } from '@/core/avisos/avisar'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useThemeStore, useColors, radii, space, typeScale, type ThemeMode } from '../../../libs/theme'
 import { ConfirmModal } from '@/core/ui'
@@ -130,7 +131,7 @@ export default function PerfilScreen() {
     try {
       await cambiarDeServidor(destino)
     } catch (e) {
-      Alert.alert('No se pudo cambiar de servidor', e instanceof Error && e.message ? e.message : 'Probá de nuevo.')
+      avisar('No se pudo cambiar de servidor', e instanceof Error && e.message ? e.message : 'Probá de nuevo.')
     } finally {
       cambiandoEntorno.current = false
     }

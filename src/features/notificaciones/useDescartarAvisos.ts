@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
-import { Alert } from 'react-native'
 import { useDescartarAvisos as useDescartarMutation } from '@/libs/api-client/notificaciones'
+import { avisar } from '@/core/avisos/avisar'
 
 /** Título del diálogo: si hay más avisos que los cargados, se dice "todos tus avisos" (el servidor descarta todos). */
 export const tituloDescartarTodas = (cargados: number, hayMas: boolean): string =>
@@ -15,7 +15,7 @@ export function useDescartarAvisos() {
   const { mutate } = descartar
   const uno = useCallback((id: string) => mutate([id]), [mutate])
   const todas = useCallback((cargados: number, hayMas: boolean) => {
-    Alert.alert(tituloDescartarTodas(cargados, hayMas), 'No los vas a volver a ver en la app ni en la web.', [
+    avisar(tituloDescartarTodas(cargados, hayMas), 'No los vas a volver a ver en la app ni en la web.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Descartar', style: 'destructive', onPress: () => mutate(undefined) },
     ])

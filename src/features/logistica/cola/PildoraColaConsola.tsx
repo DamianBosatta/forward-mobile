@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Alert, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
+import { avisar } from '@/core/avisos/avisar'
 import { BottomSheet, Button, formatImporte } from '@/core/ui/fw'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { partesArgentina } from '@/core/utils/fecha'
@@ -94,7 +95,7 @@ const deQuien = (a: AccionEnCola) => `${queEs(a).toLowerCase()} de ${a.clienteNo
  * quedan registrados; si ya la tiene, no se anula nada allá.
  */
 function confirmarDescarte(usuarioId: string, a: AccionEnCola) {
-  Alert.alert(
+  avisar(
     '¿Descartar esta acción?',
     `Se borra solo de este teléfono: ${deQuien(a)}. Si el servidor no la tiene, no queda registrada; avisale a la oficina.`,
     [
