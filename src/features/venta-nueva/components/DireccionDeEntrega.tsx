@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Clock, Plus } from 'lucide-react-native'
 import { GROSOR_CONTORNO, marcaDeContorno, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, MarcaRadio, Notice } from '@/core/ui/fw'
+import { Button, Etiqueta, MarcaRadio, Notice } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { Esqueletos } from '@/core/ui/estados'
 import type { DireccionEntrega } from '@/libs/api-client/direcciones-entrega'
@@ -11,16 +11,6 @@ import { AVISO_GUARDADA_INACTIVA, AVISO_SIN_UBICAR, lineaDeLocalidad, textoDeHor
 import { DireccionSheet } from '@/features/clientes/components/DireccionSheet'
 
 const ESQUELETO = [{ alto: 24 }, { alto: 84 }, { alto: 84 }]
-
-/** "Principal" y "Sin ubicar": el estado va escrito, nunca solo en el color. */
-function Etiqueta({ texto, aviso }: { texto: string; aviso?: boolean }) {
-  const c = useColors()
-  return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radii.pastilla, backgroundColor: aviso ? c.warning : c.brandSoft }}>
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: aviso ? c.onState : c.brandInk }}>{texto}</Text>
-    </View>
-  )
-}
 
 function Datos({ d }: { d: DireccionEntrega }) {
   const c = useColors()
@@ -31,8 +21,8 @@ function Datos({ d }: { d: DireccionEntrega }) {
       <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary }}>{lineaDeLocalidad(d)}</Text>
       {d.esPrincipal || d.sinUbicar ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[1] }}>
-          {d.esPrincipal ? <Etiqueta texto="Principal" /> : null}
-          {d.sinUbicar ? <Etiqueta texto="Sin ubicar" aviso /> : null}
+          {d.esPrincipal ? <Etiqueta texto="Principal" variante="compacta" tono="marca" /> : null}
+          {d.sinUbicar ? <Etiqueta texto="Sin ubicar" variante="compacta" tono="atencion" /> : null}
         </View>
       ) : null}
       {horario ? (

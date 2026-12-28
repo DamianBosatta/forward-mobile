@@ -2,7 +2,7 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { MapPin, Package } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { StatusChip, formatImporte } from '@/core/ui/fw'
+import { Etiqueta, StatusChip, formatImporte } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { chipCobro, etiquetaNota, importeParada, totalDelPedido } from './cobroParada'
@@ -61,8 +61,8 @@ export function ParadaGrande({ parada, puedeLlamar, notaCargando, onLlamar, onNo
           {grupo ? <StatusChip estado="pendiente" label={resumenDeGrupo(grupo)} /> : null}
           {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
           {/* S10: el total de la boleta (con IVA) se ve siempre junto al chip de cobro; "A cobrar" solo suma lo que se cobra en la calle. */}
-          {chip ? <Etiqueta texto={`Total ${formatImporte(totalDelPedido(parada))}`} /> : null}
-          {nota ? <Etiqueta texto={`Remito ${nota}`} /> : null}
+          {chip ? <Etiqueta texto={`Total ${formatImporte(totalDelPedido(parada))}`} variante="dato" /> : null}
+          {nota ? <Etiqueta texto={`Remito ${nota}`} variante="dato" /> : null}
         </View>
       ) : null}
       <View>
@@ -70,16 +70,6 @@ export function ParadaGrande({ parada, puedeLlamar, notaCargando, onLlamar, onNo
         <Text maxFontSizeMultiplier={maxFontScale} numberOfLines={1} adjustsFontSizeToFit style={{ ...typeScale.numeroProtagonista, ...importe, color: c.text }}>{formatImporte(cobro.valor)}</Text>
       </View>
       {grupo ? <RemitosDeGrupo grupo={grupo} onEntregar={onEntregar} /> : null}
-    </View>
-  )
-}
-
-/** Dato corto: etiqueta neutra, sin el "Estado:" de StatusChip porque no es un estado. */
-function Etiqueta({ texto }: { texto: string }) {
-  const c = useColors()
-  return (
-    <View style={{ backgroundColor: c.surfaceAlt, borderRadius: radii.estado, paddingHorizontal: space[3], paddingVertical: space[1] }}>
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.filaCompacta, ...importe, color: c.text }}>{texto}</Text>
     </View>
   )
 }
