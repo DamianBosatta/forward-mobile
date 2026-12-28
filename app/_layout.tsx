@@ -135,7 +135,7 @@ function RootLayoutNav() {
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { GlobalErrorBoundary, ToastProvider } from '@/core/ui'
-import { AvisoGuardarAntesDeSalirHost } from '@/core/ui/fw'
+import { AvisoDeAppHost, AvisoGuardarAntesDeSalirHost } from '@/core/ui/fw'
 
 export function ErrorBoundary(props: any) {
   return <GlobalErrorBoundary {...props} />
@@ -193,6 +193,7 @@ function RootLayout() {
                 <RootLayoutNav />
               </GuardiaDeVersion>
               <AvisoGuardarAntesDeSalirHost />
+              <AvisoDeAppHost />
               <HojaIniciarJornada />
             </BottomSheetModalProvider>
           </ToastProvider>
