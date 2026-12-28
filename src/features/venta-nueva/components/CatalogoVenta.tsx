@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { space, typeScale, useColors } from '@/libs/theme'
 import { CampoBuscador, Notice } from '@/core/ui/fw'
 import { conexionDeBooleano, type ConexionStockVivo } from '@/core/realtime/stockEnVivo'
 import { IndicadorConexionStock } from '@/core/realtime/IndicadorConexionStock'
@@ -124,7 +124,8 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
     <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1, backgroundColor: c.bg }}>
       <View testID="catalogo-encabezado" style={compacto
         ? { paddingTop: insets.top, backgroundColor: c.topBar }
-        : { paddingHorizontal: space[3], paddingTop: space[3], paddingBottom: space[2], gap: space[3], backgroundColor: c.bg }}>
+        // Phone: tight, as in the approved mock-up, to give the list back what the stacked cart footer takes.
+        : { paddingHorizontal: space[3], paddingTop: isTablet ? space[3] : 0, paddingBottom: isTablet ? space[2] : space[1], gap: isTablet ? space[3] : space[2], backgroundColor: c.bg }}>
         <CampoBuscador
           value={busqueda}
           onChangeText={setBusqueda}
@@ -138,7 +139,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
               <ArrowLeft size={22} color={c.onTopBarStrong} />
             </Pressable>
           ) : undefined}
-          style={compacto ? { height: 56, paddingLeft: space[1], paddingRight: space[1] } : { height: 48, borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingLeft: space[4] }}
+          style={compacto ? { height: 56, paddingLeft: space[1], paddingRight: space[1] } : { height: 48 }}
         >
           <Pressable accessibilityRole="button" accessibilityLabel="Escanear código de barras" onPress={() => setEscaneando(true)} android_ripple={{ color: c.surfaceAlt }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <ScanBarcode size={22} color={compacto ? c.onTopBarStrong : c.text} />
@@ -155,7 +156,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           </ScrollView>
         )}
         {compacto ? null : (
-          <View testID="catalogo-conteo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+          <View testID="catalogo-conteo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], marginTop: isTablet ? undefined : -space[1] }}>
             <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Mostrando ${productos.length} de ${Math.max(totalVendible, productos.length)}`}</Text>
             {estadoConexion === undefined ? null : <IndicadorConexionStock estado={estadoConexion} />}
           </View>
