@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { StrictMode } from 'react'
 import fs from 'fs'
 import path from 'path'
-import { AccessibilityInfo, Alert, Modal, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Alert, Modal, Platform, StyleSheet, Text } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { avisar } from '@/core/avisos/avisar'
 import { logger } from '@/core/utils/logger'
@@ -22,6 +22,13 @@ const tocar = (texto: string) => fireEvent.press(screen.getByRole('button', { na
 const botones = () => screen.queryAllByRole('button').map((b) => b.props.accessibilityLabel)
 const atras = () => act(() => { screen.UNSAFE_getByType(Modal).props.onRequestClose() })
 
+/** Jest corre como iPhone en este repo: cada `describe` fija la suya, y se devuelve aunque la prueba falle. */
+function enPlataforma(cual: 'android' | 'ios') {
+  let os: { restore: () => void }
+  beforeEach(() => { os = jest.replaceProperty(Platform, 'OS', cual) })
+  afterEach(() => os.restore())
+}
+
 beforeEach(() => {
   jest.useFakeTimers()
   jest.spyOn(Alert, 'alert').mockImplementation(() => {})
@@ -34,6 +41,7 @@ afterEach(() => {
 })
 
 describe.each([['light', 390], ['dark', 390], ['light', 1024], ['dark', 1024]] as const)('avisar con el anfitrión montado (%s, %i)', (modo, ancho) => {
+  enPlataforma('android')
   beforeEach(() => {
     mockAncho = ancho
     useThemeStore.setState({ mode: modo })
@@ -160,6 +168,8 @@ describe.each([['light', 390], ['dark', 390], ['light', 1024], ['dark', 1024]] a
 })
 
 describe('avisar y el árbol de la app', () => {
+  enPlataforma('android')
+
   it.each([
     [['Solo título']],
     [['Título', 'Mensaje']],
@@ -185,4 +195,122 @@ describe('avisar y el árbol de la app', () => {
     const layout = fs.readFileSync(path.join(__dirname, '../../../../app/_layout.tsx'), 'utf8')
     expect(layout).toMatch(/<\/GuardiaDeVersion>[\s\S]*<AvisoDeAppHost \/>[\s\S]*<\/BottomSheetModalProvider>/)
   })
+})
+
+describe('un aviso igual a uno abierto o en espera', () => {
+  enPlataforma('android')
+
+  const TITULO = '¿Convertir en pedido?'
+  const pedir = (convertir: () => void, onDismiss?: () => void) => avisar(TITULO, 'Pasa a pedido y reserva stock.', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Convertir', onPress: convertir },
+  ], onDismiss && { cancelable: true, onDismiss })
+
+  it.each([['normal', React.Fragment], ['StrictMode', StrictMode]])('un doble toque muestra una sola ventana y corre la acción una vez (%s)', (_modo, Envoltura) => {
+    const convertir = jest.fn()
+    const descartes = [jest.fn(), jest.fn()]
+    let toques = 0
+    render(<Envoltura><Text onPress={() => pedir(convertir, descartes[toques++])}>abrir</Text><AvisoDeAppHost /></Envoltura>)
+    const abrir = screen.getByText('abrir')
+    // Los dos toques llegan antes de que la ventana tape la pantalla.
+    act(() => { abrir.props.onPress(); abrir.props.onPress() })
+    expect(screen.getAllByText(TITULO)).toHaveLength(1)
+    // El que se descarta avisa a quien lo pidió, una vez; el que quedó abierto todavía no.
+    expect(descartes.map((d) => d.mock.calls.length)).toEqual([0, 1])
+
+    tocar('Convertir')
+    pasarPausa()
+    expect(screen.queryByText(TITULO)).toBeNull()
+    expect(convertir).toHaveBeenCalledTimes(1)
+    expect(descartes.map((d) => d.mock.calls.length)).toEqual([0, 1])
+    expect(Alert.alert).not.toHaveBeenCalled()
+  })
+
+  it('pedido de nuevo después de cerrar el primero, vuelve a mostrarse', () => {
+    const convertir = jest.fn()
+    const onDismiss = jest.fn()
+    render(<AvisoDeAppHost />)
+    act(() => pedir(convertir, onDismiss))
+    tocar('Cancelar')
+    // Todavía en la pausa: el primero ya se cerró, así que este no es un repetido.
+    act(() => pedir(convertir, onDismiss))
+    pasarPausa()
+    expect(screen.getByText(TITULO)).toBeTruthy()
+    tocar('Convertir')
+    expect(convertir).toHaveBeenCalledTimes(1)
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('tampoco se repite uno que está esperando detrás de otro', () => {
+    render(<AvisoDeAppHost />)
+    act(() => { avisar('Info'); avisar('Sin señal'); avisar('Sin señal') })
+    tocar('OK')
+    pasarPausa()
+    expect(screen.getByText('Sin señal')).toBeTruthy()
+    tocar('OK')
+    pasarPausa()
+    expect(screen.queryByText('Sin señal')).toBeNull()
+  })
+
+  it.each([
+    ['el título', ['Otro', 'Mensaje', [{ text: 'Ir' }]]],
+    ['el mensaje', ['Título', 'Otro', [{ text: 'Ir' }]]],
+    ['el texto de un botón', ['Título', 'Mensaje', [{ text: 'Otro' }]]],
+  ] as const)('si cambia %s, es otro aviso y espera su turno', (_que, args) => {
+    render(<AvisoDeAppHost />)
+    act(() => { avisar('Título', 'Mensaje', [{ text: 'Ir' }]); avisar(...(args as unknown as Parameters<typeof avisar>)) })
+    tocar('Ir')
+    pasarPausa()
+    expect(screen.getByText(args[0])).toBeTruthy()
+    expect(screen.getByText(args[1])).toBeTruthy()
+    expect(botones()).toEqual([args[2][0].text])
+  })
+})
+
+describe('la cola cuando cambia lo de alrededor', () => {
+  enPlataforma('android')
+
+  it.each([['se desmonta', true], ['sigue montada', false]])('regla 8: la cola avanza y corre sus botones si la pantalla que pidió %s', (_como, desmonta) => {
+    const quitar = jest.fn()
+    const pedir = () => { avisar('Info'); avisar('¿Quitar?', undefined, [{ text: 'Quitar', onPress: quitar }]) }
+    // El primer nodo queda fijo: si es el que se va, la librería de pruebas ignora los toques.
+    const arbol = (conPantalla: boolean) => <><Text>raíz</Text>{conPantalla ? <Text onPress={pedir}>abrir</Text> : null}<AvisoDeAppHost /></>
+    const vista = render(arbol(true))
+    fireEvent.press(screen.getByText('abrir'))
+    if (desmonta) vista.rerender(arbol(false))
+    expect(screen.getByText('Info')).toBeTruthy()
+    expect(screen.queryByText('¿Quitar?')).toBeNull()
+    tocar('OK')
+    expect(screen.queryByText('Info')).toBeNull()
+    pasarPausa()
+    tocar('Quitar')
+    expect(quitar).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('¿Quitar?')).toBeNull()
+  })
+})
+
+describe('avisar en iPhone', () => {
+  enPlataforma('ios')
+
+  it('usa el aviso nativo con los mismos argumentos aunque haya anfitrión, sin ventana de la app', () => {
+    const args: Parameters<typeof avisar> = ['¿Anular?', 'No se puede deshacer.', [{ text: 'Anular', style: 'destructive', onPress: jest.fn() }], { cancelable: true, onDismiss: jest.fn() }]
+    render(<AvisoDeAppHost />)
+    disparar(...args)
+    expect((Alert.alert as jest.Mock).mock.calls).toEqual([args])
+    expect(screen.queryByText('¿Anular?')).toBeNull()
+    expect(screen.UNSAFE_queryByType(Modal)).toBeNull()
+  })
+
+  it('la plataforma se mira en cada llamada, no al montar', () => {
+    render(<AvisoDeAppHost />)
+    disparar('En iPhone')
+    jest.replaceProperty(Platform, 'OS', 'android')
+    disparar('En Android')
+    expect((Alert.alert as jest.Mock).mock.calls).toEqual([['En iPhone']])
+    expect(screen.getByText('En Android')).toBeTruthy()
+  })
+})
+
+it('la plataforma fijada por un bloque no pasa al siguiente', () => {
+  expect(Platform.OS).toBe('ios')
 })

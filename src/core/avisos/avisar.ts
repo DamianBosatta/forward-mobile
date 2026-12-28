@@ -1,4 +1,4 @@
-import { Alert } from 'react-native'
+import { Alert, Platform } from 'react-native'
 
 /** Lo mismo que recibe el aviso nativo: `(título, mensaje?, botones?, opciones?)`. */
 export type ArgumentosDeAviso = Parameters<typeof Alert.alert>
@@ -15,9 +15,10 @@ export function registrarAnfitrionDeAvisos(a: AnfitrionDeAvisos): () => void {
 
 /**
  * El aviso de la app, llamable desde cualquier lado (también `.ts` sin pantalla). Se usa igual que `Alert.alert`; si no
- * hay anfitrión montado (tests, o antes de montar) cae al aviso nativo con los mismos argumentos.
+ * hay anfitrión montado (tests, o antes de montar) cae al aviso nativo con los mismos argumentos. En iPhone siempre va el
+ * nativo: la ventana de la app es solo para Android.
  */
 export function avisar(...args: ArgumentosDeAviso): void {
-  if (anfitrion) anfitrion(...args)
+  if (anfitrion && Platform.OS !== 'ios') anfitrion(...args)
   else Alert.alert(...args)
 }

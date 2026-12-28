@@ -15,6 +15,11 @@ const PAUSA_ENTRE_AVISOS = 300
 const ORDEN = ['destructive', 'default', 'cancel'] as const
 const VARIANTE: Record<(typeof ORDEN)[number], ButtonVariant> = { destructive: 'peligro', default: 'primario', cancel: 'secundario' }
 
+const botonesDe = ([, , botones]: ArgumentosDeAviso): AlertButton[] => (botones?.length ? botones : [{ text: 'OK' }])
+
+/** Lo que se lee en la ventana: dos avisos con el mismo texto son el mismo pedido (un doble toque). */
+const textoDe = (args: ArgumentosDeAviso) => JSON.stringify([args[0] ?? '', args[1] ?? '', botonesDe(args).map((b) => b.text ?? 'OK')])
+
 /** Lo que haga un botón no puede trabar la ventana ni la cola; si falla, queda registrado. */
 function correr(hacer?: AlertButton['onPress']) {
   const registrar = (e: unknown) => logger.error(e)
@@ -27,16 +32,22 @@ function correr(hacer?: AlertButton['onPress']) {
 
 /**
  * La ventana de los avisos de `avisar()`. Se monta una sola vez en `app/_layout.tsx`, fuera del navegador, así el aviso
- * sigue aunque cambie la pantalla. Los que llegan con uno abierto esperan y salen en orden.
+ * sigue aunque cambie la pantalla. Los que llegan con uno abierto esperan y salen en orden; uno igual a otro sin cerrar
+ * se descarta y corre su `onDismiss`.
  */
 export function AvisoDeAppHost() {
   const [cola, setCola] = useState<Aviso[]>([])
   const [enPausa, setEnPausa] = useState(false)
   const ultimoId = useRef(0)
+  /** Los sin cerrar, al día en el momento: dos pedidos seguidos llegan antes de que `cola` se actualice. */
+  const pendientes = useRef<Aviso[]>([])
 
   useEffect(() => registrarAnfitrionDeAvisos((...args) => {
+    const texto = textoDe(args)
+    if (pendientes.current.some((a) => textoDe(a.args) === texto)) return correr(args[3]?.onDismiss)
     ultimoId.current += 1
     const aviso = { id: ultimoId.current, args, cerrado: false }
+    pendientes.current.push(aviso)
     setCola((c) => [...c, aviso])
   }), [])
 
@@ -47,7 +58,7 @@ export function AvisoDeAppHost() {
   }, [enPausa])
 
   const aviso = enPausa ? undefined : cola[0]
-  const [titulo, mensaje, botones, opciones] = aviso?.args ?? ['']
+  const [titulo, mensaje, , opciones] = aviso?.args ?? ['']
 
   useEffect(() => {
     if (aviso) AccessibilityInfo.announceForAccessibility(aviso.args.slice(0, 2).filter(Boolean).join('. '))
@@ -59,12 +70,13 @@ export function AvisoDeAppHost() {
   const cerrar = (hacer?: AlertButton['onPress']) => {
     if (aviso.cerrado) return
     aviso.cerrado = true
+    pendientes.current = pendientes.current.filter((a) => a !== aviso)
     setCola((c) => c.slice(1))
     setEnPausa(true)
     correr(hacer)
   }
 
-  const lista: AlertButton[] = botones?.length ? botones : [{ text: 'OK' }]
+  const lista = botonesDe(aviso.args)
   // Por grupos y no con `sort`: dentro de un mismo estilo queda el orden en que se pasaron.
   const ordenados = ORDEN.flatMap((estilo) => lista.filter((b) => (b.style ?? 'default') === estilo))
   const destructivo = lista.some((b) => b.style === 'destructive')
