@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Field, enmascararFecha } from '@/core/ui/fw'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ALICUOTAS, type FormComprobante, type Letra } from '../lib/comprobante'
 
 const LETRAS: Letra[] = ['A', 'B', 'C']
@@ -17,10 +17,11 @@ function Opciones<T extends string>({ etiqueta, opciones, valor, onCambio }: {
       <View accessibilityRole="radiogroup" accessibilityLabel={etiqueta} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {opciones.map((o) => {
           const sel = o.value === valor
+          const marca = marcaDePastilla(c, sel)
           return (
             <Pressable key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: sel }} onPress={() => onCambio(o.value)}
-              style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.boton, borderWidth: 1, borderColor: sel ? c.brand : c.border, backgroundColor: sel ? c.brandSoft : c.surface }}>
-              <Text style={[typeScale.secundario, { color: sel ? c.brandInk : c.text }]}>{o.label}</Text>
+              style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, ...marca.caja }}>
+              <Text style={[typeScale.secundario, { color: marca.texto }]}>{o.label}</Text>
             </Pressable>
           )
         })}
@@ -36,7 +37,7 @@ function Opciones<T extends string>({ etiqueta, opciones, valor, onCambio }: {
 export function ComprobanteCampos({ form, onCambio }: { form: FormComprobante; onCambio: (f: FormComprobante) => void }) {
   const c = useColors()
   const set = (cambio: Partial<FormComprobante>) => onCambio({ ...form, ...cambio })
-  const tarjeta = { gap: space[3], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface } as const
+  const tarjeta = { gap: space[3], padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface } as const
   const titulo = (t: string) => <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{t}</Text>
   // Los campos de una fila se alinean arriba: si uno lleva ayuda o error, el de al lado no se estira.
   const fila = { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] } as const

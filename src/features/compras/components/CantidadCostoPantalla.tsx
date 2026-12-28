@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { Package, Trash2 } from 'lucide-react-native'
 import { Image as ExpoImage } from 'expo-image'
-import { importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import { Button, Field, Notice, PieFijo, Segmented, TopBar, formatImporte } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
@@ -42,7 +42,6 @@ export function CantidadCostoPantalla(props: Props) {
 function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: LineaCompra }) {
   const c = useColors()
   const teclado = useRellenoTeclado()
-  const sombra = useSombraTarjeta()
   const { data: ficha } = useProducto(linea.productoId)
   const [unidad, setUnidad] = useState(linea.unidad)
   const [cantidadTexto, setCantidadTexto] = useState(numeroCompleto(linea.cantidad))
@@ -100,13 +99,13 @@ function Contenido({ linea, onClose, onListo, onQuitar }: Props & { linea: Linea
               <Redondo c={c} label="−" a11y="Restar" onPress={() => sumar(-1)} />
               <TextInput accessibilityLabel={plural} keyboardType="decimal-pad" value={cantidadTexto} onChangeText={setCantidadTexto}
                 accessibilityHint={errorCantidad ?? undefined}
-                style={{ ...typeScale.cuerpoDestacado, ...importe, flex: 1, height: 48, textAlign: 'center', borderRadius: radii.campo, borderWidth: cantidadInvalida ? 2 : 1, borderColor: cantidadInvalida ? c.danger : c.border, backgroundColor: c.surface2, color: c.text }} />
+                style={{ ...typeScale.cuerpoDestacado, ...importe, flex: 1, height: 48, textAlign: 'center', borderRadius: radii.entradaDeTexto, borderWidth: cantidadInvalida ? 2 : 1, borderColor: cantidadInvalida ? c.danger : c.border, backgroundColor: c.surface2, color: c.text }} />
               <Redondo c={c} label="+" a11y="Sumar" onPress={() => sumar(1)} />
             </View>
             {errorCantidad ? <Text style={{ ...typeScale.secundario, color: c.chip.anulado.text, textAlign: 'center' }}>{errorCantidad}</Text>
               : unidad !== 'Unidad' && unidades !== null ? <Text style={{ ...secundario, textAlign: 'center' }}>{`= ${mostrarNumero(unidades)} unidades`}</Text> : null}
 
-            <View style={{ gap: space[3], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, ...sombra, backgroundColor: c.surface }}>
+            <View style={{ gap: space[3], padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
               <Text style={{ ...typeScale.seccion, color: c.text }}>Costo</Text>
               <Field label="Costo por unidad ($)" keyboardType="decimal-pad" alignRight value={costoTexto} onChangeText={setCostoTexto}
                 placeholder="Falta el costo" invalid={costo === null}

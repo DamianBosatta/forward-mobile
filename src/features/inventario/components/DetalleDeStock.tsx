@@ -35,7 +35,7 @@ function Dato({ label, valor, ultimo }: { label: string; valor: string; ultimo?:
 
 function Caja({ children }: { children: React.ReactNode }) {
   const c = useColors()
-  return <View style={{ borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, paddingHorizontal: space[3] }}>{children}</View>
+  return <View style={{ borderRadius: radii.tarjetaPlana, backgroundColor: c.surfaceAlt, paddingHorizontal: space[3] }}>{children}</View>
 }
 
 /** Alícuota, peso y umbral propio de COT, de la ficha del producto (web DatosFiscales). */
@@ -120,7 +120,7 @@ export function DetalleDeStock({ item, onCerrar, veCostos }: Props) {
           </View>
         </View>
 
-        <View style={{ alignItems: 'center', gap: space[1], padding: space[4], borderRadius: radii.tarjeta, backgroundColor: c.bg }}>
+        <View style={{ alignItems: 'center', gap: space[1], padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surfaceAlt }}>
           <Text style={[typeScale.etiqueta, { color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.8 }]}>Stock Físico</Text>
           <Text
             accessibilityLabel={`Stock real: ${mostrarNumero(item.cantidadActual)} unidades`}

@@ -113,7 +113,7 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
           value={llegadas[d.id]} onChangeText={(t) => setLlegadas({ ...llegadas, [d.id]: t })} keyboardType="decimal-pad" selectTextOnFocus
           style={[typeScale.cuerpoDestacado, importe, {
             minHeight: 44, paddingHorizontal: space[2], textAlign: 'right', color: c.text, backgroundColor: c.surface2,
-            borderRadius: radii.campo, borderWidth: falla ? 2 : 1, borderColor: falla ? c.danger : c.border,
+            borderRadius: radii.entradaDeTexto, borderWidth: falla ? 2 : 1, borderColor: falla ? c.danger : c.border,
           }]}
         />
         {falla && conError ? <Text style={[typeScale.secundario, { color: c.chip.anulado.text }]}>{MENSAJE_LLEGADA[falla]}</Text> : null}
@@ -150,7 +150,7 @@ export function RecibirCompra({ compra, onVolver, onHecho, onConflicto }: Props)
     )
   }
 
-  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }
+  const tarjeta = { gap: space[2], padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

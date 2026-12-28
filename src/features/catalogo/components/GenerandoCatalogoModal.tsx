@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Modal, Text, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { FileText } from 'lucide-react-native'
-import { maxFontScale, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Button, Progress } from '@/core/ui/fw'
 
@@ -70,7 +70,6 @@ export const MODAL_FADE_MS = 300
  */
 export function GenerandoCatalogoModal({ visible, totalProductos, progreso, onCancel }: Props) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const { isLarge } = useResponsive()
   const segundos = useSegundos(visible)
 
@@ -89,12 +88,11 @@ export function GenerandoCatalogoModal({ visible, totalProductos, progreso, onCa
           style={{
             width: '100%',
             maxWidth: isLarge ? 480 : 400,
-            backgroundColor: c.bg,
-            borderRadius: radii.tarjetaGrande,
+            backgroundColor: c.surface,
+            borderRadius: radii.ventana,
             padding: space[6],
             gap: space[4],
             alignItems: 'center',
-            ...sombra,
           }}
         >
           <IconoQueLatE />

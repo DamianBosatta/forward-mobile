@@ -43,7 +43,7 @@ export function HeroSaldo({ saldo, vencido, diasDeudaMasVieja, tope, disponible,
   return (
     <View
       testID="hero-saldo"
-      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}
+      style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], gap: space[3] }}
     >
       <View accessible accessibilityLabel={accessibilityLabel}>
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{rotulo}</Text>
@@ -99,7 +99,7 @@ export function SaldosPorCuenta({ tst, normal }: { tst: number; normal: number }
     <View
       accessible
       accessibilityLabel={`${paraElLector}: ${formatImporte(valor)}`}
-      style={{ flex: 1, minWidth: 0, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila, padding: space[4], gap: 2 }}
+      style={{ flex: 1, minWidth: 0, backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4], gap: 2 }}
     >
       <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{etiqueta}</Text>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(valor)}</Text>

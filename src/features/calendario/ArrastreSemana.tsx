@@ -166,7 +166,7 @@ export function TarjetaArrastrable({ evento, arrastre, onAbrir, onReprogramar, o
     <View style={{ gap: space[1] }}>
       {tarjeta}
       {motivo ? (
-        <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.surface, borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, padding: space[3], gap: space[2] }}>
+        <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[3], gap: space[2] }}>
           <Pressable
             accessibilityRole="button"
             accessibilityHint="Cierra el aviso"
@@ -196,7 +196,7 @@ export function TarjetaLevantada({ arrastre }: { arrastre: Arrastre }) {
     <Animated.View
       testID="tarjeta-levantada"
       pointerEvents="none"
-      style={[{ position: 'absolute', left: space[6], right: space[6], backgroundColor: c.surface, borderRadius: radii.fila, padding: space[4], gap: space[1], transform: [{ scale: quieto ? 1 : 1.03 }], ...sombra }, estilo]}
+      style={[{ position: 'absolute', left: space[6], right: space[6], backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4], gap: space[1], transform: [{ scale: quieto ? 1 : 1.03 }], ...sombra }, estilo]}
     >
       {arrastre.levantado.destino && arrastre.levantado.destino < arrastre.hoy ? (
         <Text accessibilityLiveRegion="polite" style={{ ...typeScale.etiqueta, color: c.text }}>Día pasado</Text>
