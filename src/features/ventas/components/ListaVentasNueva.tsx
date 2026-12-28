@@ -17,7 +17,7 @@ import { agruparPorDia, entregaDe, horaDe } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ListaBorradores } from './ListaBorradores'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useTituloConAccion } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
@@ -83,6 +83,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
         {...clienteDe(v)}
         hora={horaDe(v.fecha)}
         detalle={pieDe(v)}
+        pieCompleto
         importe={v.totalAmount}
         chip={chipForEstado('venta', v.estado)}
         onPress={() => onAbrir(v.id)}
@@ -93,7 +94,8 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
 
 /** Lista de ventas con el formato nuevo (láminas Ventas y TabVentas). Detrás del switch de la venta nueva. */
 export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
-  const espacioBajoLista = useEspacioBajoLaAccion('ventas', space[12] * 2 + useInsetInferior())
+  const espacioBajoLista = space[12] * 2 + useInsetInferior()
+  const tituloConAccion = useTituloConAccion('ventas', 'Ventas')
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -222,16 +224,14 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title="Ventas" leading={leading} />
+      {/* On a phone "Nueva venta" is the centre button of the bottom bar; on a tablet it sits here, beside the title. */}
+      <TopBar title="Ventas" leading={leading} campo={tituloConAccion} />
       {isTabletLandscape ? null : selector}
       <TwoPane
         list={
           <View style={{ flex: 1 }}>
             {isTabletLandscape ? selector : null}
             {esBorradores ? listaBorradores : listaVentas}
-            {/* En teléfono "Nueva venta" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá,
-                en el panel de la lista: no tapa el detalle de la venta abierta. */}
-            <AccionPrincipalFab seccion="ventas" />
           </View>
         }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}

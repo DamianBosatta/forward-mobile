@@ -7,8 +7,16 @@ import { PressableFx } from './PressableFx'
 
 /** Diámetro del botón central: spec FWD (`.tcenter .cb`, 84). */
 export const DIAMETRO_NUEVA_VENTA = 84
-/** Alto de la barra inferior cuando lleva el botón central: botón + aire, todo dentro de sus límites (Android no entrega toques fuera del padre). */
-export const ALTO_BARRA_CON_CENTRO = 100
+const PADDING_ETIQUETA = 2
+/** How far above the bar's bottom edge the circle starts (`BottomBar`: 12 of air minus the 9 the circle sticks out below the pill). */
+const BASE_DEL_CIRCULO = 3
+/** Label height at the largest font scale the app allows. */
+const ALTO_ETIQUETA = Math.ceil(typeScale.etiqueta.lineHeight * maxFontScale) + PADDING_ETIQUETA * 2
+/**
+ * Height of the bottom bar with the centre button: circle and label both inside it. The label must not stick out over
+ * the list above (it hid amounts), and Android gives no touches outside the parent.
+ */
+export const ALTO_BARRA_CON_CENTRO = BASE_DEL_CIRCULO + DIAMETRO_NUEVA_VENTA + space[1] + ALTO_ETIQUETA
 
 /** Token `halo` de la spec §6: anillo que crece de 0.9 a 1.5 y se apaga, 1.8 s, infinito. */
 export const HALO = { desde: 0.9, hasta: 1.5, opacidadInicial: 0.45, duracion: 1800 } as const
@@ -57,7 +65,7 @@ export function NuevaVentaCentral({ onPress, label = 'Nueva venta' }: Props) {
         testID="nueva-venta-etiqueta"
         style={{ position: 'absolute', bottom: DIAMETRO_NUEVA_VENTA + space[1], left: -space[12], right: -space[12], alignItems: 'center' }}
       >
-        <View style={{ paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radii.pastilla, backgroundColor: c.surface }}>
+        <View style={{ paddingHorizontal: space[2], paddingVertical: PADDING_ETIQUETA, borderRadius: radii.pastilla, backgroundColor: c.surface }}>
           <Text numberOfLines={1} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.etiqueta, color: c.text }}>
             {label}
           </Text>

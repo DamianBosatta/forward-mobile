@@ -45,6 +45,7 @@ describe.each(Object.keys(themeColors) as Array<keyof typeof themeColors>)('Pedi
     expect(screen.getByText('Pedido A00417')).toBeTruthy()
     expect(screen.getByText('Juan B. Justo 6376')).toBeTruthy()
     expect(screen.queryByText('No se pudieron cargar las líneas del pedido.')).toBeNull()
+    expect(screen.getByText('Los productos de este pedido se ven en la web.')).toBeTruthy()
     expect(urls().some((u) => u.includes('/Ventas/'))).toBe(false)
   })
 
@@ -52,6 +53,8 @@ describe.each(Object.keys(themeColors) as Array<keyof typeof themeColors>)('Pedi
     permisos({ module: 'MOD_VENTAS', canRead: true })
     pintar()
     await waitFor(() => expect(screen.getByText('Dejar en portería.')).toBeTruthy())
+    expect(screen.getByText('Lavandina Ayudín Clásica 2 L')).toBeTruthy()
+    expect(screen.queryByText('Los productos de este pedido se ven en la web.')).toBeNull()
     expect(urls().filter((u) => u.endsWith('/Ventas/v1'))).toHaveLength(1)
   })
 
