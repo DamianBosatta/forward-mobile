@@ -34,14 +34,14 @@ it('cada fila lleva las iniciales de la razón social, como la de Clientes', asy
   expect(within(fila).getByText('ID')).toBeTruthy()
 })
 
-it('las filas van sueltas: cada una con su radio de fila y sin separador', async () => {
+it('las filas van sueltas: cada una con su radio de tarjeta y sin separador', async () => {
   get.mockResolvedValue(pagina([proveedor(), proveedor({ id: 'p2', razonSocial: 'Limpieza Norte SRL' })], 2))
   renderConQuery(<ProveedoresScreen />)
 
   const primera = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
   const ultima = screen.getByRole('button', { name: /^Limpieza Norte SRL/ })
-  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.fila })
-  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.fila })
+  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.tarjetaPlana })
+  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.tarjetaPlana })
   expect(estilo(primera).borderBottomWidth ?? 0).toBe(0)
 })
 
@@ -52,7 +52,7 @@ it('MC-13: "Nueva compra" es un botón redondeado con ícono y el texto "Comprar
   const comprar = screen.getByLabelText('Nueva compra')
   expect(within(comprar).getByText('Comprar')).toBeTruthy()
   expect(estilo(comprar).minHeight).toBeGreaterThanOrEqual(48)
-  expect(estilo(comprar).borderRadius).toBe(radii.boton)
+  expect(estilo(comprar).borderRadius).toBe(radii.botonRecto)
   await userEvent.press(comprar)
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva')
   expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/(tabs)/proveedores/[id]' }))

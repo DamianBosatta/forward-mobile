@@ -15,11 +15,11 @@ describe.each(TEMAS)('TarjetaPedidoTablero (%s)', (tema) => {
   const c = themeColors[tema]
   const tarjeta = () => estilo(screen.getByTestId('tarjeta-v1'))
 
-  it('S8: empacado va en el verde de "bien", con tilde y el bloque de piezas neutro', () => {
+  it('S8: empacado va en el verde de "hecho", con tilde y el bloque de piezas neutro', () => {
     render(<TarjetaPedidoTablero venta={VENTA} hoy="2026-12-26" onAbrir={jest.fn()} opciones={{ hecho: true, mostrarPiezas: true, mostrarHoja: true }} />)
-    expect(tarjeta().backgroundColor).toBe(c.success)
+    expect(tarjeta().backgroundColor).toBe(c.hechoFill)
     expect(screen.getAllByTestId('tarjeta-hecha', { includeHiddenElements: true }).length).toBeGreaterThan(0)
-    expect(estilo(screen.getByText('Tarantino 1898')).color).toBe(c.onState)
+    expect(estilo(screen.getByText('Tarantino 1898')).color).toBe(c.onHecho)
     expect(estilo(screen.getByText('2 piezas')).color).toBe(c.text)
     expect(estilo(screen.getByTestId('bloque-piezas')).backgroundColor).toBe(c.surface)
   })

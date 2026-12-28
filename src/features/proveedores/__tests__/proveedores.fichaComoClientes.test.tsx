@@ -38,11 +38,12 @@ beforeEach(() => {
 })
 
 describe('hero de saldo (frame 5)', () => {
-  it('lo que se le debe va en la tarjeta neutra con línea fina de la ficha del proveedor, con su etiqueta', async () => {
+  it('lo que se le debe va en la tarjeta neutra sin borde de la ficha del proveedor, con su etiqueta', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
 
     const hero = await screen.findByTestId('hero-saldo')
-    expect(estilo(hero)).toMatchObject({ backgroundColor: themeColors.light.surface, borderWidth: 1, borderColor: themeColors.light.border })
+    expect(estilo(hero)).toMatchObject({ backgroundColor: themeColors.light.surface })
+    expect(estilo(hero).borderWidth ?? 0).toBe(0)
     expect(within(hero).getByLabelText('Le debemos $ 710.430,00')).toBeTruthy()
     expect(within(hero).getByText('Le debemos')).toBeTruthy()
     expect(within(hero).queryByText('Saldo')).toBeNull()

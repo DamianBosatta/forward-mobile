@@ -36,15 +36,15 @@ it('cada fila lleva las iniciales de la dirección en lugar del radio de la vent
   expect(within(fila).getByText('DV')).toBeTruthy()
 })
 
-it('cada fila es una tarjeta propia con el radio de fila', async () => {
+it('cada fila es una tarjeta propia con el radio de tarjeta', async () => {
   get.mockResolvedValue(pagina([clienteDeLista({ id: 'a', direccion: 'Av. del Valle 89' }), clienteDeLista({ id: 'b', direccion: 'Alsina 20' })], 2))
   renderConQuery(<ClientesScreen />)
 
   // El orden lo da el servidor (OrdenarPor=Direccion): la lista no reordena.
   const primera = await screen.findByRole('button', { name: /^Av\. del Valle 89/ })
   const ultima = screen.getByRole('button', { name: /^Alsina 20/ })
-  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.fila, marginBottom: 8 })
-  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.fila, marginBottom: 0 })
+  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.tarjetaPlana, marginBottom: 8 })
+  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.tarjetaPlana, marginBottom: 0 })
 })
 
 it('cartera de otro vendedor: el candado dice "Saldo reservado" con texto, no solo para el lector de pantalla', async () => {

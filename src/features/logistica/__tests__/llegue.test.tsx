@@ -40,10 +40,10 @@ describe.each(['light', 'dark'] as const)('pantalla Llegué (%s)', (tema) => {
     await userEvent.press(screen.getByLabelText('No pude entregar'))
     expect(onNo).toHaveBeenCalledTimes(1)
     expectMinHeight(screen.getByLabelText('Entregué todo'), 72)
-    // Dirección C: el secundario es `surface` con línea fina `borderStrong`; el texto va en `text`.
+    // El secundario es el botón compartido: relleno gris `surfaceAlt` sin borde; el texto va en `text`.
     expectMinHeight(screen.getByLabelText('No pude entregar'), 64)
-    expect(estilo(screen.getByLabelText('No pude entregar')).backgroundColor).toBe(themeColors[tema].surface)
-    expect(estilo(screen.getByLabelText('No pude entregar')).borderColor).toBe(themeColors[tema].borderStrong)
+    expect(estilo(screen.getByLabelText('No pude entregar')).backgroundColor).toBe(themeColors[tema].surfaceAlt)
+    expect(estilo(screen.getByLabelText('No pude entregar')).borderWidth ?? 0).toBe(0)
   })
 })
 
@@ -76,10 +76,10 @@ describe('encabezado de "Llegué"', () => {
 })
 
 describe('Button size', () => {
-  it('md mide al menos 48 y xl al menos 72; ninguno fija el alto', () => {
+  it('md mide al menos 56 y xl al menos 72; ninguno fija el alto', () => {
     conTema('light')
     render(<><Button label="Normal" onPress={jest.fn()} /><Button label="Grande" size="xl" onPress={jest.fn()} /></>)
-    expectMinHeight(screen.getByLabelText('Normal'), 48)
+    expectMinHeight(screen.getByLabelText('Normal'), 56)
     expectMinHeight(screen.getByLabelText('Grande'), 72)
   })
 

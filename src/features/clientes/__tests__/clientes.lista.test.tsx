@@ -274,7 +274,7 @@ describe('lista de clientes como el diseño (D6c)', () => {
 
     const fila = await screen.findByRole('button', { name: /Av\. del Valle 89/ })
     const estilo = StyleSheet.flatten(fila.props.style)
-    expect(estilo.borderRadius).toBe(radii.fila)
+    expect(estilo.borderRadius).toBe(radii.tarjetaPlana)
     expect(estilo.borderColor).toBe('transparent')
     expect(estilo.shadowOpacity).toBeUndefined()
     expect(estilo.elevation).toBeUndefined()

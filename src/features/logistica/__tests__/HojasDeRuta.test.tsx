@@ -100,11 +100,12 @@ describe.each(['light', 'dark'] as const)('Hojas de ruta: receta FWD (%s)', (mod
 
   const c = themeColors[modo]
 
-  it('cada fila es su tarjeta neutra con línea fina, con el bloque de entregas neutro', async () => {
+  it('cada fila es su tarjeta neutra sin borde, con el bloque de entregas neutro', async () => {
     mockGet.mockResolvedValue([HOJA('aaaaaaaa-1111', 'Juan Pérez', 'AB123CD', 4)])
     pintar()
     const fila = estiloDe(await screen.findByRole('button', { name: /Hoja HR-0142/ }))
-    expect(fila).toMatchObject({ borderRadius: radii.fila, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(fila).toMatchObject({ borderRadius: radii.tarjetaPlana, backgroundColor: c.surface })
+    expect(fila.borderWidth ?? 0).toBe(0)
     expect(estiloDe(screen.getByTestId('bloque-entregas')).backgroundColor).toBe(c.surfaceAlt)
     expect(estiloDe(screen.getByText('4') as never).color).toBe(c.text)
   })

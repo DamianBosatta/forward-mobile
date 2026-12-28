@@ -143,7 +143,7 @@ describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
     expect(StyleSheet.flatten(within(radio('Hacia', /^Banco Galicia/)).getByText('Banco Galicia').props.style).color).toBe(c.text)
   })
 
-  it('el dibujo de "listo" va en verde de "bien", no en el teal de marca', async () => {
+  it('el dibujo de "listo" va en el verde de "hecho", no en el color de los botones', async () => {
     renderConQuery(<Transferencia onListo={jest.fn()} />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
     await userEvent.press(radio('Desde', /^Caja de Emanuel/))
@@ -152,6 +152,7 @@ describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
     await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
 
     const listo = await screen.findByTestId('listo-icono', { includeHiddenElements: true }, ESPERA)
-    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.aviso.exito.fondo)
+    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.hechoFill)
+    expect(listo.findAll((n) => n.props.color === c.onHecho).length).toBeGreaterThan(0)
   })
 })

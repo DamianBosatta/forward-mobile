@@ -30,14 +30,14 @@ describe.each(TEMAS)('tope de escala de fuente en controles de alto fijo (%s)', 
     expect(screen.getByText('Entregar').props.maxFontSizeMultiplier).toBe(TOPE)
   })
 
-  it('Button keeps 48 / 72 as its minimum and has no fixed height, so a two-line label is not clipped', () => {
+  it('Button keeps 56 / 72 as its minimum and has no fixed height, so a two-line label is not clipped', () => {
     render(
       <>
         <Button label="Confirmar" onPress={jest.fn()} />
         <Button label="Entregar" size="xl" onPress={jest.fn()} />
       </>,
     )
-    for (const [name, alto] of [['Confirmar', 48], ['Entregar', 72]] as const) {
+    for (const [name, alto] of [['Confirmar', 56], ['Entregar', 72]] as const) {
       const caja = estilo(screen.getByRole('button', { name }))
       expect(caja.minHeight).toBe(alto)
       expect(caja.height).toBeUndefined()

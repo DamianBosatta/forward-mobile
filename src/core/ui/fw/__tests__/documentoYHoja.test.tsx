@@ -33,16 +33,16 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
   const c = themeColors[modo]
   beforeEach(() => useThemeStore.setState({ mode: modo }))
 
-  it('DocumentCard elegida: relleno suave y el mismo borde, para que nada se mueva', () => {
+  it('DocumentCard elegida: contorno de 2 px del color del texto sobre la misma superficie, para que nada se mueva', () => {
     render(<DocumentCard {...venta} seleccionado onPress={() => {}} />)
     const tarjeta = screen.getByRole('button')
-    expect(flat(tarjeta.props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: 1 })
+    expect(flat(tarjeta.props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 2, borderColor: c.text })
     expect(tarjeta.props.accessibilityState).toMatchObject({ selected: true })
   })
 
-  it('DocumentCard plana (compras) elegida: el mismo relleno suave', () => {
+  it('DocumentCard plana (compras) elegida: el mismo contorno', () => {
     render(<DocumentCard {...venta} plano seleccionado onPress={() => {}} />)
-    expect(flat(screen.getByRole('button').props.style)).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: 1 })
+    expect(flat(screen.getByRole('button').props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 2, borderColor: c.text })
   })
 
   it('DocumentCard se pinta sobre la superficie del tema', () => {
@@ -50,13 +50,13 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
     expect(flat(screen.getByRole('button').props.style).backgroundColor).toBe(c.surface)
   })
 
-  it('BottomSheet se pinta sobre el fondo del tema', () => {
+  it('BottomSheet se pinta sobre la superficie del tema', () => {
     render(
       <BottomSheet visible onClose={() => {}} accessibilityLabel="Hoja">
         <Text>Contenido</Text>
       </BottomSheet>,
     )
-    expect(flat(screen.getByLabelText('Hoja').props.style).backgroundColor).toBe(c.bg)
+    expect(flat(screen.getByLabelText('Hoja').props.style).backgroundColor).toBe(c.surface)
   })
 
   it('el velo del BottomSheet usa el color veil del tema y es translúcido', () => {
@@ -122,7 +122,7 @@ describe('BottomSheet', () => {
   it('en teléfono es hoja inferior: radio de hoja solo arriba y con manija', () => {
     render(hoja(true))
     const panel = flat(screen.getByLabelText('Elegir cliente').props.style)
-    expect(panel).toMatchObject({ borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: 0 })
+    expect(panel).toMatchObject({ borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 0 })
     expect(screen.getByTestId('hoja-manija')).toBeTruthy()
   })
 
@@ -131,7 +131,7 @@ describe('BottomSheet', () => {
     render(hoja(true))
     const panel = screen.getByLabelText('Elegir cliente')
     expect(panel.props.role).toBe('dialog')
-    expect(flat(panel.props.style)).toMatchObject({ borderRadius: 24, maxWidth: 600 })
+    expect(flat(panel.props.style)).toMatchObject({ borderRadius: 12, maxWidth: 600 })
     expect(screen.queryByTestId('hoja-manija')).toBeNull()
   })
 })

@@ -28,9 +28,9 @@ describe.each(TEMAS)('lo ya hecho, tema %s (S8)', (tema) => {
 
   it.each([
     ['primario', c.primaryBg, c.primaryFg],
-    ['secundario', c.surface, c.text],
+    ['secundario', c.surfaceAlt, c.text],
     ['peligro', c.dangerFill, c.onState],
-  ] as const)('el botón "%s" no cambia', (variant, fondo, texto) => {
+  ] as const)('el botón "%s" no usa la marca de hecho', (variant, fondo, texto) => {
     render(<Button label="x" variant={variant} onPress={jest.fn()} />)
     expect(estilo(screen.getByRole('button', { name: 'x' })).backgroundColor).toBe(fondo)
     expect(estilo(screen.getByText('x')).color).toBe(texto)

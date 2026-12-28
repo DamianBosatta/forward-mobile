@@ -5,7 +5,7 @@ import { pesoSemibold } from '@/core/ui/fw'
 import { MarcaRadio } from '@/core/ui/fw/MarcaRadio'
 
 /**
- * Grupo de opciones excluyentes (una por renglón, 48 de alto): condición de IVA, condición de pago.
+ * Grupo de opciones excluyentes (una por renglón, 56 de alto): condición de IVA, condición de pago.
  * `enTarjeta`: las filas con radio y check dentro de una tarjeta, como el paso Cliente de la venta
  * (formulario de cliente, propuesta "Clientes como venta"). `enPastilla`: opciones como filas en pastilla (mockups proveedores-nuevo*):
  * 56 de alto, `surfaceAlt`, la elegida con contorno y la marca invertida. Sin ninguno, los renglones de siempre (proveedores).

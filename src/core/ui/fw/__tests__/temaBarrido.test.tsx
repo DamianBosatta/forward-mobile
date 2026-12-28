@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, render, screen } from '@testing-library/react-native'
 import { FileText } from 'lucide-react-native'
-import { themeColors, type ChipEstado } from '@/libs/theme'
+import { marcaDePastilla, themeColors, type ChipEstado } from '@/libs/theme'
 import { BottomBar, Button, DocumentCard, Fab, Field, Notice, Segmented, StatusChip, TopBar, TotalsRow } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
@@ -78,8 +78,8 @@ describe.each(TEMAS)('tema %s: los componentes base toman los colores del tema',
     expect(estilo(screen.getByRole('button', { name: 'Confirmar' })).backgroundColor).toBe(c.primaryBg)
     expect(estilo(screen.getByText('Total')).color).toBe(c.text)
     expect(estilo(screen.getByRole('button', { name: 'Nueva' })).backgroundColor).toBe(c.fabBg)
-    expect(estilo(screen.getByRole('radio', { name: 'Uno' }))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
-    expect(estilo(screen.getByRole('radio', { name: 'Dos' })).backgroundColor).toBe('transparent')
+    expect(estilo(screen.getByRole('radio', { name: 'Uno' }))).toMatchObject(marcaDePastilla(c, true).caja)
+    expect(estilo(screen.getByRole('radio', { name: 'Dos' }))).toMatchObject(marcaDePastilla(c, false).caja)
   })
 
   it('TopBar, BottomBar y DocumentCard', () => {
