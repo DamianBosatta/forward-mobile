@@ -1,5 +1,7 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { radii } from '@/libs/theme'
 
 const mockLogError = jest.fn()
 jest.mock('@/src/core/utils/logger', () => ({ logger: { error: (...a: unknown[]) => mockLogError(...a), warn: jest.fn(), info: jest.fn(), log: jest.fn() } }))
@@ -20,6 +22,14 @@ describe('GlobalErrorBoundary (OPS-02)', () => {
     expect(mockLogError).toHaveBeenCalledTimes(1)
     expect(mockLogError.mock.calls[0]).toContain(error)
     expect(mockLogError.mock.calls[0].every((a: unknown) => typeof a !== 'string' || !a.includes('boom interno'))).toBe(true)
+  })
+
+  it('estética neutra: tarjetas planas sin borde y botones de radio 8', () => {
+    render(<GlobalErrorBoundary error={new Error('x')} retry={jest.fn()} />)
+    const vistas = screen.UNSAFE_root.findAll((n) => typeof n.type === 'string').map((n) => StyleSheet.flatten(n.props.style) ?? {})
+    expect(vistas.filter((e) => e.borderWidth)).toEqual([])
+    const radios = vistas.map((e) => e.borderRadius).filter((r) => r !== undefined && r !== 45)
+    expect(new Set(radios)).toEqual(new Set([radii.tarjetaPlana, radii.botonRecto]))
   })
 
   it('ME-R7-1: usa el logo vigente (LogoForward), el mismo del login y la barra', () => {

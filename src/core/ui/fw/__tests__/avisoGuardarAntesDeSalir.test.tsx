@@ -7,7 +7,7 @@ import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { preguntarGuardarAntesDeSalir, type AccionesDeBorrador } from '@/core/borradores/salidaConTrabajo'
 import { AvisoGuardarAntesDeSalirHost } from '..'
-import { themeColors } from '@/libs/theme'
+import { radii, themeColors } from '@/libs/theme'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
 const mockResp = jest.fn()
@@ -55,6 +55,13 @@ describe.each(TEMAS)('aviso de guardar antes de salir (%s)', (tema) => {
     expect(screen.getByLabelText('Guardar borrador')).toBeTruthy()
     expect(screen.getByLabelText('Seguir editando')).toBeTruthy()
     expect(screen.getByLabelText('Descartar')).toBeTruthy()
+  })
+
+  it('el resumen es un bloque neutro sobre la hoja, con radio 12, y el cuadro del ícono también es neutro', () => {
+    render(<AvisoGuardarAntesDeSalirHost />)
+    preguntar(acciones({ resumen: () => RESUMEN }))
+    expect(estilo(screen.getByTestId('aviso-salida-resumen'))).toMatchObject({ backgroundColor: themeColors[tema].surfaceAlt, borderRadius: radii.tarjetaPlana })
+    expect(estilo(screen.getByTestId('aviso-salida-icono')).backgroundColor).toBe(themeColors[tema].surfaceAlt)
   })
 
   it('«Guardar borrador» es un botón más (teal), no la marca de algo ya hecho', () => {

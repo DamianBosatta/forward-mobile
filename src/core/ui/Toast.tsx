@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 19,
     paddingVertical: 15,
-    borderRadius: radii.fila,
+    borderRadius: radii.tarjetaPlana,
     borderWidth: 1,
   },
   message: {

@@ -47,7 +47,7 @@ export function AvisoPagadoAlChofer({ monto, variante = 'cliente', compacto = fa
               gap: space[2],
               paddingVertical: space[2],
               paddingHorizontal: space[3],
-              borderRadius: radii.fila,
+              borderRadius: radii.tarjetaPlana,
               borderWidth: 1,
               borderColor: c.border,
               backgroundColor: c.surface,

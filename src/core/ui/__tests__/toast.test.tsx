@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { CheckCircle2 } from 'lucide-react-native'
-import { themeColors, useThemeStore } from '@/libs/theme'
+import { radii, themeColors, useThemeStore } from '@/libs/theme'
 import { ToastProvider, useToast, type ToastVariant } from '../Toast'
 
 function Disparador({ variante }: { variante: ToastVariant }) {
@@ -32,6 +32,12 @@ describe.each(['light', 'dark'] as const)('Toast (%s)', (modo) => {
     const e = tarjeta()
     expect(Number(e.borderWidth) + Number(e.paddingHorizontal)).toBe(20)
     expect(Number(e.borderWidth) + Number(e.paddingVertical)).toBe(16)
+  })
+
+  it('el radio es el de las tarjetas planas y no lleva sombra', () => {
+    avisar('info')
+    expect(tarjeta()).toMatchObject({ borderRadius: radii.tarjetaPlana })
+    expect(tarjeta().elevation).toBeUndefined()
   })
 
   it('éxito: el aviso suave de éxito, como Notice, nunca el relleno pleno de los botones', () => {

@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
-import { useThemeStore } from '@/libs/theme'
+import { radii, useThemeStore } from '@/libs/theme'
 import { AvisoPagadoAlChofer } from '..'
 
 describe.each(['light', 'dark'] as const)('AvisoPagadoAlChofer (tema %s)', (modo) => {
@@ -14,6 +14,11 @@ describe.each(['light', 'dark'] as const)('AvisoPagadoAlChofer (tema %s)', (modo
   it('la línea de un pago dice que todavía no bajó la deuda', () => {
     render(<AvisoPagadoAlChofer monto={3000} variante="pago" />)
     expect(screen.getByText('Falta rendir: todavía no bajó la deuda · $ 3.000,00')).toBeTruthy()
+  })
+
+  it('la caja usa el radio de las tarjetas planas', () => {
+    render(<AvisoPagadoAlChofer monto={500} testID="pagado" />)
+    expect(screen.getByTestId('pagado')).toHaveStyle({ borderRadius: radii.tarjetaPlana })
   })
 
   it('compacto muestra el mismo texto', () => {

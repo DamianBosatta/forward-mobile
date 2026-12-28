@@ -24,7 +24,7 @@ function TarjetaDeResumen({ resumen }: { resumen: ResumenDeBorrador }) {
   const { etiqueta, principal, detalle, monto } = resumen
   const hayFila = !!detalle || monto !== undefined
   return (
-    <View testID="aviso-salida-resumen" style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, paddingVertical: space[3], paddingHorizontal: space[4], gap: space[2] }}>
+    <View testID="aviso-salida-resumen" style={{ backgroundColor: c.surfaceAlt, borderRadius: radii.tarjetaPlana, paddingVertical: space[3], paddingHorizontal: space[4], gap: space[2] }}>
       <Text style={{ ...typeScale.etiqueta, color: c.textMuted, textTransform: 'uppercase' }}>{etiqueta}</Text>
       {principal ? <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{principal}</Text> : null}
       {hayFila ? (
@@ -86,7 +86,7 @@ export function AvisoGuardarAntesDeSalirHost() {
   return (
     <BottomSheet visible={!!abierto} onClose={() => { if (!ocupado) cerrar(false) }} accessibilityLabel={TITULO_GUARDAR_ANTES_DE_SALIR}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <IconoEnCuadro icono={Save} fondo={c.brandSoft} color={c.brandInk} testID="aviso-salida-icono" />
+        <IconoEnCuadro icono={Save} color={c.brandInk} testID="aviso-salida-icono" />
         <View style={{ flex: 1, gap: space[1] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{TITULO_GUARDAR_ANTES_DE_SALIR}</Text>
           <Text style={{ ...typeScale.secundario, color: c.textMuted }}>

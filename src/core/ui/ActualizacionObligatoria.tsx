@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native'
 import { Download, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { maxFontScale, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useActualizacionPendiente } from '@/core/updates/useActualizacionPendiente'
 import { Button } from './fw/Button'
 import { IconoEnCuadro } from './fw/IconoEnCuadro'
@@ -24,7 +24,6 @@ interface VistaProps {
 /** Panel inferior de la actualización obligatoria (maqueta aprobada 14-12): sin cruz ni "después", solo "Actualizar ahora". */
 export function ActualizacionObligatoriaVista({ fase, onActualizar }: VistaProps) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const { bottom } = useSafeAreaInsets()
   const bajando = fase === 'descargando'
 
@@ -38,7 +37,7 @@ export function ActualizacionObligatoriaVista({ fase, onActualizar }: VistaProps
           aria-modal
           accessibilityLabel={bajando ? TITULO_DESCARGANDO : TITULO_LISTA}
           // Same column on phone and tablet: full width on a phone, 480 centred at the bottom on a tablet.
-          style={{ width: '100%', maxWidth: 480, maxHeight: '90%', backgroundColor: c.surface, borderTopLeftRadius: radii.hoja, borderTopRightRadius: radii.hoja, borderWidth: 1, borderBottomWidth: 0, borderColor: c.border, ...sombra }}
+          style={{ width: '100%', maxWidth: 480, maxHeight: '90%', backgroundColor: c.surface, borderTopLeftRadius: radii.hojaSuperior, borderTopRightRadius: radii.hojaSuperior }}
         >
           <ScrollView bounces={false} contentContainerStyle={{ gap: space[4], paddingTop: space[5], paddingHorizontal: space[4], paddingBottom: space[6] + bottom }}>
             <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
@@ -59,7 +58,7 @@ export function ActualizacionObligatoriaVista({ fase, onActualizar }: VistaProps
               </View>
             ) : null}
 
-            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start', backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila, paddingVertical: space[3], paddingHorizontal: space[3] }}>
+            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start', backgroundColor: c.surfaceAlt, borderRadius: radii.tarjetaPlana, paddingVertical: space[3], paddingHorizontal: space[3] }}>
               <ShieldCheck size={20} color={c.accentText} strokeWidth={2} />
               <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text, flex: 1 }}>
                 {bajando ? GARANTIA_DESCARGANDO : GARANTIA_LISTA}

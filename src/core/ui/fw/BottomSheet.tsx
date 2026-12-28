@@ -1,7 +1,7 @@
 import React from 'react'
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { radii, shadowMd, space, useColors, useIsDark } from '@/libs/theme'
+import { radii, space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { OtraVentana } from './TopBar'
 import { useEspacioTeclado } from './useEspacioTeclado'
@@ -15,14 +15,13 @@ interface BottomSheetProps {
 }
 
 /**
- * Hoja inferior FWD (fondo `bg`, radio 30 arriba, manija de 44 × 5, velo translúcido, token veil).
- * En tablet (≥ 600 px, plan §8) la misma hoja se muestra como diálogo centrado.
+ * Hoja inferior FWD (fondo `surface`, radio 16 arriba, manija de 44 × 5, velo translúcido, token veil).
+ * En tablet (≥ 600 px, plan §8) la misma hoja se muestra como diálogo centrado, sin sombra.
  * Es un Modal y no @gorhom/bottom-sheet: el repo monta su proveedor pero ninguna
  * pantalla lo usa, y el Modal resuelve teléfono y tablet con un solo componente.
  */
 export function BottomSheet({ visible, onClose, accessibilityLabel, children }: BottomSheetProps) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const { isLarge } = useResponsive()
   const { top, bottom } = useSafeAreaInsets()
   const { height } = useWindowDimensions()
@@ -34,11 +33,11 @@ export function BottomSheet({ visible, onClose, accessibilityLabel, children }: 
   const maxHeight = Math.max(0, height - top - espacio - (isLarge ? space[6] * 2 : space[4]))
 
   const panel = isLarge
-    ? { width: '100%' as const, maxWidth: 600, maxHeight, borderRadius: radii.hoja, padding: space[6], ...sombra }
+    ? { width: '100%' as const, maxWidth: 600, maxHeight, borderRadius: radii.ventana, padding: space[6] }
     : {
         maxHeight,
-        borderTopLeftRadius: radii.hoja,
-        borderTopRightRadius: radii.hoja,
+        borderTopLeftRadius: radii.hojaSuperior,
+        borderTopRightRadius: radii.hojaSuperior,
         borderBottomLeftRadius: 0,
         borderBottomRightRadius: 0,
         paddingTop: space[2],
@@ -60,7 +59,7 @@ export function BottomSheet({ visible, onClose, accessibilityLabel, children }: 
           aria-modal
           accessibilityLabel={accessibilityLabel}
           onAccessibilityEscape={onClose}
-          style={[{ backgroundColor: c.bg, gap: space[4] }, panel]}
+          style={[{ backgroundColor: c.surface, gap: space[4] }, panel]}
         >
           {!isLarge && (
             <View
