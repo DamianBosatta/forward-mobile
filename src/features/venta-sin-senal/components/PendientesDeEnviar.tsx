@@ -1,7 +1,8 @@
 import React from 'react'
-import { Alert, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { space, typeScale, useColors } from '@/libs/theme'
+import { avisar } from '@/core/avisos/avisar'
 import { Button, Notice } from '@/core/ui/fw'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
@@ -30,7 +31,7 @@ function enviarAhora(usuarioId: string, items: VentaEnCola[]) {
 
 /** Descartar pide confirmación: la venta se borra solo de este teléfono; si el servidor no la tiene, no queda registrada. */
 function confirmarDescarte(usuarioId: string, v: VentaEnCola) {
-  Alert.alert(
+  avisar(
     '¿Descartar esta venta?',
     'Se borra solo de este teléfono. Si el servidor no la tiene, no queda registrada: avisale a la oficina.',
     [

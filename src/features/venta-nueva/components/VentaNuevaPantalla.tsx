@@ -1,8 +1,9 @@
 import { METODO_ENTREGA } from '@/features/ventas/lib/venta-form-retiro'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, BackHandler, Pressable, Text, View } from 'react-native'
+import { BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { useRouter } from 'expo-router'
+import { avisar } from '@/core/avisos/avisar'
 import { Plus, Trash2 } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, TopBar, formatImporte } from '@/core/ui/fw'
@@ -364,13 +365,13 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     )
   }
 
-  const descartar = () => Alert.alert('¿Descartar el borrador?', 'Se borra lo cargado en esta venta.', [
+  const descartar = () => avisar('¿Descartar el borrador?', 'Se borra lo cargado en esta venta.', [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Descartar',
       style: 'destructive',
       onPress: () => descartarTodo().then(() => router.back(), () =>
-        Alert.alert('No se pudo descartar el borrador', 'Probá de nuevo; si no, se descarta solo a las 48 h sin cambios.')),
+        avisar('No se pudo descartar el borrador', 'Probá de nuevo; si no, se descarta solo a las 48 h sin cambios.')),
     },
   ])
   const aviso = b.errorAlCrear ? `${b.errorAlCrear} La venta se puede seguir armando, pero no se guarda sola.`
