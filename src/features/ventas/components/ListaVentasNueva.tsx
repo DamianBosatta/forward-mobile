@@ -2,13 +2,13 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
+  Button, DocumentCard, Entrada, MontoProtagonista, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior, StatusChip } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
-import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import type { Venta } from '@/libs/api-client'
 import type { BorradorVenta } from '@/libs/api-client/ventas'
@@ -74,7 +74,7 @@ interface Props {
 }
 
 /** Fila memoizada: no se vuelve a pintar mientras la venta y `onAbrir` no cambien. */
-const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; indice: number; onAbrir: (id: string) => void }) {
+const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir, elegida }: { v: Venta; indice: number; onAbrir: (id: string) => void; elegida?: boolean }) {
   return (
     <Entrada tipo="fila" indice={indice} style={{ marginBottom: space[3] }}>
       <DocumentCard
@@ -86,6 +86,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
         pieCompleto
         importe={v.totalAmount}
         chip={chipForEstado('venta', v.estado)}
+        seleccionado={elegida}
         onPress={() => onAbrir(v.id)}
       />
     </Entrada>
@@ -113,7 +114,13 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
     else router.push(`/(tabs)/ventas/${id}` as never)
   }, [isTabletLandscape, router])
   const secciones = useMemo(() => agruparPorDia(l.ventas, (v) => v.fecha), [l.ventas])
-  const renderVenta = useCallback(({ item, index }: { item: Venta; index: number }) => <FilaVenta v={item} indice={index} onAbrir={abrir} />, [abrir])
+  // Solo con el detalle al lado hay una fila elegida; en teléfono la fila no lleva estado de selección.
+  const renderVenta = useCallback(
+    ({ item, index }: { item: Venta; index: number }) => (
+      <FilaVenta v={item} indice={index} onAbrir={abrir} elegida={isTabletLandscape ? item.id === elegida : undefined} />
+    ),
+    [abrir, isTabletLandscape, elegida],
+  )
 
   // Desde forward-system #883 el borrador guarda si se armaba un pedido o un presupuesto y se retoma
   // como tal. Un servidor anterior no lo manda (todo borrador es presupuesto ahí): se pregunta.
@@ -152,9 +159,9 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
         porAutorizar={contadorPorAutorizar}
       />
       {l.totales ? (
-        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
           <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{l.totales.rotulo}</Text>
-          <Text style={[typeScale.titulo, cifras, { color: c.text }]}>{l.totales.importe}</Text>
+          <MontoProtagonista color={c.text}>{l.totales.importe}</MontoProtagonista>
           {l.totales.porAutorizar > 0 ? <StatusChip estado="porAutorizar" label={`${l.totales.porAutorizar} por autorizar`} /> : null}
         </View>
       ) : null}

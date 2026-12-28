@@ -3,6 +3,7 @@ import { esRetiroEnLocal, etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
+import { esChipHecho } from '@/core/ui/fw/DocumentCard'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Notice, StatusChip, TopBar, TotalsRow, chipForEstado, formatImporte, pesoRegular, useInsetInferior } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -38,11 +39,11 @@ interface Props {
 export function LineaDeTiempo({ pasos }: { pasos: NonNullable<ReturnType<typeof pasosDeLaVenta>> }) {
   const c = useColors()
   return (
-    <View accessibilityRole="list" accessibilityLabel="Estado del pedido" style={{ flexDirection: 'row', gap: 4, marginHorizontal: space[4], marginBottom: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
+    <View accessibilityRole="list" accessibilityLabel="Estado del pedido" style={{ flexDirection: 'row', gap: 4, marginHorizontal: space[4], marginBottom: space[2], padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
       {pasos.map((p) => (
         <View key={p.etiqueta} accessibilityState={{ selected: p.actual }} style={{ flex: 1, gap: 6 }}>
           <View testID={`tramo-${p.etiqueta}`} style={{ height: 6, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-            <View style={{ height: 6, width: p.avance === 'completo' ? '100%' : p.avance === 'medio' ? '50%' : '0%', backgroundColor: c.brand }} />
+            <View style={{ height: 6, width: p.avance === 'completo' ? '100%' : p.avance === 'medio' ? '50%' : '0%', backgroundColor: c.hechoIcon }} />
           </View>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiqueta, ...(p.actual ? null : pesoRegular), color: p.actual ? c.text : c.textSecondary }}>{p.etiqueta}</Text>
         </View>
@@ -99,7 +100,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
   const fecha = h.fecha ? new Date(h.fecha) : null
   const conBarra = !(rechazada || esEstadoVenta(h.estado, 'Anulada'))
   const dato = (k: string, v: string) => (
-    <View style={{ flex: 1, padding: space[4], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, gap: space[1] }}>
+    <View style={{ flex: 1, padding: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, gap: space[1] }}>
       <Text style={sec}>{k}</Text>
       <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{v}</Text>
     </View>
@@ -113,7 +114,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + (conBarra ? 0 : insetInferior), gap: space[4] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <Text style={sec}>{[fecha ? `${tituloDelDia(fecha)} ${horaDe(h.fecha)}` : null, h.vendedorNombre].filter(Boolean).join(' · ')}</Text>
-          {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
+          {chip ? <StatusChip estado={chip.estado} label={chip.label} hecho={esChipHecho(chip)} /> : null}
         </View>
 
         {rechazada ? (
@@ -164,7 +165,7 @@ export function DetalleVenta({ id, onVolver }: Props) {
             {cobro ? (
               <View style={{ gap: space[2] }}>
                 <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Cobro</Text>
-                <View testID="detalle-cobro" style={{ gap: space[2], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+                <View testID="detalle-cobro" style={{ gap: space[2], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
                   {cobro.filas.map((f) => <TotalsRow key={f.clave} tono="tarjeta" label={f.texto} importe={f.monto} />)}
                   {cobro.saldo !== null ? <TotalsRow tono="tarjeta" destacado label="Saldo" importe={cobro.saldo} /> : null}
                 </View>

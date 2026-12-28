@@ -217,12 +217,13 @@ describe('lista de ventas nueva: total del filtro (GET /Ventas/resumen)', () => 
   /** Deja correr las respuestas ya resueltas (react-query avisa en un timeout). */
   const procesar = () => act(() => new Promise((r) => setTimeout(r, 50)))
 
-  it.each(['light', 'dark'] as const)('la tarjeta de totales es neutra, con línea fina (%s)', async (modo) => {
+  it.each(['light', 'dark'] as const)('la tarjeta de totales es neutra y plana (%s)', async (modo) => {
     useThemeStore.setState({ mode: modo })
     conResumen(servidorNuevo)
     pantalla()
     const c = themeColors[modo]
-    expect(StyleSheet.flatten((await screen.findByTestId('totales-lista')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten((await screen.findByTestId('totales-lista')).props.style)).toMatchObject({ backgroundColor: c.surface })
+    expect(StyleSheet.flatten(screen.getByTestId('totales-lista').props.style).borderWidth).toBeUndefined()
     useThemeStore.setState({ mode: 'system' })
   })
 

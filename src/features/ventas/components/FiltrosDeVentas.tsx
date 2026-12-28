@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { SlidersHorizontal } from 'lucide-react-native'
-import { BottomSheet, Button, Field } from '@/core/ui/fw'
+import { Check, SlidersHorizontal } from 'lucide-react-native'
+import { BottomSheet, Button } from '@/core/ui/fw'
+import { CampoBuscador } from '@/core/ui/fw/CampoBuscador'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
-import { BORDE_ELEGIDO, fondoElegido, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDePastilla, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ESTADO_POR_DEFECTO, PERIODO_POR_DEFECTO, type FiltroEstado, type PeriodoVentas } from '../hooks/useVentasListaNueva'
 
 const PERIODOS: { value: PeriodoVentas; label: string }[] = [
@@ -50,12 +51,15 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
   const activos = filtrosActivos(estado, periodo)
   const etiqueta = activos > 0 ? `Filtros (${activos})` : 'Filtros'
   const hayAlgo = activos > 0
+  const marcaBoton = marcaDePastilla(c, hayAlgo)
 
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Buscar" placeholder="Cliente o número" value={busqueda} onChangeText={onBusqueda} autoCorrect={false} />
+        <View style={{ flex: 1, gap: space[1] }}>
+          {/* El buscador compartido no dibuja rótulo; va acá, como el de los demás campos. */}
+          <Text style={[typeScale.secundario, { color: c.textSecondary }]}>Buscar</Text>
+          <CampoBuscador label="Buscar" placeholder="Cliente o número" value={busqueda} onChangeText={onBusqueda} style={{ minHeight: 56 }} />
         </View>
         <PressableFx
           accessibilityRole="button"
@@ -63,10 +67,10 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
           accessibilityHint="Abre el período y el estado"
           onPress={() => setAbierta(true)}
           android_ripple={{ color: c.surfaceAlt }}
-          style={{ height: 56, minWidth: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, hayAlgo, c.surface2) }}
+          style={{ height: 56, minWidth: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.pastilla, ...marcaBoton.caja }}
         >
-          <SlidersHorizontal size={18} color={hayAlgo ? c.brandInk : c.text} />
-          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: hayAlgo ? c.brandInk : c.text }]}>{etiqueta}</Text>
+          <SlidersHorizontal size={18} color={marcaBoton.texto} />
+          <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: marcaBoton.texto }]}>{etiqueta}</Text>
         </PressableFx>
       </View>
 
@@ -84,6 +88,7 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
             <View accessibilityRole="radiogroup" accessibilityLabel="Estado" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
               {ESTADOS.map((e) => {
                 const sel = e.value === estado
+                const marca = marcaDePastilla(c, sel)
                 return (
                   <PressableFx
                     key={e.value}
@@ -92,9 +97,10 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
                     accessibilityState={{ selected: sel }}
                     onPress={() => onEstado(e.value)}
                     android_ripple={{ color: c.surfaceAlt }}
-                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.boton, ...fondoElegido(c, sel, c.surface2) }}
+                    style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, ...marca.caja }}
                   >
-                    <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: sel ? c.brandInk : c.text }]}>{e.label}</Text>
+                    {sel ? <View testID="estado-tilde"><Check size={16} color={marca.texto} strokeWidth={2.5} /></View> : null}
+                    <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: marca.texto }]}>{e.label}</Text>
                     {e.value === 'PendienteAutorizacion' && porAutorizar ? (
                       <View style={{ minWidth: 20, height: 20, paddingHorizontal: space[1], borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.warning }}>
                         <Text style={[typeScale.etiquetaChip, cifras, { color: c.onState }]}>{porAutorizar}</Text>

@@ -45,14 +45,24 @@ interface DocumentCardProps {
  */
 const FUENTE_GRANDE = 1.15
 
+/**
+ * Hasta este ancho (teléfono chico) la cabecera también puede usar dos líneas: el círculo de "Entregado" ocupa lugar en
+ * esa fila y el nombre del vendedor no se corta.
+ */
+const ANCHO_ANGOSTO = 360
+
+/** Lo ya hecho: el chip lleva el círculo verde (`StatusChip` `hecho`). En compras, "Recibido" es el mismo estado. */
+export const esChipHecho = (chip: ChipInfo) => chip.estado === 'entregado'
+
 /** Iniciales (dos letras) para el avatar: la misma regla que las del cliente (`core/utils/texto`). */
 export { iniciales }
 
 /** Tarjeta de documento FWD (lista de ventas y compras): plana: `surface` sin sombra, con contorno solo si está elegida. En compras el título es el proveedor. */
 export function DocumentCard(p: DocumentCardProps) {
   const c = useColors()
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, width } = useWindowDimensions()
   const lineasCorte = fontScale > FUENTE_GRANDE ? 2 : 1
+  const lineasCabecera = width <= ANCHO_ANGOSTO ? 2 : lineasCorte
   const encabezado = `${p.numero} · ${p.vendedor}`
   const pie = p.detalle ? `${p.hora} · ${p.detalle}` : p.hora
   const total = formatImporte(p.importe)
@@ -80,7 +90,7 @@ export function DocumentCard(p: DocumentCardProps) {
         </View>
         <Text numberOfLines={2} style={secundario}>{p.nombre || encabezado}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2], paddingTop: space[1] }}>
-          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
+          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} hecho={esChipHecho(p.chip)} />}
           <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{p.detalle || p.hora}</Text>
         </View>
         {fechas.map((f) => <Text key={f} numberOfLines={1} style={[secundario, cifras]}>{f}</Text>)}
@@ -120,8 +130,8 @@ export function DocumentCard(p: DocumentCardProps) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
-          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
+          <Text numberOfLines={lineasCabecera} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
+          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} hecho={esChipHecho(p.chip)} />}
         </View>
         <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: c.text }]}>{p.direccion}</Text>
         {p.nombre ? (
