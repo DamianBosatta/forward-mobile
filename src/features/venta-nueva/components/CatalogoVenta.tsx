@@ -58,7 +58,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   const teclado = useRellenoTeclado()
   const insets = useSafeAreaInsets()
   const estadoConexion = conexion ?? conexionDeBooleano(enVivo)
-  const { formFactor, isTabletLandscape } = useResponsive()
+  const { formFactor, isTablet, isTabletLandscape } = useResponsive()
   const [busqueda, setBusqueda] = useState('')
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   // El último pedido llega después de abrir el catálogo: se prende una sola vez, cuando está.
@@ -145,7 +145,9 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           </Pressable>
         </CampoBuscador>
         {compacto ? null : (
-          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
+          // Phone only: the row bleeds to the right edge and fades there (Android), so a narrow one shows there are more filters.
+          // The end padding is as long as the fade: scrolled to the end, the last chip is clear of it.
+          <ScrollView testID="catalogo-filtros" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} fadingEdgeLength={isTablet ? undefined : { start: 0, end: space[8] }} contentContainerStyle={{ gap: space[2], paddingRight: isTablet ? undefined : space[8] }} style={{ flexGrow: 0, marginRight: isTablet ? undefined : -space[3] }}>
             <FiltroChip unaLinea label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
             {llevo ? <FiltroChip unaLinea label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
             <FiltroChip unaLinea label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />

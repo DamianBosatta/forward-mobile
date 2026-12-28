@@ -1,10 +1,11 @@
 import React from 'react'
+import { StyleSheet } from 'react-native'
 import { act, render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { CatalogoVenta } from '../components/CatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { cajaDe6, producto } from '../__testing__/producto'
-import { themeColors } from '@/libs/theme'
+import { space, themeColors } from '@/libs/theme'
 
 const mockDims = jest.fn()
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDims() }))
@@ -252,5 +253,41 @@ describe('CatalogoVenta (propuesta T3)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Bettanin Pala Rebatible' }))
     expect(onAbrirOferta).toHaveBeenCalledWith(expect.objectContaining({ id: 'p6' }))
     expect(useCarritoVenta.getState().lineas).toHaveLength(0)
+  })
+})
+
+// A 360 dp three chips fill the row: the cue that there are more is the fade over the right edge (Android).
+describe.each([360, 800])('CatalogoVenta, fila de filtros a %i dp', (ancho) => {
+  const pintar = () => {
+    conAncho(ancho)
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} llevo={new Map([['p1', 1]])} />)
+    return screen.getByTestId('catalogo-filtros')
+  }
+
+  if (ancho < 600) {
+    it('llega hasta el borde derecho y se desvanece solo de ese lado, sin tapar el último chip al final', () => {
+      const fila = pintar()
+      expect(fila.props.fadingEdgeLength).toEqual({ start: 0, end: space[8] })
+      expect(fila).toHaveStyle({ marginRight: -space[3] })
+      expect(StyleSheet.flatten(fila.props.contentContainerStyle).paddingRight).toBeGreaterThanOrEqual(space[8])
+    })
+  } else {
+    it('en tablet la fila queda como estaba: sin desvanecido ni sangrado', () => {
+      const fila = pintar()
+      expect(fila.props.fadingEdgeLength).toBeUndefined()
+      expect(StyleSheet.flatten(fila.props.style)).toEqual({ flexGrow: 0 })
+      expect(StyleSheet.flatten(fila.props.contentContainerStyle)).toEqual({ gap: space[2] })
+    })
+  }
+
+  it('tiene los cuatro filtros y "Hay stock" filtra', async () => {
+    const fila = pintar()
+    for (const nombre of ['Todos', 'Del último pedido', 'Con oferta', 'Hay stock']) {
+      expect(within(fila).getByRole('button', { name: nombre })).toBeTruthy()
+    }
+    const antes = screen.getByText(/^Mostrando/).props.children
+    await userEvent.press(within(fila).getByRole('button', { name: 'Hay stock' }))
+    expect(within(fila).getByRole('button', { name: 'Hay stock' })).toBeSelected()
+    expect(screen.getByText(/^Mostrando/).props.children).not.toBe(antes)
   })
 })

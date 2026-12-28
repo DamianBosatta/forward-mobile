@@ -75,7 +75,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
       <Text style={{ ...typeScale.seccion, color: c.text }}>{`Productos (${pedido.itemsCount})`}</Text>
       {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
       {!puedeLeerVenta ? (
-        <Notice tone="info">Los productos de este pedido se ven en la web.</Notice>
+        <Notice tone="info">Solo para ver cómo va. Los productos se ven en la web, y ahí también se prepara y se arma la ruta.</Notice>
       ) : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError && !guardado ? (
@@ -107,7 +107,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
           <Text style={{ ...typeScale.cuerpo, color: c.text }}>{observaciones}</Text>
         </View>
       ) : null}
-      <Notice tone="info">Solo para ver cómo va. Preparar y armar la ruta se hace en la web.</Notice>
+      {puedeLeerVenta ? <Notice tone="info">Solo para ver cómo va. Preparar y armar la ruta se hace en la web.</Notice> : null}
     </ScrollView>
   )
 }

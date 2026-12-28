@@ -148,7 +148,7 @@ function ClientesScreen() {
           />
         }
       />
-      {/* En teléfono "Nuevo cliente" es el "+" central de la barra inferior; en tablet va acá, con etiqueta. */}
+      {/* "Nuevo cliente" no va sobre la lista: en teléfono es el "+" central de la barra inferior; en tablet, al lado del título. */}
     </View>
   )
 

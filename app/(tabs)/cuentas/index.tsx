@@ -130,7 +130,7 @@ function CuentasCorrientesScreen() {
           />
         }
       />
-      {/* Tablet: "Nueva transferencia" abajo a la derecha de la lista (en teléfono es el "+" de la barra). */}
+      {/* "Nueva transferencia" no va sobre la lista: es el "+" de Cobros (barra inferior en teléfono, en tablet, al lado del título). */}
     </View>
   )
 
