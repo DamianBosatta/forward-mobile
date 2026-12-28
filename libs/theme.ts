@@ -457,6 +457,8 @@ export const radii = {
   ventana: 12,
   /** Contorno de la opción elegida (`marcaDeContorno`). */
   contorno: 12,
+  /** Ítem del menú lateral (`marcaDeMenu`). */
+  itemDeMenu: 8,
 } as const
 
 /** Base 4, como --space-1 … --space-12 de la web. */

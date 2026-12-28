@@ -10,6 +10,7 @@ it.each([
   ['hojaSuperior', 16],
   ['ventana', 12],
   ['contorno', 12],
+  ['itemDeMenu', 8],
 ] as const)('radio %s: %i', (clave, valor) => {
   expect(radii[clave]).toBe(valor)
 })
