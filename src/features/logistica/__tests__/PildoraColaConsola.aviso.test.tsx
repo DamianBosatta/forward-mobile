@@ -1,7 +1,7 @@
 /** Descartar una acción de la cola se confirma en la ventana de la app (inventario, fila 9). */
 import React from 'react'
 import { Alert } from 'react-native'
-import { fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { cambiarEstado, encolarAccion, leerCola, quitarDeCola, type DatosAccion } from '../cola/colaConsola'
@@ -28,12 +28,14 @@ function Pantalla() {
   return <ColaConsola acciones={items} />
 }
 
-/** Abre la lista y toca Descartar en la acción para revisar. */
-function pedirDescarte() {
+/** Abre la lista y toca Descartar en cada acción para revisar, sin que nada se redibuje entre un toque y otro. */
+function pedirDescarte(cuantas = 1) {
   render(<AnfitrionDeAvisos><Pantalla /></AnfitrionDeAvisos>)
   fireEvent.press(screen.getByLabelText('Ver las acciones esperando señal'))
   const hoja = screen.getByLabelText('Acciones esperando señal')
-  fireEvent.press(within(hoja).getByRole('button', { name: 'Descartar entrega y cobro de Almacén Don Pepe' }))
+  const filas = within(hoja).getAllByRole('button', { name: 'Descartar entrega y cobro de Almacén Don Pepe' })
+  expect(filas).toHaveLength(cuantas)
+  act(() => { for (const fila of filas) fireEvent.press(fila) })
 }
 const claves = () => leerCola(USUARIO).map((a) => a.clave)
 
@@ -86,6 +88,20 @@ describe('descartar una acción en Android', () => {
     pasarPausa()
     expect(botonesDelAviso()).toEqual(['Descartar', 'Cancelar'])
     expect(claves()).toEqual(['k-1'])
+  })
+
+  it('dos acciones con el mismo texto tocadas seguidas: una sola ventana, y descarta la última tocada', () => {
+    encolarAccion(USUARIO, { ...entrega, clave: 'k-2', paradaId: 'p2', cobrado: 5000, cuerpo: { claveIdempotencia: 'k-2', nombreReceptor: 'Luis' } } as DatosAccion, 2000)
+    cambiarEstado(USUARIO, 'k-2', { tipo: 'revisar', mensaje: 'La conexión tardó demasiado.' })
+    expect(claves()).toEqual(['k-1', 'k-2'])
+    pedirDescarte(2)
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual(['k-1'])
+    expect(botonesDelAviso()).toEqual([])
+    expect(Alert.alert).not.toHaveBeenCalled()
   })
 })
 

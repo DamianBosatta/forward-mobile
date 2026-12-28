@@ -70,19 +70,21 @@ describe('guardar antes de salir en Android', () => {
     expect(botonesDelAviso()).toEqual([])
   })
 
-  it('pedida dos veces seguidas hay una sola ventana: la segunda se queda y la primera sigue esperando', async () => {
+  it('pedida dos veces seguidas hay una sola ventana: la primera se queda y la última sigue esperando', async () => {
     render(<AnfitrionDeAvisos />)
-    const a = acciones()
-    const [primera, segunda] = [pedir(a), pedir(a)]
+    const [a, b] = [acciones(), acciones()]
+    const [primera, ultima] = [pedir(a), pedir(b)]
     await asentar()
     expect(ventana().getAllByText(TITULO_GUARDAR_ANTES_DE_SALIR)).toHaveLength(1)
-    expect(segunda.mock.calls).toEqual([[false]])
-    expect(primera).not.toHaveBeenCalled()
+    expect(primera.mock.calls).toEqual([[false]])
+    expect(ultima).not.toHaveBeenCalled()
     tocarBoton('Guardar')
     await asentar()
     pasarPausa()
-    expect(primera.mock.calls).toEqual([[true]])
-    expect(a.guardar).toHaveBeenCalledTimes(1)
+    expect(primera.mock.calls).toEqual([[false]])
+    expect(ultima.mock.calls).toEqual([[true]])
+    expect(a.guardar).not.toHaveBeenCalled()
+    expect(b.guardar).toHaveBeenCalledTimes(1)
     expect(botonesDelAviso()).toEqual([])
   })
 

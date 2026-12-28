@@ -1,7 +1,7 @@
 /** «¿Descartar esta venta?» sale en la ventana de la app (inventario, fila 21). */
 import React from 'react'
 import { Alert } from 'react-native'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -29,17 +29,34 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 const TITULO = '¿Descartar esta venta?'
 const MENSAJE = 'Se borra solo de este teléfono. Si el servidor no la tiene, no queda registrada: avisale a la oficina.'
 
-function pedirDescartar() {
+function encolar(clave: string, razonSocial: string) {
   const v = encolarVenta('u1', {
     alta: {
-      clienteId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, tipoOperacion: 2, metodoEntrega: 1, entregaInmediata: false,
-      descuentoGeneral: 0, items: [{ productoId: 'p1', cantidad: 6, descuentoPorcentaje: 0 }], claveIdempotencia: 'mobile-p1',
+      clienteId: `c-${clave}`, depositoId: DEPOSITO_CENTRAL_ID, tipoOperacion: 2, metodoEntrega: 1, entregaInmediata: false,
+      descuentoGeneral: 0, items: [{ productoId: 'p1', cantidad: 6, descuentoPorcentaje: 0 }], claveIdempotencia: clave,
     },
-    cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } },
+    cliente: { razonSocial } as never, visto: { total: 600, precios: { p1: 100 } },
   })
   cambiarEstado('u1', v.clave, { tipo: 'revisar', mensaje: 'El servidor la rechazó.' })
-  render(<AnfitrionDeAvisos><QueryClientProvider client={new QueryClient()}><PendientesDeEnviar /></QueryClientProvider></AnfitrionDeAvisos>)
+}
+const claves = () => leerCola('u1').map((v) => v.clave)
+const montar = () => render(<AnfitrionDeAvisos><QueryClientProvider client={new QueryClient()}><PendientesDeEnviar /></QueryClientProvider></AnfitrionDeAvisos>)
+
+function pedirDescartar() {
+  encolar('mobile-p1', 'Almacén Luis')
+  montar()
   fireEvent.press(screen.getByText('Descartar'))
+}
+
+/** Dos ventas en la cola y Descartar en las dos, en ese orden, sin que nada se redibuje entre un toque y otro. */
+function pedirLasDos(orden: readonly number[]) {
+  encolar('k-A', 'Almacén Luis')
+  encolar('k-B', 'Kiosco Beto')
+  expect(claves()).toEqual(['k-A', 'k-B'])
+  montar()
+  const filas = screen.getAllByText('Descartar')
+  expect(filas).toHaveLength(2)
+  act(() => { for (const i of orden) fireEvent.press(filas[i]) })
 }
 
 beforeEach(() => {
@@ -75,6 +92,30 @@ describe('descartar una venta pendiente en Android', () => {
     expect(leerCola('u1')).toHaveLength(quedan)
     expect(botonesDelAviso()).toEqual([])
   })
+
+  it.each([
+    ['A y después B', [0, 1], ['k-A']],
+    ['B y después A', [1, 0], ['k-B']],
+  ] as const)('dos ventas tocadas seguidas (%s): una sola ventana, y descarta la última tocada', (_orden, orden, quedan) => {
+    pedirLasDos(orden)
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().queryByText(/Almacén Luis|Kiosco Beto/)).toBeNull()
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual(quedan)
+    expect(botonesDelAviso()).toEqual([])
+    expect(Alert.alert).not.toHaveBeenCalled()
+  })
+
+  it('la venta que quedó se puede volver a pedir y descartar', () => {
+    pedirLasDos([0, 1])
+    tocarBoton('Descartar')
+    pasarPausa()
+    fireEvent.press(screen.getByText('Descartar'))
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual([])
+  })
 })
 
 describe('descartar una venta pendiente en iPhone', () => {
@@ -87,5 +128,15 @@ describe('descartar una venta pendiente en iPhone', () => {
       { text: 'Descartar', style: 'destructive', onPress: expect.any(Function) },
     ]]])
     expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('dos ventas tocadas seguidas son dos avisos del sistema, cada uno con lo suyo', () => {
+    pedirLasDos([0, 1])
+    const llamadas = (Alert.alert as jest.Mock).mock.calls
+    expect(llamadas.map((l) => l.slice(0, 2))).toEqual([[TITULO, MENSAJE], [TITULO, MENSAJE]])
+    act(() => llamadas[1][2][1].onPress())
+    expect(claves()).toEqual(['k-A'])
+    act(() => llamadas[0][2][1].onPress())
+    expect(claves()).toEqual([])
   })
 })

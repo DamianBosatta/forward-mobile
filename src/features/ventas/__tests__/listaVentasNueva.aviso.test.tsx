@@ -2,7 +2,7 @@
 import React from 'react'
 import { Alert, Text } from 'react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { ListaVentasNueva } from '../components/ListaVentasNueva'
 
@@ -15,20 +15,26 @@ jest.mock('expo-router/react-navigation', () => ({ DrawerActions: { openDrawer: 
 const BOTONES = ['Como presupuesto', 'Como pedido', 'Cancelar']
 /** Sin `tipoOperacion`: un servidor anterior no lo manda y la app pregunta. */
 const borrador = { id: 'b1', version: 1, clienteId: 'c', clienteNombre: 'Almacén Luis', depositoId: 'd', fechaModificacion: new Date().toISOString(), cantidadLineas: 3 }
+/** Lo que devuelve «mis borradores»; el resto de las consultas no cambia. */
+let misBorradores = [borrador]
 
-async function tocarElBorrador() {
+/** Toca cada borrador de la lista, sin que nada se redibuje entre un toque y otro. */
+async function tocarElBorrador(cuantos = 1) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   render(<AnfitrionDeAvisos><QueryClientProvider client={qc}><ListaVentasNueva detalle={(id) => <Text>{id}</Text>} /></QueryClientProvider></AnfitrionDeAvisos>)
   fireEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
-  fireEvent.press(await screen.findByRole('button', { name: /Almacén Luis/ }))
+  const filas = await screen.findAllByRole('button', { name: /Almacén Luis/ })
+  expect(filas).toHaveLength(cuantos)
+  act(() => { for (const fila of filas) fireEvent.press(fila) })
 }
 
 beforeEach(() => {
   jest.useFakeTimers()
   jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  misBorradores = [borrador]
   mockPush.mockReset()
   mockGet.mockReset().mockImplementation((url: string) => Promise.resolve(url.includes('borradores/mios')
-    ? [borrador]
+    ? misBorradores
     : { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 1, hasNextPage: false }))
 })
 afterEach(() => {
@@ -60,6 +66,16 @@ describe('retomar un borrador en Android', () => {
     tocarBoton(boton)
     pasarPausa()
     expect(mockPush.mock.calls).toEqual(navegaciones)
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('dos borradores del mismo cliente tocados seguidos: una sola ventana, y retoma el último tocado', async () => {
+    misBorradores = [borrador, { ...borrador, id: 'b2' }]
+    await tocarElBorrador(2)
+    expect(ventana().getAllByText('Retomar borrador')).toHaveLength(1)
+    tocarBoton('Como pedido')
+    pasarPausa()
+    expect(mockPush.mock.calls).toEqual([['/(tabs)/ventas/nueva?borrador=b2&tipo=Pedido']])
     expect(botonesDelAviso()).toEqual([])
   })
 })

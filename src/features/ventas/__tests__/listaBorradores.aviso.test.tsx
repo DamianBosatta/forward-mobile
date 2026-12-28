@@ -16,17 +16,22 @@ const borrador = {
   id: 'b1', version: 1, clienteId: 'c', clienteNombre: 'Dietética Sol', depositoId: 'd',
   fechaModificacion: new Date().toISOString(), cantidadLineas: 4,
 } as BorradorVenta
+/** Mismo cliente y mismas líneas: su aviso dice lo mismo que el de `borrador`. */
+const gemelo = { ...borrador, id: 'b2', totalAmount: 999 } as BorradorVenta
 const onSeguir = jest.fn()
 const asentar = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve() })
 
-function pedirDescarte() {
+/** Toca Descartar en cada borrador, sin que nada se redibuje entre un toque y otro. */
+function pedirDescarte(borradores = [borrador]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })
   render(
     <AnfitrionDeAvisos>
-      <QueryClientProvider client={qc}><ListaBorradores borradores={[borrador]} cargando={false} error={false} onSeguir={onSeguir} /></QueryClientProvider>
+      <QueryClientProvider client={qc}><ListaBorradores borradores={borradores} cargando={false} error={false} onSeguir={onSeguir} /></QueryClientProvider>
     </AnfitrionDeAvisos>,
   )
-  fireEvent.press(screen.getByRole('button', { name: 'Descartar' }))
+  const filas = screen.getAllByRole('button', { name: 'Descartar' })
+  expect(filas).toHaveLength(borradores.length)
+  act(() => { for (const fila of filas) fireEvent.press(fila) })
 }
 
 beforeEach(() => {
@@ -75,6 +80,17 @@ describe('descartar un borrador de venta en Android', () => {
     expect(onSeguir).not.toHaveBeenCalled()
     expect(botonesDelAviso()).toEqual([])
   })
+
+  it('dos borradores con el mismo texto tocados seguidos: una sola ventana, y descarta el último tocado', async () => {
+    pedirDescarte([borrador, gemelo])
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    tocarBoton('Descartar')
+    await asentar()
+    pasarPausa()
+    expect(mockPost.mock.calls.map(([url]) => url)).toEqual(['/api/v1/Ventas/b2/descartar-borrador'])
+    expect(botonesDelAviso()).toEqual([])
+  })
 })
 
 describe('descartar un borrador de venta en iPhone', () => {
@@ -87,5 +103,16 @@ describe('descartar un borrador de venta en iPhone', () => {
       { text: 'Descartar', style: 'destructive', onPress: expect.any(Function) },
     ]]])
     expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('dos borradores con el mismo texto son dos avisos del sistema, cada uno descarta el suyo', async () => {
+    pedirDescarte([borrador, gemelo])
+    const llamadas = (Alert.alert as jest.Mock).mock.calls
+    expect(llamadas).toHaveLength(2)
+    for (const llamada of llamadas) {
+      await act(async () => { llamada[2][1].onPress() })
+      await asentar()
+    }
+    expect(mockPost.mock.calls.map(([url]) => url)).toEqual(['/api/v1/Ventas/b1/descartar-borrador', '/api/v1/Ventas/b2/descartar-borrador'])
   })
 })

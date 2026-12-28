@@ -70,13 +70,13 @@ describe('salir sin guardar en Android', () => {
     expect(repeat).not.toHaveBeenCalled()
   })
 
-  it('pedida dos veces seguidas hay una sola ventana y se repite una sola salida, la primera', () => {
+  it('pedida dos veces seguidas hay una sola ventana y se repite una sola salida, la última', () => {
     const [primera, segunda] = salirConCambios(2)
     expect(ventana().getAllByText(TITULO_SALIR_SIN_GUARDAR)).toHaveLength(1)
     tocarBoton('Salir')
     pasarPausa()
-    expect(primera).toHaveBeenCalledTimes(1)
-    expect(segunda).not.toHaveBeenCalled()
+    expect(primera).not.toHaveBeenCalled()
+    expect(segunda).toHaveBeenCalledTimes(1)
     expect(botonesDelAviso()).toEqual([])
   })
 })
