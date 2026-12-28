@@ -47,7 +47,7 @@ function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   return { fondo: c.primaryBg, texto: c.primaryFg, borde: null, ondas: c.primaryFg }
 }
 
-/** Botón FWD: rectángulo redondeado de 48 de alto (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
+/** Botón FWD: rectángulo redondeado de 48 de alto como mínimo (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
 export function Button({
   label,
   onPress,
@@ -82,7 +82,9 @@ export function Button({
       // ripple nativo.
       android_ripple={inactivo ? undefined : { color: p.ondas }}
       style={{
-        height: ALTO[size],
+        // Minimum, not fixed: a label on two lines or a large system font grows the button instead of being clipped.
+        minHeight: ALTO[size],
+        paddingVertical: space[2],
         paddingHorizontal: space[6],
         borderRadius: radii.boton,
         ...(p.borde ? { borderWidth: variant === 'secundario' ? 1 : 2, borderColor: p.borde } : null),

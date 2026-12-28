@@ -37,6 +37,7 @@ export function FiltroChip({ label, activo, onPress, oscuro = false, rol = 'butt
         justifyContent: 'center',
         gap: space[1],
         paddingHorizontal: space[4] - BORDE_ELEGIDO,
+        ...(unaLinea ? { flexShrink: 0 } : null),
         borderRadius: radii.chip,
         ...fondoElegido(c, activo, oscuro ? 'transparent' : c.surface),
         ...(!oscuro && !activo ? { borderColor: c.border } : null),
@@ -44,7 +45,7 @@ export function FiltroChip({ label, activo, onPress, oscuro = false, rol = 'butt
       }}
     >
       {activo && !oscuro && conTilde ? <View testID="chip-tilde"><Check size={16} color={c.brandInk} strokeWidth={2.5} /></View> : null}
-      <Text maxFontSizeMultiplier={maxFontScale} numberOfLines={unaLinea ? 1 : undefined} style={[typeScale.etiquetaChip, { color: activo ? c.brandInk : oscuro ? c.onTopBarStrong : c.text }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} numberOfLines={unaLinea ? 1 : undefined} style={[typeScale.etiquetaChip, { color: activo ? c.brandInk : oscuro ? c.onTopBarStrong : c.text }, unaLinea ? { flexShrink: 0 } : null]}>{label}</Text>
     </PressableFx>
   )
 }

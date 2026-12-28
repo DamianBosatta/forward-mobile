@@ -146,10 +146,10 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         </CampoBuscador>
         {compacto ? null : (
           <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }} style={{ flexGrow: 0 }}>
-            <FiltroChip label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
-            {llevo ? <FiltroChip label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
-            <FiltroChip label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
-            <FiltroChip label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
+            <FiltroChip unaLinea label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
+            {llevo ? <FiltroChip unaLinea label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}
+            <FiltroChip unaLinea label="Con oferta" activo={filtros.conOferta} onPress={() => alternar('conOferta')} />
+            <FiltroChip unaLinea label="Hay stock" activo={filtros.hayStock} onPress={() => alternar('hayStock')} />
           </ScrollView>
         )}
         {compacto ? null : (

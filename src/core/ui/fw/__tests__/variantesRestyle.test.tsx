@@ -57,7 +57,7 @@ describe.each(TEMAS)('variantes FWD compartidas, tema %s', (tema) => {
 
   it('Button peligroContornoNeutro: contorno de peligro, texto normal y sin relleno', () => {
     render(<Button label="Cerrar sesión" variant="peligroContornoNeutro" size="lg" onPress={jest.fn()} />)
-    expect(estilo(screen.getByRole('button', { name: 'Cerrar sesión' }))).toMatchObject({ backgroundColor: 'transparent', borderColor: c.dangerFill, borderWidth: 2, height: 64 })
+    expect(estilo(screen.getByRole('button', { name: 'Cerrar sesión' }))).toMatchObject({ backgroundColor: 'transparent', borderColor: c.dangerFill, borderWidth: 2, minHeight: 64 })
     expect(estilo(screen.getByText('Cerrar sesión')).color).toBe(c.text)
   })
 

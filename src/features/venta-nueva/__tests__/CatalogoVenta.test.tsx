@@ -155,6 +155,12 @@ describe('CatalogoVenta (agregar productos)', () => {
 })
 
 describe('CatalogoVenta: filtros y escáner (V4)', () => {
+  it('the filter chips keep their label on one line, whole', () => {
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
+    const filtros = within(screen.getByTestId('catalogo-encabezado'))
+    for (const label of ['Todos', 'Con oferta', 'Hay stock']) expect(filtros.getByText(label).props.numberOfLines).toBe(1)
+  })
+
   it('"Con oferta" deja los que tienen precio con oferta; "Hay stock", los que se pueden vender', async () => {
     mockProductos.push(producto({ id: 'po', nombre: 'Make Lavajean', precioConOferta: 90 }))
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { ArrowLeft, Menu, type LucideIcon } from 'lucide-react-native'
-import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { maxFontScale, radii, space, typeScale, useColors, type ForwardColors } from '@/libs/theme'
 import { LogoForward } from '@/core/ui/fw/LogoForward'
 import { AvisoSenalDebil } from './AvisoSenalDebil'
 import { Notice } from './Notice'
@@ -79,12 +79,18 @@ interface TopBarProps {
   campo?: React.ReactNode
 }
 
+/** Green only for a text that says it is saved; "Sin …" failed to save; anything else is still in progress. */
+function colorDelGuardado(texto: string, c: ForwardColors) {
+  if (texto === 'Guardado' || texto === 'Borrador guardado') return c.success
+  return texto.startsWith('Sin ') ? c.dangerFill : c.info
+}
+
 /** El punto y el texto del guardado ("Borrador guardado"), para la barra y para quien arme su propio `campo`. */
 export function EstadoDeGuardado({ texto, compacto = false }: { texto: string; compacto?: boolean }) {
   const colors = useColors()
   return (
     <View accessible accessibilityLabel={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colors.success }} />
+      <View testID="topbar-sync-dot" style={{ width: space[2], height: space[2], borderRadius: radii.pastilla, backgroundColor: colorDelGuardado(texto, colors) }} />
       <Text style={{ ...(compacto ? typeScale.detalleCompacto : typeScale.secundario), color: colors.onTopBar }}>{texto}</Text>
     </View>
   )
@@ -130,7 +136,8 @@ export function TopBar({ title, subtitle, leading, actions = [], syncLabel, text
           </View>
         ) : (
           <View style={{ flex: 1, minWidth: 0, paddingLeft: leading || logo ? 0 : space[3] }}>
-            <Text accessibilityRole="header" numberOfLines={maxLineas} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.titulo, color: colors.onTopBarStrong }}>
+            {/* No fixed lineHeight: with a large system font Android does not grow it as much as the glyphs, and the descenders were clipped. */}
+            <Text accessibilityRole="header" numberOfLines={maxLineas} maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.titulo, lineHeight: undefined, color: colors.onTopBarStrong }}>
               {title}
             </Text>
             {subtitle ? (

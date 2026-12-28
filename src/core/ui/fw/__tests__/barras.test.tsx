@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { CircleCheck, FileText, Search, Tag } from 'lucide-react-native'
-import { themeColors } from '@/libs/theme'
+import { themeColors, typeScale } from '@/libs/theme'
 import { BottomBar, Notice, TopBar } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
@@ -118,5 +118,33 @@ describe('Notice', () => {
     expect(estilo(screen.getByTestId('aviso')).backgroundColor).toBe(c.aviso.exito.fondo)
     expect(estilo(screen.getByText('Pedido guardado.')).color).toBe(c.aviso.exito.texto)
     expect(screen.UNSAFE_getByType(CircleCheck).props.color).toBe(c.aviso.exito.icono)
+  })
+})
+
+describe.each(TEMAS)('TopBar: the save dot and the title (%s)', (tema) => {
+  beforeEach(() => conTema(tema))
+
+  const punto = (syncLabel: string) => {
+    render(<TopBar title="Nueva venta" syncLabel={syncLabel} />)
+    return estilo(screen.getByTestId('topbar-sync-dot')).backgroundColor
+  }
+
+  it.each(['Guardado', 'Borrador guardado'])('"%s" is green', (texto) => {
+    expect(punto(texto)).toBe(themeColors[tema].success)
+  })
+
+  it.each(['Sin guardar', 'Sin autoguardado'])('"%s" is not green: it is the error colour', (texto) => {
+    expect(punto(texto)).toBe(themeColors[tema].dangerFill)
+  })
+
+  it.each(['Guardando…', 'Creando borrador…'])('"%s" is not saved yet: in-progress colour', (texto) => {
+    expect(punto(texto)).toBe(themeColors[tema].info)
+  })
+
+  it('the title has no fixed line height, so a large font does not clip its descenders', () => {
+    render(<TopBar title="Hola, Diego" />)
+    const estiloTitulo = estilo(screen.getByRole('header', { name: 'Hola, Diego' }))
+    expect(estiloTitulo.lineHeight).toBeUndefined()
+    expect(estiloTitulo.fontSize).toBe(typeScale.titulo.fontSize)
   })
 })

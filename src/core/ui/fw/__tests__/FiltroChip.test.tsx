@@ -38,4 +38,10 @@ describe('FiltroChip', () => {
     render(<FiltroChip label="Con stock" unaLinea activo={false} onPress={jest.fn()} />)
     expect(screen.getByText('Con stock').props.numberOfLines).toBe(1)
   })
+
+  it('con unaLinea el chip no se achica: la etiqueta entra entera', () => {
+    render(<FiltroChip label="Hay stock" unaLinea activo={false} onPress={jest.fn()} />)
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Hay stock' }).props.style).flexShrink).toBe(0)
+    expect(StyleSheet.flatten(screen.getByText('Hay stock').props.style).flexShrink).toBe(0)
+  })
 })

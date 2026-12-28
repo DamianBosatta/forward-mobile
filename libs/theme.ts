@@ -44,9 +44,7 @@ export interface ChipColors {
 
 export interface ForwardColors {
   // ── Marca FWD (spec 00-spec.md §2): iguales en claro y oscuro ──
-  lime: string // protagonista: tarjeta principal, bloques de cantidad. Texto encima: siempre `ink`
-  teal: string // avance y "hecho". Nunca color de texto sobre fondo claro: para eso `accentText`
-  ink: string // texto sobre lime, teal y estados
+  ink: string // texto sobre estados
   // ── Por tema (spec §2) ──
   surfaceAlt: string
   accentText: string // texto de acento: el teal de los botones de cada tema
@@ -108,8 +106,8 @@ export interface ForwardColors {
 }
 
 // Marca y estados: iguales en los dos temas. `success` e `info` siguen como hoy (S5: el teal de marca no marca estados).
-const MARCA = { lime: '#E0EB3C', teal: '#00AB96', ink: '#201E1E' } as const
-// `ink` (#201E1E) al 12 % y al 20 %: velos sobre lime y teal, que no cambian con el tema.
+const MARCA = { ink: '#201E1E' } as const
+// `ink` (#201E1E) al 12 % y al 20 %: velos sobre una superficie de color, que no cambian con el tema.
 const VELO_INK_12 = 'rgba(32, 30, 30, 0.12)'
 const VELO_INK_20 = 'rgba(32, 30, 30, 0.2)'
 const ESTADOS = {

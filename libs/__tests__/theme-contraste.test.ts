@@ -43,11 +43,6 @@ function pares(c: ForwardColors): Par[] {
   // Field con error: texto y borde en chip.anulado.text sobre ambos fondos del campo.
   lista.push(['chip anulado text sobre surface', c.chip?.anulado.text ?? '', c.surface])
   lista.push(['chip anulado text sobre surface2', c.chip?.anulado.text ?? '', c.surface2])
-  // Spec FWD (00-spec.md, sección 2): sobre lime, teal y estados el texto va siempre en tinta; blanco solo sobre petróleo.
-  lista.push(['ink sobre lime', c.ink, c.lime])
-  lista.push(['ink sobre teal', c.ink, c.teal])
-  // "Ver" de la cola sin señal (MV-09): va en tinta sobre la tarjeta teal de la consola del chofer, en los dos temas.
-  lista.push(['ink de "Ver" (cola sin señal) sobre la tarjeta teal', c.ink, c.teal])
   // Chips de relleno de estado: confirmado y entregado usan success con el texto de estado (MV-06).
   lista.push(['onState sobre success (chips confirmado y entregado)', c.onState, c.success])
   lista.push(['ink sobre warning', c.onState, c.warning])
@@ -169,7 +164,7 @@ describe('tokens FWD de la spec', () => {
   })
   it.each(['light', 'dark'] as const)('marca igual en el tema %s', (tema) => {
     const c = themeColors[tema]
-    expect([c.lime, c.teal, c.ink]).toEqual(['#E0EB3C', '#00AB96', '#201E1E'])
+    expect(c.ink).toBe('#201E1E')
     expect([c.warning, c.dangerFill, c.onState]).toEqual(['#FFB020', '#FF6B5E', '#201E1E'])
   })
 
@@ -224,7 +219,7 @@ describe('tokens FWD de la spec', () => {
     for (const tema of ['light', 'dark'] as const) {
       const c = themeColors[tema]
       for (const texto of [c.text, c.textMuted, c.brandInk, c.primary, c.accentText, c.danger]) {
-        expect(texto.toUpperCase()).not.toBe(c.teal)
+        expect(texto.toUpperCase()).not.toBe('#00AB96')
       }
     }
   })

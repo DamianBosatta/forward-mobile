@@ -40,10 +40,15 @@ describe.each(['light', 'dark'] as const)('dirección C: superficies y estados (
     expect(contraste(icono, fondo)).toBeGreaterThanOrEqual(3)
   })
 
+  it('no queda ningún token de la marca vieja (lima y teal pleno)', () => {
+    expect(c).not.toHaveProperty('lime')
+    expect(c).not.toHaveProperty('teal')
+  })
+
   it('cada chip suave se lee y ninguno usa el lima ni el teal de marca', () => {
     for (const { bg, text } of Object.values(c.chip)) {
       expect(contraste(text, bg)).toBeGreaterThanOrEqual(4.5)
-      expect([c.lime, c.teal, c.brand]).not.toContain(bg)
+      expect(['#E0EB3C', '#00AB96', c.brand]).not.toContain(bg)
     }
   })
 })

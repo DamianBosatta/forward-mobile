@@ -10,7 +10,7 @@ const TOPE = 1.3
 
 afterEach(() => conTema('light'))
 
-// A control with a fixed height cannot grow with the system font: its text carries the shared cap
+// A control with a fixed or minimum height must not clip with the system font: its text carries the shared cap
 // (`maxFontScale`), the single source for every `maxFontSizeMultiplier` in the app.
 describe.each(TEMAS)('tope de escala de fuente en controles de alto fijo (%s)', (tema) => {
   beforeEach(() => conTema(tema))
@@ -30,15 +30,19 @@ describe.each(TEMAS)('tope de escala de fuente en controles de alto fijo (%s)', 
     expect(screen.getByText('Entregar').props.maxFontSizeMultiplier).toBe(TOPE)
   })
 
-  it('Button keeps its height at the default font scale', () => {
+  it('Button keeps 48 / 72 as its minimum and has no fixed height, so a two-line label is not clipped', () => {
     render(
       <>
         <Button label="Confirmar" onPress={jest.fn()} />
         <Button label="Entregar" size="xl" onPress={jest.fn()} />
       </>,
     )
-    expect(estilo(screen.getByRole('button', { name: 'Confirmar' })).height).toBe(48)
-    expect(estilo(screen.getByRole('button', { name: 'Entregar' })).height).toBe(72)
+    for (const [name, alto] of [['Confirmar', 48], ['Entregar', 72]] as const) {
+      const caja = estilo(screen.getByRole('button', { name }))
+      expect(caja.minHeight).toBe(alto)
+      expect(caja.height).toBeUndefined()
+      expect(caja.paddingVertical).toBeGreaterThan(0)
+    }
   })
 
   it('Fab caps its label', () => {
