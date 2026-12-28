@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { Alert } from 'react-native'
 import { Send } from 'lucide-react-native'
 import { Button } from '@/core/ui/fw'
+import { avisar } from '@/core/avisos/avisar'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
 import { nombreArchivoPedido, sePuedeCompartirElPedido, urlPedidoCompra } from '../lib/pedidoPdf'
 
@@ -21,7 +21,7 @@ export function BotonCompartirPedido({ compra, variant = 'secundario' }: Props) 
     setCompartiendo(true)
     const r = await sharePdf(urlPedidoCompra(compra.id), nombreArchivoPedido(compra))
     setCompartiendo(false)
-    if (!r.ok && r.reason !== 'cancelled') Alert.alert('No se pudo compartir el pedido', r.message)
+    if (!r.ok && r.reason !== 'cancelled') avisar('No se pudo compartir el pedido', r.message)
   }
   return <Button label="Compartir nota de pedido (PDF)" icon={Send} variant={variant} loading={compartiendo} onPress={() => void compartir()} />
 }

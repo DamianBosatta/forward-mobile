@@ -1,7 +1,8 @@
 import React, { memo, useCallback } from 'react'
-import { Alert, FlatList, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
+import { avisar } from '@/core/avisos/avisar'
 import { Button, Notice, useInsetInferior } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -66,7 +67,7 @@ export function ListaBorradores({ borradores, cargando, error, sinConexion = fal
   const descartar = useDescartarBorradorVenta()
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
 
-  const pedirDescarte = (b: BorradorVenta) => Alert.alert('¿Descartar este borrador?', textoDescartarBorrador(b), [
+  const pedirDescarte = (b: BorradorVenta) => avisar('¿Descartar este borrador?', textoDescartarBorrador(b), [
     { text: 'Volver', style: 'cancel' },
     { text: 'Descartar', style: 'destructive', onPress: () => descartar.mutate(b.id) },
   ])

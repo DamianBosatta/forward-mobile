@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, Linking, Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { useRouter } from 'expo-router'
 import { CreditCard, FileText, MessageCircle, type LucideIcon } from 'lucide-react-native'
@@ -11,6 +11,7 @@ import { getNotaEntregaUrl, getVentaPdfUrl, useAnularVenta, useConvertirPresupue
 import type { VentaDetalleDto } from '@/libs/api-client/types'
 import { sharePdf } from '@/features/pedidos/lib/sharePdf'
 import { esError } from '@/core/api/errores'
+import { avisar } from '@/core/avisos/avisar'
 import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { codigoDeVenta, tipoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
@@ -42,22 +43,22 @@ export function AccionesDeVenta({ venta, acciones, onAnulada }: Props) {
   const [hoja, setHoja] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const aPedido = () => exigirJornada() && Alert.alert('Pasar a pedido', MSG_CONVERTIR, [
+  const aPedido = () => exigirJornada() && avisar('Pasar a pedido', MSG_CONVERTIR, [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Pasar a pedido',
       onPress: () => void convertir.mutateAsync({ id: h.id, version: h.version, usuarioGeneradorId: userId }).then(
-        () => Alert.alert('Listo', 'El presupuesto pasó a pedido. Si algo necesita autorización, queda por autorizar.'),
+        () => avisar('Listo', 'El presupuesto pasó a pedido. Si algo necesita autorización, queda por autorizar.'),
         (e) => {
           // S14: la dirección del presupuesto se dio de baja; se elige otra editando el presupuesto.
           if (esError(e, 'VentaDireccionEntregaNoValida')) {
-            Alert.alert('No se pudo pasar a pedido', mensajeDelServidor(e), [
+            avisar('No se pudo pasar a pedido', mensajeDelServidor(e), [
               { text: 'Cancelar', style: 'cancel' },
               { text: 'Elegir otra dirección', onPress: () => router.push(`/(tabs)/ventas/nueva?editar=${h.id}` as never) },
             ])
             return
           }
-          Alert.alert('No se pudo pasar a pedido', mensajeDelServidor(e))
+          avisar('No se pudo pasar a pedido', mensajeDelServidor(e))
         },
       ),
     },
@@ -79,7 +80,7 @@ export function AccionesDeVenta({ venta, acciones, onAnulada }: Props) {
     <View style={{ gap: space[3] }}>
       {acciones.pasarAPedido ? <Button label="Pasar a pedido" loading={convertir.isPending} onPress={aPedido} /> : null}
       {acciones.reabrir ? (
-        <Button label="Reabrir" loading={reabrir.isPending} onPress={() => void reabrir.mutateAsync(h.id).catch((e) => Alert.alert('No se pudo reabrir', mensajeDelServidor(e)))} />
+        <Button label="Reabrir" loading={reabrir.isPending} onPress={() => void reabrir.mutateAsync(h.id).catch((e) => avisar('No se pudo reabrir', mensajeDelServidor(e)))} />
       ) : null}
       {acciones.editar ? <Button label="Editar" variant="secundario" onPress={() => router.push(`/(tabs)/ventas/nueva?editar=${h.id}` as never)} /> : null}
       {a.visible ? <Button label="Anular" variant="peligroContornoNeutro" disabled={!a.habilitado} onPress={() => { setError(null); setHoja(true) }} /> : null}
@@ -139,7 +140,7 @@ export function BarraDeLaVenta({ venta, acciones, conSaldo, onCobrar }: BarraPro
     // Un servidor anterior no tiene el PDF comercial (404): se comparte la Nota de Entrega, como antes.
     if (!r.ok && r.status === 404) r = await sharePdf(getNotaEntregaUrl(h.id), nombre)
     setPdf(false)
-    if (!r.ok) Alert.alert('No se pudo compartir el PDF', r.message)
+    if (!r.ok) avisar('No se pudo compartir el PDF', r.message)
   }
 
   return (

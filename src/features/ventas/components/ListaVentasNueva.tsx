@@ -1,10 +1,11 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
+import { ActivityIndicator, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
   Button, DocumentCard, Entrada, MontoProtagonista, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior, StatusChip } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
+import { avisar } from '@/core/avisos/avisar'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
@@ -127,7 +128,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const retomar = (b: BorradorVenta) => {
     const ir = (tipo: 'Pedido' | 'Presupuesto') => router.push(`/(tabs)/ventas/nueva?borrador=${b.id}&tipo=${tipo}` as never)
     if (b.tipoOperacion === 'Pedido' || b.tipoOperacion === 'Presupuesto') return ir(b.tipoOperacion)
-    Alert.alert('Retomar borrador', identidadDeBorrador(b).titulo, [
+    avisar('Retomar borrador', identidadDeBorrador(b).titulo, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Como presupuesto', onPress: () => ir('Presupuesto') },
       { text: 'Como pedido', onPress: () => ir('Pedido') },

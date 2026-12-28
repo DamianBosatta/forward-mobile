@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight, ShoppingCart, Trash2 } from 'lucide-react-native'
 import { Button, Notice, PieFijo, TopBar, formatImporte } from '@/core/ui/fw'
@@ -10,6 +10,7 @@ import { useSocio } from '@/libs/api-client/socios'
 import { useAsignarFotoFacturaCompra, useGuardarComprobanteCompra } from '@/libs/api-client/compras'
 import { usePuedeElegirDeposito } from '@/features/venta-nueva/hooks/useDepositoDeVenta'
 import { usePermissions } from '@/core/auth/RequirePermission'
+import { avisar } from '@/core/avisos/avisar'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { sumarMontos } from '@/libs/reglas/dinero'
 import { ddmmaaaa, diaArgentina, hoyTexto } from '@/core/utils/fecha'
@@ -246,9 +247,9 @@ function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }:
       setOcupado(false)
     }
   }
-  const descartar = () => Alert.alert('Descartar la compra', 'Se borra este borrador. No se puede deshacer.', [
+  const descartar = () => avisar('Descartar la compra', 'Se borra este borrador. No se puede deshacer.', [
     { text: 'Volver', style: 'cancel' },
-    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); alDescartar(); router.back() }, (e) => Alert.alert('No se descartó', mensajeDelServidor(e))) } },
+    { text: 'Descartar', style: 'destructive', onPress: () => { b.descartar().then(() => { cerrarCompra(); alDescartar(); router.back() }, (e) => avisar('No se descartó', mensajeDelServidor(e))) } },
   ])
 
   const avisoGuardado = b.estado === 'conflicto' ? (
