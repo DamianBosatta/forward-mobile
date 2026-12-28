@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, Segmented, pesoSemibold } from '@/core/ui/fw'
 import { useCrearEvento } from '@/libs/api-client/calendario'
 import { useSocios } from '@/libs/api-client/socios'
@@ -28,7 +28,7 @@ const REPETICIONES: { value: RepeticionTarea; label: string }[] = [
   { value: 'Anual', label: 'Todos los años' },
 ]
 
-/** Fila elegible con tilde (cliente, persona, repetición): 48 pt, el elegido en marca y con tilde, nunca solo color. */
+/** Fila elegible con tilde (cliente, persona, repetición): 56 pt, el elegido con contorno y con tilde, nunca solo color. */
 function FilaElegible({ texto, detalle, activo, onPress, rol }: { texto: string; detalle?: string; activo: boolean; onPress: () => void; rol: 'radio' | 'button' }) {
   const c = useColors()
   return (
@@ -38,11 +38,11 @@ function FilaElegible({ texto, detalle, activo, onPress, rol }: { texto: string;
       accessibilityLabel={detalle ? `${texto}, ${detalle}` : texto}
       accessibilityState={{ checked: activo }}
       android_ripple={{ color: c.surface2 }}
-      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.campo, ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.borderStrong }) }}
+      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.contorno, ...marcaDeContorno(c, activo) }}
     >
-      {activo ? <Check size={18} color={c.brandInk} strokeWidth={2.5} /> : null}
+      {activo ? <Check size={18} color={c.text} strokeWidth={2.5} /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{texto}</Text>
+        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{texto}</Text>
         {detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{detalle}</Text> : null}
       </View>
     </Pressable>

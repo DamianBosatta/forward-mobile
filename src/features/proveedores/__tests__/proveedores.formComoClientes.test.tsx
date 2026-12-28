@@ -7,7 +7,7 @@ import { ProveedorForm } from '@/features/proveedores/components/ProveedorForm'
 const ProveedorFormScreen = () => <ProveedorForm id={(useLocalSearchParams() as { id?: string }).id} />
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR } from '../lib/proveedor'
 import { api } from '@/core/api/client'
-import { fondoElegido, radii, themeColors } from '@/libs/theme';
+import { marcaDeContorno, radii, themeColors } from '@/libs/theme';
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, conPermisos, renderConQuery } from '../../clientes/__testing__/ayuda'
 
@@ -61,8 +61,8 @@ it('la condición frente al IVA y la de pago son filas sueltas con radio de fila
     const radios = screen.getByLabelText(grupo)
     await userEvent.press(within(radios).getByRole('radio', { name: opcion }))
     const elegido = within(radios).getByRole('radio', { name: opcion })
-    // Receta FWD (proveedores-nuevo): la fila elegida lleva la marca de "elegido" (relleno suave y contorno teal); el estado también va en el rol (no solo color).
-    expect(estilo(elegido)).toMatchObject({ ...fondoElegido(themeColors.light, true), minHeight: 56, borderRadius: radii.fila })
+    // Receta FWD (proveedores-nuevo): la fila elegida lleva la marca de "elegido" (contorno de 2 pt); el estado también va en el rol (no solo color).
+    expect(estilo(elegido)).toMatchObject({ ...marcaDeContorno(themeColors.light, true, themeColors.light.surfaceAlt), minHeight: 56, borderRadius: radii.contorno })
     expect(within(elegido).getByTestId('marca-radio-elegida')).toBeTruthy()
     expect(elegido.props.accessibilityState).toMatchObject({ checked: true })
     const otra = within(radios).getAllByRole('radio').find(r => r !== elegido)!

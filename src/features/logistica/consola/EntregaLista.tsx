@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { Modal, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check } from 'lucide-react-native'
-import { fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { safeHaptics } from '@/core/utils/haptics'
@@ -105,7 +105,7 @@ const PUNTO = 16
 const MAXIMO_DE_PUNTOS = 16
 
 /**
- * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `fondoElegido` y las demás solo con borde. Con más
+ * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `marcaDeContorno` y las demás solo con borde. Con más
  * de 16 paradas los puntos no entran y queda la barra. La lectura de pantalla sale del rol y el valor, no de los puntos.
  */
 function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
@@ -132,7 +132,7 @@ function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
             ...(i < hechas
               ? { backgroundColor: listo.fondo }
               : i === hechas
-                ? fondoElegido(c, true)
+                ? marcaDeContorno(c, true)
                 : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.borderStrong }),
           }}
         >

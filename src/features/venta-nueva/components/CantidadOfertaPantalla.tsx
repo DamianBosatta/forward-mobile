@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Image } from 'expo-image'
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Package, Trash2 } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, PieFijo, StatusChip, TopBar, formatImporte, pesoSemibold } from '@/core/ui/fw'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
@@ -61,7 +61,6 @@ const TEXTO_CONEXION: Record<ConexionStockVivo, string> = { conectando: 'Conecta
 function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAntes, onClose, onListo }: Props) {
   const c = useColors()
   const teclado = useRellenoTeclado()
-  const sombra = useSombraTarjeta()
   const user = useAuthStore((s) => s.user)
   const reemplazar = useCarritoVenta((s) => s.reemplazar)
   const quitar = useCarritoVenta((s) => s.quitar)
@@ -111,8 +110,8 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
 
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   const destacado = { ...typeScale.cuerpoDestacado, color: c.text }
-  const tarjeta = { padding: space[3], borderRadius: radii.tarjeta, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, ...sombra }
-  const campo = { minHeight: 48, borderRadius: radii.campo, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: space[3], color: c.text, ...typeScale.cuerpoDestacado, ...importe }
+  const tarjeta = { padding: space[3], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }
+  const campo = { minHeight: 48, borderRadius: radii.entradaDeTexto, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: space[3], color: c.text, ...typeScale.cuerpoDestacado, ...importe }
 
   const poner = (nuevoPct: number) => {
     setPctTexto(mostrarNumero(nuevoPct))
@@ -147,7 +146,7 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
           <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: teclado.relleno + space[4] }} {...PROPS_TECLADO_LISTA}>
             <FormContainer style={{ gap: space[4] }}>
             <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
-              <View style={{ width: 84, height: 84, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <View style={{ width: 84, height: 84, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {p.imageUrl ? <Image source={{ uri: urlMiniaturaDeProducto(p.imageUrl) ?? p.imageUrl }} style={{ width: 84, height: 84 }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors /> : <Package size={28} color={c.textSecondary} />}
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -192,18 +191,18 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
               <Text style={secundario}>Cantidad</Text>
               <View testID="cantidad-fila" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
                 {pr.modos.length > 1 ? (
-                  <View accessibilityRole="radiogroup" accessibilityLabel="Presentación" style={{ flexDirection: 'row', padding: 3, borderRadius: radii.tarjeta, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.border, ...sombra }}>
+                  <View accessibilityRole="radiogroup" accessibilityLabel="Presentación" style={{ flexDirection: 'row', padding: 3, borderRadius: radii.contorno, backgroundColor: c.surface2 }}>
                     {pr.modos.map((m) => (
                       <Pressable key={m} accessibilityRole="button" accessibilityLabel={ROTULO_MODO[m]} accessibilityState={{ selected: modo === m }} onPress={() => cambiarModo(m)}
-                        style={{ minHeight: 44, paddingHorizontal: space[3] - BORDE_ELEGIDO, borderRadius: radii.campo, justifyContent: 'center', ...fondoElegido(c, modo === m) }}>
-                        <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.brandInk : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
+                        style={{ minHeight: 44, paddingHorizontal: space[3] - GROSOR_CONTORNO, borderRadius: radii.contorno, justifyContent: 'center', ...marcaDeContorno(c, modo === m) }}>
+                        <Text style={{ ...typeScale.cuerpoDestacado, color: modo === m ? c.text : c.textSecondary }}>{ROTULO_MODO[m]}</Text>
                       </Pressable>
                     ))}
                   </View>
                 ) : (
                   <Text style={destacado}>{ROTULO_MODO[pr.modos[0]]}</Text>
                 )}
-                <View testID="cantidad-contador" style={{ flexGrow: 1, flexBasis: 152, minWidth: 152, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, borderRadius: radii.campo, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong }}>
+                <View testID="cantidad-contador" style={{ flexGrow: 1, flexBasis: 152, minWidth: 152, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, borderRadius: radii.entradaDeTexto, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.borderStrong }}>
                   <Pressable accessibilityRole="button" accessibilityLabel="Uno menos" onPress={() => mover(-1)} style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ ...typeScale.titulo, color: c.text }}>−</Text>
                   </Pressable>
@@ -228,8 +227,8 @@ function Contenido({ producto: p, linea, enVivo, conexion, yaReservada, llevoAnt
                   const activo = !pctInvalido && pct === o
                   return (
                     <Pressable key={o} accessibilityRole="button" accessibilityLabel={`${o} %`} accessibilityState={{ selected: activo }} onPress={() => poner(activo ? 0 : o)}
-                      style={{ flex: 1, minHeight: 44, borderRadius: radii.campo, alignItems: 'center', justifyContent: 'center', ...fondoElegido(c, activo, c.surface2), ...(activo ? null : { borderColor: c.borderStrong }) }}>
-                      <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{`${o} %`}</Text>
+                      style={{ flex: 1, minHeight: 44, borderRadius: radii.contorno, alignItems: 'center', justifyContent: 'center', ...marcaDeContorno(c, activo, c.surface2) }}>
+                      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`${o} %`}</Text>
                     </Pressable>
                   )
                 })}

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Pressable, ScrollView, Text } from 'react-native'
-import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import type { CabeceraVentaEstado } from '../hooks/useCabeceraVenta'
 
 /** Un solo aspecto para el día sin entregas (domingo, feriado), en cualquier orientación: tachado, nunca solo gris. */
@@ -29,13 +29,13 @@ export function TiraDeDias({ cab }: { cab: Pick<CabeceraVentaEstado, 'tira' | 's
             accessibilityLabel={`${d.nombre} ${d.numero}${d.habil ? '' : `, sin entregas${d.feriado ? ` (${d.feriado})` : ''}`}`}
             onPress={() => cab.setFecha(d.dia)}
             android_ripple={{ color: c.surfaceAlt }}
-            style={{ width: 56, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: radii.cantidad,
-              ...fondoElegido(c, sel, d.habil ? c.surface : c.surfaceAlt) }}
+            style={{ width: 56, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: radii.contorno,
+              ...marcaDeContorno(c, sel, d.habil ? c.surface : c.surfaceAlt) }}
           >
             {/* "mar 24": primero el día de la semana, así el número no se lee como un mes ("24 mar" parece marzo). */}
             {[d.feriado ? 'feriado' : d.nombre, String(d.numero)].map((t, i) => (
               <Text key={i} style={{ ...(i === 1 ? typeScale.cuerpoDestacado : typeScale.secundario), ...(d.habil ? null : SIN_ENTREGAS),
-                color: sel ? c.brandInk : d.habil ? c.text : c.textSecondary }}>{t}</Text>
+                color: sel ? c.text : d.habil ? c.text : c.textSecondary }}>{t}</Text>
             ))}
           </Pressable>
         )

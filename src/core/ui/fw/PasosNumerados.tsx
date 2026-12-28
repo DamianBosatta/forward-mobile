@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { fondoElegido, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, space, typeScale, useColors } from '@/libs/theme'
 import { marcaDeHecho } from './marcaDeHecho'
 import { pesoRegular, pesoSemibold } from './tipografia'
 
@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * Barra de pasos de un flujo de alta (compra nueva): un círculo por paso (hecho: `marcaDeHecho` con tilde; actual: `fondoElegido` con el número; pendiente: contorno)
+ * Barra de pasos de un flujo de alta (compra nueva): un círculo por paso (hecho: `marcaDeHecho` con tilde; actual: `marcaDeContorno` con el número; pendiente: contorno)
  * y una barra entre círculo y círculo (verde de "bien" en lo hecho), sobre el fondo de la barra superior. El color nunca va solo: el hecho lleva tilde
  * y el actual, número. Misma forma que PasosVenta, que lleva sus nombres fijos.
  */
@@ -36,14 +36,14 @@ export function PasosNumerados({ nombres, paso }: Props) {
           <View key={nombre} accessible accessibilityLabel={`Paso ${n} de ${nombres.length}: ${nombre}`} accessibilityState={{ selected: actual }} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: space[1] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
               {i > 0 ? barra(n <= paso) : <View style={{ flex: 1 }} />}
-              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...(actual ? fondoElegido(c, true) : hecho ? { backgroundColor: listo.fondo } : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.textSecondary }) }}>
+              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...(actual ? marcaDeContorno(c, true) : hecho ? { backgroundColor: listo.fondo } : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.textSecondary }) }}>
                 {hecho ? <Check size={16} color={listo.tinta} strokeWidth={3} /> : (
-                  <Text style={{ ...typeScale.etiqueta, color: actual ? c.brandInk : c.textSecondary }}>{n}</Text>
+                  <Text style={{ ...typeScale.etiqueta, color: actual ? c.text : c.textSecondary }}>{n}</Text>
                 )}
               </View>
               {i < ultimo ? barra(n < paso) : <View style={{ flex: 1 }} />}
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiqueta, alignSelf: 'stretch', textAlign: 'center', ...(actual ? pesoSemibold : pesoRegular), color: actual ? c.brandInk : c.onTopBar }}>{nombre}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ ...typeScale.etiqueta, alignSelf: 'stretch', textAlign: 'center', ...(actual ? pesoSemibold : pesoRegular), color: actual ? c.text : c.onTopBar }}>{nombre}</Text>
           </View>
         )
       })}
