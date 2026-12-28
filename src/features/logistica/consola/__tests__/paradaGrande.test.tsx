@@ -20,33 +20,31 @@ describe.each(['light', 'dark'] as const)('ParadaGrande (%s)', (tema) => {
     expect(orden.indexOf('Calle 1 123')).toBeLessThan(orden.indexOf('Abel'))
   })
 
-  it('MD-3: the shortcuts have a 2 px strong border so they read on the neutral card', () => {
+  it('MD-3: the shortcuts are filled buttons without a border, at least 56 tall', () => {
     render(<ParadaGrande {...props} />)
     for (const nombre of ['Llamar', 'Nota de entrega']) {
       const e = estilo(screen.getByLabelText(nombre))
-      expect(e.borderWidth).toBe(2)
-      expect(e.borderColor).toBe(themeColors[tema].borderStrong)
+      expect(e.borderWidth).toBeUndefined()
+      expect(e.backgroundColor).toBe(themeColors[tema].surfaceAlt)
+      expect(e.minHeight).toBeGreaterThanOrEqual(56)
     }
   })
 
-  it('the next stop is a neutral card with a fine line and its text in the text colour', () => {
+  it('the next stop is flat and its destination text reads on the green block', () => {
     render(<ParadaGrande {...props} />)
     const c = themeColors[tema]
-    expect(estilo(screen.getByLabelText('Próxima parada'))).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
-    for (const texto of ['Calle 1 123', 'Abel']) expect(estilo(screen.getByText(texto)).color).toBe(c.text)
+    expect(estilo(screen.getByLabelText('Próxima parada')).backgroundColor).toBeUndefined()
+    for (const texto of ['Calle 1 123', 'Abel']) expect(estilo(screen.getByText(texto)).color).toBe(c.onHecho)
   })
 
-  it('the shortcuts sit right below the stop pill and above the address, and still fire their handlers', () => {
+  it('the shortcuts sit below the address and the name, and still fire their handlers', () => {
     render(<ParadaGrande {...props} />)
     const orden = JSON.stringify(screen.toJSON())
-    const pastilla = orden.indexOf('Parada 1 de 3')
-    const llamar = orden.indexOf('"Llamar"')
-    const nota = orden.indexOf('"Nota de entrega"')
-    const direccion = orden.indexOf('Calle 1 123')
-    expect(pastilla).toBeLessThan(llamar)
-    expect(llamar).toBeLessThan(nota)
-    expect(nota).toBeLessThan(direccion)
+    expect(orden.indexOf('Abel')).toBeLessThan(orden.indexOf('"Llamar"'))
+    expect(orden.indexOf('"Llamar"')).toBeLessThan(orden.indexOf('"Nota de entrega"'))
     fireEvent.press(screen.getByLabelText('Llamar'))
+    fireEvent.press(screen.getByLabelText('Nota de entrega'))
     expect(props.onLlamar).toHaveBeenCalled()
+    expect(props.onNota).toHaveBeenCalled()
   })
 })

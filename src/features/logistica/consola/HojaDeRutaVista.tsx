@@ -1,10 +1,9 @@
 import React from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, Navigation } from 'lucide-react-native'
 import { useResponsive } from '@/libs/useResponsive'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Notice, StatusChip, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
+import { Button, Notice, PieFijo, StatusChip, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import type { GrupoDeRuta, ItemPospuesto, ItemRuta, LugarDeGrupo, ParadaNumerada, ProveedorNumerado, ResumenRuta } from './hojaDeRuta'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
@@ -70,7 +69,6 @@ interface Props {
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
 export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onLlegueCobro, cobroAlFinal, onLlegueProveedor, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, onDeshacerLlegada, cobroPedido, onCobroPedidoAbierto, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
-  const { bottom } = useSafeAreaInsets()
   const { proxima, proximaCobro, proximaProveedor, despues, pospuestas, reportadas } = resumen
   // Los pedidos del mismo cliente (varios remitos); un resumen armado a mano o de una versión anterior puede no traerlos.
   const grupos = resumen.grupos ?? []
@@ -240,15 +238,18 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
         )}
       </ScrollView>
       {hayProxima || cobroQueSigue || pie ? (
-        <View style={{ backgroundColor: c.bg, padding: space[4], paddingBottom: space[4] + bottom }}>
+        <PieFijo testID="consola-panel" style={{ borderTopWidth: 1, borderColor: c.border, borderTopLeftRadius: radii.hojaSuperior, borderTopRightRadius: radii.hojaSuperior }}>
           <View style={{ gap: space[3], ...columna }}>
+            {/* La posición en la ruta acompaña a los botones: solo cuando la próxima es una entrega. */}
+            {proxima ? <Text style={{ ...typeScale.seccion, color: c.text }}>{`Parada ${proxima.numero} de ${resumen.totalParadas}`}</Text> : null}
+            {/* Apilados y a lo ancho; en tablet apaisada, en fila para no comerse el alto. */}
             {hayProxima || cobroQueSigue ? (
-              <View style={{ flexDirection: 'row', gap: space[3] }}>
-                <View style={{ width: alLlegar ? 112 : undefined, flex: alLlegar ? undefined : 1 }}>
+              <View style={{ flexDirection: isTabletLandscape ? 'row' : 'column', gap: space[3] }}>
+                <View style={{ flex: isTabletLandscape ? 1 : undefined }}>
                   <Button size="xl" variant="secundario" icon={Navigation} label="Ir" accessibilityLabel="Cómo llegar" onPress={() => (proxima ? onComoLlegar(proxima.parada) : proximaProveedor ? onComoLlegarProveedor?.(proximaProveedor.proveedor) : cobroQueSigue && onComoLlegarCobro?.(cobroQueSigue))} />
                 </View>
                 {alLlegar ? (
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: isTabletLandscape ? 1 : undefined }}>
                     <Button size="xl" variant="primario" icon={Check} label="¡Llegué!" onPress={alLlegar} />
                   </View>
                 ) : null}
@@ -256,7 +257,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             ) : null}
             {pie}
           </View>
-        </View>
+        </PieFijo>
       ) : null}
     </View>
   )
@@ -280,16 +281,14 @@ function Fila({ n, pospuestaA, onIrAhora }: { n: ParadaNumerada; pospuestaA?: nu
         paddingHorizontal: space[5],
         gap: space[2],
         backgroundColor: c.surface,
-        borderRadius: radii.fila,
-        borderWidth: 1,
-        borderColor: c.border,
+        borderRadius: radii.tarjetaPlana,
       }}
     >
       <View accessible={conBoton} accessibilityLabel={conBoton ? etiqueta : undefined} style={{ gap: space[1] }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }}>{`${numero} · ${parada.direccion}`}</Text>
         {/* Estado = texto + ícono del chip, nunca solo color. */}
-        {parada.estado === EstadoParada.Entregado ? <StatusChip estado="entregado" /> : null}
+        {parada.estado === EstadoParada.Entregado ? <StatusChip estado="entregado" hecho /> : null}
         {parada.estado === EstadoParada.NoEntregado ? <StatusChip estado="porAutorizar" label="No entregado" /> : null}
         {pendiente ? <ChipCobro parada={parada} /> : null}
       </View>

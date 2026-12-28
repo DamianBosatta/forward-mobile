@@ -43,8 +43,11 @@ export function RemitosDeGrupo({ grupo, onEntregar }: RemitosProps) {
               gap: space[3],
               paddingVertical: space[3],
               paddingHorizontal: space[4],
-              borderRadius: radii.cantidad,
-              backgroundColor: c.surfaceAlt,
+              borderRadius: radii.tarjetaPlana,
+              // Fondo de tarjeta con línea: el botón secundario "Entregar" (surfaceAlt) se distingue de la fila.
+              backgroundColor: c.surface,
+              borderWidth: 1,
+              borderColor: c.border,
               opacity: espera ? 0.8 : 1,
             }}
           >
@@ -56,7 +59,7 @@ export function RemitosDeGrupo({ grupo, onEntregar }: RemitosProps) {
               ) : null}
               {espera ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Se habilita al cerrar el anterior</Text> : null}
             </View>
-            {parada.estado === EstadoParada.Entregado ? <StatusChip estado="entregado" /> : null}
+            {parada.estado === EstadoParada.Entregado ? <StatusChip estado="entregado" hecho /> : null}
             {parada.estado === EstadoParada.NoEntregado ? <StatusChip estado="porAutorizar" label="No entregado" /> : null}
             {!cerrada && espera ? <StatusChip estado="pendiente" label="En espera" /> : null}
             {!cerrada && !espera && onEntregar ? (
@@ -89,7 +92,7 @@ export function TarjetaGrupo({ grupo, pospuestaA, onEntregar, onIrAhora }: Tarje
   return (
     <View
       testID={`grupo-${grupo.clave}`}
-      style={{ gap: space[3], paddingVertical: space[3], paddingHorizontal: space[5], backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila }}
+      style={{ gap: space[3], paddingVertical: space[3], paddingHorizontal: space[5], backgroundColor: c.surface, borderRadius: radii.tarjetaPlana }}
     >
       <View
         accessible
@@ -98,7 +101,7 @@ export function TarjetaGrupo({ grupo, pospuestaA, onEntregar, onIrAhora }: Tarje
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }}>{`${numero} · ${parada.direccion}`}</Text>
-          <StatusChip estado={grupo.completo ? 'entregado' : 'pendiente'} label={resumen} />
+          <StatusChip estado={grupo.completo ? 'entregado' : 'pendiente'} hecho={grupo.completo} label={resumen} />
         </View>
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`${parada.clienteNombre} · ${n} pedidos`}</Text>
         {pospuestaA !== undefined ? <ChipPospuesta pospuestaA={pospuestaA} /> : null}
