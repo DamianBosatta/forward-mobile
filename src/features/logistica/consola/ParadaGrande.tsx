@@ -13,8 +13,6 @@ import { RemitosDeGrupo, resumenDeGrupo } from './GrupoParadaTarjeta'
 
 interface Props {
   parada: ParadaDto
-  numero: number
-  total: number
   puedeLlamar: boolean
   notaCargando: boolean
   onLlamar: () => void

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface SegmentedOption<T extends string> {
@@ -47,7 +47,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               flexDirection: 'row',
               gap: space[1],
               flexShrink: 0,
-              minHeight: 48,
+              minHeight: ALTO_DE_PASTILLA,
               borderRadius: radii.pastilla,
               alignItems: 'center',
               justifyContent: 'center',

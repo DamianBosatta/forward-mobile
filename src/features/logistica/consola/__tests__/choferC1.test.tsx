@@ -57,7 +57,7 @@ describe.each(['light', 'dark'] as const)('chofer C1 (%s)', (tema) => {
 
   it('S8: la próxima parada no ofrece "Ver pedido"', () => {
     const parada = { id: 'p1', ventaId: 'v1', clienteNombre: 'Abel', direccion: 'Calle 1', estado: 0 } as unknown as ParadaDto
-    render(<ParadaGrande parada={parada} numero={1} total={2} puedeLlamar notaCargando={false} onLlamar={jest.fn()} onNota={jest.fn()} />)
+    render(<ParadaGrande parada={parada} puedeLlamar notaCargando={false} onLlamar={jest.fn()} onNota={jest.fn()} />)
     expect(screen.queryByText('Ver pedido')).toBeNull()
     expect(screen.getByText('Nota de entrega')).toBeTruthy()
   })

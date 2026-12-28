@@ -4,6 +4,7 @@ import { screen, userEvent, within } from '@testing-library/react-native'
 import { FichaProveedor } from '../components/FichaProveedor'
 import { api } from '@/core/api/client'
 import { themeColors } from '@/libs/theme'
+import { TEMAS, conTema } from '@/core/ui/fw/__testing__/tema'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 const mockPush = jest.fn()
@@ -58,12 +59,17 @@ describe('hero de saldo (frame 5)', () => {
   })
 })
 
-describe('acciones con línea fina (frame 5)', () => {
-  it('Llamar, WhatsApp y Cómo llegar llevan la línea fina', async () => {
+describe.each(TEMAS)('acciones de la ficha: la acción secundaria de la app (%s)', (tema) => {
+  beforeEach(() => conTema(tema))
+  afterEach(() => conTema('light'))
+
+  it('Llamar, WhatsApp y Cómo llegar van con relleno gris y sin borde', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
 
     for (const accion of ['Llamar', 'WhatsApp', 'Cómo llegar']) {
-      expect(estilo(await screen.findByRole('button', { name: accion }))).toMatchObject({ borderWidth: 1, borderColor: themeColors.light.border })
+      const caja = estilo(await screen.findByRole('button', { name: accion }))
+      expect(caja.backgroundColor).toBe(themeColors[tema].surfaceAlt)
+      expect(caja.borderWidth ?? 0).toBe(0)
     }
   })
 })

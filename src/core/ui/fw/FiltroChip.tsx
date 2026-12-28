@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 interface FiltroChipProps {
@@ -32,7 +32,7 @@ export function FiltroChip({ label, activo, onPress, oscuro = false, rol = 'butt
       accessibilityState={rol === 'button' ? { selected: activo } : { selected: activo, checked: activo }}
       android_ripple={{ color: c.border }}
       style={{
-        minHeight: 48,
+        minHeight: ALTO_DE_PASTILLA,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

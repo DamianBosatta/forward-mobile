@@ -16,23 +16,21 @@ export function Dato({ etiqueta, valor, etiquetaChica = false }: { etiqueta: str
   )
 }
 
-/** `sinBorde`: la acción sin contorno (ficha de cliente, propuesta "Clientes como venta"). */
-export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; label: string; onPress: () => void; sinBorde?: boolean }) {
+/** Acción de la ficha, con el aspecto de la acción secundaria: relleno gris y sin borde. */
+export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; label: string; onPress: () => void }) {
   const c = useColors()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: c.surface2 }}
+      android_ripple={{ color: c.border }}
       style={{
         flex: 1,
         minWidth: 72,
         minHeight: 64,
         borderRadius: radii.fila,
-        backgroundColor: c.surface,
-        borderWidth: 1,
-        borderColor: c.border,
+        backgroundColor: c.surfaceAlt,
         alignItems: 'center',
         justifyContent: 'center',
         gap: space[1],

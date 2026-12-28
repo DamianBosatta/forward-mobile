@@ -302,22 +302,10 @@ export const themeColors: Record<'light' | 'dark', ForwardColors> = {
   dark: DARK_COLORS,
 }
 
-// ── "Elegido" (dirección C) ─────────────────────────────────────────────────
-/** Grosor del contorno de lo elegido. Va también sin elegir (transparente), para que elegir no mueva nada. */
-export const BORDE_ELEGIDO = 1.5
-
-/** La única marca de "elegido o activo": relleno suave y contorno teal (texto e ícono en `brandInk`). El relleno teal lleno queda para los botones. */
-export function fondoElegido(c: ForwardColors, elegido: boolean, fondoSinElegir = 'transparent') {
-  return {
-    borderWidth: BORDE_ELEGIDO,
-    borderColor: elegido ? c.brand : 'transparent',
-    backgroundColor: elegido ? c.brandSoft : fondoSinElegir,
-  }
-}
+/** Alto de las pastillas tocables: pestañas y filtros. */
+export const ALTO_DE_PASTILLA = 48
 
 // ── "Elegido" en la estética nueva: una marca por grupo ─────────────────────
-// Reemplazan a `fondoElegido` (la marca anterior), que queda hasta que se migren todos sus usos.
-
 /** Grosor del contorno de una fila, tarjeta u opción elegida. */
 export const GROSOR_CONTORNO = 2
 

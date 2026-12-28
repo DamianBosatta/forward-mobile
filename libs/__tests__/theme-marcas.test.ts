@@ -1,5 +1,5 @@
 import { contraste } from '../../src/core/ui/fw/__testing__/contraste'
-import { BORDE_ELEGIDO, fondoElegido, GROSOR_CONTORNO, marcaDeContorno, marcaDeMenu, marcaDePastilla, radii, themeColors } from '../theme'
+import { GROSOR_CONTORNO, marcaDeContorno, marcaDeMenu, marcaDePastilla, radii, themeColors } from '../theme'
 
 // Estética nueva (2026-12-28, maqueta 06): radios propios y una marca de "elegido" por grupo de controles.
 
@@ -55,11 +55,5 @@ describe.each(['light', 'dark'] as const)('marcas de elegido (%s)', (modo) => {
 
   it('ítem del menú sin elegir: transparente y sin borde', () => {
     expect(marcaDeMenu(c, false)).toEqual({ backgroundColor: 'transparent', borderWidth: 0 })
-  })
-
-  it('la marca anterior no cambia mientras queden usos', () => {
-    expect(BORDE_ELEGIDO).toBe(1.5)
-    expect(fondoElegido(c, true)).toEqual({ borderWidth: 1.5, borderColor: c.brand, backgroundColor: c.brandSoft })
-    expect(fondoElegido(c, false, c.surface)).toEqual({ borderWidth: 1.5, borderColor: 'transparent', backgroundColor: c.surface })
   })
 })

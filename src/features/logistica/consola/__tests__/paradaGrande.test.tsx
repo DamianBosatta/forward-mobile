@@ -6,7 +6,7 @@ import type { ParadaDto } from '@/libs/api-client/types'
 import { ParadaGrande } from '../ParadaGrande'
 
 const parada = { id: 'p1', orden: 1, ventaId: 'v', clienteNombre: 'Abel', direccion: 'Calle 1 123', telefono: '1', cantidadBultos: 2, montoTotal: 100, latitud: 0, longitud: 0, estado: 1 } as unknown as ParadaDto
-const props = { parada, numero: 1, total: 3, puedeLlamar: true, notaCargando: false, onLlamar: jest.fn(), onNota: jest.fn() }
+const props = { parada, puedeLlamar: true, notaCargando: false, onLlamar: jest.fn(), onNota: jest.fn() }
 
 describe.each(['light', 'dark'] as const)('ParadaGrande (%s)', (tema) => {
   beforeEach(() => conTema(tema))

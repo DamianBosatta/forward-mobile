@@ -20,7 +20,7 @@ describe.each(TEMAS)('ParadaGrande, aspecto neutro (%s)', (tema) => {
   const montar = () => {
     const onLlamar = jest.fn()
     const onNota = jest.fn()
-    render(<ParadaGrande parada={PARADA} numero={1} total={3} puedeLlamar notaCargando={false} onLlamar={onLlamar} onNota={onNota} />)
+    render(<ParadaGrande parada={PARADA} puedeLlamar notaCargando={false} onLlamar={onLlamar} onNota={onNota} />)
     return { onLlamar, onNota }
   }
 

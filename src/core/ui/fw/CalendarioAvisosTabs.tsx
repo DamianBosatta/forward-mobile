@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Bell, CalendarDays, type LucideIcon } from 'lucide-react-native'
-import { marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 
 export type VistaCalendarioAvisos = 'calendario' | 'avisos'
 
@@ -24,7 +24,7 @@ export function CalendarioAvisosTabs({ actual, sinLeer = 0, onElegir }: { actual
         accessibilityState={{ selected: elegido }}
         android_ripple={elegido ? undefined : { color: c.border }}
         style={{
-          minHeight: 48,
+          minHeight: ALTO_DE_PASTILLA,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

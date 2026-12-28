@@ -139,8 +139,6 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
         ) : proxima ? (
           <ParadaGrande
             parada={proxima.parada}
-            numero={proxima.numero}
-            total={resumen.totalParadas}
             puedeLlamar={puedeLlamar(proxima.parada)}
             notaCargando={notaCargando}
             onLlamar={() => onLlamar(proxima.parada)}
