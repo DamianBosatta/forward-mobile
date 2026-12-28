@@ -11,7 +11,7 @@ import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
-import { BORDE_ELEGIDO, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import type { CompraDtoList } from '@/libs/api-client'
 import type { BorradorCompra } from '@/libs/api-client/compras'
@@ -50,11 +50,8 @@ const productos = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 const FilaCompra = memo(function FilaCompra({ x, onAbrir, elegida }: { x: CompraDtoList; onAbrir: (id: string) => void; elegida: boolean }) {
   const c = useColors()
   return (
-    // MC-25: en tablet la compra abierta se marca con un aro de la marca; sin elegir, el aro es transparente y el alto no cambia.
-    <View
-      testID={elegida ? 'fila-elegida' : undefined}
-      style={{ marginBottom: space[3], borderWidth: BORDE_ELEGIDO, borderRadius: radii.fila, borderColor: elegida ? c.brand : 'transparent' }}
-    >
+    // MC-25: en tablet la compra abierta queda marcada; el contorno lo dibuja la tarjeta (`seleccionado`).
+    <View testID={elegida ? 'fila-elegida' : undefined} style={{ marginBottom: space[3] }}>
       <DocumentCard
         plano
         numero={numeroDeCompra(x)}
@@ -83,7 +80,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onAbrir }: { b: BorradorCom
       accessibilityLabel={`${b.proveedorNombre}, ${pie}`}
       onPress={() => onAbrir(b.id)}
       android_ripple={{ color: c.surface2 }}
-      style={{ minHeight: 44, padding: space[5], borderRadius: radii.fila, backgroundColor: c.surface, gap: space[1], overflow: 'hidden' }}
+      style={{ minHeight: 44, padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, gap: space[1], overflow: 'hidden' }}
     >
       <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>{b.proveedorNombre}</Text>
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{pie}</Text>
@@ -154,7 +151,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
         </ScrollView>
       ) : null}
       {l.tarjeta ? (
-        <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+        <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{l.tarjeta.rotulo}</Text>
             <MontoProtagonista color={c.text}>{l.tarjeta.importe}</MontoProtagonista>
@@ -163,7 +160,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
         </View>
       ) : l.resumenCargando ? (
         // MC-11: reserva el lugar de la tarjeta de totales para que la lista no salte cuando llegan los datos.
-        <View testID="totales-cargando" style={{ height: 96, borderRadius: radii.tarjetaGrande, backgroundColor: c.surface2 }} />
+        <View testID="totales-cargando" style={{ height: 96, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface2 }} />
       ) : null}
       {l.contador ? <Text style={[typeScale.secundario, { color: c.text }]}>{l.contador}</Text> : null}
       {l.resumenTexto ? <Text style={secundario}>{l.resumenTexto}</Text> : null}

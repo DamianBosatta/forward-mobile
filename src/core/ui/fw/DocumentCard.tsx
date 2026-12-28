@@ -1,7 +1,7 @@
 import { iniciales } from '@/core/utils/texto'
 import React from 'react'
 import { Text, View, useWindowDimensions } from 'react-native'
-import { fondoElegido, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe as cifras, marcaDeContorno, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 import { StatusChip } from './StatusChip'
 import { formatImporte } from './formatImporte'
@@ -34,7 +34,7 @@ interface DocumentCardProps {
   fechaHora?: string | null
   /** Solo `plano`: "Último cambio 12/11/2026 15:42". Sin dato (el servidor no lo manda), no se muestra la línea. */
   ultimoCambio?: string | null
-  /** Tablet: el documento abierto en el panel de al lado lleva el relleno suave de elegido. */
+  /** Tablet: el documento abierto en el panel de al lado lleva el contorno grueso de elegido. */
   seleccionado?: boolean
 }
 
@@ -48,7 +48,7 @@ const FUENTE_GRANDE = 1.15
 /** Iniciales (dos letras) para el avatar: la misma regla que las del cliente (`core/utils/texto`). */
 export { iniciales }
 
-/** Tarjeta de documento FWD (lista de ventas y compras): radio de fila, `surface` sin borde ni sombra. En compras el título es el proveedor. */
+/** Tarjeta de documento FWD (lista de ventas y compras): plana: `surface` sin sombra, con contorno solo si está elegida. En compras el título es el proveedor. */
 export function DocumentCard(p: DocumentCardProps) {
   const c = useColors()
   const { fontScale } = useWindowDimensions()
@@ -58,7 +58,7 @@ export function DocumentCard(p: DocumentCardProps) {
   const total = formatImporte(p.importe)
   const etiqueta = [encabezado, p.direccion, p.nombre, p.chip?.label, pie, total].filter(Boolean).join(', ')
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
-  const { backgroundColor } = fondoElegido(c, !!p.seleccionado, c.surface)
+  const marca = marcaDeContorno(c, !!p.seleccionado, c.surface)
   const estadoDeSeleccion = p.seleccionado === undefined ? undefined : { selected: p.seleccionado }
 
   if (p.plano) {
@@ -71,7 +71,7 @@ export function DocumentCard(p: DocumentCardProps) {
         accessibilityState={estadoDeSeleccion}
         onPress={p.onPress}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, backgroundColor }}
+        style={{ minHeight: 68, padding: space[4] - GROSOR_CONTORNO, gap: space[1], borderRadius: radii.tarjetaPlana, ...marca }}
       >
         {/* Título y importe en la misma fila: el importe no se parte ni se corre (cifras tabulares, a la derecha, ancho propio). */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -99,11 +99,9 @@ export function DocumentCard(p: DocumentCardProps) {
           flexDirection: 'row',
           gap: space[3],
           minHeight: 68,
-          padding: space[4],
-          borderRadius: radii.fila,
-          borderWidth: 1,
-          borderColor: c.border,
-          backgroundColor,
+          padding: space[4] - GROSOR_CONTORNO,
+          borderRadius: radii.tarjetaPlana,
+          ...marca,
       }}
     >
       <View
@@ -116,7 +114,7 @@ export function DocumentCard(p: DocumentCardProps) {
           justifyContent: 'center',
         }}
       >
-        <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.secundario, { ...pesoSemibold, color: c.accentText }]}>
+        <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.secundario, { ...pesoSemibold, color: c.text }]}>
           {iniciales(p.avatar ?? p.vendedor)}
         </Text>
       </View>

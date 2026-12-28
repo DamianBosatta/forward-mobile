@@ -11,10 +11,10 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
  * "Reintentar" y los bloques de carga. Presentacionales: reciben todo por props.
  */
 
-/** Tarjeta protagonista (dirección C): superficie neutra con línea fina; el color queda para el triángulo y los estados. */
+/** Tarjeta protagonista (dirección C): superficie neutra plana; el color queda para el triángulo y los estados. */
 function useTarjetaHero() {
   const c = useColors()
-  return { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tarjetaGrande, padding: space[5], minHeight: 168, justifyContent: 'center' as const }
+  return { backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], minHeight: 168, justifyContent: 'center' as const }
 }
 /** La cifra protagonista del hero (spec §3: 38-40, 800, cifras tabulares). */
 const CIFRA_HERO: TextStyle = { ...typeScale.numeroProtagonista, ...importe }
@@ -57,8 +57,8 @@ export function HeroCargando({ accessibilityLabel }: { accessibilityLabel: strin
       accessibilityLabel={accessibilityLabel}
       style={{ ...tarjeta, gap: space[3] }}
     >
-      <View style={{ height: space[4], width: '40%', borderRadius: radii.campo, backgroundColor: c.surface2 }} />
-      <View style={{ height: space[8], width: '70%', borderRadius: radii.campo, backgroundColor: c.surface2 }} />
+      <View style={{ height: space[4], width: '40%', borderRadius: radii.entradaDeTexto, backgroundColor: c.surface2 }} />
+      <View style={{ height: space[8], width: '70%', borderRadius: radii.entradaDeTexto, backgroundColor: c.surface2 }} />
     </View>
   )
 }
@@ -66,7 +66,7 @@ export function HeroCargando({ accessibilityLabel }: { accessibilityLabel: strin
 /** Bloque gris con la forma de una tarjeta mientras carga (frame 3). */
 export function BloqueCargando({ accessibilityLabel }: { accessibilityLabel: string }) {
   const c = useColors()
-  return <View testID="bloque-cargando" accessible accessibilityLabel={accessibilityLabel} style={{ height: 76, borderRadius: radii.fila, backgroundColor: c.surface2 }} />
+  return <View testID="bloque-cargando" accessible accessibilityLabel={accessibilityLabel} style={{ height: 76, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface2 }} />
 }
 
 /** Título de sección con un enlace opcional a la derecha ("Todos los clientes", "Ver todo"). */
@@ -87,14 +87,14 @@ export function SeccionDeInicio({ titulo, enlace, children }: { titulo: string; 
   )
 }
 
-/** Filas sueltas de 22 de radio sobre `bg`, sin bordes ni sombras: las separa el contraste y el espacio (receta `.row`). */
+/** Filas sueltas como tarjetas planas sobre `bg`, sin bordes ni sombras: las separa el contraste y el espacio (receta `.row`). */
 export function ListaEnTarjeta({ children, testID }: { children: React.ReactNode; testID?: string }) {
   const c = useColors()
   const filas = React.Children.toArray(children).filter(Boolean)
   return (
     <View testID={testID} style={{ gap: space[2] }}>
       {filas.map((f, i) => (
-        <View key={i} style={{ backgroundColor: c.surface, borderRadius: radii.fila, overflow: 'hidden' }}>{f}</View>
+        <View key={i} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, overflow: 'hidden' }}>{f}</View>
       ))}
     </View>
   )
@@ -166,7 +166,7 @@ export function ErrorConReintentar({ texto, detalle, accessibilityLabel, onReint
 export function TarjetaDeTexto({ texto }: { texto: string }) {
   const c = useColors()
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radii.fila, padding: space[4] }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4] }}>
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{texto}</Text>
     </View>
   )

@@ -2,7 +2,7 @@ import React from 'react'
 import { Pressable, View, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import { Package } from 'lucide-react-native'
-import { radii, space, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, radii, space, useColors } from '@/libs/theme'
 import { ProductoIdentidad } from './ProductoIdentidad'
 
 export interface FilaProductoCatalogoProps {
@@ -17,7 +17,7 @@ export interface FilaProductoCatalogoProps {
   accessibilityValueText?: string
   /** Sin `onPress` el renglón es solo lectura (sin rol de botón ni ripple). */
   onPress?: () => void
-  /** Fila elegida (panel de ficha en tablet): fondo de marca suave y estado de accesibilidad. */
+  /** Fila elegida (panel de ficha en tablet): contorno grueso y estado de accesibilidad. */
   seleccionado?: boolean
   /** Marca de color junto a "Marca · código" (p. ej. "Nuevo", como en la maqueta). */
   insignia?: React.ReactNode
@@ -42,12 +42,26 @@ export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
   testID, productoId, nombre, marca, codigo, imagen, accessibilityLabel, accessibilityValueText, onPress, seleccionado, insignia, estado, derecha, derechaTestID, bordeDeStock,
 }: FilaProductoCatalogoProps) {
   const c = useColors()
+  // Lo que ya ocupa el borde de stock a cada lado; la línea de abajo mide 1 con o sin él.
+  const ladoDeStock = bordeDeStock ? 1.5 : 0
   const estilo: ViewStyle = {
     flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3],
     paddingHorizontal: space[3], paddingVertical: space[1],
-    backgroundColor: seleccionado ? c.brandSoft : c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
+    backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border,
     // El borde de stock rodea el renglón entero; el color nunca va solo: el texto de stock sigue en la línea de estado.
-    ...(bordeDeStock ? { borderWidth: 1.5, borderColor: bordeDeStock === 'hay' ? c.success : c.danger, borderRadius: radii.campo } : null),
+    ...(bordeDeStock ? { borderWidth: 1.5, borderColor: bordeDeStock === 'hay' ? c.success : c.danger, borderRadius: radii.entradaDeTexto } : null),
+    // Elegida: contorno grueso; el relleno descuenta lo que suma el borde para que nada se mueva.
+    ...(seleccionado
+      ? {
+          ...marcaDeContorno(c, true, c.surface),
+          borderBottomWidth: GROSOR_CONTORNO,
+          borderBottomColor: c.text,
+          borderRadius: radii.entradaDeTexto,
+          paddingHorizontal: space[3] - (GROSOR_CONTORNO - ladoDeStock),
+          paddingTop: space[1] - (GROSOR_CONTORNO - ladoDeStock),
+          paddingBottom: space[1] - (GROSOR_CONTORNO - 1),
+        }
+      : null),
   }
   const Contenedor = onPress ? Pressable : View
   const propsDeToque = onPress
@@ -61,7 +75,7 @@ export const FilaProductoCatalogo = React.memo(function FilaProductoCatalogo({
       {...propsDeToque}
       style={estilo}
     >
-      <View style={{ width: 56, height: 56, borderRadius: radii.campo, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ width: 56, height: 56, borderRadius: radii.entradaDeTexto, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {imagen ? (
           <Image source={{ uri: imagen }} style={{ width: 56, height: 56 }} cachePolicy="memory-disk" contentFit="cover" recyclingKey={productoId} accessibilityIgnoresInvertColors />
         ) : (

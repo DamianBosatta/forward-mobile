@@ -1,7 +1,7 @@
 import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { ChevronRight, Lock, Phone } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
@@ -23,7 +23,7 @@ interface ClienteCardProps {
    * "Elegir cliente" de la venta (iniciales, saldo en el renglón de los chips, Llamar redondo; propuesta frames 1 y 2).
    */
   variante?: 'fila' | 'cartera'
-  /** Con `variante="cartera"`: la fila es una tarjeta propia (radio 22); `primera` ya no cambia el aspecto. */
+  /** Con `variante="cartera"`: la fila es una tarjeta propia (radio `tarjetaPlana`); `primera` ya no cambia el aspecto. */
   primera?: boolean
   ultima?: boolean
 }
@@ -102,18 +102,18 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
           minHeight: 64,
           marginHorizontal: space[4],
           marginBottom: ultima ? 0 : space[2],
-          paddingVertical: space[3] - BORDE_ELEGIDO,
-          paddingLeft: space[4] - BORDE_ELEGIDO,
-          paddingRight: space[2] - BORDE_ELEGIDO,
+          paddingVertical: space[3] - GROSOR_CONTORNO,
+          paddingLeft: space[4] - GROSOR_CONTORNO,
+          paddingRight: space[2] - GROSOR_CONTORNO,
           overflow: 'hidden',
-          ...fondoElegido(c, seleccionado, c.surface),
-          borderRadius: radii.fila,
+          ...marcaDeContorno(c, seleccionado, c.surface),
+          borderRadius: radii.tarjetaPlana,
         }}
       >
         <View
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{inicialesDeDireccion(direccion)}</Text>
+          <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{inicialesDeDireccion(direccion)}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{direccion}</Text>

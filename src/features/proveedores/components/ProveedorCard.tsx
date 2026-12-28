@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ShoppingCart } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -44,17 +44,17 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
         gap: space[3],
         minHeight: 64,
         marginHorizontal: space[4],
-        paddingVertical: space[3] - BORDE_ELEGIDO,
-        paddingLeft: space[4] - BORDE_ELEGIDO,
-        paddingRight: space[2] - BORDE_ELEGIDO,
+        paddingVertical: space[3] - GROSOR_CONTORNO,
+        paddingLeft: space[4] - GROSOR_CONTORNO,
+        paddingRight: space[2] - GROSOR_CONTORNO,
         overflow: 'hidden',
-        ...fondoElegido(c, seleccionado, c.surface),
+        ...marcaDeContorno(c, seleccionado, c.surface),
         marginBottom: space[2],
-        borderRadius: radii.fila,
+        borderRadius: radii.tarjetaPlana,
       }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{inicialesDeDireccion(proveedor.razonSocial ?? '')}</Text>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{inicialesDeDireccion(proveedor.razonSocial ?? '')}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={2} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{proveedor.razonSocial}</Text>
@@ -80,7 +80,7 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
           accessibilityHint={proveedor.razonSocial}
           onPress={onNuevaCompra}
           android_ripple={{ color: c.surface2 }}
-          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radii.boton, backgroundColor: c.surfaceAlt }}
+          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radii.botonRecto, backgroundColor: c.surfaceAlt }}
         >
           <ShoppingCart size={18} color={c.brandInk} />
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Comprar</Text>

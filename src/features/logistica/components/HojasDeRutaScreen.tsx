@@ -47,7 +47,7 @@ const FilaDeHoja = memo(function FilaDeHoja({ hoja, indice, onAbrir }: { hoja: H
         accessibilityLabel={`Hoja ${hoja.codigo}, ${hoja.choferNombre}, ${hoja.vehiculoPatente}, ${entregas(hoja.cantidadParadas)}`}
         onPress={() => onAbrir(hoja.id)}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.fila, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
+        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[4], overflow: 'hidden', borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}
       >
         <BloqueEntregas cantidad={hoja.cantidadParadas} />
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
