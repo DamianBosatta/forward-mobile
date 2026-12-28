@@ -28,6 +28,8 @@ interface DocumentCardProps {
    * encabezado si no hay) y el pie con el chip, la hora y el importe.
    */
   plano?: boolean
+  /** The footer carries money or a reason: it wraps to as many lines as it needs and is never cut with an ellipsis. */
+  pieCompleto?: boolean
   /** Solo `plano`: "Pedido 12/11/2026 10:30". Va en su propia línea, con el día y la hora argentinos. */
   fechaHora?: string | null
   /** Solo `plano`: "Último cambio 12/11/2026 15:42". Sin dato (el servidor no lo manda), no se muestra la línea. */
@@ -128,7 +130,7 @@ export function DocumentCard(p: DocumentCardProps) {
           <Text numberOfLines={1} style={[typeScale.secundario, { color: c.text }]}>{p.nombre}</Text>
         ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
+          <Text numberOfLines={p.pieCompleto ? undefined : lineasCorte} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
           <Text style={[typeScale.titulo, cifras, { color: c.text, textAlign: 'right' }]}>{total}</Text>
         </View>
       </View>

@@ -406,6 +406,23 @@ describe('lista de ventas nueva: botón "Nueva venta" (S1)', () => {
     expect(screen.getAllByRole('button', { name: 'Nueva venta' })).toHaveLength(1)
   })
 
+  it.each([768, 1194])('on a %s wide tablet the action sits at the top beside the title and floats over no row', async (ancho) => {
+    conPermiso(true)
+    pantalla(ancho)
+    await screen.findByText('Mostrando 2 de 61')
+    const header = within(screen.getByTestId('titulo-con-accion'))
+    expect(header.getByText('Ventas', { includeHiddenElements: true })).toBeTruthy()
+    expect(StyleSheet.flatten(header.getByRole('button', { name: 'Nueva venta' }).props.style).position).toBe('relative')
+  })
+
+  it('on a phone the title stays alone', async () => {
+    conPermiso(true)
+    pantalla(390)
+    await screen.findByText('Mostrando 2 de 61')
+    expect(screen.queryByTestId('titulo-con-accion')).toBeNull()
+    expect(screen.getByRole('header', { name: 'Ventas' })).toBeTruthy()
+  })
+
   it('sin permiso de crear ventas no hay botón', async () => {
     conPermiso(false)
     pantalla()
@@ -423,7 +440,7 @@ describe('lista de ventas nueva: saldo y entrega en la tarjeta (MV-2, MV-5)', ()
     conVentas([venta({ saldo: 50000 })])
     pantalla()
     const tarjeta = await screen.findByRole('button', { name: /A00418/ })
-    expect(within(tarjeta).getByText(/Saldo \$ 50\.000,00/)).toBeTruthy()
+    expect(within(tarjeta).getByText(/Saldo \$ 50\.000,00/).props.numberOfLines).toBeUndefined()
   })
 
   it('MV-2: sin saldo, o con la venta anulada, no hay línea de saldo', async () => {

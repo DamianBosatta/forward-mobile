@@ -2,7 +2,7 @@ import React from 'react'
 import { Text } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { House, User } from 'lucide-react-native'
-import { themeColors } from '@/libs/theme'
+import { maxFontScale, themeColors } from '@/libs/theme'
 import { useReducedMotion } from 'react-native-reanimated'
 import { BottomBar, NuevaVentaCentral, ALTO_BARRA_CON_CENTRO, DIAMETRO_NUEVA_VENTA } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
@@ -65,6 +65,17 @@ describe.each(TEMAS)('NuevaVentaCentral y BottomBar con botón central (%s)', (t
     rerender(<BottomBar items={items} />)
     expect(estilo(screen.getByLabelText('Acciones rápidas')).height).toBe(76)
     expect(screen.queryByTestId('barra-centro')).toBeNull()
+  })
+
+  it('keeps the label inside the bar at the largest font scale, so it never covers a list row', () => {
+    render(<BottomBar items={items} center={<NuevaVentaCentral onPress={jest.fn()} />} />)
+    const bar = estilo(screen.getByLabelText('Acciones rápidas'))
+    const row = estilo(screen.getByTestId('barra-centro').parent!.parent!)
+    const label = screen.getByTestId('nueva-venta-etiqueta', { includeHiddenElements: true })
+    const text = estilo(screen.getByText('Nueva venta', { includeHiddenElements: true }))
+    const circleBottom = (row.bottom as number) + ((row.height as number) - DIAMETRO_NUEVA_VENTA) / 2
+    const labelHeight = (text.lineHeight as number) * maxFontScale + 4
+    expect(circleBottom + (estilo(label).bottom as number) + labelHeight).toBeLessThanOrEqual(bar.height as number)
   })
 
   it('el botón central va entre los accesos y su toque llega', async () => {

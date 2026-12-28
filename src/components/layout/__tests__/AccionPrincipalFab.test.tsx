@@ -3,7 +3,7 @@ import { render, renderHook, screen, userEvent } from '@testing-library/react-na
 import { themeColors } from '@/libs/theme'
 import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { ALTO_FAB, espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { AccionPrincipalFab, espacioBajoLaLista, useEspacioBajoLaAccion, useEspacioBajoLaPastilla } from '../AccionPrincipalFab'
+import { AccionPrincipalFab, espacioBajoLaLista, useEspacioBajoLaAccion, useEspacioBajoLaPastilla, useTituloConAccion } from '../AccionPrincipalFab'
 
 const mockPush = jest.fn()
 const mockCanDo = jest.fn()
@@ -60,6 +60,15 @@ describe.each(TEMAS)('AccionPrincipalFab en tablet (%s)', (tema) => {
     conPermisos('MOD_COMPRAS:create')
     render(<AccionPrincipalFab seccion="compras" />)
     expect(screen.getByRole('button', { name: 'Nueva compra' })).toBeTruthy()
+  })
+
+  it.each([
+    ['without permission on a tablet', 1024, []],
+    ['on a phone', 390, ['MOD_VENTAS:create']],
+  ])('keeps the plain title %s', (_caso, ancho, permisos) => {
+    conAncho(ancho)
+    conPermisos(...permisos)
+    expect(renderHook(() => useTituloConAccion('ventas', 'Ventas')).result.current).toBeUndefined()
   })
 
   it('en teléfono no dibuja nada: el "+" va en la barra', () => {

@@ -74,7 +74,9 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
       </View>
       <Text style={{ ...typeScale.seccion, color: c.text }}>{`Productos (${pedido.itemsCount})`}</Text>
       {guardado ? <AvisoGuardado guardadoA={q.dataUpdatedAt} /> : null}
-      {!puedeLeerVenta ? null : q.isLoading ? (
+      {!puedeLeerVenta ? (
+        <Notice tone="info">Los productos de este pedido se ven en la web.</Notice>
+      ) : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
       ) : q.isError && !guardado ? (
         // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).

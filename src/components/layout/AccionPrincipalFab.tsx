@@ -1,4 +1,5 @@
 import React from 'react'
+import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { irASeccion } from '@/core/borradores/irASeccion'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -7,6 +8,7 @@ import { Fab } from '@/core/ui/fw/Fab'
 import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
 import { useInsetInferior } from '@/core/ui/fw/insetInferior'
 import { useResponsive } from '@/libs/useResponsive'
+import { maxFontScale, space, typeScale, useColors } from '@/libs/theme'
 import { accionPrincipal, type AccionPrincipal, type SeccionPrincipal } from './accionPrincipal'
 
 /** La acción del "+" de una sección para el usuario de la sesión, o `null` si no puede hacerla. */
@@ -46,4 +48,36 @@ export function AccionPrincipalFab({ seccion }: { seccion: SeccionPrincipal }) {
   const accion = useAccionPrincipal(seccion)
   if (!isTablet || !accion) return null
   return <Fab accessibilityLabel={accion.label} label={accion.label} onPress={() => void irASeccion(router, accion.ruta)} />
+}
+
+/**
+ * Tablet: the section's primary action fixed at the top, beside the list title, so it floats over no row. The result
+ * goes in `TopBar`'s `campo`, which keeps `title` as the header for screen readers. `undefined` (phone, or no
+ * permission) leaves the normal title.
+ */
+export function useTituloConAccion(seccion: SeccionPrincipal, titulo: string): React.ReactNode | undefined {
+  const router = useRouter()
+  const c = useColors()
+  const { isTablet } = useResponsive()
+  const accion = useAccionPrincipal(seccion)
+  if (!isTablet || !accion) return undefined
+  return (
+    <View testID="titulo-con-accion" style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+      <Text
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxFontScale}
+        style={{ ...typeScale.titulo, color: c.onTopBarStrong, flexShrink: 1 }}
+      >
+        {titulo}
+      </Text>
+      <Fab
+        accessibilityLabel={accion.label}
+        label={accion.label}
+        onPress={() => void irASeccion(router, accion.ruta)}
+        style={{ position: 'relative', right: 0, bottom: 0 }}
+      />
+    </View>
+  )
 }
