@@ -37,7 +37,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onSeguir, onDescartar }: { 
   const c = useColors()
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
   const { titulo, subtitulo, total } = identidadDeBorrador(b)
-  const guardado = <Text style={secundario}>{`${b.cantidadLineas} ${b.cantidadLineas === 1 ? 'línea' : 'líneas'} · Guardado ${tituloDelDia(new Date(b.fechaModificacion)).toLowerCase()} ${horaDe(b.fechaModificacion)}`}</Text>
+  const guardado = <Text style={[secundario, { flexShrink: 1 }]}>{`${b.cantidadLineas} ${b.cantidadLineas === 1 ? 'línea' : 'líneas'} · Guardado ${tituloDelDia(new Date(b.fechaModificacion)).toLowerCase()} ${horaDe(b.fechaModificacion)}`}</Text>
   return (
     <View style={{ borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, padding: space[5], gap: space[3] }}>
       <PressableFx accessibilityRole="button" accessibilityHint="Retomar el borrador" onPress={() => onSeguir(b)} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 48, gap: space[1] }}>
@@ -47,7 +47,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onSeguir, onDescartar }: { 
         {total === null ? guardado : (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
             {guardado}
-            <Text style={[typeScale.titulo, cifras, { color: c.text, textAlign: 'right' }]}>{total}</Text>
+            <Text style={[typeScale.titulo, cifras, { color: c.text, flexShrink: 0, textAlign: 'right' }]}>{total}</Text>
           </View>
         )}
       </PressableFx>
