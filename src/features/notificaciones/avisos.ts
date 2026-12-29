@@ -123,6 +123,12 @@ export const esAvisoFiscal = (tipo: string): boolean => grupoDeTipo(tipo) === 'F
 export const fiscalesSinLeer = (pagina: { items: ReadonlyArray<{ tipo: string; leida: boolean }> }): number =>
   pagina.items.filter((a) => esAvisoFiscal(a.tipo) && !a.leida).length
 
+export const SUSTANTIVO_AVISO = { uno: 'aviso', varios: 'avisos' }
+
+/** Avisos sin leer de los otros depósitos. Un servidor anterior no manda el campo. */
+export const avisosEnOtrosDepositos = (pagina?: { otrosDepositos?: components['schemas']['AvisosDeOtroDepositoDto'][] }) =>
+  (pagina?.otrosDepositos ?? []).map(({ depositoId, depositoNombre, noLeidas }) => ({ depositoId, depositoNombre, cantidad: noLeidas }))
+
 /**
  * La tabla única `AccionDestino → ruta de la app`. El servidor dice ADÓNDE en términos del
  * negocio y cada cliente decide cómo llegar. `null` = mobile no tiene esa pantalla (o es una
