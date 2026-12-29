@@ -65,13 +65,13 @@ describe.each(TEMAS)('Tareas de cobro en el calendario (%s)', (tema) => {
       expect(screen.getByText('Cobro pendiente')).toBeTruthy()
     })
 
-    it('la hoja de la tarea dice quién la ve (no "Lo ves solo vos."), muestra cliente y asignados y no se edita', async () => {
+    it('la hoja de la tarea dice quién la ve (no "Solo lo ves vos."), muestra cliente y asignados y no se edita', async () => {
       pintar()
       await userEvent.press(await screen.findByLabelText('Cobrar a Don Pepe, Pendiente'))
       expect(await screen.findByText('Cliente: Don Pepe')).toBeTruthy()
       expect(screen.getByText('Asignada a Vendedor Uno')).toBeTruthy()
-      expect(screen.getByText('La ven quienes la tienen asignada y Administración.')).toBeTruthy()
-      expect(screen.queryByText('Lo ves solo vos.')).toBeNull()
+      expect(screen.getByText('La ve todo el equipo del depósito.')).toBeTruthy()
+      expect(screen.queryByText('Solo lo ves vos.')).toBeNull()
       expect(screen.queryByLabelText('Título')).toBeNull()
       expect(screen.queryByLabelText('Borrar evento')).toBeNull()
     })
@@ -101,13 +101,13 @@ describe.each(TEMAS)('Tareas de cobro en el calendario (%s)', (tema) => {
       expect(screen.queryByLabelText('Cobrar')).toBeNull()
     })
 
-    it('sigue valiendo: un evento manual de siempre se edita y dice "Lo ves solo vos."', async () => {
+    it('sigue valiendo: un evento manual de siempre se edita y dice "Solo lo ves vos."', async () => {
       mockGet.mockImplementation((url: string) => Promise.resolve(url.startsWith('/api/v1/Calendario/eventos/')
         ? { ...DETALLE_COBRO, id: REUNION.origenId, titulo: 'Rendir la caja', socioComercialId: null } : eventos))
       pintar()
       await userEvent.press(await screen.findByLabelText('Rendir la caja, Pendiente'))
       expect(await screen.findByLabelText('Título')).toBeTruthy()
-      expect(screen.getByText('Lo ves solo vos.')).toBeTruthy()
+      expect(screen.getByText('Solo lo ves vos.')).toBeTruthy()
       expect(screen.queryByLabelText('Cobrar')).toBeNull()
     })
   })

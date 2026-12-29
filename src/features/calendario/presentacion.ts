@@ -1,4 +1,4 @@
-import type { EventoCalendario } from '@/libs/api-client/calendario'
+import type { EventoCalendario, EventoDetalle } from '@/libs/api-client/calendario'
 
 type TipoEvento = EventoCalendario['tipo']
 type EstadoEvento = EventoCalendario['estado']
@@ -68,6 +68,10 @@ export const TIPOS_MANUALES: { value: TipoManual; label: string }[] = [
   { value: 'ObligacionPeriodica', label: 'Obligación periódica (VTV, impuestos…)' },
   { value: 'Manual', label: 'Otro evento' },
 ]
+
+/** Quién ve un evento que no es tarea: se dice igual al cargarlo y en su detalle. */
+export const textoDeVisibilidad = (visibilidad: EventoDetalle['visibilidad']) =>
+  visibilidad === 'Personal' ? 'Solo lo ves vos.' : 'Lo ve la gestión de la empresa.'
 
 /** "HH:mm" de 00:00 a 23:59, como lo pide el servidor (9C). Vacía = todo el día. */
 export const esHoraValida = (hora: string) => hora === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(hora)

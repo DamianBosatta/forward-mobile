@@ -9,7 +9,9 @@ import { hasCapability } from '@/core/auth/lib/capabilities'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { Cuerpo } from './Cuerpo'
 import { SelectorDia } from './SelectorDia'
-import { DIAS_SEMANA, MAX_DESCRIPCION, MAX_TITULO, TIPOS_MANUALES, diaDeLaSemana, esHoraValida, textoSemanal, type TipoManual } from './presentacion'
+import { ElegirCliente } from './ElegirCliente'
+import type { FormularioTarea } from './tarea'
+import { DIAS_SEMANA, MAX_DESCRIPCION, MAX_TITULO, TIPOS_MANUALES, diaDeLaSemana, esHoraValida, textoDeVisibilidad, textoSemanal, type TipoManual } from './presentacion'
 
 export interface Precarga {
   titulo: string
@@ -54,6 +56,9 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
   const [visibilidad, setVisibilidad] = useState<Visibilidad>('Personal')
   // Solo la gestión (CAP_VER_TESORERIA) crea eventos de Administración, como la web; el servidor decide igual.
   const puedeAdministracion = hasCapability(useAuthStore((s) => s.user?.permissions), 'CAP_VER_TESORERIA')
+  const [cliente, setCliente] = useState<FormularioTarea['cliente']>(null)
+  // Buscar clientes exige leerlos (MOD_CLIENTES): sin ese permiso el campo no se ofrece.
+  const puedeElegirCliente = useAuthStore((s) => s.canDo('MOD_CLIENTES', 'read'))
   const [error, setError] = useState<string | null>(null)
   const montoNumero = Number(monto.trim().replace(',', '.'))
   const montoValido = monto.trim() === '' || (Number.isFinite(montoNumero) && montoNumero >= 0)
@@ -76,6 +81,7 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
         visibilidad: puedeAdministracion ? visibilidad : 'Personal',
         ...(monto.trim() !== '' ? { montoEstimado: montoNumero } : {}),
         ...(hora.trim() ? { hora: hora.trim() } : {}),
+        ...(cliente ? { socioComercialId: cliente.id } : {}),
         ...(precarga?.ventaId ? { ventaId: precarga.ventaId } : {}),
         ...(repite === 'semanal'
           ? { recurrencia: { frecuencia: 'Semanal' as const, intervalo: 1, diasSemana: diasElegidos } }
@@ -95,6 +101,7 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
         cabecera={
           <>
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>Agendar</Text>
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{textoDeVisibilidad(puedeAdministracion ? visibilidad : 'Personal')}</Text>
             {precarga?.origen ? (
               <Notice tone="info">
                 {precarga.ventaId
@@ -132,6 +139,7 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
           })}
         </View>
         <Field label="Título" value={titulo} onChangeText={setTitulo} maxLength={MAX_TITULO} />
+        {puedeElegirCliente ? <ElegirCliente opcional valor={cliente} onCambiar={setCliente} /> : null}
         <SelectorDia fecha={fecha} onCambiar={setFecha} />
         <Field
           label="Hora (opcional)"
@@ -215,7 +223,6 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
             />
           </>
         ) : null}
-        <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{visibilidad === 'Administracion' && puedeAdministracion ? 'Lo ve la gestión de la empresa.' : 'Lo ves solo vos.'}</Text>
       </Cuerpo>
     </BottomSheet>
   )

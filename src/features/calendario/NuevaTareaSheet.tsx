@@ -1,15 +1,15 @@
 import React, { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
-import { marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
+import { Text, View } from 'react-native'
+import { space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, Segmented, pesoSemibold } from '@/core/ui/fw'
 import { useCrearEvento } from '@/libs/api-client/calendario'
-import { useSocios } from '@/libs/api-client/socios'
+import { useDepositos } from '@/libs/api-client/depositos'
 import { useAuthStore } from '@/core/auth/store/auth.store'
-import { useDepositoParaRegistrar, useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
+import { useDepositoParaRegistrar, useDepositoPropio, useDepositoPropioNombre } from '@/features/deposito-sesion/hooks/useDepositoDeSesion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { SelectorDia } from './SelectorDia'
 import { Cuerpo } from './Cuerpo'
+import { ElegirCliente, FilaElegible } from './ElegirCliente'
 import { useUsuariosOpciones } from './api'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 import { TIPOS_DE_TAREA, aSolicitudDeTarea, pideCliente, puedeAsignarTareas, sePuedeRepetir, tareaVacia, validarTarea, type ErroresTarea, type FormularioTarea, type RepeticionTarea } from './tarea'
@@ -28,54 +28,22 @@ const REPETICIONES: { value: RepeticionTarea; label: string }[] = [
   { value: 'Anual', label: 'Todos los años' },
 ]
 
-/** Fila elegible con tilde (cliente, persona, repetición): 56 pt, el elegido con contorno y con tilde, nunca solo color. */
-function FilaElegible({ texto, detalle, activo, onPress, rol }: { texto: string; detalle?: string; activo: boolean; onPress: () => void; rol: 'radio' | 'button' }) {
+function FraseDeQuienVe({ nombre }: { nombre: string | null | undefined }) {
   const c = useColors()
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole={rol}
-      accessibilityLabel={detalle ? `${texto}, ${detalle}` : texto}
-      accessibilityState={{ checked: activo }}
-      android_ripple={{ color: c.surface2 }}
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.contorno, ...marcaDeContorno(c, activo) }}
-    >
-      {activo ? <Check size={18} color={c.text} strokeWidth={2.5} /> : null}
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{texto}</Text>
-        {detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{detalle}</Text> : null}
-      </View>
-    </Pressable>
-  )
+  return <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Se registra en ${nombre ?? 'tu depósito'} y la ve todo su equipo.`}</Text>
 }
 
-/** Cliente de una entrega o un cobro: se muestra por su dirección (el punto de entrega) y la razón social va debajo. */
-function ElegirCliente({ valor, error, onCambiar }: { valor: FormularioTarea['cliente']; error?: string; onCambiar: (c: FormularioTarea['cliente']) => void }) {
-  const c = useColors()
-  const [busqueda, setBusqueda] = useState('')
-  const buscando = busqueda.trim().length > 0
-  const q = useSocios({ tipo: 1, activo: true, pageSize: 20, search: buscando ? busqueda.trim() : undefined }, { enabled: valor === null })
-  const items = q.data?.items ?? []
+/** Aparte para que solo pida la lista de depósitos (MOD_STOCK) quien registra en uno que no es el suyo. */
+function DeOtroDeposito({ depositoId }: { depositoId: string }) {
+  const depositos = useDepositos()
+  return <FraseDeQuienVe nombre={depositos.data?.find((d) => d.id === depositoId)?.nombre} />
+}
 
-  if (valor) {
-    return (
-      <View style={{ gap: space[2] }}>
-        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text }}>Cliente</Text>
-        <FilaElegible texto={valor.direccion} activo rol="button" onPress={() => onCambiar(null)} detalle="Tocá para cambiar de cliente" />
-      </View>
-    )
-  }
-  return (
-    <View style={{ gap: space[2] }}>
-      <Field label="Cliente" value={busqueda} onChangeText={setBusqueda} placeholder="Buscá por dirección o razón social" limpiable error={error} />
-      {q.isLoading ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Buscando clientes…</Text> : null}
-      {q.isError ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No pudimos cargar los clientes.')}</Notice> : null}
-      {!q.isLoading && !q.isError && items.length === 0 ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Ningún cliente coincide con la búsqueda.</Text> : null}
-      {items.map((s) => (
-        <FilaElegible key={s.id} texto={s.direccion || s.razonSocial} detalle={s.direccion ? s.razonSocial : undefined} activo={false} rol="button" onPress={() => onCambiar({ id: s.id, direccion: s.direccion || s.razonSocial })} />
-      ))}
-    </View>
-  )
+/** Nombra el depósito en el que se registra la tarea; el nombre del perfil solo vale si es ese. */
+function QuienVeLaTarea({ depositoId }: { depositoId: string }) {
+  const propio = useDepositoPropio()
+  const nombrePropio = useDepositoPropioNombre()
+  return depositoId === propio ? <FraseDeQuienVe nombre={nombrePropio} /> : <DeOtroDeposito depositoId={depositoId} />
 }
 
 /** A quién se le encarga. Solo se ofrece con CAP_ASIGNAR_TAREAS (el servidor decide igual: 403 `TareaSinPermiso`). */
@@ -102,7 +70,6 @@ export function NuevaTareaSheet({ fecha: inicial, onCerrar, onCreado }: Props) {
   const c = useColors()
   const crear = useCrearEvento()
   const deposito = useDepositoParaRegistrar()
-  const nombreDeposito = useDepositoPropioNombre()
   const puedeAsignar = puedeAsignarTareas(useAuthStore((s) => s.user?.permissions))
   const [form, setForm] = useState<FormularioTarea>(() => tareaVacia(inicial))
   const [errores, setErrores] = useState<ErroresTarea>({})
@@ -162,7 +129,7 @@ export function NuevaTareaSheet({ fecha: inicial, onCerrar, onCreado }: Props) {
       ) : null}
       {puedeAsignar ? <ElegirAsignado valor={form.asignadoId} onCambiar={(asignadoId) => cambiar({ asignadoId })} /> : null}
       <Field label="Detalle (opcional)" value={form.detalle} onChangeText={(detalle) => cambiar({ detalle })} maxLength={MAX_DESCRIPCION} />
-      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{nombreDeposito ? `Se registra en ${nombreDeposito}.` : 'Se registra en tu depósito.'}</Text>
+      <QuienVeLaTarea depositoId={deposito} />
       </Cuerpo>
     </BottomSheet>
   )

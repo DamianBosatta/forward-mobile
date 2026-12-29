@@ -17,6 +17,10 @@ export interface ResumenDeEvento {
   tono: TonoDePunto
   /** A quién se le encargó, o null si no es de nadie en particular. */
   para: string | null
+  /** Cliente de un evento manual; null en las tareas, donde el socio puede ser un proveedor. */
+  cliente: string | null
+  /** De dónde es: su depósito o "Empresa". Un recordatorio privado dice "Solo vos". */
+  lugar: string
   /** Un evento omitido (cancelado) o una tarea cerrada se tacha, como en la web. */
   tachado: boolean
   /** Tarea Hecha o Cancelada: fondo apagado y al final del día (maqueta #2 de la tanda del 13-12). */
@@ -52,6 +56,9 @@ export function resumenDeEvento(e: EventoCalendario): ResumenDeEvento {
     estado: deTarea ? TEXTO_ESTADO_TAREA[deTarea] : estilo.etiqueta,
     tono: deTarea ? TONO_ESTADO_TAREA[deTarea] : estilo.tono,
     para: nombres.length > 0 ? nombres.join(', ') : null,
+    cliente: e.origen === 'Manual' && !e.tipoTarea ? (e.socioNombre ?? null) : null,
+    // El servidor manda el dueño solo en los eventos personales.
+    lugar: e.propietarioId ? 'Solo vos' : depositoDe(e),
     tachado: cerrada || (!deTarea && e.estado === 'Cancelado'),
     cerrada,
     conCheck: deTarea === 'Hecha',
