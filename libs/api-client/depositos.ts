@@ -8,8 +8,9 @@ export const depositosKeys = {
   lists: () => [...depositosKeys.all, 'list'] as const,
 }
 
-export function useDepositos() {
+export function useDepositos({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: depositosKeys.lists(),
     queryFn: () => api.get<Deposito[]>('/api/v1/Depositos'),
     staleTime: 10 * 60_000,

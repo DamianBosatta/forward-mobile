@@ -1,4 +1,5 @@
 import type { EventoCalendario } from '@/libs/api-client/calendario'
+import type { Deposito } from '@/libs/api-client/types'
 import { ESTILO_ESTADO, TIPO, type TonoDePunto } from './presentacion'
 import { depositoDe, ESTADOS_DE_TAREA, TIPO_TAREA, type EstadoTarea, type TipoTarea } from './tarea'
 
@@ -76,24 +77,26 @@ export function agruparPorDia(eventos: readonly EventoCalendario[]): Map<string,
   return porDia
 }
 
-/** Valor del filtro de depósito para "todos" y para los eventos de la empresa (sin depósito). */
-export const TODOS_LOS_DEPOSITOS = ''
-export const SOLO_EMPRESA = 'empresa'
+/** Valor del filtro "Empresa": todos los depósitos y lo que no es de ninguno. */
+export const TODA_LA_EMPRESA = ''
 
-/** Los depósitos presentes en los eventos, por nombre, y "Empresa" si algún evento no tiene (no se pide la lista de depósitos). */
-export function opcionesDeDeposito(eventos: readonly EventoCalendario[]): { valor: string; etiqueta: string }[] {
+/**
+ * "Empresa" y cada depósito activo por su nombre, tenga o no eventos. La lista exige permiso de Stock: sin ella quedan
+ * los depósitos presentes en los eventos.
+ */
+export function opcionesDeDeposito(
+  eventos: readonly EventoCalendario[],
+  lista: readonly Pick<Deposito, 'id' | 'nombre' | 'activo'>[] = [],
+): { valor: string; etiqueta: string }[] {
   const porId = new Map<string, string>()
-  let hayEmpresa = false
-  for (const e of eventos) {
-    if (e.depositoId) porId.set(e.depositoId, depositoDe(e))
-    else hayEmpresa = true
-  }
+  for (const e of eventos) if (e.depositoId) porId.set(e.depositoId, depositoDe(e))
+  for (const d of lista) if (d.id && d.activo !== false) porId.set(d.id, d.nombre ?? 'Sin nombre')
   const depositos = [...porId].map(([valor, etiqueta]) => ({ valor, etiqueta }))
   depositos.sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'))
-  return hayEmpresa ? [...depositos, { valor: SOLO_EMPRESA, etiqueta: 'Empresa' }] : depositos
+  return [{ valor: TODA_LA_EMPRESA, etiqueta: 'Empresa' }, ...depositos]
 }
 
 export function filtrarPorDeposito(eventos: readonly EventoCalendario[], valor: string): EventoCalendario[] {
-  if (valor === TODOS_LOS_DEPOSITOS) return [...eventos]
-  return eventos.filter((e) => (valor === SOLO_EMPRESA ? !e.depositoId : e.depositoId === valor))
+  if (valor === TODA_LA_EMPRESA) return [...eventos]
+  return eventos.filter((e) => e.depositoId === valor)
 }
