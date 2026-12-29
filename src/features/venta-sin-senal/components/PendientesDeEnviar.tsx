@@ -15,12 +15,14 @@ import { enviarPendientes } from '../lib/enviar'
 import { VentasSinSenalLista } from './VentasSinSenalLista'
 
 /**
- * V9: bloque "Pendientes de enviar" al tope de "Mis ventas". Solo aparece si la cola del usuario logueado tiene ventas.
+ * V9: bloque "Pendientes de enviar" al tope de Ventas. Solo aparece si la cola del usuario logueado tiene ventas
+ * esperando o para revisar; con el bloque a la vista, las ya enviadas se ven agrupadas debajo.
  * Solo lee: el envío lo hace EnvioVentasSinSenal (montado una vez en la app).
  */
 export function PendientesDeEnviar() {
   const items = useColaDelUsuario()
-  return items.length === 0 ? null : <Bloque items={items} />
+  const { esperando, paraRevisar } = agrupar(items)
+  return esperando.length + paraRevisar.length === 0 ? null : <Bloque items={items} />
 }
 
 /** Retoma las detenidas por el tope de intentos (desde su fase, con su clave) y manda todo lo que espera. */
@@ -57,7 +59,8 @@ function Bloque({ items }: { items: VentaEnCola[] }) {
     if (v.estado.tipo === 'enviada' || v.estado.tipo === 'enBorradores') router.push(`/(tabs)/ventas/${v.estado.ventaId}` as never)
   }
   return (
-    <View style={{ gap: space[2], paddingHorizontal: 20, paddingBottom: space[3] }}>
+    // Sin margen propio: va en el encabezado de la lista, que ya pone los costados y la separación con los filtros.
+    <View style={{ gap: space[2] }}>
       <Text accessibilityRole="header" style={[typeScale.titulo, { color: c.text }]}>{`Pendientes de enviar (${porEnviar})`}</Text>
       {cambiadas.map((l) => <Notice key={`${l.clave}:${l.productoId}`} tone="advertencia" title="Cambió el stock:">{textoDeLineaCambiada(l)}</Notice>)}
       <VentasSinSenalLista items={items} sinSenal={sinSenal} horaCatalogo={horaCatalogo} onAbrir={abrir} onDescartar={usuarioId ? (v) => confirmarDescarte(usuarioId, v) : undefined} />

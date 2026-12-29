@@ -72,6 +72,8 @@ interface Props {
   detalle: (id: string, cerrar: () => void) => React.ReactNode
   /** El filtro con que la abrió una fila de Inicio. */
   filtroDeRuta?: FiltroVentasRuta | null
+  /** Lo que la ruta pone arriba de los filtros, en las listas de pedidos y presupuestos; se desplaza con ellas. */
+  encabezado?: React.ReactNode
 }
 
 /** Fila memoizada: no se vuelve a pintar mientras la venta y `onAbrir` no cambien. */
@@ -95,7 +97,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir, elegida }: { v: 
 })
 
 /** Lista de ventas con el formato nuevo (láminas Ventas y TabVentas). Detrás del switch de la venta nueva. */
-export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
+export function ListaVentasNueva({ detalle, filtroDeRuta = null, encabezado }: Props) {
   const espacioBajoLista = space[12] * 2 + useInsetInferior()
   const accionEnBarra = useAccionEnBarra('ventas')
   const c = useColors()
@@ -150,6 +152,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const contadorPorAutorizar = l.estado === 'todos' && l.totales && l.totales.porAutorizar > 0 ? l.totales.porAutorizar : null
   const filtros = (
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
+      {encabezado}
       <FiltrosDeVentas
         busqueda={l.busqueda}
         onBusqueda={l.setBusqueda}

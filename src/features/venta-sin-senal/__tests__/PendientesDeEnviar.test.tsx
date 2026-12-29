@@ -51,6 +51,12 @@ it('sin ventas en el teléfono no dibuja nada', () => {
   expect(montar().toJSON()).toBeNull()
 })
 
+it('con solo ventas ya enviadas no dibuja nada', () => {
+  encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
+  cambiarEstado('u1', 'mobile-p1', { tipo: 'enviada', ventaId: 'v9', codigo: 'A1', estado: null })
+  expect(montar().toJSON()).toBeNull()
+})
+
 it('con ventas del usuario muestra el bloque "Pendientes de enviar" con la venta que espera', () => {
   encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
   montar()
@@ -77,6 +83,8 @@ it('no muestra las ventas de otro usuario', () => {
 it('tocar una venta ya enviada abre su detalle', () => {
   encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
   cambiarEstado('u1', 'mobile-p1', { tipo: 'enviada', ventaId: 'v9', codigo: 'A1', estado: null })
+  // El bloque solo se ve con algo pendiente: otra venta que todavía espera.
+  encolarVenta('u1', { alta: { ...alta, claveIdempotencia: 'mobile-p2' }, cliente: { razonSocial: 'Kiosco Beto' } as never, visto: { total: 600, precios: { p1: 100 } } })
   montar()
   fireEvent.press(screen.getByText(/Almac/))
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/v9')
