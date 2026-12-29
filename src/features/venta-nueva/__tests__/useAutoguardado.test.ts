@@ -72,6 +72,20 @@ describe('autoguardado: errores de red', () => {
     await avanzar(60_000)
     expect(guardar).toHaveBeenCalledTimes(1)
   })
+
+  it('cerrado con el id de un borrador que la pantalla todavía no pintó: al tomarlo no lo guarda, y el siguiente sí', async () => {
+    const guardar = jest.fn().mockResolvedValue(2)
+    const { result, rerender } = montar(guardar)
+    act(() => result.current.cerrar('b2'))
+    rerender({ valores: { n: 1 }, id: 'b2' })
+    rerender({ valores: { n: 0 }, id: 'b2' })
+    await avanzar(60_000)
+    expect(guardar).not.toHaveBeenCalled()
+    rerender({ valores: { n: 0 }, id: 'b3' })
+    rerender({ valores: { n: 5 }, id: 'b3' })
+    await avanzar(800)
+    expect(guardar).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('autoguardado: fallo ambiguo (el servidor pudo aplicar el PUT)', () => {

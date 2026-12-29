@@ -44,6 +44,8 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   const r = useRef({
     valores, snapshot, guardar, releer, base, borradorId, version: versionInicial, guardado: snapshot, intentado: '', enviado: '',
     conflicto: false, pendiente: false, cerrado: false, desmontado: false, enEspera: false, ambiguo: false, fallos: 0,
+    /** El borrador que se cerró: si la pantalla todavía no se pintó con él, al tomarlo sigue cerrado. */
+    idCerrado: undefined as string | undefined,
     /** Lo mandado sin respuesta desde el último guardado confirmado: cualquiera pudo haber entrado. */
     sinRespuesta: [] as string[],
   })
@@ -145,7 +147,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
   useEffect(() => {
     const { base: b, snapshot: s } = r.current
     clearTimeout(reintento.current)
-    Object.assign(r.current, { version: versionInicial, guardado: b === undefined ? s : JSON.stringify(b), conflicto: false, pendiente: false, cerrado: false, enEspera: false, ambiguo: false, fallos: 0, sinRespuesta: [] })
+    Object.assign(r.current, { version: versionInicial, guardado: b === undefined ? s : JSON.stringify(b), conflicto: false, pendiente: false, cerrado: !!borradorId && r.current.idCerrado === borradorId, enEspera: false, ambiguo: false, fallos: 0, sinRespuesta: [] })
     setEstado('inactivo')
     setMotivo(null)
     setReintentable(false)
@@ -170,11 +172,15 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
     return r.current.version
   }, [ejecutar])
 
-  /** Cierra el autoguardado (la venta ya se confirmó): ni el timer ni el flush al desmontar vuelven a guardar. */
-  const cerrar = useCallback(() => {
+  /**
+   * Cierra el autoguardado (la venta ya se confirmó): ni el timer ni el flush al desmontar vuelven a guardar.
+   * `id`: el borrador de ahora mismo, si pudo nacer uno que la pantalla todavía no pintó.
+   */
+  const cerrar = useCallback((id?: string) => {
     clearTimeout(timer.current)
     clearTimeout(reintento.current)
     r.current.cerrado = true
+    r.current.idCerrado = id ?? r.current.borradorId
     r.current.pendiente = false
   }, [])
 

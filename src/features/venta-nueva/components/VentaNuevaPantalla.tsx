@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import { avisar } from '@/core/avisos/avisar'
 import { Plus, Trash2 } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
-import { Button, Notice, SobreBarraInferiorProvider, TopBar, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { Button, Notice, TopBar, formatImporte } from '@/core/ui/fw'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { hasCapability } from '@/core/auth/lib/capabilities'
@@ -69,6 +69,8 @@ interface Props {
   abrir?: AbrirVenta
   /** `?clienteId=`: el cliente ya elegido (Vender de nuevo, Buscar, la ficha): se salta la lista y se llega al catálogo. */
   clienteId?: string
+  /** Identidad de lo que se le pidió a la ruta: cada navegación trae otra, aunque pida lo mismo que la anterior. */
+  pedido?: unknown
   /** La venta quedó grabada (o en la cola sin señal): la ruta descarta esta pantalla y abre una limpia para la siguiente. */
   alTerminar?: () => void
   /** La pantalla está a la vista (el menú lateral la deja montada): solo entonces el atrás de Android retrocede un paso. */
@@ -88,17 +90,22 @@ type VistaVenta = 'catalogo' | 'carrito' | 'entrega'
  * (retomar, editar, duplicar) arranca en el carrito, como antes arrancaba en la revisión.
  */
 export function VentaNuevaPantalla(props: Props = {}) {
-  const { activa = true } = props
+  const { activa = true, pedido, abrir, clienteId } = props
   // Cuando su borrador se descarta, la pantalla se monta de cero acá y no por la ruta (`alTerminar`): puede estar montada
   // en el cajón detrás de otra, y desde ahí la ruta no la puede renovar.
-  const [suelta, setSuelta] = useState<{ vez: number; aviso?: string } | null>(null)
-  const alSoltar = useCallback((aviso?: string) => setSuelta((s) => ({ vez: (s?.vez ?? 0) + 1, aviso })), [])
+  const [suelta, setSuelta] = useState<{ vez: number; pedido: unknown; aviso?: string } | null>(null)
+  // El último pedido y no el del render en que se armó `alSoltar`: lo llaman efectos que corren una sola vez.
+  const pedidoActual = useRef(pedido)
+  useEffect(() => { pedidoActual.current = pedido }, [pedido])
+  const alSoltar = useCallback((aviso?: string) => setSuelta((s) => ({ vez: (s?.vez ?? 0) + 1, pedido: pedidoActual.current, aviso })), [])
   // El aviso se dice una vez: al irse de la pantalla ya no está.
-  useEffect(() => { if (!activa) setSuelta((s) => (s?.aviso ? { vez: s.vez } : s)) }, [activa])
-  // Ya suelta, lo que pedía abrir la ruta era el borrador descartado: arranca una venta vacía.
-  return suelta
+  useEffect(() => { if (!activa) setSuelta((s) => (s?.aviso ? { ...s, aviso: undefined } : s)) }, [activa])
+  // Ya suelta, lo que pedía abrir la ruta era el borrador descartado: arranca una venta vacía, hasta que la ruta pida abrir
+  // algo de nuevo (puede ser lo mismo: «Vender» al mismo cliente).
+  const pideAbrir = !!(abrir || clienteId) && suelta?.pedido !== pedido
+  return suelta && !pideAbrir
     ? <VentaEnPantalla key={suelta.vez} {...props} abrir={undefined} clienteId={undefined} desdeCero avisoDeInicio={suelta.aviso} alSoltar={alSoltar} />
-    : <VentaEnPantalla key={0} {...props} alSoltar={alSoltar} />
+    : <VentaEnPantalla key={suelta ? `${suelta.vez}-pedido` : 0} {...props} alSoltar={alSoltar} />
 }
 
 interface PropsEnPantalla extends Props {
@@ -112,7 +119,6 @@ interface PropsEnPantalla extends Props {
 
 function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCero = false, avisoDeInicio, alSoltar }: PropsEnPantalla) {
   const c = useColors()
-  const insetInferior = useInsetInferior()
   const router = useRouter()
   // `cliente`: el de la venta, desde que se elige (o se abre una venta); sin cliente no hay catálogo.
   const [cliente, setCliente] = useState<ClienteElegido | null>(null)
@@ -401,8 +407,9 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
   }
 
   if (!cliente) {
-    const inicio = (
+    return (
       <NuevaVentaInicio
+        aviso={avisoDeInicio}
         cargandoCliente={(!!clienteId && !preseleccionado.current && !preseleccion.isError) || (!!aRestaurar && ((!clienteGuardado && socioARestaurar.isLoading) || catalogoCargando))}
         tipo={tipo}
         onTipo={setTipo}
@@ -410,13 +417,6 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
         onNuevoCliente={() => router.push('/(tabs)/socios/nuevo' as never)}
         onVolver={() => router.back()}
       />
-    )
-    if (!avisoDeInicio) return inicio
-    return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <SobreBarraInferiorProvider><View style={{ flex: 1 }}>{inicio}</View></SobreBarraInferiorProvider>
-        <View style={{ paddingHorizontal: space[4], paddingBottom: space[4] + insetInferior }}><Notice tone="info">{avisoDeInicio}</Notice></View>
-      </View>
     )
   }
 
@@ -561,7 +561,7 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
         />
       )}
       {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
-      {compacto ? null : avisoDelBorrador}
+      {compacto || !avisoDelBorrador ? null : <View style={{ paddingBottom: space[3] }}>{avisoDelBorrador}</View>}
       <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
     </>
   )

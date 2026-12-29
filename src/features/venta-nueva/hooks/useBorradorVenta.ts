@@ -360,7 +360,7 @@ export function useBorradorVenta(
     turno.current += 1
     sinBorrador.current = null
     borrarCarritoSinBorrador()
-    autoguardado.cerrar()
+    autoguardado.cerrar(vigente.current?.id)
   }
 
   const etiqueta = iniciar.isPending ? 'Creando borrador…'

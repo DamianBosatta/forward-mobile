@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useRouter } from 'expo-router'
+import { useRoute, useRouter } from 'expo-router'
 import { idDeRuta, opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { useIsFocused } from "expo-router/react-navigation"
 import { VentaNuevaPantalla, type AbrirVenta } from '@/features/venta-nueva/components/VentaNuevaPantalla'
@@ -26,6 +26,8 @@ export function abrirDesdeParams(p: Params): AbrirVenta | undefined {
 export default function NuevaVentaRoute() {
   const params: Params = useParametrosDeRuta(PARAMETROS)
   const router = useRouter()
+  // Cada navegación trae otro objeto de parámetros, aunque pida lo mismo: así se distingue un pedido nuevo.
+  const pedido = useRoute().params
   const [vez, setVez] = useState(0)
   // El atrás de Android solo retrocede un paso de la venta mientras esta pantalla es la que se ve (vive en el drawer).
   const activa = useIsFocused()
@@ -35,6 +37,6 @@ export default function NuevaVentaRoute() {
   }
   const clave = `${vez}:${params.borrador ?? ''}:${params.editar ?? ''}:${params.duplicar ?? ''}:${params.clienteId ?? ''}`
   return (
-    <VentaNuevaPantalla key={clave} abrir={abrirDesdeParams(params)} clienteId={params.clienteId} alTerminar={alTerminar} activa={activa} />
+    <VentaNuevaPantalla key={clave} abrir={abrirDesdeParams(params)} clienteId={params.clienteId} pedido={pedido} alTerminar={alTerminar} activa={activa} />
   )
 }

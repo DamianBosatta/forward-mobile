@@ -50,6 +50,7 @@ jest.mock('expo-router/react-navigation', () => ({ useIsFocused: () => true }))
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: mockBack, replace: mockReplace }),
   useLocalSearchParams: () => mockParams,
+  useRoute: () => ({ params: mockParams }),
   Redirect: ({ href }: { href: string }) => mockBoton(`redirige a ${href}`, jest.fn()),
 }))
 // El stock en vivo no abre una conexión de verdad: el test dispara los avisos a mano.

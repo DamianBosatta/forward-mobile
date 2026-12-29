@@ -210,6 +210,9 @@ describe('retomar un borrador que ya se descartó (S5)', () => {
     const { unmount } = pantalla()
     expect(await vacia()).toBeTruthy()
     expect(screen.getByText(AVISO_ANTERIOR)).toBeTruthy()
+    // Arriba, antes de elegir el cliente: al pie tapaba la lista y quedaba debajo del botón.
+    const pintado = JSON.stringify(screen.toJSON())
+    expect(pintado.indexOf(AVISO_ANTERIOR)).toBeLessThan(pintado.indexOf('Elegí el cliente para ver'))
     expect(useCarritoVenta.getState().lineas).toEqual([])
     expect(puntero()).toBeUndefined()
     // La venta vacía sirve: con el cliente elegido nace un borrador nuevo y el aviso ya no está.
