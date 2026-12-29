@@ -1,7 +1,7 @@
 import { iniciales } from '@/core/utils/texto'
 import React from 'react'
 import { Text, View, useWindowDimensions } from 'react-native'
-import { fondoElegido, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe as cifras, marcaDeContorno, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 import { StatusChip } from './StatusChip'
 import { formatImporte } from './formatImporte'
@@ -28,11 +28,13 @@ interface DocumentCardProps {
    * encabezado si no hay) y el pie con el chip, la hora y el importe.
    */
   plano?: boolean
+  /** The footer carries money or a reason: it wraps to as many lines as it needs and is never cut with an ellipsis. */
+  pieCompleto?: boolean
   /** Solo `plano`: "Pedido 12/11/2026 10:30". Va en su propia línea, con el día y la hora argentinos. */
   fechaHora?: string | null
   /** Solo `plano`: "Último cambio 12/11/2026 15:42". Sin dato (el servidor no lo manda), no se muestra la línea. */
   ultimoCambio?: string | null
-  /** Tablet: el documento abierto en el panel de al lado lleva el relleno suave de elegido. */
+  /** Tablet: el documento abierto en el panel de al lado lleva el contorno grueso de elegido. */
   seleccionado?: boolean
 }
 
@@ -43,20 +45,30 @@ interface DocumentCardProps {
  */
 const FUENTE_GRANDE = 1.15
 
+/**
+ * Hasta este ancho (teléfono chico) la cabecera también puede usar dos líneas: el círculo de "Entregado" ocupa lugar en
+ * esa fila y el nombre del vendedor no se corta.
+ */
+const ANCHO_ANGOSTO = 360
+
+/** Lo ya hecho: el chip lleva el círculo verde (`StatusChip` `hecho`). En compras, "Recibido" es el mismo estado. */
+export const esChipHecho = (chip: ChipInfo) => chip.estado === 'entregado'
+
 /** Iniciales (dos letras) para el avatar: la misma regla que las del cliente (`core/utils/texto`). */
 export { iniciales }
 
-/** Tarjeta de documento FWD (lista de ventas y compras): radio de fila, `surface` sin borde ni sombra. En compras el título es el proveedor. */
+/** Tarjeta de documento FWD (lista de ventas y compras): plana: `surface` sin sombra, con contorno solo si está elegida. En compras el título es el proveedor. */
 export function DocumentCard(p: DocumentCardProps) {
   const c = useColors()
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, width } = useWindowDimensions()
   const lineasCorte = fontScale > FUENTE_GRANDE ? 2 : 1
+  const lineasCabecera = width <= ANCHO_ANGOSTO ? 2 : lineasCorte
   const encabezado = `${p.numero} · ${p.vendedor}`
   const pie = p.detalle ? `${p.hora} · ${p.detalle}` : p.hora
   const total = formatImporte(p.importe)
   const etiqueta = [encabezado, p.direccion, p.nombre, p.chip?.label, pie, total].filter(Boolean).join(', ')
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
-  const { backgroundColor } = fondoElegido(c, !!p.seleccionado, c.surface)
+  const marca = marcaDeContorno(c, !!p.seleccionado, c.surface)
   const estadoDeSeleccion = p.seleccionado === undefined ? undefined : { selected: p.seleccionado }
 
   if (p.plano) {
@@ -69,7 +81,7 @@ export function DocumentCard(p: DocumentCardProps) {
         accessibilityState={estadoDeSeleccion}
         onPress={p.onPress}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 68, padding: space[4], gap: space[1], borderRadius: radii.fila, borderWidth: 1, borderColor: c.border, backgroundColor }}
+        style={{ minHeight: 68, padding: space[4] - GROSOR_CONTORNO, gap: space[1], borderRadius: radii.tarjetaPlana, ...marca }}
       >
         {/* Título y importe en la misma fila: el importe no se parte ni se corre (cifras tabulares, a la derecha, ancho propio). */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -78,7 +90,7 @@ export function DocumentCard(p: DocumentCardProps) {
         </View>
         <Text numberOfLines={2} style={secundario}>{p.nombre || encabezado}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2], paddingTop: space[1] }}>
-          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
+          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} hecho={esChipHecho(p.chip)} />}
           <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{p.detalle || p.hora}</Text>
         </View>
         {fechas.map((f) => <Text key={f} numberOfLines={1} style={[secundario, cifras]}>{f}</Text>)}
@@ -97,11 +109,9 @@ export function DocumentCard(p: DocumentCardProps) {
           flexDirection: 'row',
           gap: space[3],
           minHeight: 68,
-          padding: space[4],
-          borderRadius: radii.fila,
-          borderWidth: 1,
-          borderColor: c.border,
-          backgroundColor,
+          padding: space[4] - GROSOR_CONTORNO,
+          borderRadius: radii.tarjetaPlana,
+          ...marca,
       }}
     >
       <View
@@ -114,21 +124,21 @@ export function DocumentCard(p: DocumentCardProps) {
           justifyContent: 'center',
         }}
       >
-        <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.secundario, { ...pesoSemibold, color: c.accentText }]}>
+        <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.secundario, { ...pesoSemibold, color: c.text }]}>
           {iniciales(p.avatar ?? p.vendedor)}
         </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
-          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} />}
+          <Text numberOfLines={lineasCabecera} style={[secundario, { flexShrink: 1 }]}>{encabezado}</Text>
+          {p.chip && <StatusChip estado={p.chip.estado} label={p.chip.label} hecho={esChipHecho(p.chip)} />}
         </View>
         <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: c.text }]}>{p.direccion}</Text>
         {p.nombre ? (
           <Text numberOfLines={1} style={[typeScale.secundario, { color: c.text }]}>{p.nombre}</Text>
         ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-          <Text numberOfLines={lineasCorte} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
+          <Text numberOfLines={p.pieCompleto ? undefined : lineasCorte} style={[secundario, { flexShrink: 1 }]}>{pie}</Text>
           <Text style={[typeScale.titulo, cifras, { color: c.text, textAlign: 'right' }]}>{total}</Text>
         </View>
       </View>

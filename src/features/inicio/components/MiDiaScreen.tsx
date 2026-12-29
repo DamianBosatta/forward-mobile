@@ -3,7 +3,7 @@ import { plural } from '@/core/ui/plural'
 import React, { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { Search } from 'lucide-react-native'
 import { useVentas } from '@/libs/api-client/ventas'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
@@ -57,7 +57,8 @@ interface Pendiente {
  * /Inicio/resumen para "Para resolver hoy". El hero suma esas mismas filas: no es un dato nuevo.
  */
 export function MiDiaScreen() {
-  const espacioBajoLista = useEspacioBajoLaAccion('inicio', space[12] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('inicio')
+  const espacioBajoLista = space[12] + useInsetInferior()
   const c = useColors()
   const router = useRouter()
   const accionAvisos = useAccionAvisos()
@@ -93,7 +94,7 @@ export function MiDiaScreen() {
   }, [resumen, pendientes, recientesServidor])
 
   const ir = (ruta: string) => () => irASeccion(router, ruta)
-  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, la pastilla flotante de la ruta (accionPrincipal).
+  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, va arriba, en la barra (accionPrincipal).
 
   // ── Para resolver hoy: las filas de siempre, cada una con su punto de color ──
   const filas: Pendiente[] = []
@@ -224,6 +225,7 @@ export function MiDiaScreen() {
         title={`Hola, ${nombre}`.trim()}
         subtitle={fecha}
         leading={menu}
+        accion={accionEnBarra}
         actions={[{ icon: Search, accessibilityLabel: 'Buscar', onPress: () => router.push('/buscar') }, accionAvisos]}
       />
       <ScrollView
@@ -265,8 +267,8 @@ function Cifra({ etiqueta, importe }: { etiqueta: string; importe: number }) {
 function Iniciales({ texto }: { texto: string }) {
   const c = useColors()
   return (
-    <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[typeScale.cuerpoDestacado, { color: c.brandInk }]}>{texto}</Text>
+    <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>{texto}</Text>
     </View>
   )
 }

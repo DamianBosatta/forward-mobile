@@ -1,10 +1,11 @@
 import React from 'react'
+import { StyleSheet } from 'react-native'
 import { act, render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { CatalogoVenta } from '../components/CatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { cajaDe6, producto } from '../__testing__/producto'
-import { themeColors } from '@/libs/theme'
+import { space, themeColors } from '@/libs/theme'
 
 const mockDims = jest.fn()
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDims() }))
@@ -114,9 +115,9 @@ describe('CatalogoVenta (agregar productos)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Pala c/Cabo Fija LP' }))
     const barra = screen.getByTestId('carrito-barra')
     expect(within(barra).getByText('1 producto · 1 u')).toBeTruthy()
-    // Una sola fila: el resumen sobre el total a la izquierda y el botón al lado. "Total estimado" lo dice el lector de pantalla.
+    // El resumen y el total en una fila y el botón debajo. "Total estimado" lo dice el lector de pantalla.
     expect(within(barra).getByTestId('carrito-barra-fila')).toHaveStyle({ flexDirection: 'row' })
-    expect(within(within(barra).getByTestId('carrito-barra-fila')).getByRole('button', { name: 'Ver carrito: 1 producto, total estimado $ 1.000,00' })).toBeTruthy()
+    expect(within(barra).getByRole('button', { name: 'Ver carrito: 1 producto, total estimado $ 1.000,00' })).toBeTruthy()
     expect(within(barra).getByTestId('carrito-total')).toHaveTextContent('$ 1.000,00')
     expect(within(barra).getByRole('button', { name: /^Ver carrito/ })).toHaveStyle({ backgroundColor: themeColors.light.primaryBg })
     await userEvent.press(within(barra).getByText('Ver carrito'))
@@ -155,6 +156,12 @@ describe('CatalogoVenta (agregar productos)', () => {
 })
 
 describe('CatalogoVenta: filtros y escáner (V4)', () => {
+  it('the filter chips keep their label on one line, whole', () => {
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
+    const filtros = within(screen.getByTestId('catalogo-encabezado'))
+    for (const label of ['Todos', 'Con oferta', 'Hay stock']) expect(filtros.getByText(label).props.numberOfLines).toBe(1)
+  })
+
   it('"Con oferta" deja los que tienen precio con oferta; "Hay stock", los que se pueden vender', async () => {
     mockProductos.push(producto({ id: 'po', nombre: 'Make Lavajean', precioConOferta: 90 }))
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
@@ -246,5 +253,41 @@ describe('CatalogoVenta (propuesta T3)', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Añadir Bettanin Pala Rebatible' }))
     expect(onAbrirOferta).toHaveBeenCalledWith(expect.objectContaining({ id: 'p6' }))
     expect(useCarritoVenta.getState().lineas).toHaveLength(0)
+  })
+})
+
+// A 360 dp three chips fill the row: the cue that there are more is the fade over the right edge (Android).
+describe.each([360, 800])('CatalogoVenta, fila de filtros a %i dp', (ancho) => {
+  const pintar = () => {
+    conAncho(ancho)
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} llevo={new Map([['p1', 1]])} />)
+    return screen.getByTestId('catalogo-filtros')
+  }
+
+  if (ancho < 600) {
+    it('llega hasta el borde derecho y se desvanece solo de ese lado, sin tapar el último chip al final', () => {
+      const fila = pintar()
+      expect(fila.props.fadingEdgeLength).toEqual({ start: 0, end: space[8] })
+      expect(fila).toHaveStyle({ marginRight: -space[3] })
+      expect(StyleSheet.flatten(fila.props.contentContainerStyle).paddingRight).toBeGreaterThanOrEqual(space[8])
+    })
+  } else {
+    it('en tablet la fila queda como estaba: sin desvanecido ni sangrado', () => {
+      const fila = pintar()
+      expect(fila.props.fadingEdgeLength).toBeUndefined()
+      expect(StyleSheet.flatten(fila.props.style)).toEqual({ flexGrow: 0 })
+      expect(StyleSheet.flatten(fila.props.contentContainerStyle)).toEqual({ gap: space[2] })
+    })
+  }
+
+  it('tiene los cuatro filtros y "Hay stock" filtra', async () => {
+    const fila = pintar()
+    for (const nombre of ['Todos', 'Del último pedido', 'Con oferta', 'Hay stock']) {
+      expect(within(fila).getByRole('button', { name: nombre })).toBeTruthy()
+    }
+    const antes = screen.getByText(/^Mostrando/).props.children
+    await userEvent.press(within(fila).getByRole('button', { name: 'Hay stock' }))
+    expect(within(fila).getByRole('button', { name: 'Hay stock' })).toBeSelected()
+    expect(screen.getByText(/^Mostrando/).props.children).not.toBe(antes)
   })
 })

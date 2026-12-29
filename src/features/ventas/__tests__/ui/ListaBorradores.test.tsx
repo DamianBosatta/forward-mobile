@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { Alert, StyleSheet } from 'react-native'
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { BorradorVenta } from '@/libs/api-client/ventas'
@@ -25,6 +25,12 @@ function pantalla(borradores: BorradorVenta[], onSeguir = jest.fn()) {
 beforeEach(() => mockPost.mockReset().mockResolvedValue(true))
 
 describe('R7 · borradores (ResBorradores): como la franja "En curso" de la web', () => {
+  it('con letra grande el importe no se achica y la línea de guardado sí, para pasar a otro renglón', () => {
+    pantalla([b()])
+    expect(StyleSheet.flatten(screen.getByText(/23\.880/).props.style).flexShrink).toBe(0)
+    expect(StyleSheet.flatten(screen.getByText(/Guardado/).props.style).flexShrink).toBe(1)
+  })
+
   it('seguir retoma el borrador', async () => {
     const seguir = pantalla([b()])
     await userEvent.press(screen.getByRole('button', { name: 'Seguir' }))

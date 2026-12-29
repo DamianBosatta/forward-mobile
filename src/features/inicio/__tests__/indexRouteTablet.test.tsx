@@ -1,7 +1,5 @@
 import React from 'react'
-import { render, screen, userEvent } from '@testing-library/react-native'
-import { themeColors } from '@/libs/theme'
-import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
+import { render, screen } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import InicioRoute from '../../../../app/(tabs)/index'
 
@@ -21,31 +19,17 @@ const conPermisos = (...pares: Array<[string, boolean]>) =>
     user: { id: 'u', username: 'u', roles: [], permissions: pares.map(([module, canCreate]) => ({ module, canRead: true, canCreate })) },
   } as never)
 
-describe.each(TEMAS)('Inicio en tablet: "+ Nueva venta" (%s)', (tema) => {
-  beforeEach(() => {
-    conTema(tema)
-    mockPush.mockClear()
+// On a tablet each Inicio screen puts "Nueva venta" in its own top bar (see inicio, miDia and inicioDeposito tests).
+describe('Inicio route: it draws no floating "Nueva venta"', () => {
+  it('on a tablet', () => {
     mockDims.mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 })
-  })
-  afterEach(() => conTema('light'))
-
-  it('Mi día lleva la pastilla lime "Nueva venta" que abre la venta nueva', async () => {
     conPermisos(['MOD_VENTAS', true])
     render(<InicioRoute />)
-    const boton = screen.getByRole('button', { name: 'Nueva venta' })
-    expect(estilo(boton)).toMatchObject({ backgroundColor: themeColors[tema].fabBg })
-    await userEvent.press(boton)
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
-  })
-
-  it('sin permiso de crear ventas (depósito) no se dibuja', () => {
-    conPermisos(['MOD_STOCK', false])
-    render(<InicioRoute />)
-    expect(screen.getByText('DEPOSITO')).toBeTruthy()
+    expect(screen.getByText('MIDIA')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Nueva venta' })).toBeNull()
   })
 
-  it('en teléfono no hay pastilla: el "+" va en la barra', () => {
+  it('on a phone the only "+" is the one in the bottom bar', () => {
     mockDims.mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 })
     conPermisos(['MOD_VENTAS', true])
     render(<InicioRoute />)

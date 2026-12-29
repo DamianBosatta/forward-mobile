@@ -10,14 +10,14 @@ describe.each(TEMAS)('EntregaLista: hecho y lo que sigue (S8), tema %s', (tema) 
   beforeEach(() => conTema(tema))
   const c = themeColors[tema]
 
-  it('la tarjeta y los puntos hechos van en verde de "bien" con tilde; el que sigue, con la marca de elegido', () => {
+  it('la tarjeta y los puntos hechos van en el verde de "hecho" con tilde; el que sigue, con contorno de elegido', () => {
     render(<EntregaLista parada={PARADA} cobrado={1000} piezas={2} hechas={1} total={3} siguiente={null} onSiguiente={jest.fn()} onCerrar={jest.fn()} onTermine={jest.fn()} />)
-    expect(estilo(screen.getByTestId('entrega-hecha')).backgroundColor).toBe(c.success)
-    expect(estilo(screen.getByText('Entrega lista')).color).toBe(c.onState)
+    expect(estilo(screen.getByTestId('entrega-hecha')).backgroundColor).toBe(c.hechoFill)
+    expect(estilo(screen.getByText('Entrega lista')).color).toBe(c.onHecho)
     const [hecho, actual, pendiente] = screen.getAllByTestId('punto-de-avance')
-    expect(estilo(hecho).backgroundColor).toBe(c.success)
-    expect(hecho.findAll((n) => n.props.color === c.onState).length).toBeGreaterThan(0)
-    expect(estilo(actual)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
+    expect(estilo(hecho).backgroundColor).toBe(c.hechoFill)
+    expect(hecho.findAll((n) => n.props.color === c.onHecho).length).toBeGreaterThan(0)
+    expect(estilo(actual)).toMatchObject({ backgroundColor: 'transparent', borderColor: c.text, borderWidth: 2 })
     expect(estilo(pendiente)).toMatchObject({ backgroundColor: 'transparent', borderColor: c.borderStrong })
   })
 })

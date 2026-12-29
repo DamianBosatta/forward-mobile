@@ -1,4 +1,5 @@
 import React from 'react'
+import { StatusBar } from 'expo-status-bar'
 import { Text, View } from 'react-native'
 import { Image } from 'expo-image'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -89,6 +90,8 @@ export function VistaPreviaFoto({ uri, ayuda, advertencia, onRepetir, onUsar, oc
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.panelOscuro, paddingTop: top, paddingBottom: bottom }}>
+      {/* Dark panel in both themes: light system icons while it is shown. */}
+      <StatusBar style="light" />
       <View accessibilityRole="header" style={{ paddingHorizontal: space[4], paddingVertical: space[3], gap: space[1] }}>
         <Text style={{ ...typeScale.seccion, color: c.onPanelOscuroStrong }}>¿Se lee bien?</Text>
         <Text style={{ ...typeScale.cuerpo, color: c.onPanelOscuroStrong }}>{`${ayuda} Podés hacer zoom.`}</Text>

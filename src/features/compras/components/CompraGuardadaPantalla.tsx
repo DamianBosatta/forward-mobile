@@ -140,7 +140,7 @@ export function CompraGuardadaPantalla({ id, aviso }: Props) {
     <View testID="compra-guardada" style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Compra guardada" />
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
-        <View testID="compra-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, gap: space[2] }}>
+        <View testID="compra-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, gap: space[2] }}>
           <View style={{ alignItems: 'center', gap: space[1], paddingBottom: space[2] }}>
             <TildeDeExito testID="compra-guardada-tilde" />
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, ...pesoSemibold, color: c.text, textAlign: 'center', marginTop: space[2] }}>{titulo}</Text>

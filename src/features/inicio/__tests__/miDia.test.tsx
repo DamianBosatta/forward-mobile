@@ -1,6 +1,9 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { themeColors } from '@/libs/theme'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
 import { guardarReciente } from '@/features/clientes/lib/recientes'
@@ -197,6 +200,14 @@ describe('MiDiaScreen', () => {
     expect(within(fila).getByText('Kiosco Uno')).toBeTruthy()
   })
 
+  it('las iniciales van en gris con la letra del texto, como en la cartera', async () => {
+    guardarReciente('u1', { id: 'c1', direccion: 'Tarantino 1898', nombreFantasia: 'Kiosco Uno' })
+    pintar()
+    const iniciales = within(await screen.findByTestId('reciente-c1')).getByText('T1')
+    expect(StyleSheet.flatten(iniciales.props.style).color).toBe(themeColors.light.text)
+    expect(cajaDe(iniciales).backgroundColor).toBe(themeColors.light.surfaceAlt)
+  })
+
   it('"Para resolver hoy" sale de /Inicio/resumen y abre cada lista', async () => {
     pintar()
     const user = userEvent.setup()
@@ -290,13 +301,6 @@ describe('MiDiaScreen', () => {
     expect(screen.queryByLabelText('Nueva venta')).toBeNull()
   })
 
-  it('en tablet "Nueva venta" tampoco va dentro de la pantalla: es la pastilla flotante de la ruta (accionPrincipal), un solo "+"', async () => {
-    mockAncho.mockReturnValue(900)
-    pintar()
-    await screen.findByTestId('mi-dia-hero')
-    expect(screen.queryByLabelText('Nueva venta')).toBeNull()
-  })
-
   it('sin permiso para crear ventas no ofrece "Nueva venta" ni en tablet (decisión del dueño 22-10)', async () => {
     mockAncho.mockReturnValue(900)
     useAuthStore.setState({
@@ -326,5 +330,17 @@ describe('MiDiaScreen', () => {
     pintar()
     await waitFor(() => expect(screen.getByText(ars('171.000,00'))).toBeTruthy())
     expect(screen.getByTestId('tarjeta-deudores')).toBeTruthy()
+  })
+})
+
+describe('MiDiaScreen: on a tablet the primary action sits in the top bar', () => {
+  it('beside the greeting, keeping the date, and opens a new sale', async () => {
+    mockAncho.mockReturnValue(1194)
+    useAuthStore.setState({ user: { id: 'u1', username: 'u', nombre: 'Ana', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] } } as never)
+    pintar()
+    const accion = within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva venta' })
+    expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /)).toBeTruthy()
+    await userEvent.press(accion)
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 })

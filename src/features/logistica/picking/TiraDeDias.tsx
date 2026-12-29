@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { nombreDelDia, type DiaEntrega } from './dias'
 
@@ -26,22 +26,25 @@ export function TiraDeDias({ dias, elegido, esFeriado, onElegir }: Props) {
         {dias.map((d) => {
           const feriado = esFeriado(d.fecha)
           const activo = d.fecha === elegido
+          const marca = marcaDePastilla(c, activo)
           return (
             <PressableFx
               key={d.fecha}
               disabled={feriado}
               onPress={() => onElegir(d.fecha)}
-              android_ripple={{ color: c.surfaceAlt }}
+              android_ripple={{ color: c.border }}
               accessibilityRole="radio"
               accessibilityLabel={`${d.semana} ${d.numero}${d.esHoy ? ' · Hoy' : ''}${feriado ? ' · Feriado' : ''}`}
               accessibilityState={{ checked: activo, disabled: feriado }}
               style={{
-                flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radii.fila,
-                ...fondoElegido(c, activo, feriado ? c.surfaceAlt : c.surface),
+                flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla,
+                ...marca.caja,
+                // El feriado no se puede elegir: queda sin relleno, además de tachado.
+                ...(feriado ? { backgroundColor: 'transparent' } : null),
               }}
             >
-              <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : feriado ? c.textSecondary : c.text, textDecorationLine: feriado ? 'line-through' : 'none' }}>{String(d.numero)}</Text>
-              <Text style={{ ...typeScale.etiqueta, color: activo ? c.brandInk : c.textSecondary }}>{d.semana}</Text>
+              <Text style={{ ...typeScale.cuerpoDestacado, color: feriado ? c.textSecondary : marca.texto, textDecorationLine: feriado ? 'line-through' : 'none' }}>{String(d.numero)}</Text>
+              <Text style={{ ...typeScale.etiqueta, color: activo ? marca.texto : c.textSecondary }}>{d.semana}</Text>
             </PressableFx>
           )
         })}

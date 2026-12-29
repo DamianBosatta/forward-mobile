@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { ChevronRight, Package } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors, useSombraTarjeta } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { Button, Notice, StatusChip, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -33,7 +33,7 @@ function Fila({ label, valor, fuerte }: { label: string; valor: string; fuerte?:
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const c = useColors()
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, padding: space[4], gap: space[2] }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4], gap: space[2] }}>
       <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>{titulo}</Text>
       {children}
     </View>
@@ -56,7 +56,6 @@ export function FichaProducto({
 }) {
   const insetInferior = useInsetInferior()
   const c = useColors()
-  const sombra = useSombraTarjeta()
   const [errorFoto, setErrorFoto] = useState<string | null>(null)
 
   // The chip answers for one unit, same as the card. The server also tells whether the minimum sale (a box) fits.
@@ -106,7 +105,7 @@ export function FichaProducto({
       </View>
 
       {/* Lámina catalogo-ficha: el precio y "Cómo se vende" van juntos en una sola tarjeta. */}
-      <View testID="ficha-precio-tarjeta" style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, borderWidth: 1, borderColor: c.border, ...sombra, padding: space[4], gap: space[3] }}>
+      <View testID="ficha-precio-tarjeta" style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4], gap: space[3] }}>
         <View style={{ gap: space[1] }}>
           <Fila label="Precio de lista por unidad" valor={formatImporte(p.precioVenta)} fuerte />
           {variacion ? (
@@ -120,7 +119,7 @@ export function FichaProducto({
           {p.precioConOferta != null ? <Fila label="Precio de oferta" valor={formatImporte(p.precioConOferta)} fuerte /> : null}
         </View>
         <Text accessibilityRole="header" style={[typeScale.secundario, { color: c.textSecondary }]}>Cómo se vende</Text>
-        <View style={{ borderRadius: radii.campo, overflow: 'hidden', borderWidth: 1, borderColor: c.border }}>
+        <View>
           {formasDeVenta(p).map((f, i) => (
             <View
               key={f.clave}
@@ -130,12 +129,12 @@ export function FichaProducto({
                 gap: space[2],
                 minHeight: 48,
                 ...(f.destacada
-                  ? { ...fondoElegido(c, true), borderRadius: radii.campo, paddingHorizontal: space[3] - BORDE_ELEGIDO, paddingVertical: space[2] - BORDE_ELEGIDO }
+                  ? { ...marcaDeContorno(c, true), borderRadius: radii.contorno, paddingHorizontal: space[3] - GROSOR_CONTORNO, paddingVertical: space[2] - GROSOR_CONTORNO }
                   : { paddingHorizontal: space[3], paddingVertical: space[2], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }),
               }}
             >
-              <Text style={[f.destacada ? typeScale.cuerpoDestacado : typeScale.cuerpo, { flex: 1, color: f.destacada ? c.brandInk : c.text }]}>{f.label}</Text>
-              <Text style={[typeScale.secundario, importe, { color: f.destacada ? c.brandInk : c.textSecondary }]}>{`${f.unidades} u.`}</Text>
+              <Text style={[f.destacada ? typeScale.cuerpoDestacado : typeScale.cuerpo, { flex: 1, color: c.text }]}>{f.label}</Text>
+              <Text style={[typeScale.secundario, importe, { color: f.destacada ? c.text : c.textSecondary }]}>{`${f.unidades} u.`}</Text>
               <Text style={[typeScale.cuerpoDestacado, importe, { minWidth: 104, textAlign: 'right', color: c.text }]}>{formatImporte(f.precio)}</Text>
             </View>
           ))}

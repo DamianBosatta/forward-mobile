@@ -11,7 +11,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 /** Planilla 20-12, S10: la parada muestra el total del pedido (con IVA) junto al chip de cobro, cualquiera sea la forma de pago. */
 const parada = (tipoCobro: string, montoCobrar?: number) =>
   ({ id: 'p1', orden: 1, ventaId: 'v1', clienteNombre: 'Abel', direccion: 'Calle 1 123', telefono: '1', cantidadBultos: 2, montoTotal: 12100, tipoCobro, montoCobrar, latitud: 0, longitud: 0, estado: 1 }) as unknown as ParadaDto
-const grande = (p: ParadaDto) => ({ parada: p, numero: 1, total: 1, puedeLlamar: true, notaCargando: false, onLlamar: jest.fn(), onNota: jest.fn() })
+const grande = (p: ParadaDto) => ({ parada: p, puedeLlamar: true, notaCargando: false, onLlamar: jest.fn(), onNota: jest.fn() })
 const TOTAL = '$ 12.100,00'
 
 describe.each(['light', 'dark'] as const)('Total del pedido en la parada (%s)', (tema) => {

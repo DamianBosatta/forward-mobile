@@ -15,8 +15,8 @@ const ROTULO = 'Total estimado'
 const textoProductos = (n: number) => plural(n, 'producto', 'productos')
 
 /**
- * Teléfono: barra fija abajo en una sola fila (maqueta de la búsqueda compacta): productos y bultos sobre el total, y al lado
- * "Ver carrito". Que el total es estimado lo dice el lector de pantalla; en el carrito se lee con su nombre.
+ * Teléfono: barra fija abajo (maqueta de la estética neutra): productos y bultos con el total en una fila, y debajo
+ * "Ver carrito" a todo el ancho. Que el total es estimado lo dice el lector de pantalla; en el carrito se lee con su nombre.
  */
 export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
   const c = useColors()
@@ -24,14 +24,12 @@ export function CarritoFlotante({ lineas, onVerVenta }: CarritoProps) {
   const vacio = lineas.length === 0
   const total = formatImporte(totalEstimado(lineas))
   return (
-    <PieFijo testID="carrito-barra" relleno={space[3]}>
+    <PieFijo testID="carrito-barra" relleno={space[2]} style={{ borderTopWidth: 1, borderTopColor: c.border }}>
       <View testID="carrito-barra-fila" style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...typeScale.detalleCompacto, color: c.textSecondary }}>{resumenCarrito(lineas)}</Text>
-          <Text testID="carrito-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{total}</Text>
-        </View>
-        <Button label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoProductos(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
+        <Text style={{ ...typeScale.secundario, color: c.textSecondary, flex: 1, minWidth: 0 }}>{resumenCarrito(lineas)}</Text>
+        <Text testID="carrito-total" style={{ ...typeScale.titulo, ...importe, color: c.text }}>{total}</Text>
       </View>
+      <Button label="Ver carrito" accessibilityLabel={`Ver carrito: ${textoProductos(lineas.length)}, ${ROTULO.toLowerCase()} ${total}`} disabled={vacio} onPress={onVerVenta} />
     </PieFijo>
   )
 }

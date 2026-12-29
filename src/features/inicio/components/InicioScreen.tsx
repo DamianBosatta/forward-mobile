@@ -4,7 +4,7 @@ import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Search } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
-import { useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { puedeVerVentas } from '@/src/components/layout/menuModules'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
@@ -36,7 +36,8 @@ export function InicioScreen() {
   const router = useRouter()
   const accionAvisos = useAccionAvisos()
   const menuLeading = useMenuLeading()
-  const espacioBajoLista = useEspacioBajoLaAccion('inicio', space[4] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('inicio')
+  const espacioBajoLista = space[4] + useInsetInferior()
   // P17 A: en tablet Inicio es una sola columna centrada de FORM_MAX_WIDTH (640); en teléfono no cambia nada.
   const columna = useColumnaDeFormulario()
   const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
@@ -105,7 +106,7 @@ export function InicioScreen() {
       : []),
   ]
 
-  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, la pastilla flotante de la ruta (accionPrincipal).
+  // "Nueva venta": en teléfono es el "+" central de la barra inferior; en tablet, va arriba, en la barra (accionPrincipal).
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -115,6 +116,7 @@ export function InicioScreen() {
         title={`Hola, ${nombre.split(' ')[0] || ''}`.trim()}
         subtitle={nombreLargo(diaDe(ahora))}
         leading={menuLeading}
+        accion={accionEnBarra}
         actions={[{ icon: Search, accessibilityLabel: 'Buscar', onPress: () => router.push('/buscar') }, accionAvisos]}
       />
       <ScrollView

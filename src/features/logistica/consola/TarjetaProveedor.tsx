@@ -65,7 +65,7 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, on
   return (
     <View
       accessibilityLabel={`Parada ${numero} de proveedor: ${parada.proveedorNombre}, ${tarea}`}
-      style={{ gap: space[2], padding: space[4], backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.fila }}
+      style={{ gap: space[2], padding: space[4], backgroundColor: c.surface, borderRadius: radii.tarjetaPlana }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
         <Truck size={24} color={c.brandInk} strokeWidth={2} />
@@ -73,7 +73,7 @@ export function TarjetaProveedor({ hojaDeRutaId, parada, numero, puedeMarcar, on
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`${numero} · ${parada.proveedorNombre}`}</Text>
           {parada.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{parada.direccion}</Text> : null}
         </View>
-        {parada.estado === PARADA_PROVEEDOR_HECHA ? <StatusChip estado="entregado" label="Hecha" /> : null}
+        {parada.estado === PARADA_PROVEEDOR_HECHA ? <StatusChip estado="entregado" hecho label="Hecha" /> : null}
         {parada.estado === PARADA_PROVEEDOR_NO_HECHA ? <StatusChip estado="porAutorizar" label="No hecha" /> : null}
         {pendiente ? <StatusChip estado="pendiente" label="Proveedor" /> : null}
       </View>

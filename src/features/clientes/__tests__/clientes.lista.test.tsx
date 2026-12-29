@@ -1,4 +1,4 @@
-import { radii } from '@/libs/theme'
+import { radii, space } from '@/libs/theme'
 import React from 'react'
 import { ALTO_FAB } from '@/core/ui/fw/espacioDelFab'
 import { SectionList, Linking, StyleSheet } from 'react-native'
@@ -274,13 +274,13 @@ describe('lista de clientes como el diseño (D6c)', () => {
 
     const fila = await screen.findByRole('button', { name: /Av\. del Valle 89/ })
     const estilo = StyleSheet.flatten(fila.props.style)
-    expect(estilo.borderRadius).toBe(radii.fila)
+    expect(estilo.borderRadius).toBe(radii.tarjetaPlana)
     expect(estilo.borderColor).toBe('transparent')
     expect(estilo.shadowOpacity).toBeUndefined()
     expect(estilo.elevation).toBeUndefined()
   })
 
-  it('el contador "N de M clientes" va arriba de la lista y, en tablet, "Nuevo cliente" es el botón flotante', async () => {
+  it('el contador "N de M clientes" va arriba de la lista y, en tablet, "Nuevo cliente" no va con él', async () => {
     mockAncho.mockReturnValue(768)
     renderConQuery(<ClientesScreen />)
 
@@ -301,15 +301,16 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeLessThan(ALTO_FAB + 24)
   })
 
-  it('en tablet el botón flotante es una pastilla con la etiqueta "Nuevo cliente" y la lista deja su espacio al final (F705)', async () => {
+  it('en tablet "Nuevo cliente" va en la barra de arriba, al lado del título, y la lista no reserva lugar para una pastilla flotante (S10)', async () => {
     mockAncho.mockReturnValue(768)
     renderConQuery(<ClientesScreen />)
 
     await screen.findByText('1 de 142 clientes')
-    expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
-    expect(screen.getByText('Nuevo cliente')).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Clientes' })).toBeTruthy()
+    expect(within(screen.getByTestId('topbar-accion')).getByText('Nuevo cliente')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Nuevo cliente' })).toHaveLength(1)
     const lista = screen.UNSAFE_getByType(SectionList)
-    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(ALTO_FAB + 24)
+    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBe(space[6])
   })
 
   it('sin permiso de alta el contador sigue y no hay botón', async () => {
@@ -383,14 +384,15 @@ it('el buscador dice por qué se puede buscar', async () => {
   expect(screen.getByPlaceholderText('Buscar dirección, nombre o CUIT')).toBeTruthy()
 })
 
-it('en tablet la lista deja espacio abajo para que el botón flotante no tape la última fila', async () => {
+it('en tablet la lista termina con el margen de la pantalla: nada flota sobre la última fila (S10)', async () => {
   mockAncho.mockReturnValue(768)
   renderConQuery(<ClientesScreen />)
   await screen.findByText('Av. del Valle 89')
 
   const { paddingBottom } = screen.UNSAFE_getByType(SectionList).props.contentContainerStyle
-  // Fab: 56 de alto + space[6] de margen inferior + inset inferior (0 en tests) + un respiro.
-  expect(paddingBottom).toBeGreaterThanOrEqual(56 + 24 + 16)
+  // space[6] of screen margin plus the bottom inset (0 in tests); the action is in the top bar.
+  expect(paddingBottom).toBe(space[6])
+  expect(within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
 })
 
 it('la dirección de la fila admite dos líneas', async () => {

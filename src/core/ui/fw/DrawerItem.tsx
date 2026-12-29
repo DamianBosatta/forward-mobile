@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeMenu, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface DrawerItemProps {
@@ -9,7 +9,7 @@ export interface DrawerItemProps {
   /** Sin ícono (p. ej. "Cerrar sesión"). */
   icon?: LucideIcon
   onPress: () => void
-  /** Pantalla actual: marca de "elegido" (`fondoElegido`) con texto e ícono `brandInk`. */
+  /** Pantalla actual: marca de menú (`marcaDeMenu`), con texto, ícono y `hint` en el color del texto. */
   activa?: boolean
   /** Texto chico a la derecha (p. ej. "Solo ver"). */
   hint?: string
@@ -26,11 +26,10 @@ export interface DrawerItemProps {
   fondo?: string
 }
 
-/** Fila del menú lateral (FWD, lote drawer): 44 de alto, radio 22, activa con relleno suave y contorno teal. */
+/** Fila del menú lateral: 48 de alto, radio `radii.itemDeMenu`; la activa va con relleno suave y sin borde. */
 export function DrawerItem({ label, icon: Icono, onPress, activa = false, hint, hija = false, oscuro = false, accessibilityLabel, derecha, expandida, fondo }: DrawerItemProps) {
   const c = useColors()
-  const color = activa ? c.brandInk : c.text
-  const aux = activa ? color : c.textMuted
+  const aux = activa ? c.text : c.textMuted
   const fondoSinElegir = fondo ?? (hija && !oscuro ? c.surface : 'transparent')
   return (
     <PressableFx
@@ -39,17 +38,18 @@ export function DrawerItem({ label, icon: Icono, onPress, activa = false, hint, 
       accessibilityState={{ selected: activa, ...(expandida === undefined ? null : { expanded: expandida }) }}
       onPress={onPress}
       style={{
-        minHeight: 44,
+        minHeight: 48,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[3],
-        paddingHorizontal: space[3] - BORDE_ELEGIDO,
-        borderRadius: radii.fila,
-        ...fondoElegido(c, activa, fondoSinElegir),
+        paddingHorizontal: space[3],
+        borderRadius: radii.itemDeMenu,
+        ...marcaDeMenu(c, activa),
+        ...(activa ? null : { backgroundColor: fondoSinElegir }),
       }}
     >
-      {oscuro || !Icono ? null : <Icono size={hija ? 20 : 22} color={color} strokeWidth={2} />}
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.textoFila, color, flex: 1 }}>
+      {oscuro || !Icono ? null : <Icono size={hija ? 20 : 22} color={c.text} strokeWidth={2} />}
+      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.textoFila, color: c.text, flex: 1 }}>
         {label}
       </Text>
       {hint ? <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: aux }}>{hint}</Text> : null}

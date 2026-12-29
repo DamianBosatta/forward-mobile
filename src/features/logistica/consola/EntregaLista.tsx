@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { Modal, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check } from 'lucide-react-native'
-import { fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Progress, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { safeHaptics } from '@/core/utils/haptics'
@@ -32,6 +32,11 @@ interface Props extends PropsDePaso {
   claveCola?: string | null
 }
 
+/** The delivery is named by its address; the name goes on its own line, and is the title only without an address. */
+function lineasDeEntrega({ clienteNombre, direccion }: { clienteNombre: string; direccion?: string | null }) {
+  return direccion ? { principal: direccion, detalle: clienteNombre } : { principal: clienteNombre, detalle: null }
+}
+
 /**
  * Lámina chofer-06: la entrega quedó registrada. Muestra lo que se llevó la parada, el avance del
  * viaje y la próxima parada, con un solo botón grande. Vibra una vez al aparecer (éxito).
@@ -47,6 +52,8 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
   const sigue = siguiente && ('proveedor' in siguiente
     ? { clienteNombre: siguiente.proveedor.proveedorNombre, direccion: siguiente.proveedor.direccion }
     : 'cobro' in siguiente ? siguiente.cobro : siguiente.parada)
+  const entregada = lineasDeEntrega(parada)
+  const proxima = sigue ? lineasDeEntrega(sigue) : null
   const tituloDeLoQueSigue = ['Sigue', siguiente?.numero ? `Parada ${siguiente.numero}` : null, esCobro ? 'Solo cobro' : null, esProveedor ? 'Proveedor' : null].filter(Boolean).join(' · ')
   useEffect(() => {
     safeHaptics.notification('success')
@@ -61,7 +68,8 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
               <Check size={52} color={listo.fondo} strokeWidth={3} />
             </View>
             <Text accessibilityRole="header" style={{ ...typeScale.tituloPantalla, lineHeight: 42, color: listo.tinta, textAlign: 'center' }}>Entrega lista</Text>
-            <Text style={{ ...typeScale.cuerpoDestacado, color: listo.tinta, textAlign: 'center' }}>{parada.clienteNombre}</Text>
+            <Text style={{ ...typeScale.cuerpoDestacado, color: listo.tinta, textAlign: 'center' }}>{entregada.principal}</Text>
+            {entregada.detalle ? <Text style={{ ...typeScale.cuerpo, color: listo.tinta, textAlign: 'center' }}>{entregada.detalle}</Text> : null}
             <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: listo.tinta, textAlign: 'center' }}>
               {`${textoPiezas(piezas)} · cobrado ${formatImporte(cobrado)}`}
             </Text>
@@ -72,11 +80,11 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
           <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}>
             <Text style={{ ...typeScale.titulo, color: c.text }}>{`${hechas} de ${total} entregadas`}</Text>
             <PuntosDeAvance hechas={hechas} total={total} />
-            {sigue ? (
+            {proxima ? (
               <View accessibilityLabel="Próxima parada" style={{ gap: space[1] }}>
                 <Text style={{ ...typeScale.etiqueta, color: c.textSecondary, textTransform: 'uppercase' }}>{tituloDeLoQueSigue}</Text>
-                <Text style={{ ...typeScale.seccion, color: c.text }}>{sigue.direccion || sigue.clienteNombre}</Text>
-                {sigue.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{sigue.clienteNombre}</Text> : null}
+                <Text style={{ ...typeScale.seccion, color: c.text }}>{proxima.principal}</Text>
+                {proxima.detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{proxima.detalle}</Text> : null}
               </View>
             ) : (
               <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{TEXTO_ULTIMA_PARADA}</Text>
@@ -97,7 +105,7 @@ const PUNTO = 16
 const MAXIMO_DE_PUNTOS = 16
 
 /**
- * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `fondoElegido` y las demás solo con borde. Con más
+ * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `marcaDeContorno` y las demás solo con borde. Con más
  * de 16 paradas los puntos no entran y queda la barra. La lectura de pantalla sale del rol y el valor, no de los puntos.
  */
 function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
@@ -124,7 +132,7 @@ function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
             ...(i < hechas
               ? { backgroundColor: listo.fondo }
               : i === hechas
-                ? fondoElegido(c, true)
+                ? marcaDeContorno(c, true)
                 : { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.borderStrong }),
           }}
         >

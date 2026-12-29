@@ -16,19 +16,19 @@ describe.each(['light', 'dark'] as const)('StatusChip: confirmado y entregado us
     render(<StatusChip estado={estado} />)
     const fondo = StyleSheet.flatten(screen.getByLabelText(`Estado: ${label}`).props.style).backgroundColor
     expect(fondo).toBe(c.chip[estado].bg)
-    expect(fondo).not.toBe(c.lime)
-    expect(fondo).not.toBe(c.teal)
+    expect(fondo).not.toBe('#E0EB3C')
+    expect(fondo).not.toBe('#00AB96')
     expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(c.chip[estado].text)
   })
 
   it('ningún chip de relleno usa el lima ni el teal de marca', () => {
     for (const { bg } of Object.values(c.chipFill)) {
-      expect([c.lime, c.teal]).not.toContain(bg)
+      expect(['#E0EB3C', '#00AB96']).not.toContain(bg)
     }
   })
 
   it('los chips suaves confirmado y entregado comparten el verde de estado y no usan el teal de marca', () => {
     expect(c.chip.confirmado).toEqual(c.chip.entregado)
-    expect(c.chip.confirmado.text.toUpperCase()).not.toBe(c.teal)
+    expect(c.chip.confirmado.text.toUpperCase()).not.toBe('#00AB96')
   })
 })

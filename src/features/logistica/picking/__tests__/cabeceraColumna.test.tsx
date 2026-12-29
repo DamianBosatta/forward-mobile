@@ -1,9 +1,10 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
-import { themeColors } from '@/libs/theme'
+import { radii, themeColors } from '@/libs/theme'
 import { conTema, estilo } from '@/core/ui/fw/__testing__/tema'
-import { CabeceraColumna } from '../ColumnaTablero'
-import { subtotalDeColumna, type VentaTablero } from '../tablero'
+import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
+import { CabeceraColumna, ColumnaTablero } from '../ColumnaTablero'
+import { COLUMNAS, subtotalDeColumna, type VentaTablero } from '../tablero'
 
 describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
   beforeEach(() => conTema(tema))
@@ -30,21 +31,28 @@ describe.each(['light', 'dark'] as const)('CabeceraColumna (%s)', (tema) => {
     expect(estilo(screen.getByText('Hay que reprogramar')).opacity).toBe(1)
   })
 
-  it.each(['aPreparar', 'enPreparacion'] as const)('S8: "%s" is what comes next, marked as selected (soft fill, outline, brandInk)', (id) => {
+  it.each(['aPreparar', 'enPreparacion'] as const)('S8: "%s" is what comes next, outlined in the text colour on a card fill', (id) => {
     const c = themeColors[tema]
     render(<CabeceraColumna id={id} items={[]} />)
-    expect(estilo(screen.getByTestId(`cabecera-${id}`))).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand })
-    expect(estilo(screen.getByRole('header')).color).toBe(c.brandInk)
-    expect(estilo(screen.getByText('0 unidades'))).toMatchObject({ color: c.brandInk, opacity: 1 })
+    expect(estilo(screen.getByTestId(`cabecera-${id}`))).toMatchObject({ backgroundColor: c.surface, borderColor: c.text, borderWidth: 2, borderRadius: radii.tarjetaPlana, padding: 18 })
+    expect(estilo(screen.getByRole('header')).color).toBe(c.text)
+    expect(estilo(screen.getByText('0 unidades'))).toMatchObject({ color: c.text, opacity: 1 })
     expect(screen.queryAllByTestId('cabecera-hecha', { includeHiddenElements: true })).toHaveLength(0)
   })
 
-  it('S8: "empacados" is done: success green with a tick', () => {
+  it('S8: "empacados" is done: the done mark with a tick', () => {
     const c = themeColors[tema]
     render(<CabeceraColumna id="empacados" items={[]} />)
-    expect(estilo(screen.getByTestId('cabecera-empacados')).backgroundColor).toBe(c.success)
-    expect(estilo(screen.getByRole('header')).color).toBe(c.onState)
+    expect(estilo(screen.getByTestId('cabecera-empacados')).backgroundColor).toBe(marcaDeHecho(c).fondo)
+    expect(estilo(screen.getByRole('header')).color).toBe(marcaDeHecho(c).tinta)
     expect(screen.getAllByTestId('cabecera-hecha', { includeHiddenElements: true }).length).toBeGreaterThan(0)
+  })
+
+  it('the empty column card uses the flat card radius', () => {
+    render(<ColumnaTablero id="empacados" columna={{ items: [], total: 0 } as never} hoy="2026-10-22" onAbrir={jest.fn()} />)
+    let tarjeta = screen.getByText(COLUMNAS.find((x) => x.id === 'empacados')!.vacia).parent!
+    while (estilo(tarjeta).backgroundColor === undefined) tarjeta = tarjeta.parent!
+    expect(estilo(tarjeta)).toMatchObject({ backgroundColor: themeColors[tema].surface, borderRadius: radii.tarjetaPlana })
   })
 
   it('every column header has the same minimum height and a gap before the count', () => {

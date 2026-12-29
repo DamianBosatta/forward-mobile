@@ -29,7 +29,7 @@ const ALTO = 56
 const etiqueta = { ...typeScale.secundario, fontFamily: FONT.bold, fontWeight: '700' as const }
 const tipeado = { ...typeScale.cuerpo, fontFamily: FONT.bold, fontWeight: '700' as const }
 
-/** Campo FWD: alto 56, radio de campo, relleno `surface` con borde visible (`borderStrong`, 3:1); foco = borde `text` de 2 px y error en rojo. */
+/** Campo FWD: alto 56, radio de entrada de texto, relleno `surface` con borde visible (`borderStrong`, 3:1); foco = borde `text` de 2 px y error en rojo. */
 export function Field({ label, help, error, alignRight, verOcultar, labelSuffix, invalid, prefijo, sufijo, limpiable, secureTextEntry, onFocus, onBlur, ...input }: FieldProps) {
   const colors = useColors()
   const [foco, setFoco] = useState(false)
@@ -69,7 +69,7 @@ export function Field({ label, help, error, alignRight, verOcultar, labelSuffix,
         style={{
           ...tipeado,
           height: ALTO,
-          borderRadius: radii.campo,
+          borderRadius: radii.entradaDeTexto,
           borderWidth: borde,
           borderColor: conError ? colorError : foco ? colors.text : colors.borderStrong,
           backgroundColor: colors.surface,

@@ -4,6 +4,7 @@ import { screen, userEvent, within } from '@testing-library/react-native'
 import { FichaCliente } from '../components/FichaCliente'
 import { api } from '@/core/api/client'
 import { themeColors } from '@/libs/theme'
+import { TEMAS, conTema } from '@/core/ui/fw/__testing__/tema'
 import { formatImporte } from '@/core/ui/fw'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../__testing__/ayuda'
 
@@ -104,12 +105,18 @@ describe('solapas (frames 5, 6 y 7)', () => {
   })
 })
 
-describe('acciones con línea fina (lámina C-04)', () => {
-  it('Llamar, WhatsApp y Cómo llegar llevan una línea fina', async () => {
+describe.each(TEMAS)('acciones de la ficha: la acción secundaria de la app (%s)', (tema) => {
+  beforeEach(() => conTema(tema))
+  afterEach(() => conTema('light'))
+
+  it('Llamar, WhatsApp y Cómo llegar van con relleno gris y sin borde', async () => {
     renderConQuery(<FichaCliente id="c1" />)
 
-    const llamar = await screen.findByRole('button', { name: 'Llamar' })
-    expect(estilo(llamar).borderWidth).toBe(1)
+    for (const accion of ['Llamar', 'WhatsApp', 'Cómo llegar']) {
+      const caja = estilo(await screen.findByRole('button', { name: accion }))
+      expect(caja.backgroundColor).toBe(themeColors[tema].surfaceAlt)
+      expect(caja.borderWidth ?? 0).toBe(0)
+    }
   })
 })
 

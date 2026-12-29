@@ -88,7 +88,7 @@ describe('Consola del chofer: hoja de ruta', () => {
     const proxima = await screen.findByLabelText('Próxima parada')
     expect(within(proxima).getByText('Juan B. Justo 6376')).toBeTruthy()
     expect(within(proxima).getByText('Carlos')).toBeTruthy()
-    expect(within(proxima).getByText('Parada 2 de 4')).toBeTruthy()
+    expect(within(screen.getByTestId('consola-panel')).getByText('Parada 2 de 4')).toBeTruthy()
     // El importe es el total que manda el servidor, sin inventar el tipo de cobro.
     expect(within(proxima).getByText('$ 214.560,00')).toBeTruthy()
     expect(screen.getByText('1 de 4 entregadas')).toBeTruthy()
@@ -290,23 +290,23 @@ describe('Consola del chofer: hoja de ruta', () => {
     expect(mockPost.mock.calls.filter(([u]) => String(u).endsWith('/entregar'))).toHaveLength(1)
   })
 
-  it('en oscuro la tarjeta de la próxima parada es neutra, con línea fina', async () => {
+  it('en oscuro el destino de la próxima parada va en el bloque verde', async () => {
     conTema('dark')
     pintar()
-    const proxima = await screen.findByLabelText('Próxima parada')
-    expect(estilo(proxima).borderColor).toBe(themeColors.dark.border)
-    expect(estilo(proxima).backgroundColor).toBe(themeColors.dark.surface)
+    await screen.findByLabelText('Próxima parada')
+    expect(estilo(screen.getByTestId('parada-destino')).backgroundColor).toBe(themeColors.dark.hechoFill)
     // "¡Llegué!" es un botón de acción: va en el verde de los botones, no en el de "hecho".
     expect(estilo(screen.getByRole('button', { name: '¡Llegué!' })).backgroundColor).toBe(themeColors.dark.primaryBg)
   })
 
   describe.each(['light', 'dark'] as const)('tarjeta de progreso, tema %s', (tema) => {
-    it('es neutra, con línea fina, y sus textos van en los colores de texto', async () => {
+    it('es plana, con una línea abajo, y sus textos van en los colores de texto', async () => {
       conTema(tema)
       const c = themeColors[tema]
       pintar({ ...HOJA, totalMontoCobrar: 130000, rutaCalculada: true, distanciaTotalMetros: 12500 })
       const tarjeta = await screen.findByTestId('consola-progreso')
-      expect(estilo(tarjeta)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+      expect(estilo(tarjeta)).toMatchObject({ borderBottomWidth: 1, borderColor: c.border })
+      expect(estilo(tarjeta).backgroundColor).toBeUndefined()
       expect(estilo(within(tarjeta).getByText(/entregadas/)).color).toBe(c.text)
       for (const texto of [/A cobrar hoy/, /Recorrido/]) expect(estilo(within(tarjeta).getByText(texto)).color).toBe(c.textSecondary)
       expect(estilo(within(tarjeta).getByLabelText('Entregas hechas')).backgroundColor).toBe(c.surfaceAlt)
@@ -373,7 +373,7 @@ describe('Consola del chofer: qué cobrar (fila 70)', () => {
     expect(within(proxima).getByText('Total $ 214.560,00')).toBeTruthy()
     expect(within(proxima).queryByText('Total del pedido')).toBeNull()
     expect(within(proxima).getByText('$ 100.000,00')).toBeTruthy()
-    expect(within(proxima).getByText('Parada 1 de 4')).toBeTruthy()
+    expect(within(screen.getByTestId('consola-panel')).getByText('Parada 1 de 4')).toBeTruthy()
     expect(screen.getByText('$ 130.000,00')).toBeTruthy()
     expect(screen.getByText(/A cobrar hoy/)).toBeTruthy()
   })

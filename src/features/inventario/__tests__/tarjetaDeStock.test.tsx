@@ -1,6 +1,8 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
-import { TarjetaDeProducto } from '../components/TarjetaDeStock'
+import { FilaDeTabla, FotoDeProducto, TarjetaDeLinea, TarjetaDeProducto } from '../components/TarjetaDeStock'
+import { radii } from '@/libs/theme'
+import { estilo } from '@/core/ui/fw/__testing__/tema'
 import type { StockItem } from '@/libs/api-client/types'
 
 jest.mock('expo-image', () => ({ Image: () => null }))
@@ -22,8 +24,36 @@ describe('TarjetaDeProducto: same stock rule as the list row', () => {
     expect(screen.queryByText('un. · Sin stock')).toBeNull()
   })
 
+  it('is a flat card without border', () => {
+    render(<TarjetaDeProducto item={item({ cantidadDisponible: 50 })} onPress={jest.fn()} />)
+    const e = estilo(screen.getByRole('button'))
+    expect(e.borderRadius).toBe(radii.tarjetaPlana)
+    expect(e.borderWidth).toBeUndefined()
+  })
+
   it('healthy stock says "disponible"', () => {
     render(<TarjetaDeProducto item={item({ cantidadDisponible: 50, enAlerta: false })} onPress={jest.fn()} />)
     expect(screen.getByText('un. disponibles')).toBeTruthy()
+  })
+})
+
+describe('stock cards, neutral look', () => {
+  const root = () => estilo(screen.toJSON() as never)
+
+  it('the fragrance line card is flat without border', () => {
+    render(<TarjetaDeLinea item={item({ cantidadDisponible: 5 })} onPress={jest.fn()} abierta={false} onAlternar={jest.fn()} />)
+    expect(root().borderRadius).toBe(radii.tarjetaPlana)
+    expect(root().borderWidth).toBeUndefined()
+  })
+
+  it('the tablet table row is flat without border', () => {
+    render(<FilaDeTabla item={item({ cantidadDisponible: 5 })} onPress={jest.fn()} conDeposito={false} />)
+    expect(root().borderRadius).toBe(radii.tarjetaPlana)
+    expect(root().borderWidth).toBeUndefined()
+  })
+
+  it('the photo box uses the input radius', () => {
+    render(<FotoDeProducto alto={96} />)
+    expect(root().borderRadius).toBe(radii.entradaDeTexto)
   })
 })

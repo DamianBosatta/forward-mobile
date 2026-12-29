@@ -7,7 +7,6 @@ import { JornadaAlPie, JornadaEnInicio } from '@/features/jornada'
 import { varianteDeInicio } from '@/features/inicio/lib/varianteDeInicio'
 import { View } from 'react-native'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
-import { AccionPrincipalFab } from '@/src/components/layout/AccionPrincipalFab'
 import { esChofer } from '@/src/components/layout/menuModules'
 
 /** Depósito: no lee ventas y maneja stock o compras. Por permisos de hoy (sin capacidades nuevas), nunca por rol (X3). */
@@ -28,10 +27,9 @@ export default function InicioRoute() {
   return (
     <ConAccesosRapidos activa="inicio">
       <JornadaEnInicio>
-        {/* En tablet "Nueva venta" es la pastilla flotante (accionPrincipal): sin permiso de vender (chofer, depósito) no se dibuja. */}
+        {/* On a tablet "Nueva venta" is in each Inicio screen's top bar (useAccionEnBarra); the driver cannot sell. */}
         <View style={{ flex: 1 }}>
           {variante === 'chofer' ? <ConsolaChoferScreen /> : variante === 'gestion' ? <InicioScreen /> : variante === 'deposito' ? <InicioDeposito /> : <MiDiaScreen />}
-          <AccionPrincipalFab seccion="inicio" />
         </View>
         {/* Mi día lleva la jornada adentro; los otros inicios (quien vende y además maneja o gestiona), al pie. */}
         {variante === 'vendedor' ? null : <JornadaAlPie />}

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { PressableFx } from './PressableFx'
 
 export interface SegmentedOption<T extends string> {
@@ -16,7 +16,7 @@ interface SegmentedProps<T extends string> {
   accessibilityLabel: string
 }
 
-/** Selector segmentado FWD: píldora `surfaceAlt` sin borde ni sombra; el elegido lleva la marca de "elegido" (`fondoElegido`) y tilde. */
+/** Selector segmentado FWD: pastillas sueltas de 48, sin caja alrededor; la marca es `marcaDePastilla` y la elegida lleva tilde. */
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const colors = useColors()
 
@@ -28,14 +28,12 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
         flexDirection: 'row',
         // Con la fuente del sistema grande las opciones no entran en una fila: pasan a la siguiente en vez de cortarse.
         flexWrap: 'wrap',
-        gap: space[1],
-        padding: space[1],
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: radii.segmento,
+        gap: space[2],
       }}
     >
       {options.map((op) => {
         const elegido = op.value === value
+        const marca = marcaDePastilla(colors, elegido)
         return (
           <PressableFx
             key={op.value}
@@ -46,25 +44,24 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityLabel={op.label}
             accessibilityState={{ selected: elegido, checked: elegido }}
             style={{
-              flexGrow: 1,
               flexDirection: 'row',
               gap: space[1],
               flexShrink: 0,
-              minHeight: 44,
-              borderRadius: radii.segmentoInterno,
+              minHeight: ALTO_DE_PASTILLA,
+              borderRadius: radii.pastilla,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: space[1] - BORDE_ELEGIDO,
-              ...fondoElegido(colors, elegido),
+              paddingHorizontal: space[4],
+              ...marca.caja,
             }}
           >
-            {elegido ? <Check size={16} color={colors.brandInk} strokeWidth={2.5} /> : null}
+            {elegido ? <Check size={16} color={marca.texto} strokeWidth={2.5} /> : null}
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={maxFontScale}
               style={{
-                ...(elegido ? typeScale.cuerpoDestacado : typeScale.cuerpo),
-                color: elegido ? colors.brandInk : colors.textMuted,
+                ...typeScale.filaCompacta,
+                color: marca.texto,
               }}
             >
               {op.label}

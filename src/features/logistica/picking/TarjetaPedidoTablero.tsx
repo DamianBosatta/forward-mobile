@@ -4,7 +4,7 @@ import { CalendarDays, Check, Clock, History, Package, Route, UserRound, type Lu
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { diaCorto, estaAtrasado, textoPaso, textoUltimoCambio, type VentaTablero } from './tablero'
 import { etiquetaMetodo } from '@/core/utils/metodoEntrega'
-import { pesoSemibold } from '@/core/ui/fw'
+import { Etiqueta, pesoSemibold } from '@/core/ui/fw'
 import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { plural } from '@/core/ui/plural'
 
@@ -24,23 +24,6 @@ export interface OpcionesTarjeta {
   hecho?: boolean
   /** Quién y cuándo lo cambió por última vez. */
   mostrarUltimoCambio?: boolean
-}
-
-type TonoEtiqueta = 'neutra' | 'atencion'
-
-function Etiqueta({ texto, icono: Icono, tono = 'neutra', hecho = false }: { texto: string; icono?: LucideIcon; tono?: TonoEtiqueta; hecho?: boolean }) {
-  const c = useColors()
-  // Sobre la tarjeta de "hecho" la etiqueta neutra va sobre un velo, que se lee en los dos temas.
-  const colores =
-    tono === 'atencion' ? { bg: c.warning, text: c.onState }
-    : hecho ? { bg: c.veilInk12, text: marcaDeHecho(c).tinta }
-    : { bg: c.surfaceAlt, text: c.text }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], height: 28, borderRadius: radii.pastilla, paddingHorizontal: space[3], backgroundColor: colores.bg }}>
-      {Icono ? <Icono size={14} color={colores.text} strokeWidth={2.5} /> : null}
-      <Text maxFontSizeMultiplier={1.3} style={{ ...typeScale.etiquetaChip, color: colores.text }}>{texto}</Text>
-    </View>
-  )
 }
 
 function Dato({ icono: Icono, children, hecho = false, unaLinea = false }: { icono: LucideIcon; children: React.ReactNode; hecho?: boolean; unaLinea?: boolean }) {
@@ -99,7 +82,7 @@ export function TarjetaPedidoTablero({ venta, hoy, opciones = {}, onAbrir, child
   const ultimoCambio = mostrarUltimoCambio && pasos.length === 0 ? textoUltimoCambio(venta) : null
   return (
     // Los pasos quedan fuera del Pressable: su "Ver todos" es un botón propio, no puede anidarse en otro accesible.
-    <View testID={`tarjeta-${venta.id}`} style={{ backgroundColor: hecho ? listo.fondo : c.surface, borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, padding: space[5], gap: space[2] }}>
+    <View testID={`tarjeta-${venta.id}`} style={{ backgroundColor: hecho ? listo.fondo : c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], gap: space[2] }}>
     <Pressable
       onPress={onAbrir}
       android_ripple={{ color: c.surfaceAlt }}
@@ -112,9 +95,9 @@ export function TarjetaPedidoTablero({ venta, hoy, opciones = {}, onAbrir, child
         {hecho ? <Check testID="tarjeta-hecha" size={20} color={listo.tinta} strokeWidth={3} /> : null}
         <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: hecho ? listo.tinta : c.textSecondary, flex: 1 }} numberOfLines={1}>{codigo}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[1], flexShrink: 1 }}>
-          {atrasado ? <Etiqueta texto="Atrasado" icono={Clock} tono="atencion" /> : null}
-          {mostrarHoja && venta.hojaRutaCodigo ? <Etiqueta texto={`En hoja ${venta.hojaRutaCodigo}`} icono={Route} hecho={hecho} /> : null}
-          <Etiqueta texto={etiquetaMetodo(venta.metodoEntrega, venta.metodoEntregaNombre)} hecho={hecho} />
+          {atrasado ? <Etiqueta texto="Atrasado" variante="tarjeta" icono={Clock} tono="atencion" /> : null}
+          {mostrarHoja && venta.hojaRutaCodigo ? <Etiqueta texto={`En hoja ${venta.hojaRutaCodigo}`} variante="tarjeta" icono={Route} tono={hecho ? 'hecho' : 'neutra'} /> : null}
+          <Etiqueta texto={etiquetaMetodo(venta.metodoEntrega, venta.metodoEntregaNombre)} variante="tarjeta" tono={hecho ? 'hecho' : 'neutra'} />
         </View>
       </View>
       <View>

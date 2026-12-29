@@ -70,7 +70,7 @@ beforeEach(() => {
 describe.each(['light', 'dark'] as const)('detalle del pedido: la tarjeta de cobro (%s)', (modo) => {
   afterEach(() => useThemeStore.setState({ mode: 'system' }))
 
-  it('es neutra, con línea fina', async () => {
+  it('es neutra y plana', async () => {
     useThemeStore.setState({ mode: modo })
     const base = mockGet.getMockImplementation()!
     const imputacion = { numeroPago: 'P-1', medioPago: 'Efectivo', cuentaNombre: null, monto: 40000, fechaImputacion: '2026-10-30T15:00:00Z', origen: 'AutomaticaFifo' }
@@ -79,7 +79,8 @@ describe.each(['light', 'dark'] as const)('detalle del pedido: la tarjeta de cob
       : base(url)))
     pantalla()
     const c = themeColors[modo]
-    expect(StyleSheet.flatten((await screen.findByTestId('detalle-cobro')).props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten((await screen.findByTestId('detalle-cobro')).props.style)).toMatchObject({ backgroundColor: c.surface })
+    expect(StyleSheet.flatten(screen.getByTestId('detalle-cobro').props.style).borderWidth).toBeUndefined()
   })
 })
 

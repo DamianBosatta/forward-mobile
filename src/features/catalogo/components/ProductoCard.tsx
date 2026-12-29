@@ -2,7 +2,7 @@ import React, { memo } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { Pressable, Text, View } from 'react-native'
 import { Package } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ProductoIdentidad, StatusChip, formatImporte } from '@/core/ui/fw'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { chipDeTarjeta, detalleDeTarjeta, textoVariacion, type ProductoDeTarjeta } from '../lib/presentacion'
@@ -44,19 +44,19 @@ export const ProductoCard = memo(function ProductoCard({ producto, disponible, g
         flex: grilla ? 1 : undefined,
         flexDirection: grilla ? 'column' : 'row',
         gap: space[3],
-        padding: space[3] - BORDE_ELEGIDO,
-        borderRadius: radii.tile,
+        padding: space[3] - GROSOR_CONTORNO,
+        borderRadius: radii.tarjetaPlana,
         // Clips the Android ripple to the rounded corners.
         overflow: 'hidden',
-        // Sin sombra: la elegida lleva fondo suave y borde teal, además de accessibilityState.selected.
-        ...fondoElegido(c, !!seleccionado, c.surface),
+        // Sin sombra: la elegida lleva contorno grueso, además de accessibilityState.selected.
+        ...marcaDeContorno(c, !!seleccionado, c.surface),
       }}
     >
       <View
         style={{
           width: ladoFoto,
           height: grilla ? 120 : 84,
-          borderRadius: radii.fila,
+          borderRadius: radii.entradaDeTexto,
           backgroundColor: c.surfaceAlt,
           alignItems: 'center',
           justifyContent: 'center',

@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'react-native'
 import { CampoBuscador } from '@/core/ui/fw'
-import { radii, space, useColors } from '@/libs/theme'
+import { space, useColors } from '@/libs/theme'
 
 /** Buscador de la cartera, pegado a la barra superior (láminas Clientes y TabCuentaCorriente). */
 export function BuscadorCartera({
@@ -30,7 +30,7 @@ export function BuscadorCartera({
         onChangeText={onCambio}
         label={etiqueta}
         placeholder={placeholder}
-        style={{ height: grande ? 52 : space[12], borderRadius: radii.campo, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: space[3] }}
+        style={{ height: grande ? 52 : space[12] }}
       />
     </View>
   )

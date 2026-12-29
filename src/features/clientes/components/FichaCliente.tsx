@@ -155,18 +155,17 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          {telefono ? <Accion sinBorde icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
-          {whatsapp ? <Accion sinBorde icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
+          {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
+          {whatsapp ? <Accion icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
           {cliente.direccion?.trim() ? (
             <Accion
-              sinBorde
               icono={MapPin}
               label="Cómo llegar"
               onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cliente.direccion)}`)}
             />
           ) : null}
           {!conBarra && puedeEditar ? (
-            <Accion sinBorde icono={Pencil} label="Editar" onPress={() => router.push({ pathname: '/(tabs)/socios/nuevo', params: { id } })} />
+            <Accion icono={Pencil} label="Editar" onPress={() => router.push({ pathname: '/(tabs)/socios/nuevo', params: { id } })} />
           ) : null}
         </View>
 

@@ -66,7 +66,7 @@ function Contenido({ form: inicial, fotoUrl: fotoInicial, onVolver, onGuardar, g
         <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
           <FormContainer style={{ gap: space[3] }}>
           <Text style={secundario}>Como figura en el papel. Las percepciones y varias alícuotas se cargan en la web.</Text>
-          <View style={{ alignItems: 'center', gap: space[2], padding: space[4], borderRadius: radii.tarjeta, borderWidth: 1, borderStyle: 'dashed', borderColor: c.textSecondary, backgroundColor: c.surface }}>
+          <View style={{ alignItems: 'center', gap: space[2], padding: space[4], borderRadius: radii.tarjetaPlana, borderWidth: 1, borderStyle: 'dashed', borderColor: c.textSecondary, backgroundColor: c.surface }}>
             <Camera size={32} color={c.textSecondary} />
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>Foto de la factura</Text>
             <Text style={secundario}>Opcional. Ayuda a revisar los datos.</Text>

@@ -69,7 +69,8 @@ it('la condición frente al IVA son opciones en pastilla, la elegida con la marc
   await userEvent.press(within(grupo).getByRole('radio', { name: 'Monotributista' }))
   const elegido = within(grupo).getByRole('radio', { name: 'Monotributista' })
   expect(elegido.props.accessibilityState).toEqual(expect.objectContaining({ checked: true }))
-  expect(estilo(elegido).backgroundColor).toBe(themeColors.light.brandSoft)
+  expect(estilo(elegido).backgroundColor).toBe(themeColors.light.surfaceAlt)
+  expect(estilo(elegido)).toMatchObject({ borderColor: themeColors.light.text, borderWidth: 2 })
   expect(within(elegido).getByTestId('marca-radio-elegida')).toBeTruthy()
 })
 

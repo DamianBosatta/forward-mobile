@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Trash2 } from 'lucide-react-native'
-import { fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, enmascararHora } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import {
@@ -26,11 +26,11 @@ function DiaChip({ dia, activo, onPress }: { dia: number; activo: boolean; onPre
       accessibilityState={{ selected: activo }}
       android_ripple={{ color: c.surface2 }}
       style={{
-        width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.iconoBoton,
-        ...fondoElegido(c, activo, c.surface2),
+        width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.contorno,
+        ...marcaDeContorno(c, activo, c.surface2),
       }}
     >
-      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: activo ? c.brandInk : c.text }}>{letraDelDia(dia)}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.text }}>{letraDelDia(dia)}</Text>
     </Pressable>
   )
 }
@@ -63,7 +63,7 @@ export function HorarioEntregaEditor({ filas, onChange, mostrarErrores = true }:
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Sin horario cargado: se entrega cuando llegue el chofer.</Text>
       ) : null}
       {filas.map((fila, i) => (
-        <View key={i} testID={`horario-fila-${i}`} style={{ gap: space[3], borderWidth: 1, borderColor: errores[i] && mostrarErrores ? c.chip.anulado.text : c.border, borderRadius: radii.campo, padding: space[3] }}>
+        <View key={i} testID={`horario-fila-${i}`} style={{ gap: space[3], borderWidth: 1, borderColor: errores[i] && mostrarErrores ? c.chip.anulado.text : c.border, borderRadius: radii.tarjetaPlana, padding: space[3] }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {PRESETS.map(p => (
               <FiltroChip key={p.label} label={p.label} activo={mismosDias(fila.dias, p.dias)} onPress={() => cambiarFila(i, { dias: p.dias })} />

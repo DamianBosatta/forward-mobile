@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import { Button, Field, FormContainer, MarcaRadio, Notice, PieFijo, formatImporte } from '@/core/ui/fw'
-import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useSocio, useSocios } from '@/libs/api-client/socios'
 import { useInfiniteCompras } from '@/libs/api-client/compras'
 import { usePermissions } from '@/core/auth/RequirePermission'
@@ -98,11 +98,11 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
         accessibilityState={{ checked: sel, selected: sel }}
         onPress={() => setElegido(p.id)}
         android_ripple={{ color: c.surface2 }}
-        style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - BORDE_ELEGIDO, paddingVertical: space[3] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, sel, c.surface) }}
+        style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - GROSOR_CONTORNO, paddingVertical: space[3] - GROSOR_CONTORNO, borderRadius: radii.contorno, ...marcaDeContorno(c, sel, c.surface) }}
       >
         <MarcaRadio elegido={sel} />
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <Text style={[typeScale.cuerpoDestacado, { color: sel ? c.brandInk : c.text }]}>{p.nombre}</Text>
+          <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>{p.nombre}</Text>
           {p.cuit ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{`CUIT ${formatearCuit(p.cuit)}`}</Text> : null}
           {p.falta ? <Text style={[typeScale.secundario, { color: c.chip.porAutorizar.text }]}>{FALTAN_DATOS_DE_COMPRA}</Text> : null}
           {p.ultima ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{p.ultima}</Text> : null}
@@ -179,7 +179,7 @@ export function ElegirProveedor({ onElegir, faltantes, error }: Props) {
               </View>
             ) : (
               // TODO API: las condiciones editables no existen en el servidor; las condiciones van de solo lectura.
-              <View style={{ gap: space[1], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
+              <View style={{ gap: space[1], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
                 <Text accessibilityRole="header" style={[typeScale.seccion, { color: c.text }]}>Condiciones del proveedor</Text>
                 {dato('Plazo de pago', condicion)}
                 {dato('Franja horaria', franja)}

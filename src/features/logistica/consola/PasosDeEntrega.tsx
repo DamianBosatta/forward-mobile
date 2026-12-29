@@ -1,6 +1,7 @@
 import React from 'react'
 import { View } from 'react-native'
-import { fondoElegido, radii, space, useColors } from '@/libs/theme'
+import { marcaDeContorno, radii, space, useColors } from '@/libs/theme'
+import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 
 interface Props {
   /** Paso actual, desde 1. */
@@ -10,7 +11,7 @@ interface Props {
 
 /**
  * Los pasos de la entrega como segmentos bajo la barra superior (chofer-03 a chofer-05): hechos en el verde de "bien", el
- * actual con la marca de "elegido" (relleno suave y contorno teal) y los que faltan en `surfaceAlt`. Es un refuerzo visual:
+ * actual con contorno (`marcaDeContorno`) y los que faltan en `surfaceAlt`. Es un refuerzo visual:
  * "Paso N de M" ya está escrito en el subtítulo de la barra.
  */
 export function PasosDeEntrega({ numero, total }: Props) {
@@ -25,7 +26,7 @@ export function PasosDeEntrega({ numero, total }: Props) {
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
-          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, ...fondoElegido(c, i + 1 === numero, i + 1 < numero ? c.success : c.surfaceAlt) }}
+          style={{ flex: 1, height: 10, borderRadius: radii.pastilla, ...marcaDeContorno(c, i + 1 === numero, i + 1 < numero ? marcaDeHecho(c).fondo : c.surfaceAlt) }}
         />
       ))}
     </View>

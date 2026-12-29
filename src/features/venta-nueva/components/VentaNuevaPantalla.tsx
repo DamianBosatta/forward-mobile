@@ -1,10 +1,11 @@
 import { METODO_ENTREGA } from '@/features/ventas/lib/venta-form-retiro'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, BackHandler, Pressable, Text, View } from 'react-native'
+import { BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { useRouter } from 'expo-router'
+import { avisar } from '@/core/avisos/avisar'
 import { Plus, Trash2 } from 'lucide-react-native'
-import { BORDE_ELEGIDO, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, TopBar, formatImporte } from '@/core/ui/fw'
 import type { CatalogoStockItem } from '@/libs/api-client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -364,13 +365,13 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     )
   }
 
-  const descartar = () => Alert.alert('¿Descartar el borrador?', 'Se borra lo cargado en esta venta.', [
+  const descartar = () => avisar('¿Descartar el borrador?', 'Se borra lo cargado en esta venta.', [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Descartar',
       style: 'destructive',
       onPress: () => descartarTodo().then(() => router.back(), () =>
-        Alert.alert('No se pudo descartar el borrador', 'Probá de nuevo; si no, se descarta solo a las 48 h sin cambios.')),
+        avisar('No se pudo descartar el borrador', 'Probá de nuevo; si no, se descarta solo a las 48 h sin cambios.')),
     },
   ])
   const aviso = b.errorAlCrear ? `${b.errorAlCrear} La venta se puede seguir armando, pero no se guarda sola.`
@@ -417,7 +418,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const presupuestoSobreTope = tipo === 'Presupuesto' && superaTope
   const filaAjuste = (rotuloFila: string, valor: string | null, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={rotuloFila} onPress={onPress} android_ripple={{ color: c.border }}
-      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.fila, backgroundColor: c.surface }}>
+      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
       <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flexShrink: 1 }}>{rotuloFila}</Text>
       {valor ? <Text style={{ ...typeScale.cuerpoDestacado, ...importe, color: c.brandInk, flexShrink: 0 }}>{valor}</Text> : null}
     </Pressable>
@@ -425,11 +426,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const avisosRechazo = avisos.rechazos.map((r) => <Notice key={r} tone="peligro">{r}</Notice>)
   const ajustesCarrito = (
     <View style={{ gap: space[2] }}>
-      <Pressable accessibilityRole="button" onPress={() => setVista('catalogo')} android_ripple={{ color: c.surfaceAlt }}
-        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.boton, borderWidth: BORDE_ELEGIDO, borderColor: c.brand }}>
-        <Plus size={20} color={c.brandInk} />
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Agregar productos</Text>
-      </Pressable>
+      <Button label="Agregar productos" variant="secundario" icon={Plus} onPress={() => setVista('catalogo')} />
       {avisoRestaurada}
       {Object.entries(stockVivo.avisos).map(([id, texto]) => <Notice key={id} tone="advertencia" testID={`aviso-stock-${id}`}>{texto}</Notice>)}
       {avisosRechazo}

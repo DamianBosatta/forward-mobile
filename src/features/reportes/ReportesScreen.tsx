@@ -2,7 +2,7 @@ import { plural } from '@/core/ui/plural'
 import React, { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, FormContainer, Notice, TopBar, TotalsRow, formatImporte, useMenuLeading, useInsetInferior } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { pesoRegular } from '@/core/ui/fw/tipografia'
@@ -74,7 +74,7 @@ export function ReportesScreen() {
               accessibilityLabel={`Vendedor: ${vendedor?.nombre ?? 'Todos'}`}
               accessibilityHint="Elegí de qué vendedor ver los reportes"
               onPress={() => setEligiendo(true)}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.boton, backgroundColor: c.surface }}
+              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.botonRecto, backgroundColor: c.surface }}
             >
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Vendedor</Text>
               <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }} numberOfLines={1}>{vendedor?.nombre ?? 'Todos'}</Text>
@@ -111,9 +111,9 @@ export function ReportesScreen() {
                 accessibilityLabel={v.nombre}
                 accessibilityState={{ checked: activo }}
                 onPress={() => { setVendedor(v.id ? v : null); setEligiendo(false) }}
-                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, activo) }}
+                style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: space[4] - GROSOR_CONTORNO, borderRadius: radii.contorno, ...marcaDeContorno(c, activo) }}
               >
-                <Text style={{ ...(activo ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: activo ? c.brandInk : c.text }}>{v.nombre}</Text>
+                <Text style={{ ...(activo ? typeScale.cuerpoDestacado : typeScale.cuerpo), color: c.text }}>{v.nombre}</Text>
               </Pressable>
             )
           })}
@@ -128,7 +128,7 @@ export function ReportesScreen() {
 function Tarjeta({ titulo, testID, children }: { titulo: string; testID: string; children: React.ReactNode }) {
   const c = useColors()
   return (
-    <View testID={testID} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[2] }}>
+    <View testID={testID} style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], gap: space[2] }}>
       <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{titulo}</Text>
       {children}
     </View>
@@ -144,7 +144,7 @@ function Cifra({ etiqueta, importe, apoyo, testID }: { etiqueta: string; importe
       testID={testID}
       accessible
       accessibilityLabel={[`${etiqueta}: ${monto}`, apoyo].filter(Boolean).join(', ')}
-      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tile, padding: space[5], gap: space[1] }}
+      style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], gap: space[1] }}
     >
       <Text style={[typeScale.cuerpoDestacado, pesoRegular, { color: c.textSecondary }]}>{etiqueta}</Text>
       {/* Una sola línea: en una tarjeta de medio ancho el importe se achica en vez de partirse. */}
@@ -165,7 +165,7 @@ function FranjaVendido({ r }: { r: ResumenVendedor }) {
       testID="reporte-ventas"
       accessible
       accessibilityLabel={`Vendido: ${monto}, ${plural(ventas.operaciones, 'venta', 'ventas')}`}
-      style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[1] }}
+      style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5], gap: space[1] }}
     >
       <Text style={apoyo}>Vendido</Text>
       <Text style={{ ...typeScale.cifra, color: c.text, ...cifras }} adjustsFontSizeToFit numberOfLines={1}>{monto}</Text>
@@ -210,7 +210,7 @@ function Secciones({ r, periodo }: { r: ResumenVendedor; periodo: 'semana' | 'ac
                 key={d.socioId}
                 accessible
                 accessibilityLabel={`${d.cliente}, debe ${formatImporte(d.deuda)}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3], borderRadius: radii.fila, backgroundColor: c.surfaceAlt }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3], borderRadius: radii.tarjetaPlana, backgroundColor: c.surfaceAlt }}
               >
                 {/* El cliente se identifica por la dirección; la razón social va aparte. */}
                 <View style={{ flex: 1, minWidth: 0 }}>

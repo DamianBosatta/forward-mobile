@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Field, Notice, Segmented, enmascararHora, pesoSemibold } from '@/core/ui/fw'
 import { useCrearEvento } from '@/libs/api-client/calendario'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -123,10 +123,10 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
                 accessibilityLabel={t.label}
                 accessibilityState={{ checked: activo }}
                 android_ripple={{ color: c.surface2 }}
-                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.campo, ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.borderStrong }) }}
+                style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radii.contorno, ...marcaDeContorno(c, activo) }}
               >
-                {activo ? <Check size={18} color={c.brandInk} strokeWidth={2.5} /> : null}
-                <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{t.label}</Text>
+                {activo ? <Check size={18} color={c.text} strokeWidth={2.5} /> : null}
+                <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{t.label}</Text>
               </Pressable>
             )
           })}
@@ -173,15 +173,14 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
                       minHeight: 44,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      borderRadius: radii.campo,
-                      ...fondoElegido(c, activo, c.surface),
-                      ...(activo ? null : { borderColor: c.borderStrong }),
+                      borderRadius: radii.contorno,
+                      ...marcaDeContorno(c, activo, c.surfaceAlt),
                       flexDirection: 'row',
                       gap: 2,
                     }}
                   >
-                    {activo ? <Check size={14} color={c.brandInk} strokeWidth={2.5} /> : null}
-                    <Text style={{ ...typeScale.cuerpoDestacado, color: activo ? c.brandInk : c.text }}>{d.corto}</Text>
+                    {activo ? <Check size={14} color={c.text} strokeWidth={2.5} /> : null}
+                    <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.corto}</Text>
                   </Pressable>
                 )
               })}

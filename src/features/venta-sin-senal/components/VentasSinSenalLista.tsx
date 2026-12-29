@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Clock } from 'lucide-react-native'
-import { importe as cifras, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice, StatusChip, chipForEstado, formatImporte, type ChipInfo, pesoSemibold } from '@/core/ui/fw'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
 import { horaDe } from '@/features/ventas/lib/agruparPorDia'
@@ -72,7 +72,7 @@ export function VentasSinSenalLista({ items, sinSenal, horaCatalogo, onAbrir, on
       {esperando.length > 0 && (
         <>
           <Text accessibilityRole="header" style={titulo}>{`Esperando para enviarse · ${esperando.length}`}</Text>
-          <View style={{ borderRadius: radii.tarjeta, borderWidth: 1, borderStyle: 'dashed', borderColor: borde, backgroundColor: c.surface }}>
+          <View style={{ borderRadius: radii.tarjetaPlana, borderWidth: 1, borderStyle: 'dashed', borderColor: borde, backgroundColor: c.surface }}>
             {esperando.map((v, i) => <Fila key={v.clave} v={v} separada={i > 0} onAbrir={onAbrir} />)}
           </View>
         </>
@@ -108,8 +108,7 @@ export function VentasSinSenalLista({ items, sinSenal, horaCatalogo, onAbrir, on
 
 function Tarjeta({ children }: { children: React.ReactNode }) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
-  return <View style={[{ borderRadius: radii.tarjeta, backgroundColor: c.surface }, sombra]}>{children}</View>
+  return <View style={{ borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>{children}</View>
 }
 
 function Fila({ v, separada = false, onAbrir }: { v: VentaEnCola; separada?: boolean; onAbrir?: (v: VentaEnCola) => void }) {
@@ -126,9 +125,9 @@ function Fila({ v, separada = false, onAbrir }: { v: VentaEnCola; separada?: boo
   const icono = v.estado.tipo === 'esperando'
   const contenido = (
     <>
-      <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: icono ? c.chip.porAutorizar.bg : c.brandSoft }}>
+      <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: icono ? c.chip.porAutorizar.bg : c.surfaceAlt }}>
         {icono ? <Clock size={20} color={c.chip.porAutorizar.text} strokeWidth={2} /> : (
-          <Text style={[typeScale.secundario, pesoSemibold, { color: c.brandInk }]}>
+          <Text style={[typeScale.secundario, pesoSemibold, { color: c.text }]}>
             {inicialesDeDireccion(direccion)}
           </Text>
         )}

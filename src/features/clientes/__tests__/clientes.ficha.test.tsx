@@ -311,7 +311,7 @@ describe('jerarquía de botones de la ficha', () => {
     const cobrar = await screen.findByRole('button', { name: 'Cobrar' })
     const vender = screen.getByRole('button', { name: 'Nueva venta' })
     expect(fondo(cobrar)).not.toBe(fondo(vender))
-    expect(fondo(vender)).toBe(themeColors.light.surface)
+    expect(fondo(vender)).toBe(themeColors.light.surfaceAlt)
   })
 
   it('con barra, el título de la barra admite dos líneas', async () => {

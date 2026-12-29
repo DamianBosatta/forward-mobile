@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StyleSheet } from 'react-native'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { CalendarioScreen } from '../CalendarioScreen'
-import { fondoElegido, themeColors, useThemeStore } from '@/libs/theme'
+import { marcaDeContorno, themeColors, useThemeStore } from '@/libs/theme'
 import { storage } from '@/core/utils/storage'
 
 let mockTablet = false
@@ -42,10 +42,11 @@ describe.each(['light', 'dark'] as const)('calendario en dirección C (%s)', (mo
   const c = themeColors[modo]
   beforeEach(() => useThemeStore.setState({ mode: modo }))
 
-  it('"Hoy" es un botón neutro con borde, no una selección', async () => {
+  it('"Hoy" es un botón neutro sin borde, no una selección', async () => {
     pintar()
     const hoy = await screen.findByRole('button', { name: 'Hoy' })
-    expect(plano(hoy)).toMatchObject({ borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface })
+    expect(plano(hoy)).toMatchObject({ backgroundColor: c.surfaceAlt })
+    expect(plano(hoy).borderWidth ?? 0).toBe(0)
     expect(plano(within(hoy).getByText('Hoy')).color).toBe(c.text)
   })
 
@@ -53,26 +54,26 @@ describe.each(['light', 'dark'] as const)('calendario en dirección C (%s)', (mo
     pintar()
     const dia = await screen.findByTestId('dia-2026-10-22')
     const texto = within(dia).getByText('Hoy')
-    expect(plano(texto).color).toBe(c.brandInk)
-    expect(estiloCon(texto.parent, 'backgroundColor')).toMatchObject(fondoElegido(c, true))
+    expect(plano(texto).color).toBe(c.text)
+    expect(estiloCon(texto.parent, 'backgroundColor')).toMatchObject(marcaDeContorno(c, true))
   })
 
   it('el día de hoy lleva la marca de elegido en el mes', async () => {
     pintar()
     await userEvent.press(await screen.findByRole('radio', { name: 'Mes' }))
     const numero = within(await screen.findByTestId('celda-2026-10-22')).getByText('22')
-    expect(plano(numero).color).toBe(c.brandInk)
-    expect(estiloCon(numero.parent, 'backgroundColor')).toMatchObject(fondoElegido(c, true))
+    expect(plano(numero).color).toBe(c.text)
+    expect(estiloCon(numero.parent, 'backgroundColor')).toMatchObject(marcaDeContorno(c, true))
   })
 
-  it('el tipo elegido de un evento nuevo usa la misma marca, y los demás conservan su borde', async () => {
+  it('el tipo elegido de un evento nuevo usa la misma marca, y los demás no marcan contorno', async () => {
     pintar()
     await userEvent.press(await screen.findByRole('button', { name: 'Nuevo evento' }))
     const tipos = within(screen.getByLabelText('Tipo de evento')).getAllByRole('radio')
     const elegido = tipos.find((t) => t.props.accessibilityState.checked)!
     const otro = tipos.find((t) => !t.props.accessibilityState.checked)!
-    expect(plano(elegido)).toMatchObject(fondoElegido(c, true))
-    expect(plano(otro)).toMatchObject({ ...fondoElegido(c, false, c.surface), borderColor: c.borderStrong })
+    expect(plano(elegido)).toMatchObject(marcaDeContorno(c, true))
+    expect(plano(otro)).toMatchObject(marcaDeContorno(c, false))
   })
 })
 

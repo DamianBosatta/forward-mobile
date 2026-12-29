@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { formatImporte } from '@/core/ui/fw'
-import { maxFontScale, themeColors, typeScale, useThemeStore, radii, BORDE_ELEGIDO } from '@/libs/theme'
+import { maxFontScale, themeColors, typeScale, useThemeStore, radii } from '@/libs/theme'
 import { ProductoCatalogoCard } from '../components/ProductoCatalogoCard'
 import { cajaDe6, producto } from '../__testing__/producto'
 
@@ -67,7 +67,7 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
     expect(screen.getByText('Bulto x 6 u')).toBeTruthy()
     expect(screen.getByText('$ 100,00')).toBeTruthy()
     expect(screen.getByText('por unidad')).toBeTruthy()
-    expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 36, height: 36, backgroundColor: 'transparent', borderWidth: BORDE_ELEGIDO, borderColor: t.brand, borderRadius: radii.cantidad })
+    expect(StyleSheet.flatten(screen.getByTestId('fila-mas-p6').props.style)).toMatchObject({ width: 48, height: 48, backgroundColor: t.surfaceAlt, borderRadius: radii.pastilla })
   })
 
   it('como la maqueta: precio, "por unidad" y el "+" apilados en una sola columna a la derecha, así el nombre tiene lugar', () => {
@@ -172,14 +172,15 @@ describe.each(['light', 'dark'] as const)('ProductoCatalogoCard: renglón compac
   })
 
   describe('ya está en el pedido', () => {
-    it('la pastilla de elegido con la cantidad reemplaza al "+", y la línea dice sus unidades', async () => {
+    it('la pastilla con la cantidad, en el verde de los botones, reemplaza al "+", y la línea dice sus unidades', async () => {
       const onAbrirOferta = jest.fn()
       const p = cajaDe6()
       fila(p, { ...enPedido(p, 12), onAbrirOferta })
       expect(screen.getByText('2 bultos')).toBeTruthy()
       expect(screen.queryByTestId('fila-mas-p6')).toBeNull()
       expect(screen.getByTestId('linea-resumen-p6').props.children).toBe('12 unidades')
-      expect(StyleSheet.flatten(screen.getByTestId('fila-cantidad-p6').props.style)).toMatchObject({ backgroundColor: t.brandSoft, borderColor: t.brand, borderWidth: BORDE_ELEGIDO, height: 36, borderRadius: radii.cantidad })
+      expect(StyleSheet.flatten(screen.getByTestId('fila-cantidad-p6').props.style)).toMatchObject({ backgroundColor: t.primaryBg, height: 48, minWidth: 48, borderRadius: radii.pastilla })
+      expect(StyleSheet.flatten(screen.getByText('2 bultos').props.style).color).toBe(t.primaryFg)
       await userEvent.press(screen.getByRole('button', { name: `Editar ${p.nombre}` }))
       expect(onAbrirOferta).toHaveBeenCalledWith(p)
     })

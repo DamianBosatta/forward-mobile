@@ -1,5 +1,5 @@
-import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
+import { avisar } from '@/core/avisos/avisar'
 import { safeHaptics } from '@/core/utils/haptics'
 import { setApiUrl } from '@/core/api/client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -30,7 +30,7 @@ export function useCerrarSesion() {
     await darDeBajaPushAntesDeSalir()
     const revocada = sigueSiendoLaMisma() && (await cerrarSesionEnElServidor())
     if (hayOtraAbierta()) return
-    if (!revocada) Alert.alert('Sesión cerrada solo aquí', AVISO_SESION_NO_CERRADA_EN_TODOS)
+    if (!revocada) avisar('Sesión cerrada solo aquí', AVISO_SESION_NO_CERRADA_EN_TODOS)
     await antesDeCerrar()
     if (hayOtraAbierta()) return
     if (sigueSiendoLaMisma()) await cerrarSesionEnElTelefono()

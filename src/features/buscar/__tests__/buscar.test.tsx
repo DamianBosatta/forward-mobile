@@ -87,9 +87,10 @@ describe('seccionesVisibles / clientesConCuenta', () => {
 })
 
 describe('Buscar', () => {
-  it('el campo es un rectángulo redondeado con el borde de los campos', () => {
+  it('el campo es una pastilla gris sin borde', () => {
     pintar()
-    expect(cajaDe(screen.getByLabelText('Buscar'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors.light.borderStrong })
+    expect(cajaDe(screen.getByLabelText('Buscar'))).toMatchObject({ borderRadius: radii.pastilla, backgroundColor: themeColors.light.surfaceAlt })
+    expect(cajaDe(screen.getByLabelText('Buscar')).borderWidth ?? 0).toBe(0)
   })
 
   it('sin texto no consulta nada', async () => {
@@ -221,14 +222,14 @@ describe('Buscar como venta (propuesta Cuenta, frames 14 a 17)', () => {
     expect(screen.getByText('La búsqueda solo muestra lo que tu usuario puede ver.')).toBeTruthy()
   })
 
-  it('cada resultado es una fila suelta con el radio de fila, sin borde ni sombra', async () => {
+  it('cada resultado es una fila suelta con el radio de tarjeta, sin borde ni sombra', async () => {
     pintar()
     await userEvent.type(screen.getByLabelText('Buscar'), 'Tarantino')
     const clientes = await screen.findByTestId('buscar-clientes')
     await within(clientes).findByText('CLIENTES · 1')
     const tarjeta = within(clientes).getByTestId('tarjeta-seccion')
     const suelta = tarjeta.children[0] as never
-    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: radii.fila }))
+    expect(estilo(suelta)).toEqual(expect.objectContaining({ backgroundColor: themeColors.light.surface, borderRadius: radii.tarjetaPlana }))
     expect(estilo(suelta).borderWidth ?? 0).toBe(0)
     const fila = within(tarjeta).getByRole('button', { name: 'Tarantino 1898, Autoservicio Abel' })
     expect(estilo(fila).elevation).toBeUndefined()

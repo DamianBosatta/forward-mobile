@@ -1,6 +1,7 @@
 import React from 'react'
 import { useRouter } from 'expo-router'
 import { irASeccion } from '@/core/borradores/irASeccion'
+import type { LucideIcon } from 'lucide-react-native'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { usePuedeTransferir } from '@/features/cuentas/lib/permiso'
 import { Fab } from '@/core/ui/fw/Fab'
@@ -29,21 +30,19 @@ export function useEspacioBajoLaPastilla(hayPastilla: boolean, base: number): nu
   return espacioBajoLaLista(hayPastilla, useInsetInferior(), base)
 }
 
-/** Relleno inferior de la lista de una sección con `AccionPrincipalFab`: reserva el lugar solo si la pastilla se dibuja (tablet y con permiso). */
-export function useEspacioBajoLaAccion(seccion: SeccionPrincipal, base: number): number {
-  const { isTablet } = useResponsive()
-  const accion = useAccionPrincipal(seccion)
-  return useEspacioBajoLaPastilla(isTablet && accion !== null, base)
+/** The same pill as the floating button, but in the flow of the top bar (`TopBar`'s `accion`). */
+export function PastillaDeBarra({ label, icon, onPress }: { label: string; icon?: LucideIcon; onPress: () => void }) {
+  return <Fab accessibilityLabel={label} label={label} icon={icon} onPress={onPress} style={{ position: 'relative', right: 0, bottom: 0 }} />
 }
 
 /**
- * El "+" de la tablet: pastilla teal con la etiqueta de la acción, abajo a la derecha de quien la monte (el panel de
- * la lista, para que no tape el detalle). En teléfono no dibuja nada: ahí la acción va al centro de la barra inferior.
+ * Tablet: the section's primary action, fixed at the top beside the list title so it floats over no row; it goes in
+ * `TopBar`'s `accion`. `undefined` on a phone (there it is the centre of the bottom bar) or without permission.
  */
-export function AccionPrincipalFab({ seccion }: { seccion: SeccionPrincipal }) {
+export function useAccionEnBarra(seccion: SeccionPrincipal): React.ReactNode | undefined {
   const router = useRouter()
   const { isTablet } = useResponsive()
   const accion = useAccionPrincipal(seccion)
-  if (!isTablet || !accion) return null
-  return <Fab accessibilityLabel={accion.label} label={accion.label} onPress={() => void irASeccion(router, accion.ruta)} />
+  if (!isTablet || !accion) return undefined
+  return <PastillaDeBarra label={accion.label} icon={accion.icon} onPress={() => void irASeccion(router, accion.ruta)} />
 }

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { Alert, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { space, typeScale, useColors } from '@/libs/theme'
+import { avisar } from '@/core/avisos/avisar'
 import { BottomSheet, Button, Field, Notice, Segmented } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -66,10 +67,10 @@ export function AccionesVenta({ venta, rotulo }: Props) {
     // Un servidor anterior no tiene el PDF comercial (404): se comparte la Nota de Entrega, como antes.
     if (!r.ok && r.status === 404) r = await sharePdf(getNotaEntregaUrl(h.id), nombre)
     setPdf(false)
-    if (!r.ok) Alert.alert('No se pudo compartir el PDF', r.message)
+    if (!r.ok) avisar('No se pudo compartir el PDF', r.message)
   }
 
-  const aPedido = () => exigirJornada() && Alert.alert('¿Convertir en pedido?', 'Pasa a pedido y reserva stock. Si algo necesita autorización, queda por autorizar.', [
+  const aPedido = () => exigirJornada() && avisar('¿Convertir en pedido?', 'Pasa a pedido y reserva stock. Si algo necesita autorización, queda por autorizar.', [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Convertir',
@@ -77,9 +78,9 @@ export function AccionesVenta({ venta, rotulo }: Props) {
         const d = await fetchVentaDetalle(h.id).catch(() => null)
         const motivos = motivosAutorizacion(d?.venta.motivoPendienteAutorizacion)
         if (esEstadoVenta(d?.venta.estado, 'PendienteAutorizacion')) {
-          Alert.alert('Quedó por autorizar', motivos.length ? `Porque ${motivos.join(', ')}. Te avisamos cuando lo resuelvan.` : 'Te avisamos cuando lo resuelvan.')
-        } else Alert.alert('Ahora es un pedido', 'El presupuesto pasó a pedido.')
-      }, (e) => Alert.alert('No se pudo convertir', mensajeDelServidor(e))),
+          avisar('Quedó por autorizar', motivos.length ? `Porque ${motivos.join(', ')}. Te avisamos cuando lo resuelvan.` : 'Te avisamos cuando lo resuelvan.')
+        } else avisar('Ahora es un pedido', 'El presupuesto pasó a pedido.')
+      }, (e) => avisar('No se pudo convertir', mensajeDelServidor(e))),
     },
   ])
 
@@ -88,7 +89,7 @@ export function AccionesVenta({ venta, rotulo }: Props) {
     try {
       await anular.mutateAsync({ id: h.id, version: h.version, motivoAnulacion: motivo.trim() })
       setHoja(null)
-      Alert.alert('Venta anulada', `${tipoDeVenta(h)} ${codigoDeVenta(h)} quedó anulado.`)
+      avisar('Venta anulada', `${tipoDeVenta(h)} ${codigoDeVenta(h)} quedó anulado.`)
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo anular la venta.'))
     }
@@ -102,7 +103,7 @@ export function AccionesVenta({ venta, rotulo }: Props) {
         socioComercialId: h.clienteId, avisarDiasAntes: 0, visibilidad: 'Personal',
       })
       setHoja(null)
-      Alert.alert('Agendado', 'Quedó en tu calendario.')
+      avisar('Agendado', 'Quedó en tu calendario.')
     } catch (e) {
       setError(mensajeDelServidor(e, 'No se pudo agendar.'))
     }

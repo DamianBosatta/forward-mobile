@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
+import { avisar } from '@/core/avisos/avisar'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/core/api/client'
 import { esError, esSinRespuesta, totalCambiadoDe } from '@/core/api/errores'
@@ -154,7 +154,7 @@ export function useConfirmarVenta(d: Datos) {
             renovarClave()
             b.cerrar()
             d.alGuardar()
-            Alert.alert('Sin señal', 'La venta queda en el teléfono y se manda sola cuando vuelva la señal. La ves en Pendientes.')
+            avisar('Sin señal', 'La venta queda en el teléfono y se manda sola cuando vuelva la señal. La ves en Pendientes.')
             router.replace('/(tabs)/ventas' as never)
             return
           }

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, marcaDePastilla, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado } from '@/core/api/errores'
 import { MontoProtagonista, formatImporte, useColumnaDeFormulario } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -14,7 +14,7 @@ export type VistaDeStock = 'tarjetas' | 'lista'
 function Total({ label, valor }: { label: string; valor: string }) {
   const c = useColors()
   return (
-    <View accessible accessibilityLabel={`${label}: ${valor}`} style={{ flex: 1, minWidth: 0, minHeight: 112, justifyContent: 'space-between', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radii.tile, padding: space[4], gap: space[1] }}>
+    <View accessible accessibilityLabel={`${label}: ${valor}`} style={{ flex: 1, minWidth: 0, minHeight: 112, justifyContent: 'space-between', backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[4], gap: space[1] }}>
       <Text numberOfLines={1} style={[typeScale.cuerpoDestacado, { color: c.textSecondary }]}>{label}</Text>
       <MontoProtagonista color={c.text}>{valor}</MontoProtagonista>
     </View>
@@ -25,17 +25,18 @@ function Total({ label, valor }: { label: string; valor: string }) {
 function Contador({ label, valor, color, activo, onPress }: { label: string; valor: number; color?: string; activo: boolean; onPress: () => void }) {
   const c = useColors()
   const numero = mostrarNumero(valor)
+  const marca = marcaDePastilla(c, activo)
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${numero}`}
       accessibilityState={{ selected: activo }}
       onPress={onPress}
-      android_ripple={{ color: c.surfaceAlt }}
-      style={{ flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', paddingHorizontal: space[3] - BORDE_ELEGIDO, paddingVertical: space[2] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, activo, c.surface), ...(activo ? null : { borderColor: c.border }) }}
+      android_ripple={{ color: c.border }}
+      style={{ flex: 1, minWidth: 0, minHeight: 64, justifyContent: 'center', paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radii.pastilla, ...marca.caja }}
     >
-      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: color ?? (activo ? c.brandInk : c.text) }]}>{numero}</Text>
-      <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: activo ? c.brandInk : c.textSecondary }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.titulo, importe, { color: activo ? marca.texto : (color ?? marca.texto) }]}>{numero}</Text>
+      <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: activo ? marca.texto : c.textSecondary }]}>{label}</Text>
     </Pressable>
   )
 }

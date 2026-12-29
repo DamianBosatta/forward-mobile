@@ -2,7 +2,7 @@ import React from 'react'
 import { View } from 'react-native'
 import { radii, useColors, useIsDark } from '@/libs/theme'
 
-const ALTO = 12
+const ALTO = 8
 
 interface ProgressProps {
   value: number
@@ -13,13 +13,13 @@ interface ProgressProps {
   sobreBarra?: boolean
 }
 
-/** Barra de avance FWD (spec §5): 12 de alto. Sin animación. */
+/** Barra de avance FWD: 8 de alto, en el verde de "hecho" (ícono sin relleno sobre superficie, relleno sobre la barra). Sin animación. */
 export function Progress({ value, max, accessibilityLabel, sobreBarra = false }: ProgressProps) {
   const c = useColors()
   const oscuro = useIsDark()
   const proporcion = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const pista = sobreBarra && !oscuro ? c.textSecondary : sobreBarra ? c.borderStrong : c.surfaceAlt
-  const relleno = sobreBarra ? c.brand : c.accentText
+  const relleno = sobreBarra ? c.hechoFill : c.hechoIcon
   return (
     <View
       accessibilityRole="progressbar"

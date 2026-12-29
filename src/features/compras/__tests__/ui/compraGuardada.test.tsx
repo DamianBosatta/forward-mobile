@@ -56,13 +56,14 @@ beforeEach(() => {
 describe('Compra guardada (frames 17 a 20)', () => {
   afterEach(() => { mockModo = 'light' })
 
-  it.each(['light', 'dark'] as const)('la tarjeta resumen es neutra con línea fina y la tilde va en el verde de bien (%s)', async (modo) => {
+  it.each(['light', 'dark'] as const)('la tarjeta resumen es neutra sin borde y la tilde va en el verde de hecho (%s)', async (modo) => {
     mockModo = modo
     abrir()
     await screen.findByText('Compra C-00232 confirmada', {}, ESPERA)
     const c = themeColors[modo]
-    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-resumen').props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
-    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-tilde').props.style).backgroundColor).toBe(c.aviso.exito.fondo)
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-resumen').props.style)).toMatchObject({ backgroundColor: c.surface })
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-resumen').props.style).borderWidth ?? 0).toBe(0)
+    expect(StyleSheet.flatten(screen.getByTestId('compra-guardada-tilde').props.style).backgroundColor).toBe(c.hechoFill)
   })
 
   it('confirmada: título, proveedor, resumen, estado "Por recibir" y qué falta para que entre el stock', async () => {

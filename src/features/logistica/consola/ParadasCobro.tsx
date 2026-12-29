@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { HandCoins } from 'lucide-react-native'
-import { importe, radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Button, StatusChip, formatImporte } from '@/core/ui/fw'
 import { esSinRespuesta } from '@/core/api/errores'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -56,7 +56,6 @@ const motivoTexto = (m: number | null | undefined, texto?: string | null) =>
  */
 export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros, totalParadas, filas, onPosponer, puedeReportar, onDeshacerLlegada, pedida, onPedidaAbierta }: Props) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const qc = useQueryClient()
   const usuarioId = useAuthStore((s) => s.user?.id) ?? ''
   const { items } = useColaConsola()
@@ -183,7 +182,7 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
   return (
     <>
       <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>{`Solo cobro (${lista.length})`}</Text>
-      <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, ...sombra }}>
+      <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana }}>
         {lista.map((p, i) => (
           <FilaCobro
             key={p.id}
@@ -203,9 +202,8 @@ export function ParadasCobro({ hojaDeRutaId, paradas, paradasDeEntrega, numeros,
 /** Un cobro suelto en la lista mezclada: la misma tarjeta de siempre (ícono de billetes, chip "Solo cobro", Cobrar). */
 export function TarjetaCobro({ parada, numero, puedeCobrar, onCobrar, pospuestaA, onIrAhora }: { parada: ParadaCobro; numero: number; puedeCobrar: boolean; onCobrar: () => void; pospuestaA?: number; onIrAhora?: () => void }) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, ...sombra }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana }}>
       <FilaCobro parada={parada} numero={numero} ultima puedeCobrar={puedeCobrar} onCobrar={onCobrar} pospuestaA={pospuestaA} onIrAhora={onIrAhora} />
     </View>
   )
@@ -226,7 +224,7 @@ function FilaCobro({ parada, numero, ultima, puedeCobrar, onCobrar, pospuestaA, 
           <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`${numero} · ${titulo}`}</Text>
           {parada.direccion ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{parada.clienteNombre}</Text> : null}
         </View>
-        {parada.estado === PARADA_COBRO_COBRADA ? <StatusChip estado="entregado" label="Cobrada" /> : null}
+        {parada.estado === PARADA_COBRO_COBRADA ? <StatusChip estado="entregado" hecho label="Cobrada" /> : null}
         {parada.estado === PARADA_COBRO_NO_COBRADA ? <StatusChip estado="porAutorizar" label="No cobrada" /> : null}
         {parada.estado === PARADA_COBRO_PENDIENTE ? <StatusChip estado="pendiente" label="Solo cobro" /> : null}
       </View>

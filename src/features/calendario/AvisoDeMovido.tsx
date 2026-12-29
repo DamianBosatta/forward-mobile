@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { radii, shadowMd, space, typeScale, useColors, useIsDark } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button } from '@/core/ui/fw'
 import { esSinRespuesta } from '@/core/api/errores'
 import { safeHaptics } from '@/core/utils/haptics'
@@ -14,7 +14,6 @@ const DURA_MS = 8000
 /** "Quedó para el vie 25/12 a las 10:00." con "Deshacer": la misma llamada con el día y la hora de antes. */
 export function AvisoDeMovido({ movido, onCerrar }: { movido: Movido; onCerrar: () => void }) {
   const c = useColors()
-  const sombra = shadowMd[useIsDark() ? 'dark' : 'light']
   const volver = useReprogramar()
   const quieto = volver.isPending
   useEffect(() => {
@@ -32,7 +31,7 @@ export function AvisoDeMovido({ movido, onCerrar }: { movido: Movido; onCerrar: 
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={{ backgroundColor: c.surface, borderRadius: radii.fila, padding: space[3], gap: space[2], marginHorizontal: space[4], marginBottom: space[2], ...sombra }}
+      style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[3], gap: space[2], marginHorizontal: space[4], marginBottom: space[2] }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
         <Check size={20} color={c.text} />

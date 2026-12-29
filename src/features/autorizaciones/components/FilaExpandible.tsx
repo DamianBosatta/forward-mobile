@@ -26,7 +26,7 @@ export function FilaExpandible({ testID, rotulo, abierto, onToggle, accessibilit
       android_ripple={{ color: c.surface2 }}
       onPress={onToggle}
       testID={testID}
-      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.fila, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], borderRadius: radii.tarjetaPlana, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
     >
       <Text style={[typeScale.secundario, { color: c.textSecondary, flex: 1 }]}>{rotulo}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>

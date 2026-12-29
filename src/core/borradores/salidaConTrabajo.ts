@@ -1,4 +1,4 @@
-import { Alert } from 'react-native'
+import { avisar } from '@/core/avisos/avisar'
 
 export const TITULO_GUARDAR_ANTES_DE_SALIR = '¿Querés guardar antes de salir?'
 export const MENSAJE_GUARDAR_ANTES_DE_SALIR = 'Guardamos lo que cargaste como borrador y lo retomás cuando vuelvas.'
@@ -42,7 +42,7 @@ export interface PedidoDeAviso {
 type Anfitrion = (pedido: PedidoDeAviso) => void
 let anfitrion: Anfitrion | null = null
 
-/** El anfitrión se anota al montarse; devuelve cómo borrarse. Sin anfitrión (tests, antes de montar) se usa el Alert nativo. */
+/** El anfitrión se anota al montarse; devuelve cómo borrarse. Sin anfitrión (tests, antes de montar) sale por `avisar()`. */
 export function registrarAnfitrionDeAviso(a: Anfitrion): () => void {
   anfitrion = a
   return () => { if (anfitrion === a) anfitrion = null }
@@ -52,7 +52,7 @@ export function registrarAnfitrionDeAviso(a: Anfitrion): () => void {
  * El aviso obligatorio al salir de una operación con datos cargados: Guardar (queda el borrador y se sale), Descartar
  * (se borra y se sale) o Seguir editando. Resuelve `true` si hay que salir. Un solo aviso para el atrás, el gesto, el
  * atrás de Android y el cambio de sección desde el menú o la barra. Lo dibuja el anfitrión montado en `app/_layout.tsx`;
- * si no hay ninguno montado (tests, o antes de montar) cae al Alert nativo de siempre.
+ * si no hay ninguno montado (tests, o antes de montar) sale por `avisar()`.
  */
 export function preguntarGuardarAntesDeSalir(acciones: AccionesDeBorrador): Promise<boolean> {
   if (acciones.salirSinPreguntar?.()) return Promise.resolve(true)
@@ -63,11 +63,11 @@ export function preguntarGuardarAntesDeSalir(acciones: AccionesDeBorrador): Prom
         await hacer()
         resolver(true)
       } catch {
-        Alert.alert('No se pudo', falla)
+        avisar('No se pudo', falla)
         resolver(false)
       }
     }
-    Alert.alert(
+    avisar(
       TITULO_GUARDAR_ANTES_DE_SALIR,
       MENSAJE_GUARDAR_ANTES_DE_SALIR,
       [

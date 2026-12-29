@@ -48,6 +48,13 @@ describe.each(TEMAS)('DocumentCard con fuente del sistema (%s)', (tema) => {
     expect(screen.getByText('10:03 · Entrega lun 7').props.numberOfLines).toBe(2)
   })
 
+  it.each([1, 1.3, 2])('fontScale %s: a full footer (balance and reason) wraps and is never cut', (escala) => {
+    conFuente(escala)
+    render(<DocumentCard {...venta} detalle={'Saldo $ 134.400,00 · Supera el tope de descuento'} pieCompleto onPress={() => {}} />)
+    expect(screen.getByText(/134\.400,00/).props.numberOfLines).toBeUndefined()
+    expect(screen.getByText('$ 214.560,00').props.numberOfLines).toBeUndefined()
+  })
+
   it('plano con fuente grande: la fecha de entrega pasa a dos líneas', () => {
     conFuente(2)
     render(<DocumentCard {...venta} plano onPress={() => {}} />)

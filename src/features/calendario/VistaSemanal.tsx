@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { BORDE_ELEGIDO, fondoElegido, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { cabeceraDeDia, tituloDia, type DiaSemana } from './semana'
 import type { MarcaDeEntregas } from './entregas'
@@ -33,7 +33,6 @@ export function VistaSemanal({ dias, hoy, porDia, onAbrir, entregas, onHoyMedido
         const delDia = porDia.get(d.fecha) ?? []
         const marca = entregas?.(d.fecha)
         const esHoy = d.fecha === hoy
-        const tinta = esHoy ? c.brandInk : c.text
         const arrastrando = arrastre.levantado
         const esDestino = !!arrastrando && arrastrando.destino === d.fecha && d.fecha >= hoy && d.fecha !== arrastrando.evento.fecha
         const noRecibe = !!arrastrando && d.fecha < hoy
@@ -49,9 +48,9 @@ export function VistaSemanal({ dias, hoy, porDia, onAbrir, entregas, onHoyMedido
             }}
             style={{ backgroundColor: c.surfaceAlt, borderRadius: radii.tile, padding: space[3] - 2, borderWidth: 2, borderColor: esDestino ? c.text : 'transparent', gap: space[2], opacity: noRecibe ? 0.5 : marca?.sinEntregas ? 0.8 : 1 }}
           >
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: space[1] + 2 - BORDE_ELEGIDO, paddingHorizontal: space[2] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, esHoy) }}>
-              <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: tinta }}>{cabeceraDeDia(d)}</Text>
-              {esHoy ? <Text style={{ ...typeScale.etiqueta, color: tinta }}>Hoy</Text> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: space[1] + 2 - GROSOR_CONTORNO, paddingHorizontal: space[2] - GROSOR_CONTORNO, borderRadius: radii.contorno, ...marcaDeContorno(c, esHoy) }}>
+              <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{cabeceraDeDia(d)}</Text>
+              {esHoy ? <Text style={{ ...typeScale.etiqueta, color: c.text }}>Hoy</Text> : null}
             </View>
             {/* MB-14: la marca del día va en el cuerpo, con el mismo texto y espaciado que "Sin eventos", no pegada a la cabecera. */}
             {marca?.feriado || marca?.sinEntregas ? (

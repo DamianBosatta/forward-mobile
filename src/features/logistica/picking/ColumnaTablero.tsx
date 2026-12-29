@@ -1,7 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button } from '@/core/ui/fw'
 import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import type { ColumnaDelTablero } from '@/libs/api-client/logistica'
@@ -19,8 +19,8 @@ const OPCIONES: Record<ColumnaId, OpcionesTarjeta> = {
 }
 
 /**
- * Encabezado de columna (ColumnaHeader de la web): las columnas de trabajo son lo que toca ahora (`fondoElegido`, texto
- * `brandInk`), Empacados es lo hecho (`marcaDeHecho` con tilde) y No entregado va en relleno de peligro (neutra si no
+ * Encabezado de columna (ColumnaHeader de la web): las columnas de trabajo son lo que toca ahora (`marcaDeContorno`, sobre
+ * fondo de tarjeta), Empacados es lo hecho (`marcaDeHecho` con tilde) y No entregado va en relleno de peligro (neutra si no
  * hay ninguno).
  */
 export function CabeceraColumna({ id, items, total = items.length }: { id: ColumnaId; items: readonly VentaTablero[]; total?: number }) {
@@ -33,13 +33,13 @@ export function CabeceraColumna({ id, items, total = items.length }: { id: Colum
   const hecha = id === 'empacados'
   const actual = id === 'aPreparar' || id === 'enPreparacion'
   const listo = marcaDeHecho(c)
-  const tinta = neutra ? c.text : hecha ? listo.tinta : actual ? c.brandInk : c.onState
+  const tinta = neutra ? c.text : hecha ? listo.tinta : actual ? c.text : c.onState
   // El borde existe siempre (transparente si no toca ahora) para que las cuatro cabeceras midan lo mismo.
-  const marca = fondoElegido(c, actual, neutra ? c.surface : hecha ? listo.fondo : c.dangerFill)
+  const marca = marcaDeContorno(c, actual, neutra || actual ? c.surface : hecha ? listo.fondo : c.dangerFill)
   return (
     <View
       testID={`cabecera-${id}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 88, borderRadius: radii.tarjetaGrande, padding: space[5] - BORDE_ELEGIDO, ...marca }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 88, borderRadius: radii.tarjetaPlana, padding: space[5] - GROSOR_CONTORNO, ...marca }}
     >
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -65,7 +65,7 @@ export function ColumnaTablero({ id, columna, hoy, onAbrir }: { id: ColumnaId; c
     <View style={{ gap: space[3] }}>
       <CabeceraColumna id={id} items={items} total={columna.total} />
       {items.length === 0 ? (
-        <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5] }}>
+        <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, padding: space[5] }}>
           <Text style={{ ...typeScale.secundario, color: c.textSecondary, textAlign: 'center' }}>{col.vacia}</Text>
         </View>
       ) : (

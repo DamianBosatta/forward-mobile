@@ -1,8 +1,8 @@
 import React from 'react'
-import { Text } from 'react-native'
+import { Text, View } from 'react-native'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { House, User } from 'lucide-react-native'
-import { themeColors } from '@/libs/theme'
+import { maxFontScale, themeColors } from '@/libs/theme'
 import { useReducedMotion } from 'react-native-reanimated'
 import { BottomBar, NuevaVentaCentral, ALTO_BARRA_CON_CENTRO, DIAMETRO_NUEVA_VENTA } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
@@ -67,11 +67,31 @@ describe.each(TEMAS)('NuevaVentaCentral y BottomBar con botón central (%s)', (t
     expect(screen.queryByTestId('barra-centro')).toBeNull()
   })
 
+  it('keeps the label inside the bar at the largest font scale, so it never covers a list row', () => {
+    render(<BottomBar items={items} center={<NuevaVentaCentral onPress={jest.fn()} />} />)
+    const bar = estilo(screen.getByLabelText('Acciones rápidas'))
+    const row = estilo(screen.getByTestId('barra-centro').parent!.parent!)
+    const label = screen.getByTestId('nueva-venta-etiqueta', { includeHiddenElements: true })
+    const text = estilo(screen.getByText('Nueva venta', { includeHiddenElements: true }))
+    const circleBottom = (row.bottom as number) + ((row.height as number) - DIAMETRO_NUEVA_VENTA) / 2
+    const labelHeight = (text.lineHeight as number) * maxFontScale + 4
+    expect(circleBottom + (estilo(label).bottom as number) + labelHeight).toBeLessThanOrEqual(bar.height as number)
+  })
+
   it('el botón central va entre los accesos y su toque llega', async () => {
     const alTocar = jest.fn()
     render(<BottomBar items={items} center={<NuevaVentaCentral onPress={alTocar} />} />)
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Mi día', 'Nueva venta', 'Clientes'])
     await userEvent.press(screen.getByRole('button', { name: 'Nueva venta' }))
     expect(alTocar).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the items row 3 above the bottom edge with the centre button and 10 without it', () => {
+    const bordeDeLaFila = () =>
+      screen.UNSAFE_getAllByType(View).map((v) => estilo(v)).find((e) => e.position === 'absolute' && e.flexDirection === 'row' && e.alignItems === 'center')?.bottom
+    const { rerender } = render(<BottomBar items={items} center={<NuevaVentaCentral onPress={jest.fn()} />} />)
+    expect(bordeDeLaFila()).toBe(3)
+    rerender(<BottomBar items={items} />)
+    expect(bordeDeLaFila()).toBe(10)
   })
 })

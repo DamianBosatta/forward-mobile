@@ -1,20 +1,5 @@
+import { contraste } from '../../src/core/ui/fw/__testing__/contraste'
 import { radii, themeColors, typeScale, useThemeStore, type ForwardColors } from '../theme'
-
-// Contraste WCAG 2.x: (L1 + 0,05) / (L2 + 0,05) con luminancia relativa sRGB.
-function luminancia(hex: string): number {
-  const limpio = hex.replace('#', '')
-  if (!/^[0-9a-fA-F]{6}$/.test(limpio)) {
-    throw new Error(`Color no opaco o inválido: ${hex}`)
-  }
-  const canales = [0, 2, 4].map((i) => parseInt(limpio.slice(i, i + 2), 16) / 255)
-  const [r, g, b] = canales.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-function contraste(a: string, b: string): number {
-  const [claro, oscuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x)
-  return (claro + 0.05) / (oscuro + 0.05)
-}
 
 type Par = [nombre: string, texto: string, fondo: string]
 
@@ -43,11 +28,6 @@ function pares(c: ForwardColors): Par[] {
   // Field con error: texto y borde en chip.anulado.text sobre ambos fondos del campo.
   lista.push(['chip anulado text sobre surface', c.chip?.anulado.text ?? '', c.surface])
   lista.push(['chip anulado text sobre surface2', c.chip?.anulado.text ?? '', c.surface2])
-  // Spec FWD (00-spec.md, sección 2): sobre lime, teal y estados el texto va siempre en tinta; blanco solo sobre petróleo.
-  lista.push(['ink sobre lime', c.ink, c.lime])
-  lista.push(['ink sobre teal', c.ink, c.teal])
-  // "Ver" de la cola sin señal (MV-09): va en tinta sobre la tarjeta teal de la consola del chofer, en los dos temas.
-  lista.push(['ink de "Ver" (cola sin señal) sobre la tarjeta teal', c.ink, c.teal])
   // Chips de relleno de estado: confirmado y entregado usan success con el texto de estado (MV-06).
   lista.push(['onState sobre success (chips confirmado y entregado)', c.onState, c.success])
   lista.push(['ink sobre warning', c.onState, c.warning])
@@ -100,6 +80,7 @@ describe.each(['light', 'dark'] as const)('tema %s: bordes de controles', (tema)
   it.each([
     ['surface', colores.surface],
     ['bg', colores.bg],
+    ['surfaceAlt', colores.surfaceAlt],
   ])('borderStrong sobre %s pasa 3:1', (_nombre, fondo) => {
     expect(contraste(colores.borderStrong, fondo)).toBeGreaterThanOrEqual(3)
   })
@@ -161,7 +142,7 @@ describe('modo del tema', () => {
   })
 })
 
-// Valores aprobados por el dueño (docs/mobile/restyle-fwd/00-spec.md, secciones 2 y 4). Defienden la regla escrita.
+// Valores aprobados por el dueño (restyle FWD y base neutra del 2026-12-28). Defienden la regla escrita.
 describe('tokens FWD de la spec', () => {
   it.each(['light', 'dark'] as const)('la barra superior va sobre el fondo de la pantalla, sin franja oscura (receta .header) en el tema %s', (tema) => {
     const c = themeColors[tema]
@@ -169,14 +150,14 @@ describe('tokens FWD de la spec', () => {
   })
   it.each(['light', 'dark'] as const)('marca igual en el tema %s', (tema) => {
     const c = themeColors[tema]
-    expect([c.lime, c.teal, c.ink]).toEqual(['#E0EB3C', '#00AB96', '#201E1E'])
+    expect(c.ink).toBe('#201E1E')
     expect([c.warning, c.dangerFill, c.onState]).toEqual(['#FFB020', '#FF6B5E', '#201E1E'])
   })
 
   it('tema claro', () => {
     const c = themeColors.light
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
-      ['#F4F6F5', '#FFFFFF', '#EBEFEE', '#14201D', '#52655F', '#DCE2E0'],
+      ['#F6F6F6', '#FFFFFF', '#EEEEEE', '#141414', '#545454', '#E4E4E4'],
     )
     expect([c.accentText, c.primaryBg, c.primaryFg, c.fabBg]).toEqual(['#00796A', '#00796A', '#FFFFFF', '#00796A'])
   })
@@ -184,7 +165,7 @@ describe('tokens FWD de la spec', () => {
   it('tema oscuro', () => {
     const c = themeColors.dark
     expect([c.bg, c.surface, c.surfaceAlt, c.text, c.textMuted, c.border]).toEqual(
-      ['#080D0C', '#121C1A', '#1A2623', '#EDF2F1', '#9DAFAC', '#283633'],
+      ['#000000', '#161616', '#292929', '#F2F2F2', '#ABABAB', '#333333'],
     )
     // Decisión del dueño (2026-12-06, MV-02): el botón principal es teal en los dos temas ("principal teal"). En oscuro
     // un teal más claro que el petróleo del claro, con texto `ink`. Dirección C (2026-12-26): ese mismo teal es el
@@ -196,8 +177,8 @@ describe('tokens FWD de la spec', () => {
   })
 
   it.each([
-    ['light', { borderStrong: '#6B807C', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#DDF3EE', action: '#00796A', onAction: '#FFFFFF' }],
-    ['dark', { borderStrong: '#6A807C', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#00B8A1', brandInk: '#00B8A1', brandSoft: '#0F2B26', action: '#00B8A1', onAction: '#201E1E' }],
+    ['light', { borderStrong: '#868686', danger: '#C52020', dangerStrong: '#C52020', brand: '#00796A', brandInk: '#00796A', brandSoft: '#DDF3EE', action: '#00796A', onAction: '#FFFFFF' }],
+    ['dark', { borderStrong: '#7A7A7A', danger: '#FF6B5E', dangerStrong: '#C52020', brand: '#00B8A1', brandInk: '#00B8A1', brandSoft: '#0F2B26', action: '#00B8A1', onAction: '#201E1E' }],
   ] as const)('bordes de control, rojos, marca y acción en el tema %s', (tema, valores) => {
     expect(themeColors[tema]).toMatchObject(valores)
   })
@@ -224,7 +205,7 @@ describe('tokens FWD de la spec', () => {
     for (const tema of ['light', 'dark'] as const) {
       const c = themeColors[tema]
       for (const texto of [c.text, c.textMuted, c.brandInk, c.primary, c.accentText, c.danger]) {
-        expect(texto.toUpperCase()).not.toBe(c.teal)
+        expect(texto.toUpperCase()).not.toBe('#00AB96')
       }
     }
   })

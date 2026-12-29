@@ -1,3 +1,4 @@
+import { ArrowLeftRight, PackagePlus, ShoppingCart, UserPlus } from 'lucide-react-native'
 import { accionPrincipal, type SeccionPrincipal } from '../accionPrincipal'
 
 const conPermisos = (...pares: string[]) => (m: string, a: string) => pares.includes(`${m}:${a}`)
@@ -7,16 +8,16 @@ const resolver = (s: SeccionPrincipal, permisos: string[], puedeTransferir = fal
 
 describe('accionPrincipal: el "+" de cada sección', () => {
   it.each([
-    ['inicio', 'MOD_VENTAS:create', 'Nueva venta', '/(tabs)/ventas/nueva'],
-    ['ventas', 'MOD_VENTAS:create', 'Nueva venta', '/(tabs)/ventas/nueva'],
-    ['compras', 'MOD_COMPRAS:create', 'Nueva compra', '/(tabs)/compras/nueva'],
-    ['clientes', 'MOD_CLIENTES:create', 'Nuevo cliente', '/(tabs)/socios/nuevo'],
-  ] as const)('%s con permiso abre %s', (seccion, permiso, label, ruta) => {
-    expect(resolver(seccion, [permiso])).toEqual({ label, ruta })
+    ['inicio', 'MOD_VENTAS:create', 'Nueva venta', '/(tabs)/ventas/nueva', ShoppingCart],
+    ['ventas', 'MOD_VENTAS:create', 'Nueva venta', '/(tabs)/ventas/nueva', ShoppingCart],
+    ['compras', 'MOD_COMPRAS:create', 'Nueva compra', '/(tabs)/compras/nueva', PackagePlus],
+    ['clientes', 'MOD_CLIENTES:create', 'Nuevo cliente', '/(tabs)/socios/nuevo', UserPlus],
+  ] as const)('%s con permiso abre %s', (seccion, permiso, label, ruta, icon) => {
+    expect(resolver(seccion, [permiso])).toEqual({ label, ruta, icon })
   })
 
   it('Cobros abre Nueva transferencia solo si puede transferir', () => {
-    expect(resolver('cobros', [], true)).toEqual({ label: 'Nueva transferencia', ruta: '/(tabs)/tesoreria/transferencia' })
+    expect(resolver('cobros', [], true)).toEqual({ label: 'Nueva transferencia', ruta: '/(tabs)/tesoreria/transferencia', icon: ArrowLeftRight })
     expect(resolver('cobros', [], false)).toBeNull()
   })
 

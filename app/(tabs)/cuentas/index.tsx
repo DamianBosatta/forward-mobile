@@ -15,7 +15,7 @@ import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { textoMostrando } from '@/core/utils/cliente'
 import { CuentaCorrienteCliente } from '@/features/cuentas/components/CuentaCorrienteCliente'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { RegistrarCobro } from '@/features/cuentas/components/RegistrarCobro'
 import { DeudasAProveedores } from '@/features/cuentas/components/DeudasAProveedores'
 import { useDeudasResumen } from '@/features/cuentas/api/queries'
@@ -36,7 +36,8 @@ export const AVISO_DEBO_SIN_PERMISO = 'Tu usuario no puede ver lo que se les deb
  * la cartera por dirección de entrega; tocar un cliente abre su cuenta (en tablet horizontal, en el panel de la derecha).
  */
 function CuentasCorrientesScreen() {
-  const espacioBajoLista = useEspacioBajoLaAccion('cobros', space[6] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('cobros')
+  const espacioBajoLista = space[6] + useInsetInferior()
   const c = useColors()
   const router = useRouter()
   const menu = useMenuLeading()
@@ -129,8 +130,7 @@ function CuentasCorrientesScreen() {
           />
         }
       />
-      {/* Tablet: "Nueva transferencia" abajo a la derecha de la lista (en teléfono es el "+" de la barra). */}
-      <AccionPrincipalFab seccion="cobros" />
+      {/* "Nueva transferencia" no va sobre la lista: es el "+" de Cobros (barra inferior en teléfono, en tablet, al lado del título). */}
     </View>
   )
 
@@ -162,8 +162,8 @@ function CuentasCorrientesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      {/* "Transferir" ya no va arriba: la transferencia es el "+" de Cobros (barra inferior en teléfono, botón flotante en tablet). */}
-      <TopBar title="Cuentas" leading={menu} />
+      {/* "Transferir" ya no va arriba: la transferencia es el "+" de Cobros (barra inferior en teléfono, en tablet, al lado del título). */}
+      <TopBar title="Cuentas" leading={menu} accion={accionEnBarra} />
       {cargandoCheque ? (
         <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>
           <Notice tone="info">Elegí el cliente que te dio el cheque.</Notice>
@@ -209,8 +209,6 @@ function CuentasCorrientesScreen() {
             />
           </>
         )}
-        {/* Deudas y Debo son una sola columna sin lista de clientes: el "+" va al pie de la columna. */}
-        {lado !== 'medeben' ? <AccionPrincipalFab seccion="cobros" /> : null}
       </View>
     </View>
   )

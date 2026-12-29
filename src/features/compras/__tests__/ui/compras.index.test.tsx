@@ -3,8 +3,9 @@ import { cleanup, render, screen, userEvent, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { subDays } from 'date-fns'
 import { StyleSheet } from 'react-native'
-import { themeColors } from '@/libs/theme'
+import { marcaDeContorno, radii, themeColors } from '@/libs/theme'
 import ComprasListScreen from '../../../../../app/(tabs)/compras/index'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({ api: { get: (...a: unknown[]) => mockGet(...a) }, API_URL: 'x' }))
@@ -152,7 +153,8 @@ describe('lista de compras', () => {
     expect(await screen.findByText('Mostrando 2 de 5')).toBeTruthy()
     const totales = await screen.findByTestId('totales-lista')
     expect(within(totales).getByText('Pendientes de recibir')).toBeTruthy()
-    expect(StyleSheet.flatten(totales.props.style)).toMatchObject({ backgroundColor: themeColors.light.surface, borderWidth: 1, borderColor: themeColors.light.border })
+    expect(StyleSheet.flatten(totales.props.style)).toMatchObject({ backgroundColor: themeColors.light.surface, borderRadius: radii.tarjetaPlana })
+    expect(StyleSheet.flatten(totales.props.style).borderWidth).toBeUndefined()
     expect(within(totales).getByText('$ 2.118.577,00')).toBeTruthy()
     // Large system font: the amount shrinks to fit on one line, never split mid-number.
     expect(within(totales).getByText('$ 2.118.577,00').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true })
@@ -173,6 +175,17 @@ describe('lista de compras', () => {
     await userEvent.press(screen.getByRole('button', { name: '7 días' }))
     await waitFor(() => expect(ultimaConsulta().get('FechaDesde')).toMatch(/^\d{4}-\d{2}-\d{2}$/))
     expect(ultimaConsulta().getAll('Estados')).toEqual(['Entregado'])
+  })
+
+  it('el buscador es la pastilla de las demás listas, con su rótulo y sin autocorrección', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 5')
+    const campo = screen.getByLabelText('Buscar')
+    expect(campo.props).toMatchObject({ placeholder: 'Proveedor o número', autoCorrect: false })
+    const caja = cajaDe(campo)
+    expect(caja).toMatchObject({ minHeight: 56, borderRadius: radii.pastilla, backgroundColor: themeColors.light.surfaceAlt })
+    expect(caja.borderWidth).toBeUndefined()
+    expect(screen.getByText('Buscar')).toBeTruthy()
   })
 
   it('la búsqueda va al servidor después de una pausa, no con cada letra', async () => {
@@ -331,7 +344,8 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
   it('MC-11: mientras cargan, el lugar de la tarjeta de totales no salta al llegar los datos', async () => {
     mockGet.mockImplementation(() => new Promise(() => {}))
     pantalla()
-    expect(await screen.findByTestId('totales-cargando')).toBeTruthy()
+    const esqueleto = await screen.findByTestId('totales-cargando')
+    expect(StyleSheet.flatten(esqueleto.props.style)).toMatchObject({ borderRadius: radii.tarjetaPlana })
   })
 
   it('MC-9: un borrador con una sola línea dice "1 producto"', async () => {
@@ -341,6 +355,7 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
     pantalla()
     await userEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
     expect(await screen.findByText(/1 producto · Guardado/)).toBeTruthy()
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: /Gorrión Mayorista/ }).props.style)).toMatchObject({ borderRadius: radii.tarjetaPlana })
   })
 
   it('MC-25: en tablet la compra elegida queda marcada y las demás no', async () => {
@@ -349,15 +364,31 @@ describe.each(['light', 'dark'] as const)('revisión visual de compras (%s)', ()
     await userEvent.press(await screen.findByRole('button', { name: /BBBB2222/ }))
     const marcada = await screen.findAllByTestId('fila-elegida')
     expect(marcada).toHaveLength(1)
-    expect(StyleSheet.flatten(marcada[0]!.props.style)).toMatchObject({ borderColor: themeColors.light.brand })
+    // The card draws the outline; the wrapper must not add a second one.
+    expect(StyleSheet.flatten(marcada[0]!.props.style).borderWidth).toBeUndefined()
     const tarjeta = within(marcada[0]!).getByRole('button', { name: /BBBB2222/ })
-    // Dirección C: lo elegido lleva además el relleno suave y se anuncia como seleccionado.
+    // The chosen card has the thick outline and is announced as selected.
     expect(tarjeta.props.accessibilityState).toMatchObject({ selected: true })
-    expect(StyleSheet.flatten(tarjeta.props.style)).toMatchObject({ backgroundColor: themeColors.light.brandSoft })
+    expect(StyleSheet.flatten(tarjeta.props.style)).toMatchObject(marcaDeContorno(themeColors.light, true, themeColors.light.surface))
   })
 
   it('MC-32: el panel vacío de la tablet es la pantalla vacía común (ícono y título)', async () => {
     pantalla(1200)
     expect(await screen.findByRole('header', { name: 'Elegí una compra para ver el detalle.' })).toBeTruthy()
+  })
+})
+
+describe('compras: on a tablet the primary action sits in the top bar', () => {
+  it.each([768, 1200])('on a %s wide tablet "Nueva compra" is beside the title and nothing floats', async (ancho) => {
+    pantalla(ancho)
+    await screen.findByText('Mostrando 2 de 5')
+    expect(within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nueva compra' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Nueva compra' })).toHaveLength(1)
+  })
+
+  it('on a phone the top bar has no action', async () => {
+    pantalla(390)
+    await screen.findByText('Mostrando 2 de 5')
+    expect(screen.queryByTestId('topbar-accion')).toBeNull()
   })
 })

@@ -86,10 +86,10 @@ describe('Me deben (frames 1 y 2)', () => {
     expect(screen.queryByRole('button', { name: 'Nueva transferencia' })).toBeNull()
   })
 
-  it('el chip "Con deuda vencida" mide 44 y lleva tilde cuando está activo', async () => {
+  it('el chip "Con deuda vencida" mide 48 y lleva tilde cuando está activo', async () => {
     renderConQuery(<CuentasCorrientesScreen />)
     const chip = await screen.findByRole('button', { name: 'Con deuda vencida' }, ESPERA)
-    expect(StyleSheet.flatten(chip.props.style).minHeight).toBe(44)
+    expect(StyleSheet.flatten(chip.props.style).minHeight).toBe(48)
     expect(within(chip).queryByTestId('chip-tilde')).toBeNull()
 
     await userEvent.press(chip)

@@ -41,14 +41,16 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
   const c = themeColors[modo]
   beforeEach(() => useThemeStore.setState({ mode: modo }))
 
-  it('sobre superficie: pista surfaceAlt y relleno accentText', () => {
+  it('sobre superficie: pista surfaceAlt, relleno verde de "hecho" y 8 de alto', () => {
     render(<Progress value={1} max={2} accessibilityLabel="Entregas hechas" />)
     expect(flat(barra().props.style).backgroundColor).toBe(c.surfaceAlt)
-    expect(flat((barra().children[0] as unknown as { props: { style: unknown } }).props.style).backgroundColor).toBe(c.accentText)
+    expect(flat((barra().children[0] as unknown as { props: { style: unknown } }).props.style).backgroundColor).toBe(c.hechoIcon)
+    expect(flat(barra().props.style).height).toBe(8)
   })
 
   it('sobre la barra superior: la pista de la consola del chofer', () => {
     render(<Progress value={1} max={2} accessibilityLabel="Entregas hechas" sobreBarra />)
     expect(flat(barra().props.style).backgroundColor).toBe(modo === 'dark' ? c.borderStrong : c.textSecondary)
+    expect(flat((barra().children[0] as unknown as { props: { style: unknown } }).props.style).backgroundColor).toBe(c.hechoFill)
   })
 })

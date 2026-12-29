@@ -78,11 +78,11 @@ describe('hero "Por autorizar" (frame 16)', () => {
   })
 })
 
-it('filtros de 44 px con tilde en el elegido y "·" antes de la cantidad (frame 16)', async () => {
+it('filtros de 48 px con tilde en el elegido y "·" antes de la cantidad (frame 16)', async () => {
   pintar([venta('a', 4, 100), venta('b', 2, 500)])
 
   const todas = await screen.findByLabelText('Todas: 2')
-  expect(StyleSheet.flatten(todas.props.style).minHeight).toBe(44)
+  expect(StyleSheet.flatten(todas.props.style).minHeight).toBe(48)
   expect(within(todas).getByText('Todas · 2')).toBeTruthy()
   expect(within(todas).getByTestId('chip-tilde')).toBeTruthy()
   expect(within(screen.getByLabelText('Margen: 1')).queryByTestId('chip-tilde')).toBeNull()
@@ -107,13 +107,13 @@ it('cargando: esqueletos con la forma del hero y de una tarjeta (frame 18)', asy
 it('"Rechazar" de la tarjeta no es rojo: el único botón rojo es el de la hoja de rechazo', async () => {
   pintar([venta('a', 4, 100)])
   const enTarjeta = await screen.findByRole('button', { name: 'Rechazar la venta de Dirección a - Cliente a' })
-  expect(StyleSheet.flatten(enTarjeta.props.style).backgroundColor).not.toBe(themeColors.light.dangerFill)
+  expect(StyleSheet.flatten(enTarjeta.props.style).backgroundColor).not.toBe(themeColors.light.dangerStrong)
 
   await userEvent.press(enTarjeta)
   await userEvent.type(screen.getByLabelText('Motivo del rechazo · obligatorio'), 'Sin margen')
 
   const enHoja = within(screen.getByLabelText('Rechazar venta')).getByRole('button', { name: 'Rechazar' })
-  expect(StyleSheet.flatten(enHoja.props.style).backgroundColor).toBe(themeColors.light.dangerFill)
+  expect(StyleSheet.flatten(enHoja.props.style).backgroundColor).toBe(themeColors.light.dangerStrong)
 })
 
 it('el cuerpo de rechazar no cambia: id, versión y motivo recortado', async () => {

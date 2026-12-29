@@ -2,7 +2,7 @@ import React from 'react'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ArrowLeft, Check } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, FormContainer, enmascararFecha, FilaInterruptor, MarcaRadio, Notice, PieFijo, TotalsRow, formatImporte } from '@/core/ui/fw'
 import { textoFaltaCosto } from './CarritoCompra'
 
@@ -20,7 +20,7 @@ export function DepositoCompra({ depositos, depositoId, onDeposito, puedeElegir 
   if (!(puedeElegir && depositos.length > 1)) {
     const nombre = depositos.find((d) => d.id === depositoId)?.nombre ?? 'el tuyo'
     return (
-      <View style={{ padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }}>
+      <View style={{ padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
         <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`Depósito: ${nombre}`}</Text>
       </View>
     )
@@ -34,9 +34,9 @@ export function DepositoCompra({ depositos, depositoId, onDeposito, puedeElegir 
           return (
             <Pressable key={d.id} accessibilityRole="radio" accessibilityLabel={d.nombre} accessibilityState={{ checked: sel, selected: sel }} onPress={() => onDeposito(d.id)}
               android_ripple={{ color: c.surface2 }}
-              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - BORDE_ELEGIDO, borderRadius: radii.fila, ...fondoElegido(c, sel, c.surface) }}>
+              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] - GROSOR_CONTORNO, borderRadius: radii.contorno, ...marcaDeContorno(c, sel, c.surface) }}>
               <MarcaRadio elegido={sel} />
-              <Text style={{ ...typeScale.cuerpoDestacado, color: sel ? c.brandInk : c.text }}>{d.nombre}</Text>
+              <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.nombre}</Text>
             </Pressable>
           )
         })}
@@ -86,7 +86,7 @@ interface Props {
 export function RecepcionCompra(p: Props) {
   const c = useColors()
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
-  const tarjeta = { gap: space[2], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
+  const tarjeta = { gap: space[2], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }
   const bloqueado = p.ocupado || p.faltanCostos > 0
   const recibir = p.puedeRecibir && p.recibirAhora
   const fila = (k: string, v: string | null) => (v ? (

@@ -49,7 +49,7 @@ export function CondicionesPagoClienteEditor({ filas, onChange, soloLectura, err
       {filas.map((f, i) => {
         const e = errores[i] ?? {}
         return (
-          <View key={i} testID={`condicion-${i}`} style={{ gap: space[2], padding: space[3], borderRadius: radii.tarjeta, borderWidth: 1, borderColor: e.tipo || e.plazo ? c.danger : c.border }}>
+          <View key={i} testID={`condicion-${i}`} style={{ gap: space[2], padding: space[3], borderRadius: radii.tarjetaPlana, borderWidth: 1, borderColor: e.tipo || e.plazo ? c.danger : 'transparent' }}>
             <View accessibilityRole="radiogroup" accessibilityLabel={`Condición ${i + 1}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
               {TIPOS_PAGO.map((t) => (
                 <FiltroChip

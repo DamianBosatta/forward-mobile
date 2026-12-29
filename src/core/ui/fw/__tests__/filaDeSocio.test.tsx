@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
-import { BORDE_ELEGIDO, space, themeColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, radii, space, themeColors } from '@/libs/theme'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 import { FilaDeSocio } from '../FilaDeSocio'
 
@@ -53,14 +53,13 @@ describe.each(TEMAS)('FilaDeSocio elegida, tema %s (S4)', (tema) => {
     Number(e.borderRightWidth ?? e.borderWidth ?? 0) + Number(e.paddingRight ?? 0),
   ]
 
-  it('lleva el relleno suave y el contorno teal en los cuatro lados', () => {
-    const e = fila(true)
-    expect(e).toMatchObject({ backgroundColor: c.brandSoft, borderWidth: BORDE_ELEGIDO, borderColor: c.brand, borderBottomWidth: BORDE_ELEGIDO, borderBottomColor: c.brand })
+  it('lleva el contorno grueso en el color del texto, sin relleno', () => {
+    expect(fila(true)).toMatchObject({ ...marcaDeContorno(c, true, c.surface), borderRadius: radii.contorno, borderBottomWidth: GROSOR_CONTORNO, borderBottomColor: c.text })
   })
 
   it('sin elegir queda como siempre: superficie y solo la línea de abajo', () => {
-    const e = fila(false)
-    expect(e).toMatchObject({ backgroundColor: c.surface, borderColor: 'transparent', borderBottomWidth: 1, borderBottomColor: c.border })
+    expect(fila(false)).toMatchObject({ ...marcaDeContorno(c, false, c.surface), borderBottomWidth: 1, borderBottomColor: c.border })
+    expect(fila(false).borderRadius).toBeUndefined()
   })
 
   it('elegirla no mueve el contenido', () => {

@@ -9,6 +9,7 @@ import type { CatalogoStockItem } from '@/libs/api-client'
 import { cantidadEnPresentacion, precioServidor, stockDeTarjeta, type LineaCarrito } from '../lib/carrito'
 import { mostrarNumero } from '../lib/linea'
 import { presentacionDe, rotuloPresentacion } from '../lib/presentacion'
+import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 
 interface ProductoCatalogoCardProps {
@@ -70,7 +71,7 @@ export const ProductoCatalogoCard = React.memo(function ProductoCatalogoCard({
           <Text testID={`fila-stock-${p.id}`} style={{ ...typeScale.detalleCompacto, color: c.textSecondary, flex: 1 }}>
             <Text style={{ color: sinStock && !padre ? c.danger : c.textSecondary }}>{estado}</Text>
             {enPedido && linea && !padre ? (
-              <>{'   '}<Text testID={`linea-resumen-${p.id}`} style={{ ...importe, color: c.text }}>
+              <>{'   '}<Text testID={`linea-resumen-${p.id}`} style={{ ...importe, ...pesoSemibold, color: c.accentText }}>
                 {`${mostrarNumero(linea.cantidad)} ${linea.cantidad === 1 ? 'unidad' : 'unidades'}`}
               </Text></>
             ) : verCantidades && !padre ? null : (

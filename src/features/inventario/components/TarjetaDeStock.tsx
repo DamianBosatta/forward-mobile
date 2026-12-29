@@ -19,7 +19,7 @@ export function FotoDeProducto({ imageUrl, alto }: { imageUrl?: string | null; a
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={{ height: alto, borderRadius: radii.cantidad, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+      style={{ height: alto, borderRadius: radii.entradaDeTexto, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
     >
       {foto ? <ExpoImage source={{ uri: foto }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={foto} /> : <Package size={28} color={c.textSecondary} strokeWidth={1.6} />}
     </View>
@@ -68,7 +68,7 @@ export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
       accessibilityLabel={`${item.producto}, disponible: ${disponible}${alerta ? ', en alerta de stock' : sinStock ? ', sin stock' : ''}`}
       onPress={() => onPress(item)}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaGrande, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
+      style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaPlana, overflow: 'hidden', backgroundColor: c.surface }}
     >
       <FotoDeProducto imageUrl={item.imageUrl} alto={72} />
       {/* flex 1: the identity absorbs the free height so every card's quantity block sits at the same bottom line */}
@@ -95,7 +95,7 @@ export function TarjetaDeLinea({ item, onPress, abierta, onAlternar }: TarjetaLi
   const c = useColors()
   const disponible = mostrarNumero(item.cantidadDisponible ?? 0)
   return (
-    <View style={{ flex: 1, minWidth: 0, borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, padding: space[3], gap: space[2] }}>
+    <View style={{ flex: 1, minWidth: 0, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, padding: space[3], gap: space[2] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.producto}, total en stock: ${disponible}`}
@@ -150,7 +150,7 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
   const c = useColors()
   const chip = chipDeFilaStock(item)
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radii.campo, borderWidth: 1, borderColor: c.border, paddingHorizontal: space[3] - 1 }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, paddingHorizontal: space[3] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.producto}, ${item.codigoPropio}`}

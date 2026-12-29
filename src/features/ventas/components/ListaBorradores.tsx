@@ -1,7 +1,8 @@
 import React, { memo, useCallback } from 'react'
-import { Alert, FlatList, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
+import { avisar } from '@/core/avisos/avisar'
 import { Button, Notice, useInsetInferior } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -36,7 +37,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onSeguir, onDescartar }: { 
   const c = useColors()
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
   const { titulo, subtitulo, total } = identidadDeBorrador(b)
-  const guardado = <Text style={secundario}>{`${b.cantidadLineas} ${b.cantidadLineas === 1 ? 'línea' : 'líneas'} · Guardado ${tituloDelDia(new Date(b.fechaModificacion)).toLowerCase()} ${horaDe(b.fechaModificacion)}`}</Text>
+  const guardado = <Text style={[secundario, { flexShrink: 1 }]}>{`${b.cantidadLineas} ${b.cantidadLineas === 1 ? 'línea' : 'líneas'} · Guardado ${tituloDelDia(new Date(b.fechaModificacion)).toLowerCase()} ${horaDe(b.fechaModificacion)}`}</Text>
   return (
     <View style={{ borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, padding: space[5], gap: space[3] }}>
       <PressableFx accessibilityRole="button" accessibilityHint="Retomar el borrador" onPress={() => onSeguir(b)} android_ripple={{ color: c.surfaceAlt }} style={{ minHeight: 48, gap: space[1] }}>
@@ -46,7 +47,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onSeguir, onDescartar }: { 
         {total === null ? guardado : (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
             {guardado}
-            <Text style={[typeScale.titulo, cifras, { color: c.text, textAlign: 'right' }]}>{total}</Text>
+            <Text style={[typeScale.titulo, cifras, { color: c.text, flexShrink: 0, textAlign: 'right' }]}>{total}</Text>
           </View>
         )}
       </PressableFx>
@@ -66,7 +67,7 @@ export function ListaBorradores({ borradores, cargando, error, sinConexion = fal
   const descartar = useDescartarBorradorVenta()
   const secundario = [typeScale.secundario, { color: c.textSecondary }]
 
-  const pedirDescarte = (b: BorradorVenta) => Alert.alert('¿Descartar este borrador?', textoDescartarBorrador(b), [
+  const pedirDescarte = (b: BorradorVenta) => avisar('¿Descartar este borrador?', textoDescartarBorrador(b), [
     { text: 'Volver', style: 'cancel' },
     { text: 'Descartar', style: 'destructive', onPress: () => descartar.mutate(b.id) },
   ])

@@ -3,13 +3,11 @@ import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { LucideIcon } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
-import { ALTO_BARRA_CON_CENTRO, DIAMETRO_NUEVA_VENTA } from './NuevaVentaCentral'
+import { AIRE_CON_CENTRO, ALTO_BARRA_CON_CENTRO, ALTO_PASTILLA, BASE_DEL_CIRCULO, DIAMETRO_NUEVA_VENTA } from './NuevaVentaCentral'
 import { PressableFx } from './PressableFx'
 
 /** Spec FWD `.tabbar`: pastilla de 66 flotando 16 a los lados. `aire`: distancia al borde inferior; con el círculo de 84 (sobresale 9) debe ser >= 9 para quedar dentro de la barra. */
-const ALTO_PASTILLA = 66
 const AIRE_BARRA = 10
-const AIRE_CON_CENTRO = 12
 /** Raya del activo: un trazo corto centrado, no el borde de toda la pastilla (con un solo ítem se leía como una franja de lado a lado). */
 const RAYA_ANCHO = 24
 
@@ -81,7 +79,7 @@ export function BottomBar({ items, activeKey, center }: BottomBarProps) {
         style={{ position: 'absolute', left: space[4], right: space[4], bottom: insets.bottom + aire, height: ALTO_PASTILLA, borderRadius: radii.pastilla, backgroundColor: colors.surface }}
       />
       <View
-        style={{ position: 'absolute', left: space[4], right: space[4], bottom: insets.bottom + aire - (altoFila - ALTO_PASTILLA) / 2, height: altoFila, flexDirection: 'row', alignItems: 'center' }}
+        style={{ position: 'absolute', left: space[4], right: space[4], bottom: insets.bottom + (center ? BASE_DEL_CIRCULO : AIRE_BARRA), height: altoFila, flexDirection: 'row', alignItems: 'center' }}
       >
         {center ? (
           <>

@@ -2,7 +2,7 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { CircleCheck, FileText } from 'lucide-react-native'
-import { BORDE_ELEGIDO, radii, themeColors, useThemeStore } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, marcaDePastilla, radii, themeColors, useThemeStore } from '@/libs/theme'
 import { BottomSheet, DocumentCard, Field, FilaDeAccion, FiltroChip, Notice, OptionCard, Stepper, StatusChip, TopBar } from '..'
 import { CalendarioAvisosTabs } from '../CalendarioAvisosTabs'
 
@@ -18,7 +18,7 @@ describe.each(['light', 'dark'] as const)('piezas compartidas en dirección C (%
     render(<Field label="Nombre" value="Ana" onChangeText={jest.fn()} />)
     const campo = () => estilo(screen.getByLabelText('Nombre'))
     const reposo = campo()
-    expect(reposo).toMatchObject({ borderWidth: 1, borderColor: c.borderStrong, borderRadius: radii.campo, backgroundColor: c.surface, height: 56 })
+    expect(reposo).toMatchObject({ borderWidth: 1, borderColor: c.borderStrong, borderRadius: radii.entradaDeTexto, backgroundColor: c.surface, height: 56 })
     fireEvent(screen.getByLabelText('Nombre'), 'focus')
     const foco = campo()
     expect(foco).toMatchObject({ borderWidth: 2, borderColor: c.text, height: 56 })
@@ -50,16 +50,16 @@ describe.each(['light', 'dark'] as const)('piezas compartidas en dirección C (%
     expect(estilo(screen.getByText('Entregado')).color).toBe(c.chip.entregado.text)
   })
 
-  it('CalendarioAvisosTabs: la vista elegida usa la marca de elegido y la insignia va en tinta', () => {
+  it('CalendarioAvisosTabs: la vista elegida usa la marca de elegido y la insignia va invertida', () => {
     render(<CalendarioAvisosTabs actual="avisos" sinLeer={3} onElegir={() => {}} />)
     const avisos = screen.getByRole('tab', { name: 'Avisos (3)' })
-    expect(estilo(avisos)).toMatchObject({ backgroundColor: c.brandSoft, borderColor: c.brand, borderWidth: BORDE_ELEGIDO })
-    expect(estilo(screen.getByRole('tab', { name: 'Calendario' }))).toMatchObject({ backgroundColor: 'transparent', borderColor: 'transparent', borderWidth: BORDE_ELEGIDO })
-    expect(estilo(screen.getByText('Avisos')).color).toBe(c.brandInk)
-    expect(estilo(screen.getByText('3')).color).toBe(c.surface)
+    expect(estilo(avisos)).toMatchObject(marcaDePastilla(c, true).caja)
+    expect(estilo(screen.getByRole('tab', { name: 'Calendario' }))).toMatchObject(marcaDePastilla(c, false).caja)
+    expect(estilo(screen.getByText('Avisos')).color).toBe(marcaDePastilla(c, true).texto)
+    expect(estilo(screen.getByText('3')).color).toBe(c.elegidoFill)
   })
 
-  it('las tarjetas llevan contorno fino', () => {
+  it('las tarjetas no llevan borde; la que se puede elegir reserva el contorno transparente', () => {
     render(
       <>
         <DocumentCard numero="1" vendedor="Ana" direccion="Calle 1" hora="10:00" importe={10} chip={null} onPress={jest.fn()} />
@@ -67,19 +67,21 @@ describe.each(['light', 'dark'] as const)('piezas compartidas en dirección C (%
         <OptionCard label="Retiro" selected={false} onPress={jest.fn()} />
       </>,
     )
-    for (const el of screen.getAllByRole('button')) expect(estilo(el)).toMatchObject({ borderWidth: 1, borderColor: c.border })
-    expect(estilo(screen.getByRole('radio'))).toMatchObject({ borderColor: c.border, borderWidth: BORDE_ELEGIDO })
+    const [documento, fila] = screen.getAllByRole('button')
+    expect(estilo(documento!)).toMatchObject(marcaDeContorno(c, false, c.surface))
+    expect(estilo(fila!).borderWidth ?? 0).toBe(0)
+    expect(estilo(screen.getByRole('radio'))).toMatchObject({ borderColor: 'transparent', borderWidth: GROSOR_CONTORNO })
   })
 
-  it('FiltroChip sin elegir: ficha blanca con contorno fino, del mismo grosor que elegida', () => {
+  it('FiltroChip sin elegir: pastilla gris sin contorno', () => {
     render(<FiltroChip label="Hoy" activo={false} onPress={jest.fn()} />)
-    expect(estilo(screen.getByRole('button', { name: 'Hoy' }))).toMatchObject({ backgroundColor: c.surface, borderColor: c.border, borderWidth: BORDE_ELEGIDO })
+    expect(estilo(screen.getByRole('button', { name: 'Hoy' }))).toMatchObject(marcaDePastilla(c, false).caja)
   })
 
   it('BottomSheet: radio de hoja y manija visible', () => {
     render(<BottomSheet visible onClose={jest.fn()} accessibilityLabel="Hoja">{null}</BottomSheet>)
     expect(estilo(screen.getByTestId('hoja-manija')).backgroundColor).toBe(c.surface3)
-    expect(estilo(screen.getByLabelText('Hoja'))).toMatchObject({ borderTopLeftRadius: radii.hoja })
+    expect(estilo(screen.getByLabelText('Hoja'))).toMatchObject({ borderTopLeftRadius: radii.hojaSuperior })
   })
 })
 

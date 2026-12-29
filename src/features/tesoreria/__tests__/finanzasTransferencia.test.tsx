@@ -5,7 +5,7 @@ import { fireEvent, screen, userEvent, within } from '@testing-library/react-nat
 import { Transferencia } from '../components/Transferencia'
 import { api } from '@/core/api/client'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
-import { fondoElegido, themeColors, useThemeStore } from '@/libs/theme'
+import { marcaDeContorno, themeColors, useThemeStore } from '@/libs/theme'
 
 /** Propuesta "Finanzas como venta", frames 10 a 13 (Transferencia). */
 
@@ -131,19 +131,19 @@ describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
   beforeEach(() => useThemeStore.setState({ mode: modo }))
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
 
-  it('la cuenta elegida lleva la marca de "elegido" y las demás no', async () => {
+  it('la cuenta elegida lleva contorno de elegido y las demás no', async () => {
     renderConQuery(<Transferencia onListo={jest.fn()} />)
     await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA)
     await userEvent.press(radio('Hacia', /^Banco Galicia/))
     // Elegida, la tarjeta se pliega: "Cambiar" vuelve a mostrar la lista.
     await userEvent.press(screen.getByRole('button', { name: /^Cambiar Hacia/ }))
 
-    expect(StyleSheet.flatten(radio('Hacia', /^Banco Galicia/).props.style)).toMatchObject(fondoElegido(c, true))
+    expect(StyleSheet.flatten(radio('Hacia', /^Banco Galicia/).props.style)).toMatchObject(marcaDeContorno(c, true))
     expect(StyleSheet.flatten(radio('Hacia', /^Caja de Emanuel/).props.style).borderColor).toBe('transparent')
-    expect(StyleSheet.flatten(within(radio('Hacia', /^Banco Galicia/)).getByText('Banco Galicia').props.style).color).toBe(c.brandInk)
+    expect(StyleSheet.flatten(within(radio('Hacia', /^Banco Galicia/)).getByText('Banco Galicia').props.style).color).toBe(c.text)
   })
 
-  it('el dibujo de "listo" va en verde de "bien", no en el teal de marca', async () => {
+  it('el dibujo de "listo" va en el verde de "hecho", no en el color de los botones', async () => {
     renderConQuery(<Transferencia onListo={jest.fn()} />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Transferencia' }, ESPERA))
     await userEvent.press(radio('Desde', /^Caja de Emanuel/))
@@ -152,6 +152,7 @@ describe.each(['light', 'dark'] as const)('dirección C en %s', (modo) => {
     await userEvent.press(screen.getByRole('button', { name: 'Registrar transferencia' }))
 
     const listo = await screen.findByTestId('listo-icono', { includeHiddenElements: true }, ESPERA)
-    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.aviso.exito.fondo)
+    expect(StyleSheet.flatten(listo.props.style).backgroundColor).toBe(c.hechoFill)
+    expect(listo.findAll((n) => n.props.color === c.onHecho).length).toBeGreaterThan(0)
   })
 })

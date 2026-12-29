@@ -7,7 +7,7 @@ import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosD
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
@@ -33,7 +33,8 @@ export const FILTRO_DEUDORES = 'deudores'
 /** Clientes (láminas Clientes y TabClientes): la cartera del vendedor, por dirección de entrega. */
 function ClientesScreen() {
   const c = useColors()
-  const espacioBajoLista = useEspacioBajoLaAccion('clientes', space[6] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('clientes')
+  const espacioBajoLista = space[6] + useInsetInferior()
   const router = useRouter()
   const menu = useMenuLeading()
   const { width } = useResponsive()
@@ -147,8 +148,7 @@ function ClientesScreen() {
           />
         }
       />
-      {/* En teléfono "Nuevo cliente" es el "+" central de la barra inferior; en tablet va acá, con etiqueta. */}
-      <AccionPrincipalFab seccion="clientes" />
+      {/* "Nuevo cliente" no va sobre la lista: en teléfono es el "+" central de la barra inferior; en tablet, al lado del título. */}
     </View>
   )
 
@@ -172,6 +172,7 @@ function ClientesScreen() {
         title="Clientes"
         subtitle={verDeudores ? 'Deudores' : 'Mi cartera'}
         leading={menu}
+        accion={accionEnBarra}
       />
       {dosPaneles ? null : encabezado}
 

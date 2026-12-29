@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronRight, type LucideIcon } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, space, typeScale, useColors } from '@/libs/theme'
+import { GROSOR_CONTORNO, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 
 interface FilaDeSocioProps {
   /** Línea 1: lo que identifica al socio (dirección en clientes, razón social en proveedores). */
@@ -36,13 +36,14 @@ export function FilaDeSocio({ titulo, derecha, linea2, extra, accion, accessibil
         gap: space[3],
         minHeight: 68,
         // Elegida: contorno en los cuatro lados; el relleno descuenta el borde para que nada se mueva.
-        ...fondoElegido(c, seleccionado, c.surface),
-        borderBottomWidth: seleccionado ? BORDE_ELEGIDO : 1,
-        borderBottomColor: seleccionado ? c.brand : c.border,
-        paddingTop: space[3] - BORDE_ELEGIDO,
-        paddingBottom: space[3] + 1 - (seleccionado ? BORDE_ELEGIDO : 1),
-        paddingLeft: space[4] - BORDE_ELEGIDO,
-        paddingRight: space[2] - BORDE_ELEGIDO,
+        ...marcaDeContorno(c, seleccionado, c.surface),
+        ...(seleccionado ? { borderRadius: radii.contorno } : null),
+        borderBottomWidth: seleccionado ? GROSOR_CONTORNO : 1,
+        borderBottomColor: seleccionado ? c.text : c.border,
+        paddingTop: space[3] - GROSOR_CONTORNO,
+        paddingBottom: space[3] + 1 - (seleccionado ? GROSOR_CONTORNO : 1),
+        paddingLeft: space[4] - GROSOR_CONTORNO,
+        paddingRight: space[2] - GROSOR_CONTORNO,
   } as const
   const contenido = (
     <>

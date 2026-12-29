@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import { StatusBar } from 'expo-status-bar'
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
@@ -148,6 +149,8 @@ export function CamaraChofer({ visible, titulo, subtitulo, guia, ayudaPreview = 
           ) : null}
         </View>
         {contenido}
+        {/* Dark panel in both themes: light system icons while it is open; unmounting restores the app style. */}
+        <StatusBar style="light" />
       </View>
       )}
     </Modal>

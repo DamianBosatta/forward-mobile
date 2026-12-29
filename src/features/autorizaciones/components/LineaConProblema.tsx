@@ -69,7 +69,7 @@ export function LineaConProblema({ linea, subtotal, children }: Props) {
   return (
     <View
       testID={`linea-con-problema-${d.id}`}
-      style={{ gap: space[2], paddingVertical: space[3], paddingHorizontal: space[4], borderLeftWidth: 5, borderLeftColor: franja, borderRadius: radii.fila, backgroundColor: tono.bg }}
+      style={{ gap: space[2], paddingVertical: space[3], paddingHorizontal: space[4], borderLeftWidth: 5, borderLeftColor: franja, borderRadius: radii.tarjetaPlana, backgroundColor: tono.bg }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space[2] }}>
         <View style={{ flex: 1 }}><ProductoIdentidad nombre={d.productoNombre} marca={d.marca} codigo={d.codigoPropio} estiloNombre={typeScale.secundario} /></View>

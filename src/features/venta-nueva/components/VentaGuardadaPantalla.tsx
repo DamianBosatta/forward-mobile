@@ -80,7 +80,7 @@ export function VentaGuardadaPantalla({ id, mensaje }: Props) {
     <View testID="venta-guardada" style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar title="Venta guardada" />
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], gap: space[4] }}>
-        <View testID="venta-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: space[2] }}>
+        <View testID="venta-guardada-resumen" style={{ padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, gap: space[2] }}>
           <View style={{ gap: space[1], paddingBottom: space[2] }}>
             <TildeDeExito testID="venta-guardada-marca" />
             <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, marginTop: space[2] }}>

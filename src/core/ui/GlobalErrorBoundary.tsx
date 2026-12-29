@@ -2,7 +2,7 @@ import React from 'react'
 import { View, Text, StyleSheet, ScrollView, Platform, BackHandler, TouchableOpacity } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import { maxFontScale, useColors, typeScale } from '@/libs/theme'
+import { maxFontScale, radii, useColors, typeScale } from '@/libs/theme'
 import { LogoForward } from './fw/LogoForward'
 import { AlertOctagon, RefreshCcw, Home, LogOut, ChevronLeft } from 'lucide-react-native'
 import { safeHaptics } from '@/core/utils/haptics'
@@ -60,7 +60,7 @@ export function GlobalErrorBoundary({ error, retry }: GlobalErrorBoundaryProps) 
             <Text style={[styles.brandText, { color: colors.text }]}>FORWARD</Text>
           </View>
 
-          <View style={[styles.mainCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.mainCard, { backgroundColor: colors.surface }]}>
             <View style={[styles.iconContainer, { backgroundColor: colors.danger + '20' }]}>
               <AlertOctagon size={48} color={colors.danger} strokeWidth={2.5} />
             </View>
@@ -70,7 +70,7 @@ export function GlobalErrorBoundary({ error, retry }: GlobalErrorBoundaryProps) 
               La aplicación ha detectado un error crítico. Podés intentar reanudar el módulo o volver al panel principal.
             </Text>
 
-            <View style={[styles.errorBox, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
+            <View style={[styles.errorBox, { backgroundColor: colors.surfaceAlt }]}>
               <ScrollView style={{ maxHeight: 100 }} showsVerticalScrollIndicator={false}>
                 <Text style={[styles.errorMessage, { color: colors.text }]}>El detalle quedó registrado para el equipo.</Text>
               </ScrollView>
@@ -79,7 +79,7 @@ export function GlobalErrorBoundary({ error, retry }: GlobalErrorBoundaryProps) 
             <View style={styles.actions}>
               <TouchableOpacity onPress={handleRetry} activeOpacity={0.8}>
                 <LinearGradient
-                  colors={[colors.primary, colors.primaryHover]}
+                  colors={[colors.primary, colors.primary]}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   style={styles.primaryBtn}
                 >
@@ -91,7 +91,7 @@ export function GlobalErrorBoundary({ error, retry }: GlobalErrorBoundaryProps) 
               <View style={styles.secondaryActions}>
                 <TouchableOpacity 
                   onPress={handleGoHome}
-                  style={[styles.secondaryBtn, { backgroundColor: colors.surface2, borderColor: colors.border }]}
+                  style={[styles.secondaryBtn, { backgroundColor: colors.surfaceAlt }]}
                 >
                   <Home size={18} color={colors.text} />
                   <Text style={[styles.secondaryBtnText, { color: colors.text }]} maxFontSizeMultiplier={maxFontScale}>INICIO</Text>
@@ -100,7 +100,7 @@ export function GlobalErrorBoundary({ error, retry }: GlobalErrorBoundaryProps) 
                 {Platform.OS === 'android' && (
                   <TouchableOpacity 
                     onPress={handleExit}
-                    style={[styles.secondaryBtn, { backgroundColor: colors.surface2, borderColor: colors.border }]}
+                    style={[styles.secondaryBtn, { backgroundColor: colors.surfaceAlt }]}
                   >
                     <LogOut size={18} color={colors.danger} />
                     <Text style={[styles.secondaryBtnText, { color: colors.danger }]} maxFontSizeMultiplier={maxFontScale}>SALIR</Text>
@@ -124,17 +124,17 @@ const styles = StyleSheet.create({
   content: { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' },
   header: { alignItems: 'center', marginBottom: 40, gap: 12 },
   brandText: { ...typeScale.titulo, letterSpacing: 6 },
-  mainCard: { width: '100%', borderRadius: 32, padding: 32, borderWidth: 1, alignItems: 'center' },
+  mainCard: { width: '100%', borderRadius: radii.tarjetaPlana, padding: 32, alignItems: 'center' },
   iconContainer: { width: 90, height: 90, borderRadius: 45, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   title: { ...typeScale.titulo, marginBottom: 12, letterSpacing: -0.5 },
   subtitle: { ...typeScale.secundario, textAlign: 'center', marginBottom: 32 },
-  errorBox: { width: '100%', padding: 16, borderRadius: 16, marginBottom: 32, borderWidth: 1 },
+  errorBox: { width: '100%', padding: 16, borderRadius: radii.tarjetaPlana, marginBottom: 32 },
   errorMessage: { ...typeScale.secundario },
   actions: { width: '100%', gap: 12 },
-  primaryBtn: { height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  primaryBtn: { height: 56, borderRadius: radii.botonRecto, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   primaryBtnText: { ...typeScale.etiqueta, letterSpacing: 1 },
   secondaryActions: { flexDirection: 'row', gap: 12 },
-  secondaryBtn: { flex: 1, height: 50, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1 },
+  secondaryBtn: { flex: 1, height: 50, borderRadius: radii.botonRecto, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   secondaryBtnText: { ...typeScale.etiqueta, letterSpacing: 0.5 },
   footerText: { marginTop: 40, ...typeScale.etiqueta, textAlign: 'center', opacity: 0.5 }
 })

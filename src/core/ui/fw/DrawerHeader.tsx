@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { fondoElegido, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { marcaDeMenu, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 
 interface Props {
   iniciales: string
@@ -17,8 +17,8 @@ export function DrawerHeader({ iniciales, nombre, rol, oscuro = false, insetSupe
   const c = useColors()
   return (
     <View style={{ paddingTop: insetSuperior + space[4], paddingBottom: space[2], paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-      <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, ...fondoElegido(c, true), alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{iniciales}</Text>
+      <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, ...marcaDeMenu(c, true), alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{iniciales}</Text>
       </View>
       {/* Tablet: a 42-character name needs three lines in the wider type; the phone drawer keeps two. */}
       <View style={{ flex: 1, minWidth: 0 }}>

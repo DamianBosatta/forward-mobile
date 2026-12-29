@@ -1,7 +1,8 @@
 import React from 'react'
 import { render, screen, userEvent } from '@testing-library/react-native'
 import { ArrowLeftRight } from 'lucide-react-native'
-import { useThemeStore } from '@/libs/theme'
+import { radii, themeColors, useThemeStore } from '@/libs/theme'
+import { TEMAS, conTema, estilo } from '../__testing__/tema'
 import { FilaDeAccion } from '..'
 
 beforeEach(() => {
@@ -25,5 +26,16 @@ describe('FilaDeAccion', () => {
     expect(fila.props.accessibilityState.disabled).toBe(true)
     await userEvent.press(fila)
     expect(onPress).not.toHaveBeenCalled()
+  })
+})
+
+describe.each(TEMAS)('FilaDeAccion, tarjeta plana (%s)', (tema) => {
+  beforeEach(() => conTema(tema))
+
+  it('suelta es una tarjeta sin borde', () => {
+    render(<FilaDeAccion icon={ArrowLeftRight} title="Transferencia" onPress={jest.fn()} />)
+    const e = estilo(screen.getByRole('button'))
+    expect(e).toMatchObject({ borderRadius: radii.tarjetaPlana, backgroundColor: themeColors[tema].surface })
+    expect(e.borderWidth).toBeUndefined()
   })
 })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react-native'
-import { BORDE_ELEGIDO, fondoElegido, importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, importe, marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Casilla } from '@/core/ui/fw'
 import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
@@ -28,9 +28,10 @@ const VISTAS = [
 export function SelectorDeVista({ vista, onCambiar }: { vista: VistaDeStock; onCambiar: (v: VistaDeStock) => void }) {
   const c = useColors()
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Cambiar vista de stock" style={{ flexDirection: 'row', gap: space[1], padding: space[1], borderRadius: radii.segmento, backgroundColor: c.surfaceAlt }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Cambiar vista de stock" style={{ flexDirection: 'row', gap: space[2] }}>
       {VISTAS.map(({ valor, label, Icono }) => {
         const elegido = vista === valor
+        const marca = marcaDePastilla(c, elegido)
         return (
           <Pressable
             key={valor}
@@ -41,9 +42,9 @@ export function SelectorDeVista({ vista, onCambiar }: { vista: VistaDeStock; onC
               if (!elegido) onCambiar(valor)
             }}
             android_ripple={{ color: c.border }}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.segmentoInterno, ...fondoElegido(c, elegido) }}
+            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pastilla, ...marca.caja }}
           >
-            <Icono size={20} color={elegido ? c.brandInk : c.textSecondary} />
+            <Icono size={20} color={marca.texto} />
           </Pressable>
         )
       })}
@@ -56,7 +57,7 @@ export function BotonFiltros({ filtros, onPress }: { filtros: FiltrosDeStock; on
   const c = useColors()
   const n = contarFiltros(filtros)
   const label = textoBotonFiltros(n)
-  const activo = n > 0
+  const marca = marcaDePastilla(c, n > 0)
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,18 +65,17 @@ export function BotonFiltros({ filtros, onPress }: { filtros: FiltrosDeStock; on
       onPress={onPress}
       android_ripple={{ color: c.border }}
       style={{
-        minHeight: 44,
+        minHeight: ALTO_DE_PASTILLA,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[2],
-        paddingHorizontal: space[4] - BORDE_ELEGIDO,
-        borderRadius: radii.boton,
-        ...fondoElegido(c, activo, c.surface),
-        ...(activo ? null : { borderColor: c.border }),
+        paddingHorizontal: space[4],
+        borderRadius: radii.pastilla,
+        ...marca.caja,
       }}
     >
-      <SlidersHorizontal size={18} color={activo ? c.brandInk : c.text} />
-      <Text style={[typeScale.cuerpoDestacado, { color: activo ? c.brandInk : c.text }]}>{label}</Text>
+      <SlidersHorizontal size={18} color={marca.texto} />
+      <Text style={[typeScale.cuerpoDestacado, { color: marca.texto }]}>{label}</Text>
     </Pressable>
   )
 }

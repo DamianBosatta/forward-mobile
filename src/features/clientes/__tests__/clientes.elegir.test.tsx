@@ -24,9 +24,10 @@ beforeEach(() => {
   get.mockResolvedValue(pagina([clienteDeLista()], 1))
 })
 
-it('el buscador es un rectángulo redondeado con el borde de los campos', () => {
+it('el buscador es una pastilla gris sin borde', () => {
   renderConQuery(hoja())
-  expect(cajaDe(screen.getByLabelText('Buscar cliente'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors.light.borderStrong })
+  expect(cajaDe(screen.getByLabelText('Buscar cliente'))).toMatchObject({ borderRadius: radii.pastilla, backgroundColor: themeColors.light.surfaceAlt })
+  expect(cajaDe(screen.getByLabelText('Buscar cliente')).borderWidth ?? 0).toBe(0)
 })
 
 it('devuelve el cliente elegido y el tipo de documento', async () => {

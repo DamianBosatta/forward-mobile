@@ -32,7 +32,7 @@ function VerMas({ expandida, ocultos, onPress }: { expandida: boolean; ocultos: 
       accessibilityState={{ expanded: expandida }}
       onPress={onPress}
       android_ripple={{ color: c.surfaceAlt }}
-      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.fila, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
+      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radii.tarjetaPlana, borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong }}
     >
       <Icono size={20} color={c.brandInk} />
       <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.cuerpoDestacado, { color: c.brandInk }]}>{label}</Text>
@@ -146,7 +146,7 @@ export function BandejaAvisos() {
                   disabled={descartar.isPending}
                   onPress={() => descartarTodas(avisos.length, !!q.hasNextPage)}
                   android_ripple={{ color: c.surfaceAlt }}
-                  style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], marginRight: -space[2], borderRadius: radii.fila }}
+                  style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[2], marginRight: -space[2], borderRadius: radii.botonRecto }}
                 >
                   <CheckCheck size={18} color={c.brandInk} />
                   <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Descartar todas</Text>

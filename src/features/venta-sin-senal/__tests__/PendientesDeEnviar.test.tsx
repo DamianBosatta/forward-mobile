@@ -34,6 +34,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 
 import NetInfo from '@react-native-community/netinfo'
 import { cambiarEstado, encolarVenta, leerCola } from '../lib/cola'
+import * as envio from '../lib/enviar'
+import * as invalidaciones from '@/libs/api-client/invalidaciones'
 import { avisoDeTope } from '@/core/utils/colasSinSenal'
 import { PendientesDeEnviar } from '../components/PendientesDeEnviar'
 
@@ -48,6 +50,12 @@ const catalogo = (disponible: number) => mockGet.mockResolvedValue({ items: [pro
 beforeEach(() => { mockDisco.clear(); mockPush.mockReset(); mockGet.mockReset(); catalogo(50); mockHub.cantidades = true; mockHub.oyentes.clear(); useAuthStore.setState({ user: { id: 'u1' } as never }) })
 
 it('sin ventas en el teléfono no dibuja nada', () => {
+  expect(montar().toJSON()).toBeNull()
+})
+
+it('con solo ventas ya enviadas no dibuja nada', () => {
+  encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
+  cambiarEstado('u1', 'mobile-p1', { tipo: 'enviada', ventaId: 'v9', codigo: 'A1', estado: null })
   expect(montar().toJSON()).toBeNull()
 })
 
@@ -69,6 +77,25 @@ it('RED-05: una venta detenida por el tope muestra el aviso y «Enviar ahora» l
   expect(leerCola('u1')[0].alta.claveIdempotencia).toBe('mobile-p1')
 })
 
+it.each([
+  ['completa', 'u1', 1],
+  ['vacia', 'u1', 0],
+  ['sinSenal', 'u1', 0],
+  ['completa', 'otro', 0],
+] as const)('«Enviar ahora» con la ronda %s y al terminar el usuario %s refresca lo de ventas %i veces', async (resultado, alTerminar, veces) => {
+  let terminar!: (r: envio.ResultadoRonda) => void
+  const ronda = jest.spyOn(envio, 'enviarPendientes').mockReturnValue(new Promise((r) => { terminar = r }))
+  const invalidar = jest.spyOn(invalidaciones, 'invalidarPorCambioDeVenta').mockResolvedValue(undefined as never)
+  encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
+  montar()
+  fireEvent.press(screen.getByText('Enviar ahora'))
+  act(() => useAuthStore.setState({ user: { id: alTerminar } as never }))
+  await act(async () => { terminar(resultado) })
+  expect(invalidar).toHaveBeenCalledTimes(veces)
+  invalidar.mockRestore()
+  ronda.mockRestore()
+})
+
 it('no muestra las ventas de otro usuario', () => {
   encolarVenta('otro', { alta, cliente: {}, visto: { total: 600, precios: { p1: 100 } } })
   expect(montar().toJSON()).toBeNull()
@@ -77,6 +104,8 @@ it('no muestra las ventas de otro usuario', () => {
 it('tocar una venta ya enviada abre su detalle', () => {
   encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
   cambiarEstado('u1', 'mobile-p1', { tipo: 'enviada', ventaId: 'v9', codigo: 'A1', estado: null })
+  // El bloque solo se ve con algo pendiente: otra venta que todavía espera.
+  encolarVenta('u1', { alta: { ...alta, claveIdempotencia: 'mobile-p2' }, cliente: { razonSocial: 'Kiosco Beto' } as never, visto: { total: 600, precios: { p1: 100 } } })
   montar()
   fireEvent.press(screen.getByText(/Almac/))
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/v9')

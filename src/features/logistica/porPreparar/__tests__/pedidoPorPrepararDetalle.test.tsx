@@ -21,6 +21,8 @@ const pedido = {
 
 const permisos = (...p: { module: string; canRead?: boolean }[]) =>
   useAuthStore.setState({ user: { id: 'u9', username: 'ramiro', roles: [], depositoId: 'd1', permissions: p } } as never)
+const AVISO_VIEJO = 'Solo para ver cómo va. Preparar y armar la ruta se hace en la web.'
+const AVISO_UNICO = 'Solo para ver cómo va. Los productos se ven en la web, y ahí también se prepara y se arma la ruta.'
 const urls = () => mockGet.mock.calls.map(([u]) => String(u))
 
 function pintar() {
@@ -48,10 +50,23 @@ describe.each(Object.keys(themeColors) as Array<keyof typeof themeColors>)('Pedi
     expect(urls().some((u) => u.includes('/Ventas/'))).toBe(false)
   })
 
+  it('without MOD_VENTAS:Read shows one notice that says both things', () => {
+    permisos({ module: 'MOD_VIAJES', canRead: true })
+    pintar()
+    expect(screen.getAllByText(/en la web/)).toHaveLength(1)
+    expect(screen.getByText(AVISO_UNICO)).toBeTruthy()
+    expect(screen.queryByText(AVISO_VIEJO)).toBeNull()
+    expect(screen.queryByText('Los productos de este pedido se ven en la web.')).toBeNull()
+  })
+
   it('keeps requesting the venta and shows lines and observations with MOD_VENTAS:Read', async () => {
     permisos({ module: 'MOD_VENTAS', canRead: true })
     pintar()
     await waitFor(() => expect(screen.getByText('Dejar en portería.')).toBeTruthy())
+    expect(screen.getByText('Lavandina Ayudín Clásica 2 L')).toBeTruthy()
+    expect(screen.getByText(AVISO_VIEJO)).toBeTruthy()
+    expect(screen.queryByText(AVISO_UNICO)).toBeNull()
+    expect(screen.getAllByText(/en la web/)).toHaveLength(1)
     expect(urls().filter((u) => u.endsWith('/Ventas/v1'))).toHaveLength(1)
   })
 

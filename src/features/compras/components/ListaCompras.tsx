@@ -3,7 +3,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
+  Button, DocumentCard, MontoProtagonista, CampoBuscador, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -11,7 +11,7 @@ import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
-import { BORDE_ELEGIDO, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import type { CompraDtoList } from '@/libs/api-client'
 import type { BorradorCompra } from '@/libs/api-client/compras'
@@ -20,7 +20,7 @@ import { useComprasList, type PeriodoCompras, type PestanaCompras } from '../hoo
 import { fechaHoraTexto, llegaTexto } from '../lib/fecha'
 import type { EstadoCompraRuta } from '@/features/listas/lib/filtroDeRuta'
 import { numeroDeCompra } from '../lib/numero'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 
 const PESTANAS: SegmentedOption<PestanaCompras>[] = [
   { value: 'pendientes', label: 'Pendientes' },
@@ -50,11 +50,8 @@ const productos = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 const FilaCompra = memo(function FilaCompra({ x, onAbrir, elegida }: { x: CompraDtoList; onAbrir: (id: string) => void; elegida: boolean }) {
   const c = useColors()
   return (
-    // MC-25: en tablet la compra abierta se marca con un aro de la marca; sin elegir, el aro es transparente y el alto no cambia.
-    <View
-      testID={elegida ? 'fila-elegida' : undefined}
-      style={{ marginBottom: space[3], borderWidth: BORDE_ELEGIDO, borderRadius: radii.fila, borderColor: elegida ? c.brand : 'transparent' }}
-    >
+    // MC-25: en tablet la compra abierta queda marcada; el contorno lo dibuja la tarjeta (`seleccionado`).
+    <View testID={elegida ? 'fila-elegida' : undefined} style={{ marginBottom: space[3] }}>
       <DocumentCard
         plano
         numero={numeroDeCompra(x)}
@@ -83,7 +80,7 @@ const FilaBorrador = memo(function FilaBorrador({ b, onAbrir }: { b: BorradorCom
       accessibilityLabel={`${b.proveedorNombre}, ${pie}`}
       onPress={() => onAbrir(b.id)}
       android_ripple={{ color: c.surface2 }}
-      style={{ minHeight: 44, padding: space[5], borderRadius: radii.fila, backgroundColor: c.surface, gap: space[1], overflow: 'hidden' }}
+      style={{ minHeight: 44, padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, gap: space[1], overflow: 'hidden' }}
     >
       <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>{b.proveedorNombre}</Text>
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{pie}</Text>
@@ -100,7 +97,8 @@ interface Props {
 
 /** Lista de compras con el formato nuevo (láminas Compras y TabCompras). */
 export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
-  const espacioBajoLista = useEspacioBajoLaAccion('compras', space[6] + useInsetInferior())
+  const accionEnBarra = useAccionEnBarra('compras')
+  const espacioBajoLista = space[6] + useInsetInferior()
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -136,7 +134,11 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   const filtros = (
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
-      <Field label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} autoCorrect={false} />
+      <View style={{ gap: space[1] }}>
+        {/* El buscador compartido no dibuja rótulo; va acá, como el de los demás campos. */}
+        <Text style={secundario}>Buscar</Text>
+        <CampoBuscador label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} style={{ minHeight: 56 }} />
+      </View>
       <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Fecha</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
         {PERIODOS.map((p) => <FiltroChip key={p.value} label={p.label} activo={p.value === l.periodo} onPress={() => l.setPeriodo(p.value)} />)}
@@ -153,7 +155,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
         </ScrollView>
       ) : null}
       {l.tarjeta ? (
-        <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+        <View testID="totales-lista" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{l.tarjeta.rotulo}</Text>
             <MontoProtagonista color={c.text}>{l.tarjeta.importe}</MontoProtagonista>
@@ -162,7 +164,7 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
         </View>
       ) : l.resumenCargando ? (
         // MC-11: reserva el lugar de la tarjeta de totales para que la lista no salte cuando llegan los datos.
-        <View testID="totales-cargando" style={{ height: 96, borderRadius: radii.tarjetaGrande, backgroundColor: c.surface2 }} />
+        <View testID="totales-cargando" style={{ height: 96, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface2 }} />
       ) : null}
       {l.contador ? <Text style={[typeScale.secundario, { color: c.text }]}>{l.contador}</Text> : null}
       {l.resumenTexto ? <Text style={secundario}>{l.resumenTexto}</Text> : null}
@@ -237,15 +239,13 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title="Compras" leading={leading} />
+      <TopBar title="Compras" leading={leading} accion={accionEnBarra} />
       {isTabletLandscape ? null : selector}
       <TwoPane
         list={
           <View style={{ flex: 1 }}>
             {isTabletLandscape ? selector : null}
             {l.pestana === 'borradores' ? listaBorradores : listaCompras}
-            {/* En teléfono "Nueva compra" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá, en el panel de la lista. */}
-            <AccionPrincipalFab seccion="compras" />
           </View>
         }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}

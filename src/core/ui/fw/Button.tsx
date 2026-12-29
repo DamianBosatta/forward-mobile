@@ -8,15 +8,16 @@ import { marcaDeHecho } from './marcaDeHecho'
 /**
  * `listo`: la acción que cierra un trabajo terminado (verde de "bien", `marcaDeHecho`). `peligroContorno`:
  * destructivo que no compite con nada, con el texto en rojo; el sólido queda para confirmar. `peligroContornoNeutro`: el mismo contorno
- * de peligro pero con el texto normal (decisión del dueño: "Cerrar sesión" en texto normal).
+ * de peligro pero con el texto normal (decisión del dueño: "Cerrar sesión" en texto normal). `peligro`: el único
+ * destructivo lleno, en hojas y ventanas, rojo pleno con texto blanco (maqueta 06).
  */
 export type ButtonVariant = 'primario' | 'secundario' | 'peligro' | 'peligroContorno' | 'peligroContornoNeutro' | 'listo'
 /**
- * `md` 48 (el alto de siempre, filas y diálogos), `lg` 64 (el botón principal de ancho completo del pie, spec FWD §4)
+ * `md` 56 (filas y diálogos), `lg` 64 (el botón principal de ancho completo del pie, spec FWD §4)
  * y `xl` 72 con texto 19 (la consola del chofer: se lee al sol, con una mano).
  */
 export type ButtonSize = 'md' | 'lg' | 'xl'
-const ALTO: Record<ButtonSize, number> = { md: 48, lg: 64, xl: 72 }
+const ALTO: Record<ButtonSize, number> = { md: 56, lg: 64, xl: 72 }
 
 interface ButtonProps {
   label: string
@@ -33,13 +34,13 @@ interface ButtonProps {
   testID?: string
 }
 
-/** Dirección C: el contorno lo llevan el secundario (1 px) y los destructivos suaves (2 px). `ondas`: color del ripple. */
+/** Contorno (2 px) solo en los destructivos suaves; el secundario va con relleno gris. `ondas`: color del ripple. */
 function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   if (inactivo) return { fondo: c.surfaceAlt, texto: c.textMuted, borde: null, ondas: c.border }
-  if (variant === 'peligro') return { fondo: c.dangerFill, texto: c.onState, borde: null, ondas: c.ink }
+  if (variant === 'peligro') return { fondo: c.dangerStrong, texto: c.onDangerStrong, borde: null, ondas: c.onDangerStrong }
   if (variant === 'peligroContorno') return { fondo: c.surface, texto: c.chip.anulado.text, borde: c.chip.anulado.text, ondas: c.border }
   if (variant === 'peligroContornoNeutro') return { fondo: 'transparent', texto: c.text, borde: c.dangerFill, ondas: c.surfaceAlt }
-  if (variant === 'secundario') return { fondo: c.surface, texto: c.text, borde: c.borderStrong, ondas: c.surfaceAlt }
+  if (variant === 'secundario') return { fondo: c.surfaceAlt, texto: c.text, borde: null, ondas: c.border }
   if (variant === 'listo') {
     const { fondo, tinta } = marcaDeHecho(c)
     return { fondo, texto: tinta, borde: null, ondas: tinta }
@@ -47,7 +48,7 @@ function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   return { fondo: c.primaryBg, texto: c.primaryFg, borde: null, ondas: c.primaryFg }
 }
 
-/** Botón FWD: rectángulo redondeado de 48 de alto (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
+/** Botón FWD: rectángulo redondeado de 56 de alto como mínimo (`lg` 64, `xl` 72), texto 800. Presionado: escala 0.95 (PressableFx). */
 export function Button({
   label,
   onPress,
@@ -82,10 +83,12 @@ export function Button({
       // ripple nativo.
       android_ripple={inactivo ? undefined : { color: p.ondas }}
       style={{
-        height: ALTO[size],
+        // Minimum, not fixed: a label on two lines or a large system font grows the button instead of being clipped.
+        minHeight: ALTO[size],
+        paddingVertical: space[2],
         paddingHorizontal: space[6],
-        borderRadius: radii.boton,
-        ...(p.borde ? { borderWidth: variant === 'secundario' ? 1 : 2, borderColor: p.borde } : null),
+        borderRadius: radii.botonRecto,
+        ...(p.borde ? { borderWidth: 2, borderColor: p.borde } : null),
         backgroundColor: p.fondo,
         alignItems: 'center',
         justifyContent: 'center',

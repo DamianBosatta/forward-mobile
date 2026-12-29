@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { render, screen, userEvent, fireEvent } from '@testing-library/react-native'
-import { themeColors } from '@/libs/theme'
+import { marcaDePastilla, themeColors } from '@/libs/theme'
 import { Button, Field, Segmented } from '../index'
 import { TEMAS, conTema, estilo } from '../__testing__/tema'
 
@@ -45,8 +45,8 @@ describe('Button', () => {
     )
     const pares: [string, string, string][] = [
       ['P', c.primaryBg, c.primaryFg],
-      ['S', c.surface, c.text],
-      ['D', c.dangerFill, c.onState],
+      ['S', c.surfaceAlt, c.text],
+      ['D', c.dangerStrong, c.onDangerStrong],
       ['X', c.surfaceAlt, c.textMuted],
     ]
     for (const [label, fondo, texto] of pares) {
@@ -138,12 +138,12 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenCalledWith('expreso')
   })
 
-  it.each(TEMAS)('tema %s: segmentos de 44 px y el elegido con relleno suave y contorno', (tema) => {
+  it.each(TEMAS)('tema %s: segmentos de 48 px y el elegido con relleno invertido, sin contorno', (tema) => {
     conTema(tema)
     render(<Segmented accessibilityLabel="Entrega" options={[...OPCIONES]} value="retiro" onChange={jest.fn()} />)
     for (const radio of screen.getAllByRole('radio')) {
-      expect(estilo(radio).minHeight).toBeGreaterThanOrEqual(44)
+      expect(estilo(radio).minHeight).toBeGreaterThanOrEqual(48)
     }
-    expect(estilo(screen.getByRole('radio', { name: 'Retiro' }))).toMatchObject({ backgroundColor: themeColors[tema].brandSoft, borderColor: themeColors[tema].brand })
+    expect(estilo(screen.getByRole('radio', { name: 'Retiro' }))).toMatchObject(marcaDePastilla(themeColors[tema], true).caja)
   })
 })

@@ -22,9 +22,10 @@ describe.each(['light', 'dark'] as const)('CatalogoVenta con el teclado de la b�
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
   const campo = () => screen.getByLabelText('Producto, marca o código')
 
-  it('el buscador es un rectángulo redondeado con el borde de los campos', () => {
+  it('el buscador es una pastilla de relleno gris, sin borde', () => {
     render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={jest.fn()} />)
-    expect(cajaDe(screen.getByLabelText('Producto, marca o código'))).toMatchObject({ borderRadius: radii.campo, borderWidth: 1, borderColor: themeColors[modo].borderStrong })
+    expect(cajaDe(screen.getByLabelText('Producto, marca o código'))).toMatchObject({ borderRadius: radii.pastilla, backgroundColor: themeColors[modo].surfaceAlt })
+    expect(cajaDe(screen.getByLabelText('Producto, marca o código')).borderWidth).toBeUndefined()
   })
 
   it('avisa cuando el foco entra y sale del buscador', () => {

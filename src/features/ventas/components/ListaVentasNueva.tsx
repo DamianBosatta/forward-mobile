@@ -1,14 +1,15 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, SectionList, Text, View } from 'react-native'
+import { ActivityIndicator, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, Entrada, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
+  Button, DocumentCard, Entrada, MontoProtagonista, Notice, Segmented, TopBar, TwoPane, chipForEstado, formatImporte, useMenuLeading,
   type SegmentedOption, useInsetInferior, StatusChip } from '@/core/ui/fw'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
+import { avisar } from '@/core/avisos/avisar'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDeConsulta, FILAS_CARGANDO } from '@/core/ui/estados'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
-import { importe as cifras, radii, space, typeScale, useColors } from '@/libs/theme'
+import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import type { Venta } from '@/libs/api-client'
 import type { BorradorVenta } from '@/libs/api-client/ventas'
@@ -17,7 +18,7 @@ import { agruparPorDia, entregaDe, horaDe } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ListaBorradores } from './ListaBorradores'
-import { AccionPrincipalFab, useEspacioBajoLaAccion } from '@/src/components/layout/AccionPrincipalFab'
+import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
@@ -71,10 +72,12 @@ interface Props {
   detalle: (id: string, cerrar: () => void) => React.ReactNode
   /** El filtro con que la abrió una fila de Inicio. */
   filtroDeRuta?: FiltroVentasRuta | null
+  /** Lo que la ruta pone arriba de los filtros, en las listas de pedidos y presupuestos; se desplaza con ellas. */
+  encabezado?: React.ReactNode
 }
 
 /** Fila memoizada: no se vuelve a pintar mientras la venta y `onAbrir` no cambien. */
-const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; indice: number; onAbrir: (id: string) => void }) {
+const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir, elegida }: { v: Venta; indice: number; onAbrir: (id: string) => void; elegida?: boolean }) {
   return (
     <Entrada tipo="fila" indice={indice} style={{ marginBottom: space[3] }}>
       <DocumentCard
@@ -83,8 +86,10 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
         {...clienteDe(v)}
         hora={horaDe(v.fecha)}
         detalle={pieDe(v)}
+        pieCompleto
         importe={v.totalAmount}
         chip={chipForEstado('venta', v.estado)}
+        seleccionado={elegida}
         onPress={() => onAbrir(v.id)}
       />
     </Entrada>
@@ -92,8 +97,9 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir }: { v: Venta; in
 })
 
 /** Lista de ventas con el formato nuevo (láminas Ventas y TabVentas). Detrás del switch de la venta nueva. */
-export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
-  const espacioBajoLista = useEspacioBajoLaAccion('ventas', space[12] * 2 + useInsetInferior())
+export function ListaVentasNueva({ detalle, filtroDeRuta = null, encabezado }: Props) {
+  const espacioBajoLista = space[12] * 2 + useInsetInferior()
+  const accionEnBarra = useAccionEnBarra('ventas')
   const c = useColors()
   const router = useRouter()
   const leading = useMenuLeading()
@@ -111,14 +117,20 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
     else router.push(`/(tabs)/ventas/${id}` as never)
   }, [isTabletLandscape, router])
   const secciones = useMemo(() => agruparPorDia(l.ventas, (v) => v.fecha), [l.ventas])
-  const renderVenta = useCallback(({ item, index }: { item: Venta; index: number }) => <FilaVenta v={item} indice={index} onAbrir={abrir} />, [abrir])
+  // Solo con el detalle al lado hay una fila elegida; en teléfono la fila no lleva estado de selección.
+  const renderVenta = useCallback(
+    ({ item, index }: { item: Venta; index: number }) => (
+      <FilaVenta v={item} indice={index} onAbrir={abrir} elegida={isTabletLandscape ? item.id === elegida : undefined} />
+    ),
+    [abrir, isTabletLandscape, elegida],
+  )
 
   // Desde forward-system #883 el borrador guarda si se armaba un pedido o un presupuesto y se retoma
   // como tal. Un servidor anterior no lo manda (todo borrador es presupuesto ahí): se pregunta.
   const retomar = (b: BorradorVenta) => {
     const ir = (tipo: 'Pedido' | 'Presupuesto') => router.push(`/(tabs)/ventas/nueva?borrador=${b.id}&tipo=${tipo}` as never)
     if (b.tipoOperacion === 'Pedido' || b.tipoOperacion === 'Presupuesto') return ir(b.tipoOperacion)
-    Alert.alert('Retomar borrador', identidadDeBorrador(b).titulo, [
+    avisar('Retomar borrador', identidadDeBorrador(b).titulo, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Como presupuesto', onPress: () => ir('Presupuesto') },
       { text: 'Como pedido', onPress: () => ir('Pedido') },
@@ -140,6 +152,7 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
   const contadorPorAutorizar = l.estado === 'todos' && l.totales && l.totales.porAutorizar > 0 ? l.totales.porAutorizar : null
   const filtros = (
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
+      {encabezado}
       <FiltrosDeVentas
         busqueda={l.busqueda}
         onBusqueda={l.setBusqueda}
@@ -150,9 +163,9 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
         porAutorizar={contadorPorAutorizar}
       />
       {l.totales ? (
-        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+        <View testID="totales-lista" style={{ gap: space[3], padding: space[5], borderRadius: radii.tarjetaPlana, backgroundColor: c.surface }}>
           <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{l.totales.rotulo}</Text>
-          <Text style={[typeScale.titulo, cifras, { color: c.text }]}>{l.totales.importe}</Text>
+          <MontoProtagonista color={c.text}>{l.totales.importe}</MontoProtagonista>
           {l.totales.porAutorizar > 0 ? <StatusChip estado="porAutorizar" label={`${l.totales.porAutorizar} por autorizar`} /> : null}
         </View>
       ) : null}
@@ -222,16 +235,14 @@ export function ListaVentasNueva({ detalle, filtroDeRuta = null }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title="Ventas" leading={leading} />
+      {/* On a phone "Nueva venta" is the centre button of the bottom bar; on a tablet it sits here, beside the title. */}
+      <TopBar title="Ventas" leading={leading} accion={accionEnBarra} />
       {isTabletLandscape ? null : selector}
       <TwoPane
         list={
           <View style={{ flex: 1 }}>
             {isTabletLandscape ? selector : null}
             {esBorradores ? listaBorradores : listaVentas}
-            {/* En teléfono "Nueva venta" es el "+" central de la barra inferior (accionPrincipal); en tablet no hay barra y va acá,
-                en el panel de la lista: no tapa el detalle de la venta abierta. */}
-            <AccionPrincipalFab seccion="ventas" />
           </View>
         }
         detail={isTabletLandscape && elegida ? detalle(elegida, () => setElegida(null)) : null}

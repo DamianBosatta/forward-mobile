@@ -13,9 +13,10 @@ describe.each(['light', 'dark'] as const)('el hero de Inicio sigue el tema (%s)'
   beforeEach(() => useThemeStore.setState({ mode: modo }))
   afterAll(() => useThemeStore.setState({ mode: 'system' }))
 
-  it('tarjeta neutra con línea fina, cifra en el color del texto y apoyo en el secundario', () => {
+  it('tarjeta neutra sin borde, cifra en el color del texto y apoyo en el secundario', () => {
     render(<HeroDeInicio testID="hero" etiqueta="Mi día" cifra="10 pendientes" meta="Todo al día." />)
-    expect(estilo('hero')).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(estilo('hero')).toMatchObject({ backgroundColor: c.surface })
+    expect(estilo('hero')?.borderWidth ?? 0).toBe(0)
     expect(colorDe('10 pendientes')).toBe(c.text)
     expect(colorDe('Mi día')).toBe(c.textSecondary)
     expect(colorDe('Todo al día.')).toBe(c.textSecondary)
@@ -36,7 +37,8 @@ describe.each(['light', 'dark'] as const)('el hero de Inicio sigue el tema (%s)'
   it('mientras carga, la misma tarjeta neutra con bloques grises', () => {
     render(<HeroCargando accessibilityLabel="Cargando Mi día" />)
     const hero = screen.getByTestId('hero-cargando')
-    expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border })
+    expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ backgroundColor: c.surface })
+    expect(StyleSheet.flatten(hero.props.style).borderWidth ?? 0).toBe(0)
     const bloques = hero.children as unknown as { props: { style: unknown } }[]
     for (const b of bloques) expect(StyleSheet.flatten(b.props.style as never).backgroundColor).toBe(c.surface2)
   })

@@ -11,12 +11,12 @@ const OPCIONES = [
 ] as const
 
 describe('Segmented: ancho por contenido', () => {
-  it('los segmentos crecen sin encogerse: ninguno fuerza flex:1 ni recorta la etiqueta', () => {
+  it('las pastillas miden lo que su etiqueta: no se estiran ni se encogen', () => {
     render(<Segmented accessibilityLabel="Tema" options={[...OPCIONES]} value="system" onChange={jest.fn()} />)
     for (const op of OPCIONES) {
       const seg = StyleSheet.flatten(screen.getByRole('radio', { name: op.label }).props.style)
       expect(seg.flex).toBeUndefined()
-      expect(seg.flexGrow).toBe(1)
+      expect(seg.flexGrow).toBeUndefined()
       expect(seg.flexShrink).toBe(0)
     }
   })

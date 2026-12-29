@@ -1,4 +1,5 @@
 import React from 'react'
+import { radii } from '@/libs/theme'
 import { AppState, StyleSheet } from 'react-native'
 import { act, render, screen, userEvent } from '@testing-library/react-native'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
@@ -66,6 +67,15 @@ describe.each(TEMAS)('actualización obligatoria (%s)', (tema) => {
     expect(mockUpdates.reloadAsync).not.toHaveBeenCalled()
     await act(async () => { jest.advanceTimersByTime(ESPERA_ANTES_DE_REINICIAR_MS) })
     expect(mockUpdates.reloadAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('el panel va plano: radio 16 solo arriba, sin borde ni sombra', async () => {
+    useActualizacionLista.setState({ pendiente: true })
+    await pintar()
+    const e = StyleSheet.flatten(screen.getByTestId('panel-actualizacion').props.style)
+    expect(e).toMatchObject({ borderTopLeftRadius: radii.hojaSuperior, borderTopRightRadius: radii.hojaSuperior })
+    expect(e.borderWidth).toBeUndefined()
+    expect(e.elevation).toBeUndefined()
   })
 
   it('mientras baja muestra "No cierres la app" y el botón no responde', async () => {
