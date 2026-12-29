@@ -140,7 +140,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     loc.getForegroundPermissionsAsync.mockResolvedValue(permiso(false))
     useOfertaDeHuella.getState().ofrecer({ username: 'c', password: 'x' })
     pintar({ ...HOJA, estado: EN_CURSO })
-    expect(await screen.findByText('1 de 1 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 1 parada')).toBeTruthy()
     await waitFor(() => expect(loc.getForegroundPermissionsAsync).toHaveBeenCalled())
     await act(async () => {})
     expect(screen.queryByLabelText('Activar ubicación')).toBeNull()
@@ -159,7 +159,7 @@ describe('Consola del chofer: GPS del viaje (S5)', () => {
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled()
     primera.unmount()
     pintar({ ...HOJA, estado: EN_CURSO })
-    expect(await screen.findByText('1 de 1 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 1 parada')).toBeTruthy()
     expect(screen.queryByLabelText('Activar ubicación')).toBeNull()
   })
 

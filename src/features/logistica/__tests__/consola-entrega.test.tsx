@@ -119,6 +119,8 @@ beforeEach(() => {
   useLogisticaStore.getState().reset()
   conTema('light')
   reiniciarCamara()
+  // La llegada que un test deja en la cola no pasa al siguiente: con ella el botón fijo cambia de texto.
+  for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
 })
 
 describe('Consola del chofer: entrega con la operación única', () => {
@@ -132,7 +134,7 @@ describe('Consola del chofer: entrega con la operación única', () => {
     expect(url).toBe(ENTREGAR)
     expect(cuerpo).toEqual({ claveIdempotencia: expect.stringMatching(/\S{8,}/), nombreReceptor: 'Abel', evidenciaUrl: REMITO_URL })
     await cerrarListo()
-    expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 2 paradas')).toBeTruthy()
     expect(llamadasA('/api/v1/Logistica/hojas-ruta/h1/reportar-parada')).toHaveLength(0)
   })
 
@@ -234,7 +236,7 @@ describe('Consola del chofer: entrega con la operación única', () => {
     mockPost.mockImplementation(async () => { entregada(); return { paradaId: 'p1', repetida: true } })
     await confirmarEntrega()
     await cerrarListo()
-    expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 2 paradas')).toBeTruthy()
     const [primero, segundo] = llamadasA(ENTREGAR)
     expect(segundo[1]).toEqual(primero[1])
   })
@@ -251,7 +253,7 @@ describe('Consola del chofer: entrega con la operación única', () => {
     await confirmarEntrega()
     expect(await screen.findByText('Esta entrega ya se había registrado antes con otros datos.')).toBeTruthy()
     expect(screen.queryByLabelText('Cerrar entrega')).toBeNull()
-    expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 2 paradas')).toBeTruthy()
   })
 
   it('si la clave ya se usó en otra parada, la cambia: el próximo intento va con otra clave', async () => {
@@ -375,7 +377,7 @@ describe('Consola del chofer: entrega con la operación única', () => {
     await abrirEntrega()
     await alResumen()
     await confirmarEntrega()
-    expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 2 paradas')).toBeTruthy()
     expect(leerCola('u1')).toEqual([])
   })
 })

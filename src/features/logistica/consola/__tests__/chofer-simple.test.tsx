@@ -8,6 +8,7 @@ import { reiniciarCamara, sacarFoto } from '@/features/logistica/__testing__/cam
 import { confirmarEntrega, fotoDelRemito, noSumarOtroCobro } from '@/features/logistica/__testing__/confirmar'
 import { themeColors } from '@/libs/theme'
 import ConsolaChoferScreen from '@/app/(tabs)/logistica/consola'
+import { leerCola, quitarDeCola } from '../../cola/colaConsola'
 
 /**
 /** Consola del chofer simplificada (T8, S10-S19). */
@@ -119,6 +120,8 @@ beforeEach(() => {
   useLogisticaStore.getState().reset()
   conTema('light')
   reiniciarCamara()
+  // La llegada que un test deja en la cola no pasa al siguiente: con ella el botón fijo cambia de texto.
+  for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
   MEDIOS = MEDIOS_BASE
   let subidas = 0
   mockPost.mockImplementation(async (url: string) => {

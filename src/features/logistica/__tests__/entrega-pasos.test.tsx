@@ -10,6 +10,7 @@ import { confirmarEntrega, fotoDelRemito, noSumarOtroCobro } from '@/features/lo
 import ConsolaChoferScreen from '../../../../app/(tabs)/logistica/consola'
 import { ApiError } from '@/core/api/client'
 import { armarEntrega } from '../consola/entrega'
+import { leerCola, quitarDeCola } from '../cola/colaConsola'
 
 /**
  * Bloque 12, T12c: la entrega del chofer en los pasos del lienzo (E1 reportar, E2 devolución,
@@ -127,6 +128,8 @@ beforeEach(() => {
   useLogisticaStore.getState().reset()
   conTema('light')
   reiniciarCamara()
+  // La llegada que un test deja en la cola no pasa al siguiente: con ella el botón fijo cambia de texto.
+  for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
   let subidas = 0
   mockPost.mockImplementation(async (url: string) => {
     if (url === '/api/v1/Media/upload-entrega') return { url: `https://r2.test/entregas/up-${++subidas}.jpg` }

@@ -85,7 +85,7 @@ describe('"Volver más tarde" reaches the office', () => {
       cuerpo: { claveIdempotencia: cola[0].clave, pasoEn: new Date(pospuestas().p1).toISOString() },
     })])
     expect(await screen.findByText('Para volver más tarde (1)')).toBeTruthy()
-    expect(screen.getByText('0 de 2 entregadas')).toBeTruthy()
+    expect(screen.getByText('0 de 3 paradas')).toBeTruthy()
     expect(screen.queryByText(/Guardado sin señal/)).toBeNull()
     // With signal it goes out by itself: nothing is announced as waiting for signal. Without it, the arrival waits too.
     expect(screen.queryAllByLabelText('2 acciones esperando señal')).toHaveLength(conSenal ? 0 : 1)
@@ -127,7 +127,7 @@ describe('"Volver más tarde" reaches the office', () => {
     const otra = hoja({ id: 'h2', detalles: [entrega('q1', 1, 'Calle Q 1'), entrega('q2', 2, 'Calle Q 2')], paradasCobro: [] })
     mockGet.mockImplementation(() => Promise.resolve(otra))
     act(() => useLogisticaStore.getState().setActiveTripId('h2'))
-    expect(await screen.findByText('0 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('0 de 2 paradas')).toBeTruthy()
     expect(await screen.findByText('Calle Q 1')).toBeTruthy()
     expect(screen.queryByText(AVISO)).toBeNull()
   })

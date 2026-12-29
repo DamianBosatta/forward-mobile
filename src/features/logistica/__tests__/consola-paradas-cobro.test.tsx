@@ -1,6 +1,6 @@
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
@@ -60,6 +60,22 @@ beforeEach(() => {
 })
 
 describe('Consola del chofer: paradas de solo cobro (S9)', () => {
+  it('el avance cuenta todas las paradas, también los cobros que van al final', async () => {
+    pintar(hoja({ detalles: [{ ...ENTREGA, estado: 1 }], paradasCobro: [{ ...COBRO, estado: 2 }, { ...COBRO, id: 'pc2', orden: 3 }] }))
+    const progreso = await screen.findByTestId('consola-progreso')
+    expect(within(progreso).getByText('1 de 3 paradas')).toBeTruthy()
+    expect(within(progreso).getByText('33 %')).toBeTruthy()
+    expect(within(progreso).getByLabelText('Paradas hechas').props.accessibilityValue).toMatchObject({ max: 3, now: 1 })
+    expect(screen.getByText('Parada 1 de 3')).toBeTruthy()
+  })
+
+  it('con solo cobros el avance también los cuenta y no aparece el aviso de ruta ni de entregas completas', async () => {
+    pintar(hoja({ paradasCobro: [COBRO] }))
+    expect(await screen.findByText('0 de 1 parada')).toBeTruthy()
+    expect(screen.queryByText('Entregas completas.')).toBeNull()
+    expect(screen.queryByText('Ruta completa.')).toBeNull()
+  })
+
   it('una hoja con solo paradas de cobro las muestra y se puede finalizar aunque estén pendientes', async () => {
     pintar(hoja({ paradasCobro: [COBRO] }))
     expect(await screen.findByText('Solo cobro (1)')).toBeTruthy()

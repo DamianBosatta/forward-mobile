@@ -114,7 +114,7 @@ describe.each(TEMAS)('consola del chofer con entregas y cobros en un solo orden 
     it('se ve como siempre: las entregas primero y los cobros al final, en su sección', () => {
       // La entrega 1 y el cobro 1 chocan: es la numeración vieja.
       pintar([entrega('A', 1, 'Calle A 1'), entrega('B', 2, 'Calle B 2')], [cobro('X', 1, 'Av. Cobro 2')])
-      expect(screen.getByText('Parada 1 de 2')).toBeTruthy()
+      expect(screen.getByText('Parada 1 de 3')).toBeTruthy()
       expect(filas()).toEqual(['2 · Calle B 2', '3 · Av. Cobro 2'])
       expect(screen.getByText('Solo cobro (1)')).toBeTruthy()
       expect(screen.getByLabelText('Parada 3 de solo cobro: Av. Cobro 2')).toBeTruthy()

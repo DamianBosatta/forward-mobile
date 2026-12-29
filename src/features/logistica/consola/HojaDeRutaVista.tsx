@@ -66,6 +66,9 @@ interface Props {
   onRefrescar?: () => void
 }
 
+/** El botón fijo de la próxima parada: registrar la llegada o, ya registrada, lo que sigue en esa parada. */
+const TEXTO_BOTON_PARADA = { llegada: '¡Llegué!', entrega: 'Entregar', cobro: 'Cobrar' } as const
+
 /** Láminas chofer-01-viaje: próxima parada grande, las que siguen compactas y las hechas; barra fija con Ir y ¡Llegué!. */
 export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue, onLlegueCobro, cobroAlFinal, onLlegueProveedor, onComoLlegar, onComoLlegarCobro, onComoLlegarProveedor, onLlamar, puedeLlamar, onNota, notaCargando, onIrAhora, onPosponerCobro, onDeshacerLlegada, cobroPedido, onCobroPedidoAbierto, cabecera, avisos, pie, hojaDeRutaId, paradasCobro, refrescando = false, onRefrescar }: Props) {
   const c = useColors()
@@ -92,6 +95,10 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
     : cobroQueSigue ? onLlegueCobro && (() => onLlegueCobro(cobroQueSigue))
     : proximaProveedor && !proximaProveedor.proveedor.llegadaMarcadaEn ? onLlegueProveedor && (() => onLlegueProveedor(proximaProveedor.proveedor))
     : undefined
+  // `llegadaMarcadaEn` ya incluye la llegada que espera señal (`rutaEnElTelefono`). Un proveedor marcado no tiene botón.
+  const textoAlLlegar = proxima ? (proxima.parada.llegadaMarcadaEn ? TEXTO_BOTON_PARADA.entrega : TEXTO_BOTON_PARADA.llegada)
+    : cobroQueSigue?.llegadaMarcadaEn ? TEXTO_BOTON_PARADA.cobro
+    : TEXTO_BOTON_PARADA.llegada
   // Con el orden compartido los cobros pendientes son parte de la lista: la ruta termina cuando no queda ninguna parada.
   const cobrosPendientes = resumen.mixto ? 0 : (paradasCobro ?? []).filter((p) => p.estado === PARADA_COBRO_PENDIENTE).length
 
@@ -146,7 +153,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
             grupo={grupos.find((g) => g.lugar === 'proxima')}
             onEntregar={puedeLlegar ? () => onLlegue(proxima.parada) : undefined}
           />
-        ) : resumen.total > 0 || resumen.totalParadas > 0 ? (
+        ) : resumen.total > 0 || resumen.mixto ? (
           cobrosPendientes > 0 ? (
             // Una parada de solo cobro pendiente no frena el finalizar: se puede cobrar ahora o cerrar el viaje igual.
             <Notice tone="info" title="Entregas completas.">{`Te quedan ${cobrosPendientes} ${cobrosPendientes === 1 ? 'parada' : 'paradas'} de solo cobro.`}</Notice>
@@ -248,7 +255,7 @@ export function HojaDeRutaVista({ resumen, soloLectura, puedeReportar, onLlegue,
                 </View>
                 {alLlegar ? (
                   <View style={{ flex: isTabletLandscape ? 1 : undefined }}>
-                    <Button size="xl" variant="primario" icon={Check} label="¡Llegué!" onPress={alLlegar} />
+                    <Button size="xl" variant="primario" icon={Check} label={textoAlLlegar} onPress={alLlegar} />
                   </View>
                 ) : null}
               </View>

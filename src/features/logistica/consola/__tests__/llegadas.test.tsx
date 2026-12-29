@@ -1,7 +1,7 @@
 import React from 'react'
 import { Linking, StyleSheet } from 'react-native'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { ApiError } from '@/core/api/client'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -66,6 +66,8 @@ function pintar(h: Record<string, unknown> = hoja()) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={qc}><ConsolaChoferScreen /></QueryClientProvider>)
 }
+/** El botón del panel de abajo: la tarjeta del cobro tiene su propio «Cobrar». */
+const botonFijo = (name: string) => within(screen.getByTestId('consola-panel')).getByRole('button', { name })
 const cola = () => leerCola('u1').map((a) => [a.tipo, (a as { cuerpo?: { paradaIds?: string[] } }).cuerpo?.paradaIds])
 
 beforeEach(() => {
@@ -100,7 +102,9 @@ describe.each(TEMAS)('the delivery says when the driver arrived (%s)', (tema) =>
     conTema(tema)
     mockAncho.mockReturnValue(ancho)
     await abrirViaje(hoja({ detalles: [parada('p1', 1, { llegadaMarcadaEn: LLEGO }), parada('p2', 2)] }))
-    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    // Ya llegó: el botón fijo dice lo que sigue.
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: 'Entregar' }))
     expect(screen.getByText('Llegaste 10:42')).toBeTruthy()
     expect(StyleSheet.flatten(screen.getByTestId('llegaste').props.style).backgroundColor).toBe(themeColors[tema].chip.entregado.bg)
     expect(StyleSheet.flatten(screen.getByLabelText('Deshacer la llegada').props.style).minHeight).toBeGreaterThanOrEqual(44)
@@ -120,6 +124,19 @@ describe('"¡Llegué!" on the trip', () => {
     await userEvent.press(screen.getByLabelText('Deshacer la llegada'))
     expect(screen.queryByText(/^Llegaste/)).toBeNull()
     expect(cola().at(-1)).toEqual(['deshacerLlegada', ['p1', 'p2']])
+  })
+
+  it('with the arrival still queued the button says "Entregar", never queues it twice, and "Deshacer" brings "¡Llegué!" back', async () => {
+    await abrirViaje()
+    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    await userEvent.press(screen.getByLabelText('Volver'))
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: 'Entregar' }))
+    expect(cola()).toEqual([['llegada', ['p1']]])
+    await userEvent.press(screen.getByLabelText('Deshacer la llegada'))
+    await userEvent.press(screen.getByLabelText('Volver'))
+    expect(screen.getByRole('button', { name: '¡Llegué!' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Entregar' })).toBeNull()
   })
 
   it('a waiting arrival does not stop the driver from closing the trip nor counts as an unsent delivery', async () => {
@@ -183,9 +200,19 @@ describe.each(TEMAS)('"¡Llegué!" at a collection or a supplier that comes next
 
   it('a collection already marked keeps its first time: the button only opens it, as in a delivery', async () => {
     await abrirViaje(conCobro({ paradasCobro: [{ ...COBRO, llegadaMarcadaEn: LLEGO }] }), () => screen.findByLabelText('Cobrar en Luro 1'))
-    await userEvent.press(screen.getByLabelText('¡Llegué!'))
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    await userEvent.press(botonFijo('Cobrar'))
     expect(screen.getByText('Llegaste 10:42')).toBeTruthy()
     expect(cola()).toEqual([])
+  })
+
+  it('a collection with its arrival still queued says "Cobrar", and "Deshacer" brings "¡Llegué!" back', async () => {
+    await abrirViaje(conCobro(), () => screen.findByLabelText('Cobrar en Luro 1'))
+    act(() => marcarLlegada('u1', useHojaRutaGuardada.getState().hoja!, 'c1'))
+    expect(screen.queryByLabelText('¡Llegué!')).toBeNull()
+    expect(botonFijo('Cobrar')).toBeTruthy()
+    act(() => deshacerLlegada('u1', useHojaRutaGuardada.getState().hoja!, 'c1'))
+    expect(screen.getByRole('button', { name: '¡Llegué!' })).toBeTruthy()
   })
 
   it('a supplier shows the time on its card; the button leaves and comes back with "Deshacer"', async () => {

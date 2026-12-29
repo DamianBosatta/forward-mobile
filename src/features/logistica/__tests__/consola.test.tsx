@@ -91,7 +91,7 @@ describe('Consola del chofer: hoja de ruta', () => {
     expect(within(screen.getByTestId('consola-panel')).getByText('Parada 2 de 4')).toBeTruthy()
     // El importe es el total que manda el servidor, sin inventar el tipo de cobro.
     expect(within(proxima).getByText('$ 214.560,00')).toBeTruthy()
-    expect(screen.getByText('1 de 4 entregadas')).toBeTruthy()
+    expect(screen.getByText('1 de 4 paradas')).toBeTruthy()
     expect(screen.getByLabelText('Parada 3: Av. del Valle 89')).toBeTruthy()
     expect(screen.getByLabelText('Parada 4: Luis Balcarce 312')).toBeTruthy()
     expect(within(screen.getByLabelText('Parada 1: Tarantino 1898')).getByLabelText('Estado: Entregado')).toBeTruthy()
@@ -133,7 +133,7 @@ describe('Consola del chofer: hoja de ruta', () => {
     })
     expect(await screen.findByLabelText('Entrega lista')).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Siguiente entrega'))
-    expect(await screen.findByText('2 de 4 entregadas')).toBeTruthy()
+    expect(await screen.findByText('2 de 4 paradas')).toBeTruthy()
     expect(screen.queryByLabelText('Cerrar entrega')).toBeNull()
   })
 
@@ -159,7 +159,7 @@ describe('Consola del chofer: hoja de ruta', () => {
     await confirmarEntrega()
     expect(await screen.findByText('La venta ya no está en ruta.')).toBeTruthy()
     expect(screen.getByLabelText('Cerrar entrega')).toBeTruthy()
-    expect(screen.getByText('1 de 4 entregadas')).toBeTruthy()
+    expect(screen.getByText('1 de 4 paradas')).toBeTruthy()
   })
 
   it('antes de iniciar no se reporta; la hoja de otro chofer es solo lectura', async () => {
@@ -307,9 +307,9 @@ describe('Consola del chofer: hoja de ruta', () => {
       const tarjeta = await screen.findByTestId('consola-progreso')
       expect(estilo(tarjeta)).toMatchObject({ borderBottomWidth: 1, borderColor: c.border })
       expect(estilo(tarjeta).backgroundColor).toBeUndefined()
-      expect(estilo(within(tarjeta).getByText(/entregadas/)).color).toBe(c.text)
+      expect(estilo(within(tarjeta).getByText(/de \d+ paradas?$/)).color).toBe(c.text)
       for (const texto of [/A cobrar hoy/, /Recorrido/]) expect(estilo(within(tarjeta).getByText(texto)).color).toBe(c.textSecondary)
-      expect(estilo(within(tarjeta).getByLabelText('Entregas hechas')).backgroundColor).toBe(c.surfaceAlt)
+      expect(estilo(within(tarjeta).getByLabelText('Paradas hechas')).backgroundColor).toBe(c.surfaceAlt)
     })
   })
 

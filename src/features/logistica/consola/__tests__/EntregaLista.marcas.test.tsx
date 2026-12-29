@@ -20,4 +20,10 @@ describe.each(TEMAS)('EntregaLista: hecho y lo que sigue (S8), tema %s', (tema) 
     expect(estilo(actual)).toMatchObject({ backgroundColor: 'transparent', borderColor: c.text, borderWidth: 2 })
     expect(estilo(pendiente)).toMatchObject({ backgroundColor: 'transparent', borderColor: c.borderStrong })
   })
+
+  it('el avance se lee en paradas, igual que en la hoja de ruta', () => {
+    render(<EntregaLista parada={PARADA} cobrado={1000} piezas={2} hechas={1} total={3} siguiente={null} onSiguiente={jest.fn()} onCerrar={jest.fn()} onTermine={jest.fn()} />)
+    expect(screen.getByText('1 de 3 paradas')).toBeTruthy()
+    expect(screen.getByLabelText('Paradas hechas')).toBeTruthy()
+  })
 })

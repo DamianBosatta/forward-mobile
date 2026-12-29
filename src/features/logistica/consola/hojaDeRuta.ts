@@ -1,4 +1,5 @@
 import { Platform } from 'react-native'
+import { plural } from '@/core/ui/plural'
 import { EstadoParada, type ParadaDto } from '@/libs/api-client/types'
 import { PARADA_COBRO_COBRADA, PARADA_COBRO_NO_COBRADA, type ParadaCobro } from '@/features/cobros/paradaCobro'
 import { PARADA_PROVEEDOR_HECHA, PARADA_PROVEEDOR_NO_HECHA, type ParadaProveedor } from './paradaProveedor'
@@ -59,12 +60,12 @@ export interface GrupoDeRuta extends GrupoParadas {
 }
 
 export interface ResumenRuta {
-  /** Cuántas entregas tiene la ruta: es el total del "2 de 8 entregadas". Los cobros no suman. */
+  /** Cuántas entregas tiene la ruta. Los cobros no suman: finalizar solo espera a las entregas. */
   total: number
-  /** Paradas ya reportadas: entregadas o no entregadas. */
+  /** Entregas ya reportadas: entregadas o no entregadas. */
   hechas: number
-  /** Solo las entregadas: es lo que dice "2 de 8 entregadas" (chofer-01-viaje). */
-  entregadas: number
+  /** Paradas ya resueltas de cualquier tipo, hayan salido bien o no: el avance del chofer ("2 de 8 paradas"). */
+  paradasHechas: number
   /** La próxima parada pendiente si es una entrega. */
   proxima: ParadaNumerada | null
   /** La próxima parada pendiente si es un cobro (solo con la numeración compartida). */
@@ -77,7 +78,7 @@ export interface ResumenRuta {
   reportadas: ItemRuta[]
   /** Hay cobros entre las entregas (orden compartido del servidor nuevo); si no, los cobros van aparte, al final. */
   mixto: boolean
-  /** Cuántas paradas tiene el recorrido que se muestra: con orden compartido entregas + cobros. */
+  /** Cuántas paradas tiene el viaje: entregas, cobros y proveedores, compartan o no un orden. */
   totalParadas: number
   /** Clientes con más de un pedido (los de un solo pedido no aparecen: se ven como siempre). */
   grupos: GrupoDeRuta[]
@@ -169,11 +170,12 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
       : 'reportadas'
     return { ...g, lugar }
   })
-  const reportadasEntrega = ordenadas.filter(reportada)
+  // Con `mixto` los cobros ya están en `hechas`; si no, van en su propia lista.
+  const cobrosAparteHechos = mixto ? 0 : cobros.filter(cobroHecho).length
   return {
     total: ordenadas.length,
-    hechas: reportadasEntrega.length,
-    entregadas: reportadasEntrega.filter((p) => p.estado === EstadoParada.Entregado).length,
+    hechas: ordenadas.filter(reportada).length,
+    paradasHechas: hechas.length + cobrosAparteHechos,
     proxima: proxima && 'parada' in proxima ? proxima : null,
     proximaCobro: proxima && 'cobro' in proxima ? proxima : null,
     proximaProveedor: proxima && 'proveedor' in proxima ? proxima : null,
@@ -181,10 +183,13 @@ export function resumenRuta(detalles: ParadaDto[], cobros: readonly ParadaCobro[
     pospuestas: aparte,
     reportadas: hechas,
     mixto,
-    totalParadas: mixto ? todas.length : ordenadas.length,
+    totalParadas: ordenadas.length + cobros.length + proveedores.length,
     grupos,
   }
 }
+
+/** El avance del viaje, igual en la hoja de ruta y en "Entrega lista": "2 de 8 paradas". */
+export const textoDeAvance = (hechas: number, total: number): string => `${hechas} de ${plural(total, 'parada', 'paradas')}`
 
 /**
  * Lo que se le dice al chofer al pasar "Volver más tarde": cuál es la próxima parada. Si la pospuesta es la única

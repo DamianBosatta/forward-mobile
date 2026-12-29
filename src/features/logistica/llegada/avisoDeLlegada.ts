@@ -59,10 +59,8 @@ function situacion(usuarioId: string, hoja: ActiveHojaRuta): { pendientes: Parad
   const parada = pendientes.find((p) => p.id === id)
   if (!parada) return { pendientes, proxima: null }
   // Without shared numbering the collections go after the deliveries, as in their own list.
-  const conNumero = item.numero === null
-    ? { numero: ruta.resumen.total + ruta.cobros.findIndex((c) => c.id === id) + 1, total: ruta.resumen.total + ruta.cobros.length }
-    : { numero: item.numero, total: ruta.resumen.totalParadas }
-  return { pendientes, proxima: { ...parada, ...conNumero } }
+  const numero = item.numero ?? ruta.resumen.total + ruta.cobros.findIndex((c) => c.id === id) + 1
+  return { pendientes, proxima: { ...parada, numero, total: ruta.resumen.totalParadas } }
 }
 
 async function cerrarEnElTelefono(): Promise<void> {
