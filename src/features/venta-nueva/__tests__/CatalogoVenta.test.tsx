@@ -1,6 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
-import { act, render, screen, userEvent, within } from '@testing-library/react-native'
+import { RecyclerViewManager } from '@shopify/flash-list/dist/recyclerview/RecyclerViewManager'
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { CatalogoVenta } from '../components/CatalogoVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
@@ -145,6 +146,21 @@ describe('CatalogoVenta (agregar productos)', () => {
     rerender(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
     expect(screen.getByTestId('producto-p1')).toBeTruthy()
     expect(screen.getByTestId('carrito-panel')).toBeTruthy()
+  })
+
+  // Sin esto las filas guardan el alto de cuando iban de a dos y quedan franjas vacías entre los productos.
+  it('al medir la lista y pasar de dos columnas a una, se olvidan los altos anteriores; si no cambian, no', () => {
+    const olvidar = jest.spyOn(RecyclerViewManager.prototype, 'markLayoutManagerDirty')
+    conAncho(800)
+    render(<CatalogoVenta onVerVenta={jest.fn()} onAbrirOferta={abrirYAgregar} />)
+    const medir = (width: number) => fireEvent(screen.getByTestId('catalogo-lista'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 700 } } })
+    medir(800)
+    expect(olvidar).not.toHaveBeenCalled()
+    medir(560)
+    expect(olvidar).toHaveBeenCalledTimes(1)
+    medir(558)
+    expect(olvidar).toHaveBeenCalledTimes(1)
+    olvidar.mockRestore()
   })
 
   it('tablet horizontal: el carrito queda fijo a la derecha', () => {

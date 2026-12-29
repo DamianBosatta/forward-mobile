@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { View } from 'react-native'
+import type { FlashListRef } from '@shopify/flash-list'
 
 /**
  * Helpers para las listas con FlashList (S9). FlashList 2 no tiene `columnWrapperStyle` ni acepta `gap` en
@@ -27,6 +28,21 @@ export function separadorDeFilas(alto: number) {
  */
 export function CeldaDeGrilla({ columnas, espacio, children }: { columnas: number; espacio: number; children: React.ReactNode }) {
   return <View style={{ flexDirection: columnas > 1 ? 'row' : 'column', paddingHorizontal: columnas > 1 ? espacio / 2 : 0, paddingBottom: espacio }}>{children}</View>
+}
+
+/**
+ * La ref de una lista que cambia de columnas sin remontarse (mantiene el lugar al girar el equipo). FlashList iguala el alto de
+ * las filas que van juntas y lo conserva al pasar a menos columnas: quedan franjas vacías. Al cambiar las columnas se le pide
+ * que olvide esos altos, durante el render y no en un efecto, como indica la librería.
+ */
+export function useListaPorColumnas<T>(columnas: number) {
+  const lista = useRef<FlashListRef<T>>(null)
+  const anteriores = useRef(columnas)
+  if (anteriores.current !== columnas) {
+    anteriores.current = columnas
+    lista.current?.clearLayoutCacheOnUpdate()
+  }
+  return lista
 }
 
 /** El padding horizontal del contenedor de una grilla de FlashList, para sumar con `CeldaDeGrilla`. */
