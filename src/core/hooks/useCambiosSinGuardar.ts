@@ -28,14 +28,19 @@ type Opciones = {
    * lo resolvió y no se pregunta; si devuelve `false` el atrás saldría de la pantalla y ahí se pregunta.
    */
   atrasInterno?: () => boolean
+  /**
+   * El formulario vive en una ventana que la navegación no ve (una `Modal`): su flecha y su atrás llaman a `atras()`,
+   * que ahí pregunta «Salir sin guardar». Sin esto, sin `borrador` de preguntar se ocupa la navegación.
+   */
+  enVentana?: boolean
 }
 
 /**
  * Avisa antes de salir de un formulario con cambios sin guardar: flecha de la barra, botón atrás de Android y
- * gesto pasan por el mismo aviso. Los cambios son lo que difiere de `valor` tal como estaba cuando `listo`
- * se hizo verdadero. Tras guardar, `soltar()` deja navegar sin preguntar.
+ * gesto pasan por el mismo aviso (dentro de una `Modal` hace falta `enVentana` y llamar a `atras()`). Los cambios
+ * son lo que difiere de `valor` tal como estaba cuando `listo` se hizo verdadero. Tras guardar, `soltar()` deja navegar sin preguntar.
  */
-export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = true, borrador, hayDatos, ruta, atrasInterno }: Opciones = {}) {
+export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = true, borrador, hayDatos, ruta, atrasInterno, enVentana }: Opciones = {}) {
   const base = useRef<string | null>(null)
   const actual = JSON.stringify(valor)
   if (listo && base.current === null) base.current = actual
@@ -48,15 +53,18 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
   const conBorrador = !!borrador
   const atrasInternoRef = useRef(atrasInterno)
   atrasInternoRef.current = atrasInterno
+  const preguntarSinGuardar = (alSalir: () => void) => {
+    avisar(TITULO_SALIR_SIN_GUARDAR, MENSAJE_SALIR_SIN_GUARDAR, [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Salir', style: 'destructive', onPress: () => { setSuelto(true); alSalir() } },
+    ])
+  }
   const desactivar = usePreventRemove(prevenir, ({ repeat }) => {
     if (acciones.current) {
       void preguntarGuardarAntesDeSalir(acciones.current).then((sale) => { if (sale) { setSuelto(true); repeat() } })
       return
     }
-    avisar(TITULO_SALIR_SIN_GUARDAR, MENSAJE_SALIR_SIN_GUARDAR, [
-      { text: 'Seguir editando', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: () => { setSuelto(true); repeat() } },
-    ])
+    preguntarSinGuardar(repeat)
   })
 
   // Cambiar de sección desde el menú o la barra no cierra la pantalla: ahí también se pregunta.
@@ -103,7 +111,14 @@ export function useCambiosSinGuardar(valor: unknown, { listo = true, activo = tr
   return {
     hayCambios,
     soltar: () => { setSuelto(true); desactivar() },
-    /** La flecha de la barra: pregunta si hay datos (con `borrador`) y después ejecuta `alSalir`; sin datos, `alSalir` directo. */
-    atras: (alSalir: () => void) => { if (prevenir && conBorrador) salirRef.current(alSalir); else alSalir() },
+    /**
+     * La flecha de la barra: con datos y `borrador` o `enVentana` pregunta y después ejecuta `alSalir`; en los demás
+     * casos, `alSalir` directo.
+     */
+    atras: (alSalir: () => void) => {
+      if (prevenir && conBorrador) salirRef.current(alSalir)
+      else if (prevenir && enVentana) preguntarSinGuardar(() => { desactivar(); alSalir() })
+      else alSalir()
+    },
   }
 }

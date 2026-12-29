@@ -83,7 +83,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   const [sumandoOtro, setSumandoOtro] = useState(false)
   const [errorForm, setErrorForm] = useState<string | null>(null)
   // Con lo cargado a medio cerrar, salir avisa; mientras se envía la entrega ya no hay nada que perder.
-  useCambiosSinGuardar({ f, hayDevolucion, motivo, lugarUrl }, { activo: !enviando })
+  const { atras: salirPreguntando } = useCambiosSinGuardar({ f, hayDevolucion, motivo, lugarUrl }, { activo: !enviando, enVentana: true })
   const entregado = resultado === 'entregado'
   const medios = useMediosCobroChofer(entregado)
   // Quien ve la hoja ve las líneas de sus paradas: el chofer con solo viajes también devuelve.
@@ -128,7 +128,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
   const ultimo = !entregado || paso === 'confirmar'
 
   const atras = () => {
-    if (!entregado) return onCerrar()
+    if (!entregado) return salirPreguntando(onCerrar)
     if (paso === 'confirmar') return setPaso('cobro')
     if (paso === 'cobro' && preguntandoOtro) return setPreguntandoOtro(false)
     if (paso === 'cobro') {
@@ -139,7 +139,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
     }
     if (devEnviada) return setDevEnviada(false)
     if (hayDevolucion === true) return setHayDevolucion(null)
-    return onCerrar()
+    return salirPreguntando(onCerrar)
   }
   const seguir = (deMasConfirmado = false) => {
     if (!listo) return

@@ -141,6 +141,38 @@ describe('salir sin guardar en Android', () => {
   })
 })
 
+describe('salir sin guardar desde una ventana que la navegación no ve', () => {
+  enPlataforma('android')
+
+  /** Un formulario ya tocado al que se le pide salir con `atras`, como la flecha de una `Modal`. */
+  function atrasConCambios(opciones?: { enVentana: boolean }) {
+    const alSalir = jest.fn()
+    const { result, rerender } = renderHook((valor: string) => useCambiosSinGuardar(valor, opciones), { initialProps: '', wrapper: AnfitrionDeAvisos })
+    rerender('x')
+    act(() => { result.current.atras(alSalir) })
+    return alSalir
+  }
+
+  it('con `enVentana`, `atras` pregunta y «Salir» deja de frenar y sale una vez', () => {
+    const alSalir = atrasConCambios({ enVentana: true })
+    expect(ventana().getByText(TITULO_SALIR_SIN_GUARDAR)).toBeTruthy()
+    expect(ventana().getByText(MENSAJE_SALIR_SIN_GUARDAR)).toBeTruthy()
+    expect(botonesDelAviso()).toEqual(['Salir', 'Seguir editando'])
+    expect(alSalir).not.toHaveBeenCalled()
+    tocarBoton('Salir')
+    pasarPausa()
+    expect(alSalir).toHaveBeenCalledTimes(1)
+    expect(mockPrevenir).toBe(false)
+  })
+
+  it('sin `enVentana` ni borrador, `atras` sale directo: de preguntar se ocupa la navegación', () => {
+    const alSalir = atrasConCambios()
+    expect(alSalir).toHaveBeenCalledTimes(1)
+    expect(botonesDelAviso()).toEqual([])
+    expect(mockPrevenir).toBe(true)
+  })
+})
+
 describe('salir sin guardar en iPhone', () => {
   enPlataforma('ios')
 
