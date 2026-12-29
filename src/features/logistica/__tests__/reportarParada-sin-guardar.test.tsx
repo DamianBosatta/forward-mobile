@@ -114,6 +114,31 @@ describe('ReportarParada: salir sin guardar', () => {
     expect(mockPrevenir).toBe(false)
   })
 
+  it.each([['la flecha', flecha], ['el atrás de Android', atrasDeLaParada]])('%s dos veces seguidas deja un solo aviso', (_cual, salir) => {
+    montar()
+    elegirMotivo()
+    salir()
+    salir()
+    expect(ventana().getAllByText(TITULO_SALIR_SIN_GUARDAR)).toHaveLength(1)
+  })
+
+  it('después de «Salir», la parada se abre limpia y vuelve a preguntar', () => {
+    const onCerrar = montar()
+    elegirMotivo()
+    flecha()
+    tocarBoton('Salir')
+    pasarPausa()
+    // La consola la desmonta al cerrar y la monta de nuevo al reabrir.
+    screen.unmount()
+    const otraVez = montar()
+    expect(motivoElegido()).not.toBeChecked()
+    elegirMotivo()
+    flecha()
+    esperaElAviso()
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+    expect(otraVez).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['sin nada marcado', false, false],
     ['mientras se envía', true, true],
