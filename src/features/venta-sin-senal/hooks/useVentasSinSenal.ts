@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { invalidarPorCambioDeVenta } from '@/libs/api-client/invalidaciones'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
@@ -8,7 +8,7 @@ import { useDescartarBorradorVenta, type BorradorVenta } from '@/libs/api-client
 import { descartarSiNoCambio } from '@/features/venta-nueva/lib/descartarSiNoCambio'
 import { borradorEnUso } from '@/features/venta-nueva/lib/ventaEnCurso'
 import { borradorPendiente, colaReservaBorrador, leerCola, limpiarBorradoresResueltos, limpiarEnviadasViejas, olvidarBorrador, parsearCola, suscribirCola, textoDeCola, type VentaEnCola } from '../lib/cola'
-import { enviarPendientes } from '../lib/enviar'
+import { enviarPendientes, type ResultadoRonda } from '../lib/enviar'
 
 const PRIMERA_ESPERA_MS = 15_000
 const ESPERA_MAXIMA_MS = 10 * 60_000
@@ -16,6 +16,11 @@ const ESPERA_MAXIMA_MS = 10 * 60_000
 /** Cuánto esperar antes del reintento número `intento` (1, 2, …): se duplica, hasta 10 minutos. */
 export function esperaDeReintento(intento: number): number {
   return Math.min(PRIMERA_ESPERA_MS * 2 ** Math.max(0, intento - 1), ESPERA_MAXIMA_MS)
+}
+
+/** Después de una ronda, automática o a mano: lo que se mandó creó ventas (o borradores) en el servidor, y Ventas, Inicio y stock lo muestran ya. */
+export function refrescarTrasEnviar(queryClient: QueryClient, resultado: ResultadoRonda) {
+  if (resultado !== 'vacia' && resultado !== 'sinSenal') void invalidarPorCambioDeVenta(queryClient)
 }
 
 /** Solo lectura: las ventas guardadas en el teléfono del usuario logueado (sin enviar nada: eso lo hace useVentasSinSenal). */
@@ -51,10 +56,9 @@ export function useVentasSinSenal() {
     reintento.current = null
     const r = await enviarPendientes(usuarioId)
     if (usuarioActual.current !== usuarioId) return
+    refrescarTrasEnviar(queryClient, r)
     if (r !== 'sinSenal') {
       fallos.current = 0
-      // Lo que se mandó creó ventas (o borradores) en el servidor: Ventas, Inicio y stock lo muestran ya.
-      if (r !== 'vacia') void invalidarPorCambioDeVenta(queryClient)
       return
     }
     fallos.current += 1

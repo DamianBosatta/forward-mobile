@@ -1,12 +1,13 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { avisar } from '@/core/avisos/avisar'
 import { Button, Notice } from '@/core/ui/fw'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
-import { agrupar, useColaDelUsuario } from '../hooks/useVentasSinSenal'
+import { agrupar, refrescarTrasEnviar, useColaDelUsuario } from '../hooks/useVentasSinSenal'
 import { useHoraDelCatalogo } from '../hooks/useHoraDelCatalogo'
 import { useAvisosDeCola } from '../hooks/useAvisosDeCola'
 import { textoDeLineaCambiada } from '../lib/cambiosEnCola'
@@ -26,9 +27,12 @@ export function PendientesDeEnviar() {
 }
 
 /** Retoma las detenidas por el tope de intentos (desde su fase, con su clave) y manda todo lo que espera. */
-function enviarAhora(usuarioId: string, items: VentaEnCola[]) {
+function enviarAhora(usuarioId: string, items: VentaEnCola[], queryClient: QueryClient) {
   items.filter(detenidaPorTope).forEach((v) => reintentarVenta(usuarioId, v.clave))
-  void enviarPendientes(usuarioId)
+  void enviarPendientes(usuarioId).then((r) => {
+    // Si el usuario cambió mientras salía, no se toca nada: igual que el envío automático.
+    if (useAuthStore.getState().user?.id === usuarioId) refrescarTrasEnviar(queryClient, r)
+  })
 }
 
 /** Descartar pide confirmación: la venta se borra solo de este teléfono; si el servidor no la tiene, no queda registrada. */
@@ -46,6 +50,7 @@ function confirmarDescarte(usuarioId: string, v: VentaEnCola) {
 function Bloque({ items }: { items: VentaEnCola[] }) {
   const c = useColors()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { isConnected } = useNetworkStatus({ desconocidoCuentaComoSinRed: false })
   const horaCatalogo = useHoraDelCatalogo()
   const cambiadas = useAvisosDeCola(items)
@@ -65,7 +70,7 @@ function Bloque({ items }: { items: VentaEnCola[] }) {
       {cambiadas.map((l) => <Notice key={`${l.clave}:${l.productoId}`} tone="advertencia" title="Cambió el stock:">{textoDeLineaCambiada(l)}</Notice>)}
       <VentasSinSenalLista items={items} sinSenal={sinSenal} horaCatalogo={horaCatalogo} onAbrir={abrir} onDescartar={usuarioId ? (v) => confirmarDescarte(usuarioId, v) : undefined} />
       {porEnviar > 0 && usuarioId ? (
-        <Button variant="secundario" label={sinSenal ? 'Enviar ahora (sin señal)' : 'Enviar ahora'} disabled={sinSenal} onPress={() => enviarAhora(usuarioId, items)} />
+        <Button variant="secundario" label={sinSenal ? 'Enviar ahora (sin señal)' : 'Enviar ahora'} disabled={sinSenal} onPress={() => enviarAhora(usuarioId, items, queryClient)} />
       ) : null}
     </View>
   )

@@ -1,9 +1,9 @@
 import React from 'react'
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
-import { cambiarEstado, encolarVenta } from '@/features/venta-sin-senal'
+import { cambiarEstado, encolarVenta, EnvioVentasSinSenal } from '@/features/venta-sin-senal'
 
 // La ruta ventas/index muestra la lista nueva a cualquier usuario (sin switch), con el bloque Pendientes de enviar (V9) arriba.
 const mockDisco = new Map<string, string>()
@@ -18,7 +18,8 @@ jest.mock('@/core/utils/storage', () => ({
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn(() => () => undefined) }))
 jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: jest.fn() }))
 const mockGet = jest.fn()
-jest.mock('@/core/api/client', () => ({ ...jest.requireActual('@/core/api/client'), api: { get: (...a: unknown[]) => mockGet(...a) } }))
+const mockPost = jest.fn()
+jest.mock('@/core/api/client', () => ({ ...jest.requireActual('@/core/api/client'), api: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) } }))
 jest.mock('@/core/realtime/stockEnVivo', () => ({
   ...jest.requireActual('@/core/realtime/stockEnVivo'),
   gestorStock: { suscribir: () => () => {}, reintentar: jest.fn(), enVivo: () => false, veCantidades: () => true },
@@ -66,6 +67,7 @@ const vacia = () => screen.findByText('No hay ventas con estos filtros.')
 beforeEach(() => {
   mockDisco.clear()
   mockGet.mockReset()
+  mockPost.mockReset()
   mockGet.mockImplementation((url: string) =>
     Promise.resolve(url.includes('borradores/mios') ? [] : { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasNextPage: false }))
   loguear(['Vendedor'])
@@ -130,5 +132,33 @@ describe('ruta de ventas: «Pendientes de enviar» (S13)', () => {
     await vacia()
     // Las consultas devuelven en el orden del árbol.
     expect(screen.getAllByText(/^(Pendientes de enviar|Filtros)/).map((t) => t.props.children)).toEqual(['Pendientes de enviar (1)', 'Filtros'])
+  })
+
+  it('al mandar con «Enviar ahora» vuelve a pedir la lista, para que no se cargue la venta dos veces', async () => {
+    let sinRed = true
+    mockPost.mockImplementation(async (url: string) => {
+      if (sinRed) throw new TypeError('Network request failed')
+      return url.endsWith('vista-previa')
+        ? { rechazos: [], total: 600, lineas: [{ productoId: 'p1', precioBase: 100 }] }
+        : { ventaId: 'v1', version: 1, message: '', estado: 2 }
+    })
+    const pedidosDeLista = () => mockGet.mock.calls.filter((c) => /\/Ventas(\?|$)/.test(String(c[0]))).length
+    guardar()
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
+        <EnvioVentasSinSenal />
+        <VentasRoute />
+      </QueryClientProvider>,
+    )
+    await vacia()
+    // El envío automático ya falló y espera su reintento: manda el vendedor.
+    await waitFor(() => expect(mockPost).toHaveBeenCalled())
+    await act(async () => {})
+    const antes = pedidosDeLista()
+    sinRed = false
+    fireEvent.press(screen.getByText('Enviar ahora'))
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)) })
+    expect(bloque()).toBeNull()
+    expect(pedidosDeLista()).toBeGreaterThan(antes)
   })
 })

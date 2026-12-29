@@ -128,9 +128,11 @@ describe('descartar una venta pendiente en Android', () => {
 
   it('tocadas dos ventas, «Cancelar» no descarta ninguna', () => {
     pedirLasDos([0, 1])
+    const guardadas = JSON.stringify(leerCola('u1'))
     tocarBoton('Cancelar')
     pasarPausa()
     expect(claves()).toEqual(['k-A', 'k-B'])
+    expect(JSON.stringify(leerCola('u1'))).toBe(guardadas)
     expect(botonesDelAviso()).toEqual([])
   })
 
