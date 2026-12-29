@@ -62,8 +62,8 @@ function LineaDeDetalle({ partes }: { partes: string[] }) {
 }
 
 /**
- * Un movimiento como una línea del carrito de la venta (propuesta "Clientes como venta", frame 13): la fecha en
- * pastilla, el detalle en una línea, el importe y el saldo a la derecha (cada importe en color de texto, con su palabra).
+ * Un movimiento como una línea del carrito de la venta (propuesta "Clientes como venta", frame 13). Teléfono: fecha en
+ * pastilla e importe, el concepto a todo el ancho, y el detalle con el saldo (cada importe en color de texto, con su palabra).
  */
 function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
   const c = useColors()
@@ -77,29 +77,43 @@ function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
   const vence = textoVencimiento(m.vencimiento)
   const imputado = textoImputacion(m.imputadoA)
   const partes = [NOMBRE_CUENTA[m.cuenta], detalle, tabla ? null : vence, imputado].filter((p): p is string => Boolean(p))
-  return (
-    <View
-      accessible
-      accessibilityLabel={[fecha, NOMBRE_CUENTA[m.cuenta], descripcion, detalle, vence, imputado, monto, saldo].filter(Boolean).join(', ')}
-      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: c.surface, borderRadius: radii.fila }}
-    >
-      {/* Teléfono: día/mes en pastilla. Tablet (TabCuentas): tabla Fecha / Movimiento / Vence / Importe. */}
-      {tabla ? (
-        <Text style={{ ...typeScale.secundario, color: c.textSecondary, width: 96 }}>{fecha}</Text>
-      ) : (
-        <View testID="fecha-movimiento" style={{ backgroundColor: c.surface2, borderRadius: radii.pastilla, paddingVertical: 2, paddingHorizontal: space[2] }}>
-          <Text style={[typeScale.etiqueta, importe, { color: c.text }]}>{formatToLocalTime(m.fecha, 'dd/MM')}</Text>
+  const accessibilityLabel = [fecha, NOMBRE_CUENTA[m.cuenta], descripcion, detalle, vence, imputado, monto, saldo].filter(Boolean).join(', ')
+  const caja = { gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: c.surface, borderRadius: radii.fila }
+  // El signo dice si es cobro o deuda; el importe va en color de texto.
+  const textoMonto = <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{monto}</Text>
+  const textoSaldo = <Text style={[typeScale.secundario, importe, { color: c.textSecondary }]}>{saldo}</Text>
+  const textoDescripcion = <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{descripcion}</Text>
+
+  // Teléfono: el texto va en renglones propios. Al lado de los importes le quedaba una columna finita y la caja crecía hacia abajo.
+  if (!tabla) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={{ ...caja, gap: space[1] }}>
+        <View testID="encabezado-movimiento" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[3], rowGap: 2 }}>
+          <View testID="fecha-movimiento" style={{ backgroundColor: c.surface2, borderRadius: radii.pastilla, paddingVertical: 2, paddingHorizontal: space[2] }}>
+            <Text style={[typeScale.etiqueta, importe, { color: c.text }]}>{formatToLocalTime(m.fecha, 'dd/MM')}</Text>
+          </View>
+          {textoMonto}
         </View>
-      )}
+        <View testID="descripcion-movimiento">{textoDescripcion}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space[3], rowGap: 2 }}>
+          <LineaDeDetalle partes={partes} />
+          {textoSaldo}
+        </View>
+      </View>
+    )
+  }
+  // Tablet (TabCuentas): tabla Fecha / Movimiento / Vence / Importe.
+  return (
+    <View accessible accessibilityLabel={accessibilityLabel} style={{ ...caja, flexDirection: 'row', alignItems: 'flex-start' }}>
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary, width: 96 }}>{fecha}</Text>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{descripcion}</Text>
+        {textoDescripcion}
         <LineaDeDetalle partes={partes} />
       </View>
-      {tabla ? <Text style={{ ...typeScale.secundario, color: c.textSecondary, width: 120 }}>{vence ?? '—'}</Text> : null}
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary, width: 120 }}>{vence ?? '—'}</Text>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        {/* El signo dice si es cobro o deuda; el importe va en color de texto. */}
-        <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{monto}</Text>
-        <Text style={[typeScale.secundario, importe, { color: c.textSecondary }]}>{saldo}</Text>
+        {textoMonto}
+        {textoSaldo}
       </View>
     </View>
   )

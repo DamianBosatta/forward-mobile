@@ -537,6 +537,20 @@ describe('como el carrito de la venta (propuesta "Clientes como venta", frames 1
     expect(within(venta).getByText('Cuenta Normal · Vence 1 nov')).toBeTruthy()
   })
 
+  it('en teléfono el texto del movimiento no comparte renglón con los importes, para que la caja no crezca hacia abajo', async () => {
+    servidor({ socioMovs: movimientos })
+    renderConQuery(<CuentaCorrienteCliente socioId="c1" />)
+
+    const venta = await screen.findByLabelText(/Entrega de Venta/, {}, ESPERA)
+    const descripcion = within(venta).getByTestId('descripcion-movimiento')
+    expect(descripcion).toHaveTextContent('Entrega de Venta · A00409')
+    expect(within(descripcion).queryByText(/Deuda|Saldo después/)).toBeNull()
+    expect(within(within(venta).getByTestId('encabezado-movimiento')).getByText(`Deuda ${$(84400)}`)).toBeTruthy()
+    expect(within(within(venta).getByTestId('encabezado-movimiento')).queryByText(/Entrega de Venta/)).toBeNull()
+    expect(within(venta).getByText(`Saldo después ${$(216420)}`)).toBeTruthy()
+    expect(venta).not.toHaveStyle({ flexDirection: 'row' })
+  })
+
   it('el pie copia el del carrito: el saldo a la izquierda y "Cobrar" como botón principal', async () => {
     conPermisos([{ module: 'MOD_CC', canRead: true }, { module: 'MOD_PAGOS', canRead: true, canCreate: true }])
     renderConQuery(<CuentaCorrienteCliente socioId="c1" />)
