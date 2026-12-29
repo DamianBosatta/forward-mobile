@@ -13,6 +13,7 @@ import { useAuthStore } from '@/core/auth/store/auth.store'
 import type { VentaPreparacion } from '@/libs/api-client/logistica'
 import type { VentaDetalleItemDto } from '@/libs/api-client/types'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
+import { codigoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { parseDateSafe } from '@/core/utils/fecha'
 
@@ -61,7 +62,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
       <View style={{ gap: space[1] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text, flex: 1 }}>
-            {`Pedido ${pedido.codigoPedido ?? pedido.id.slice(0, 8).toUpperCase()}`}
+            {`Pedido ${codigoDeVenta(pedido)}`}
           </Text>
           {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
         </View>

@@ -1,4 +1,20 @@
-import { entregaTexto, resumenDeLineas } from '../lib/ventaGuardada'
+import { codigoDeVenta, entregaTexto, numeroDeVenta, resumenDeLineas } from '../lib/ventaGuardada'
+
+describe('el número de la venta', () => {
+  const id = '01a2c18f-7704-7000-8000-000000000000'
+  it('un pedido lleva su código y un presupuesto el suyo (P-00003)', () => {
+    expect(codigoDeVenta({ id, codigoPedido: 'A00419' })).toBe('A00419')
+    expect(codigoDeVenta({ id, codigoPedido: null, codigoPresupuesto: 'P-00003' })).toBe('P-00003')
+  })
+  it('el presupuesto que ya se pasó a pedido muestra el del pedido', () => {
+    expect(codigoDeVenta({ id, codigoPedido: 'A00419', codigoPresupuesto: 'P-00003' })).toBe('A00419')
+  })
+  it('sin ninguno de los dos no hay número: donde hace falta algo se muestra el comienzo del id', () => {
+    expect(numeroDeVenta({ codigoPedido: null, codigoPresupuesto: null })).toBeNull()
+    expect(numeroDeVenta({ codigoPedido: '', codigoPresupuesto: '' })).toBeNull()
+    expect(codigoDeVenta({ id })).toBe('01A2C18F')
+  })
+})
 
 describe('V8 listo: textos del resumen', () => {
   it('la entrega: el día de la semana y la fecha, tomando el día guardado sin zonas horarias', () => {

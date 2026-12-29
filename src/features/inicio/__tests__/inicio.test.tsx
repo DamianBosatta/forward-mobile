@@ -491,6 +491,13 @@ describe('Inicio: Reciente · Hoy', () => {
     expect(within(tarjeta).getByText('Kiosco Chela')).toBeTruthy()
   })
 
+  it('un presupuesto dice su número', async () => {
+    conPermisos('MOD_VENTAS')
+    servidor({ resumen: RESUMEN, hoy: pagina(1, [{ ...VENTA_REAL, codigoPedido: null, codigoPresupuesto: 'P-00003', tipoOperacion: 1, estado: 'Pendiente' }]) })
+    pintar()
+    expect(await screen.findByLabelText(/^Presupuesto P-00003 · 10:03/)).toBeTruthy()
+  })
+
   it('MB-25: el chip de estado queda alineado al borde derecho del importe', async () => {
     conPermisos('MOD_VENTAS')
     servidor({ resumen: RESUMEN, hoy: pagina(1, [VENTA_REAL]) })

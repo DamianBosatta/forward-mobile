@@ -28,6 +28,7 @@ import { Esqueletos, FICHA_CARGANDO, FILAS_CARGANDO } from '@/core/ui/estados/Es
 import { Accion, Dato } from '@/features/socios/components/PiezasDeFicha'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
+import { numeroDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { urlLlamar, urlWhatsApp } from '../lib/contacto'
 import { direccionDeEntrega, nombreDelCliente, textoCondicionPago } from '@/core/utils/cliente'
 
@@ -205,13 +206,13 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
                     <Pressable
                       key={v.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${v.codigoPedido ?? 'Venta'}, ${tipo}, ${formatImporte(v.totalAmount)}`}
+                      accessibilityLabel={`${numeroDeVenta(v) ?? 'Venta'}, ${tipo}, ${formatImporte(v.totalAmount)}`}
                       onPress={() => router.push({ pathname: '/(tabs)/ventas/[id]', params: { id: v.id } })}
                       android_ripple={{ color: c.surface2 }}
                       style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: space[3] }}
                     >
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{v.codigoPedido ?? '—'}</Text>
+                        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{numeroDeVenta(v) ?? '—'}</Text>
                         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`${formatToLocalTime(v.fecha, 'EEE d/M')} · ${tipo}`}</Text>
                       </View>
                       <View style={{ alignItems: 'flex-end', gap: space[1] }}>

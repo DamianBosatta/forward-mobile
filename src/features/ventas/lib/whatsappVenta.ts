@@ -1,3 +1,5 @@
+import { codigoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
+
 /**
  * WhatsApp de una venta, copia de la web: `shared/lib/telefono-whatsapp.ts` (normalizarTelefonoWhatsappAr,
  * construirUrlWhatsapp) y `features/ventas/core/domain/mensaje-whatsapp-venta.ts`. El teléfono del socio es texto
@@ -26,10 +28,9 @@ export function normalizarTelefonoWhatsappAr(telefono: string | null | undefined
 }
 
 /** Texto precargado: tipo, número y total, sin enlaces (el detalle vive detrás del login). */
-export function mensajeWhatsAppVenta(p: { tipoOperacion: number | null | undefined; id: string; codigoPedido?: string | null; total: string }): string {
+export function mensajeWhatsAppVenta(p: { tipoOperacion: number | null | undefined; id: string; codigoPedido?: string | null; codigoPresupuesto?: string | null; total: string }): string {
   const tipo = p.tipoOperacion === 1 ? 'presupuesto' : 'venta'
-  const codigo = p.codigoPedido || p.id.slice(0, 8).toUpperCase()
-  return `Hola! Te comparto el resumen de tu ${tipo} #${codigo}. Total: ${p.total}.`
+  return `Hola! Te comparto el resumen de tu ${tipo} #${codigoDeVenta(p)}. Total: ${p.total}.`
 }
 
 /** `wa.me` con el número normalizado y el texto; null si el teléfono no sirve. */

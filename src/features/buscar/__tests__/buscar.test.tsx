@@ -117,6 +117,14 @@ describe('Buscar', () => {
     expect(barra).toBeTruthy()
   })
 
+  it('un presupuesto se muestra con su número', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/Ventas?') ? paginado([{ ...VENTA, codigoPedido: null, codigoPresupuesto: 'P-00003', tipoOperacion: 1, estado: 'Pendiente' }]) : paginado([CLIENTE])))
+    pintar()
+    await userEvent.type(screen.getByLabelText('Buscar'), 'Tarantino')
+    expect(await within(await screen.findByTestId('buscar-ventas')).findByText('Presupuesto P-00003')).toBeTruthy()
+  })
+
   it('con permisos de todo muestra clientes, ventas y cuenta corriente, y cada fila abre su pantalla', async () => {
     pintar()
     await userEvent.type(screen.getByLabelText('Buscar'), 'Tarantino')

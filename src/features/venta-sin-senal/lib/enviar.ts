@@ -7,6 +7,7 @@ import type { components } from '@/libs/api-client/generated/schema'
 import { resolverEstadoVenta } from '@/libs/reglas/estados'
 import { redondear2 } from '@/libs/reglas/dinero'
 import type { AltaVenta, AutoguardadoVenta } from '@/features/venta-nueva/lib/payload'
+import { numeroDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
 import { cambiarEstado, leerCola, llevaIva, type FaseEnvio, type VentaEnCola } from './cola'
@@ -184,7 +185,7 @@ class Envio {
       : null
     const estado = resolverEstadoVenta(r.estado ?? detalle?.venta?.estado)?.nombre ?? null
     cambiarEstado(this.usuarioId, this.venta.clave, {
-      tipo: 'enviada', ventaId: r.ventaId, codigo: detalle?.venta?.codigoPedido ?? null, estado,
+      tipo: 'enviada', ventaId: r.ventaId, codigo: detalle?.venta ? numeroDeVenta(detalle.venta) : null, estado,
       ...(llevaIva(alta) && typeof alta.totalEsperado === 'number' ? { total: alta.totalEsperado } : {}),
     })
   }

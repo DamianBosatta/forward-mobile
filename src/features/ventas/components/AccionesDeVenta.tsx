@@ -131,7 +131,7 @@ export function BarraDeLaVenta({ venta, acciones, conSaldo, onCobrar }: BarraPro
   const insetInferior = useInsetInferior()
   const h = venta.venta
   const [pdf, setPdf] = useState(false)
-  const url = urlWhatsAppVenta(h.clienteTelefono, mensajeWhatsAppVenta({ tipoOperacion: h.tipoOperacion, id: h.id, codigoPedido: h.codigoPedido, total: formatImporte(h.totalAmount, { moneda: h.totalCurrency }) }))
+  const url = urlWhatsAppVenta(h.clienteTelefono, mensajeWhatsAppVenta({ tipoOperacion: h.tipoOperacion, id: h.id, codigoPedido: h.codigoPedido, codigoPresupuesto: h.codigoPresupuesto, total: formatImporte(h.totalAmount, { moneda: h.totalCurrency }) }))
 
   const compartir = async () => {
     setPdf(true)
