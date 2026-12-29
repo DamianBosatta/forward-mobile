@@ -29,7 +29,6 @@ const LISTO = 'El presupuesto pasó a pedido. Si algo necesita autorización, qu
 const DIRECCION = 'La dirección de entrega no es de este cliente o está dada de baja. Elegí otra.'
 const sinDireccion = () => new ApiError(422, DIRECCION, undefined, 'VentaDireccionEntregaNoValida')
 
-
 const acciones = (o: Record<string, unknown>) => ({ anular: { visible: false }, ...o }) as unknown as Acciones
 function pantalla(o: Record<string, unknown> = { pasarAPedido: true }) {
   render(<AnfitrionDeAvisos><AccionesDeVenta venta={venta} acciones={acciones(o)} onAnulada={jest.fn()} /></AnfitrionDeAvisos>)

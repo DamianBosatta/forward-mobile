@@ -19,13 +19,13 @@ const borrador = { id: 'b1', version: 1, clienteId: 'c', clienteNombre: 'Almacé
 let misBorradores = [borrador]
 
 /** Toca cada borrador de la lista, sin que nada se redibuje entre un toque y otro. */
-async function tocarElBorrador(cuantos = 1) {
+async function tocarElBorrador(cuantos = 1, orden?: readonly number[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   render(<AnfitrionDeAvisos><QueryClientProvider client={qc}><ListaVentasNueva detalle={(id) => <Text>{id}</Text>} /></QueryClientProvider></AnfitrionDeAvisos>)
   fireEvent.press(screen.getByRole('radio', { name: 'Borradores' }))
   const filas = await screen.findAllByRole('button', { name: /Almacén Luis/ })
   expect(filas).toHaveLength(cuantos)
-  act(() => { for (const fila of filas) fireEvent.press(fila) })
+  act(() => { for (const fila of orden ? orden.map((i) => filas[i]) : filas) fireEvent.press(fila) })
 }
 
 beforeEach(() => {
@@ -77,6 +77,23 @@ describe('retomar un borrador en Android', () => {
     pasarPausa()
     expect(mockPush.mock.calls).toEqual([['/(tabs)/ventas/nueva?borrador=b2&tipo=Pedido']])
     expect(botonesDelAviso()).toEqual([])
+  })
+
+  it.each([
+    ['b1, b2', [0, 1], 'b2', 0, 'b1'],
+    ['b2, b1', [1, 0], 'b1', 1, 'b2'],
+  ] as const)('tocados %s: retoma solo el último y el otro se puede volver a pedir', async (_orden, orden, ultimo, fila, otro) => {
+    misBorradores = [borrador, { ...borrador, id: 'b2' }]
+    await tocarElBorrador(2, orden)
+    expect(ventana().getAllByText('Retomar borrador')).toHaveLength(1)
+    expect(botonesDelAviso()).toEqual(BOTONES)
+    tocarBoton('Como pedido')
+    pasarPausa()
+    expect(mockPush.mock.calls).toEqual([[`/(tabs)/ventas/nueva?borrador=${ultimo}&tipo=Pedido`]])
+    expect(botonesDelAviso()).toEqual([])
+    fireEvent.press(screen.getAllByRole('button', { name: /Almacén Luis/ })[fila])
+    tocarBoton('Como presupuesto')
+    expect(mockPush.mock.calls[1]).toEqual([`/(tabs)/ventas/nueva?borrador=${otro}&tipo=Presupuesto`])
   })
 })
 

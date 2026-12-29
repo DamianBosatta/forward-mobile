@@ -107,6 +107,33 @@ describe('descartar una venta pendiente en Android', () => {
     expect(Alert.alert).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['B, A', [1, 0], ['k-B']],
+    ['A, B, A', [0, 1, 0], ['k-B']],
+    ['A, A', [0, 0], ['k-B']],
+  ] as const)('tocadas %s: descarta solo la última y la otra se puede volver a pedir', (_orden, orden, quedan) => {
+    pedirLasDos(orden)
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual(quedan)
+    expect(botonesDelAviso()).toEqual([])
+    fireEvent.press(screen.getByText('Descartar'))
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual([])
+    expect(Alert.alert).not.toHaveBeenCalled()
+  })
+
+  it('tocadas dos ventas, «Cancelar» no descarta ninguna', () => {
+    pedirLasDos([0, 1])
+    tocarBoton('Cancelar')
+    pasarPausa()
+    expect(claves()).toEqual(['k-A', 'k-B'])
+    expect(botonesDelAviso()).toEqual([])
+  })
+
   it('la venta que quedó se puede volver a pedir y descartar', () => {
     pedirLasDos([0, 1])
     tocarBoton('Descartar')

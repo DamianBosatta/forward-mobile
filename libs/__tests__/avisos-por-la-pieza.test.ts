@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'fs'
+import { readFileSync } from 'fs'
 import { join, relative, resolve } from 'path'
+import { fuentes } from '../testing/fuentes'
 
 // S1: los avisos salen por `avisar()`, que en Android los muestra en la ventana de la app. Ningún otro archivo llega al
 // aviso del sistema: un solo lugar decide cuál se usa.
@@ -19,14 +20,6 @@ const LLEGA_AL_AVISO_DEL_SISTEMA = new RegExp([
 /** Los comentarios pueden nombrarlo. Se borran sin mover las líneas; ni el `//` de una dirección web ni el de `image/*` abren uno. */
 const sinComentarios = (texto: string) =>
   texto.replace(/(?<![\w'"`])\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
-
-function fuentes(carpeta: string): string[] {
-  return readdirSync(carpeta, { withFileTypes: true }).flatMap((e) => {
-    const ruta = join(carpeta, e.name)
-    if (e.isDirectory()) return e.name === '__tests__' || e.name === 'node_modules' ? [] : fuentes(ruta)
-    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [ruta] : []
-  })
-}
 
 /** La línea de cada coincidencia, para que la falla diga dónde está. */
 const lineas = (texto: string) => {

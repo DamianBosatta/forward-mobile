@@ -21,7 +21,7 @@ const gemelo = { ...borrador, id: 'b2', totalAmount: 999 } as BorradorVenta
 const onSeguir = jest.fn()
 
 /** Toca Descartar en cada borrador, sin que nada se redibuje entre un toque y otro. */
-function pedirDescarte(borradores = [borrador]) {
+function pedirDescarte(borradores = [borrador], orden = borradores.map((_, i) => i)) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })
   render(
     <AnfitrionDeAvisos>
@@ -30,7 +30,7 @@ function pedirDescarte(borradores = [borrador]) {
   )
   const filas = screen.getAllByRole('button', { name: 'Descartar' })
   expect(filas).toHaveLength(borradores.length)
-  act(() => { for (const fila of filas) fireEvent.press(fila) })
+  act(() => { for (const i of orden) fireEvent.press(filas[i]) })
 }
 
 beforeEach(() => {
@@ -89,6 +89,25 @@ describe('descartar un borrador de venta en Android', () => {
     pasarPausa()
     expect(mockPost.mock.calls.map(([url]) => url)).toEqual(['/api/v1/Ventas/b2/descartar-borrador'])
     expect(botonesDelAviso()).toEqual([])
+  })
+
+  it.each([
+    ['b1, b2', [0, 1], 'b2', 0, 'b1'],
+    ['b2, b1', [1, 0], 'b1', 1, 'b2'],
+  ] as const)('tocados %s: descarta solo el último y el otro se puede volver a pedir', async (_orden, orden, ultimo, fila, otro) => {
+    const url = (id: string) => `/api/v1/Ventas/${id}/descartar-borrador`
+    pedirDescarte([borrador, gemelo], [...orden])
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    tocarBoton('Descartar')
+    await asentar()
+    pasarPausa()
+    expect(mockPost.mock.calls.map(([u]) => u)).toEqual([url(ultimo)])
+    expect(botonesDelAviso()).toEqual([])
+    fireEvent.press(screen.getAllByRole('button', { name: 'Descartar' })[fila])
+    tocarBoton('Descartar')
+    await asentar()
+    expect(mockPost.mock.calls.map(([u]) => u)).toEqual([url(ultimo), url(otro)])
   })
 })
 

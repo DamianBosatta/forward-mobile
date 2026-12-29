@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'fs'
+import { readFileSync } from 'fs'
 import { join, relative, resolve } from 'path'
+import { fuentes } from '../testing/fuentes'
 
 // Dirección C (S2, S3): la única marca es el teal de los botones. Ningún archivo de la app pinta el lima ni el teal
 // pleno de la marca vieja. Solo quedan afuera dónde se definen los tokens y el logo.
@@ -11,14 +12,6 @@ const PINTA_LA_MARCA_VIEJA = /\.(lime|teal)\b|\[['"](lime|teal)['"]\]|\{[^{}]*\b
 
 // En estas áreas los pesos salen además de la escala tipográfica (nunca escritos a mano).
 const AREAS_SIN_PESOS_A_MANO = ['inicio', 'ventas', 'venta-nueva', 'catalogo', 'venta-sin-senal', 'pedidos', 'listas'].map((a) => `src/features/${a}/`)
-
-function fuentes(carpeta: string): string[] {
-  return readdirSync(carpeta, { withFileTypes: true }).flatMap((e) => {
-    const ruta = join(carpeta, e.name)
-    if (e.isDirectory()) return e.name === '__tests__' || e.name === 'node_modules' ? [] : fuentes(ruta)
-    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [ruta] : []
-  })
-}
 
 const archivos = ['app', 'src', 'libs']
   .flatMap((d) => fuentes(join(RAIZ, d)))

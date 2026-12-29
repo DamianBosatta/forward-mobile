@@ -29,13 +29,13 @@ function Pantalla() {
 }
 
 /** Abre la lista y toca Descartar en cada acción para revisar, sin que nada se redibuje entre un toque y otro. */
-function pedirDescarte(cuantas = 1) {
+function pedirDescarte(cuantas = 1, orden?: readonly number[]) {
   render(<AnfitrionDeAvisos><Pantalla /></AnfitrionDeAvisos>)
   fireEvent.press(screen.getByLabelText('Ver las acciones esperando señal'))
   const hoja = screen.getByLabelText('Acciones esperando señal')
   const filas = within(hoja).getAllByRole('button', { name: 'Descartar entrega y cobro de Almacén Don Pepe' })
   expect(filas).toHaveLength(cuantas)
-  act(() => { for (const fila of filas) fireEvent.press(fila) })
+  act(() => { for (const fila of orden ? orden.map((i) => filas[i]) : filas) fireEvent.press(fila) })
 }
 const claves = () => leerCola(USUARIO).map((a) => a.clave)
 
@@ -102,6 +102,27 @@ describe('descartar una acción en Android', () => {
     expect(claves()).toEqual(['k-1'])
     expect(botonesDelAviso()).toEqual([])
     expect(Alert.alert).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['1, 2', [0, 1], 'k-1'],
+    ['2, 1', [1, 0], 'k-2'],
+  ] as const)('tocadas %s: saca solo la última y la otra se puede volver a pedir', (_orden, orden, queda) => {
+    encolarAccion(USUARIO, { ...entrega, clave: 'k-2', paradaId: 'p2', cobrado: 5000, cuerpo: { claveIdempotencia: 'k-2', nombreReceptor: 'Luis' } } as DatosAccion, 2000)
+    cambiarEstado(USUARIO, 'k-2', { tipo: 'revisar', mensaje: 'La conexión tardó demasiado.' })
+    expect(claves()).toEqual(['k-1', 'k-2'])
+    pedirDescarte(2, orden)
+    expect(ventana().getAllByText(TITULO)).toHaveLength(1)
+    expect(ventana().getByText(MENSAJE)).toBeTruthy()
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual([queda])
+    expect(botonesDelAviso()).toEqual([])
+    fireEvent.press(screen.getByRole('button', { name: 'Descartar entrega y cobro de Almacén Don Pepe' }))
+    tocarBoton('Descartar')
+    pasarPausa()
+    expect(claves()).toEqual([])
+    expect(mockPost).not.toHaveBeenCalled()
   })
 })
 

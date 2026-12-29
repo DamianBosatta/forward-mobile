@@ -1,7 +1,7 @@
 /** «Salir sin guardar» sale en la ventana de la app (inventario, fila 3). */
 import { Alert } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentar, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 
 type Bloqueo = (o: { data: { action: unknown }; repeat: () => void }) => void
 let mockPrevenir = false
@@ -12,6 +12,7 @@ jest.mock('expo-router/react-navigation', () => ({
 }))
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }))
 jest.unmock('@/core/hooks/useCambiosSinGuardar')
+import { preguntarGuardarAntesDeSalir, TITULO_GUARDAR_ANTES_DE_SALIR } from '@/core/borradores/salidaConTrabajo'
 import { MENSAJE_SALIR_SIN_GUARDAR, TITULO_SALIR_SIN_GUARDAR, useCambiosSinGuardar } from '../useCambiosSinGuardar'
 
 /** Un formulario ya tocado al que le piden salir `veces` seguidas; devuelve el `repeat` de cada pedido. */
@@ -78,6 +79,65 @@ describe('salir sin guardar en Android', () => {
     expect(primera).not.toHaveBeenCalled()
     expect(segunda).toHaveBeenCalledTimes(1)
     expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('pedida tres veces seguidas, «Salir» repite solo la última y la pantalla deja de frenar', () => {
+    const repeats = salirConCambios(3)
+    expect(ventana().getAllByText(TITULO_SALIR_SIN_GUARDAR)).toHaveLength(1)
+    tocarBoton('Salir')
+    pasarPausa()
+    expect(repeats.map((f) => f.mock.calls.length)).toEqual([0, 0, 1])
+    expect(mockPrevenir).toBe(false)
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('pedida dos veces, «Seguir editando» no repite ninguna salida y la pantalla sigue frenando', () => {
+    const repeats = salirConCambios(2)
+    atrasDeAndroid()
+    expect(botonesDelAviso()).toEqual(['Salir', 'Seguir editando'])
+    tocarBoton('Seguir editando')
+    pasarPausa()
+    expect(repeats.map((f) => f.mock.calls.length)).toEqual([0, 0])
+    expect(mockPrevenir).toBe(true)
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it.each([
+    ['Guardar', [false, true], [0, 1], [0, 0]],
+    ['Descartar', [false, true], [0, 0], [0, 1]],
+    ['Seguir editando', [false, false], [0, 0], [0, 0]],
+    ['atrás', [false, false], [0, 0], [0, 0]],
+  ])('con borrador, preguntada dos veces y después %s: las dos promesas se resuelven una vez y la reemplazada no guarda ni descarta', async (boton, salen, guardan, descartan) => {
+    renderHook(() => null, { wrapper: AnfitrionDeAvisos })
+    const a = [0, 1].map(() => ({ guardar: jest.fn(), descartar: jest.fn() }))
+    const sale = [jest.fn(), jest.fn()]
+    act(() => { a.forEach((x, i) => { void preguntarGuardarAntesDeSalir(x).then(sale[i]) }) })
+    await asentar()
+    expect(sale.map((f) => f.mock.calls)).toEqual([[[false]], []])
+    expect(ventana().getAllByText(TITULO_GUARDAR_ANTES_DE_SALIR)).toHaveLength(1)
+    if (boton === 'atrás') atrasDeAndroid()
+    else tocarBoton(boton)
+    await asentar()
+    pasarPausa()
+    expect(sale.map((f) => f.mock.calls)).toEqual(salen.map((x) => [[x]]))
+    expect(a.map((x) => x.guardar.mock.calls.length)).toEqual(guardan)
+    expect(a.map((x) => x.descartar.mock.calls.length)).toEqual(descartan)
+    expect(botonesDelAviso()).toEqual([])
+  })
+
+  it('con borrador, dos salidas frenadas y «Guardar»: un solo guardado y repite solo la última', async () => {
+    const borrador = { guardar: jest.fn(), descartar: jest.fn() }
+    const { rerender } = renderHook((valor: string) => useCambiosSinGuardar(valor, { borrador }), { initialProps: '', wrapper: AnfitrionDeAvisos })
+    rerender('x')
+    const repeats = [jest.fn(), jest.fn()]
+    act(() => { for (const repeat of repeats) mockAlBloquear({ data: { action: {} }, repeat }) })
+    tocarBoton('Guardar')
+    await asentar()
+    pasarPausa()
+    expect(borrador.guardar).toHaveBeenCalledTimes(1)
+    expect(borrador.descartar).not.toHaveBeenCalled()
+    expect(repeats.map((f) => f.mock.calls.length)).toEqual([0, 1])
+    expect(mockPrevenir).toBe(false)
   })
 })
 

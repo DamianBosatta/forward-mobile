@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentarConReloj, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { AccionesVenta } from '../components/AccionesVenta'
 
@@ -39,11 +39,9 @@ function montar(venta: object = PEDIDO) {
     </AnfitrionDeAvisos>,
   )
 }
-/** Deja correr las promesas sin llegar a la pausa entre un aviso y el siguiente. */
-const asentar = () => act(async () => { await jest.advanceTimersByTimeAsync(10) })
 const tocar = async (nombre: string) => {
   fireEvent.press(screen.getAllByRole('button', { name: nombre }).at(-1)!)
-  await asentar()
+  await asentarConReloj()
 }
 const enLaVentana = (titulo: string, mensaje: string, botones: string[]) => {
   expect(ventana().getByText(titulo)).toBeTruthy()
@@ -71,7 +69,7 @@ const convertir = async () => {
   montar(PRESUPUESTO)
   await tocar('Convertir en pedido')
   tocarBoton('Convertir')
-  await asentar()
+  await asentarConReloj()
   // El resultado espera a que pase la pausa: la ventana todavía no está.
   expect(botonesDelAviso()).toEqual([])
   pasarPausa()
@@ -108,7 +106,7 @@ describe('avisos de una venta guardada en Android', () => {
     pasarPausa()
     expect(botonesDelAviso()).toEqual(['Convertir', 'Cancelar'])
     tocarBoton('Cancelar')
-    await asentar()
+    await asentarConReloj()
     pasarPausa()
     expect(botonesDelAviso()).toEqual([])
     expect(mockPut).not.toHaveBeenCalled()
@@ -196,7 +194,7 @@ describe('avisos de una venta guardada en iPhone', () => {
     montar(PRESUPUESTO)
     await tocar('Convertir en pedido')
     act(() => { nativo()[0][2][1].onPress() })
-    await asentar()
+    await asentarConReloj()
     expect(nativo().slice(1)).toEqual([['Quedó por autorizar', mensaje]])
     expect(botonesDelAviso()).toEqual([])
   })
@@ -216,7 +214,7 @@ describe('avisos de una venta guardada en iPhone', () => {
     await tocar('Convertir en pedido')
     expect(nativo()).toEqual([[...CONVERTIR, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Convertir', onPress: expect.any(Function) }]]])
     act(() => { nativo()[0][2][1].onPress() })
-    await asentar()
+    await asentarConReloj()
     expect(nativo()[1]).toEqual(['Ahora es un pedido', 'El presupuesto pasó a pedido.'])
     expect(botonesDelAviso()).toEqual([])
   })
@@ -226,7 +224,7 @@ describe('avisos de una venta guardada en iPhone', () => {
     montar(PRESUPUESTO)
     await tocar('Convertir en pedido')
     act(() => { nativo()[0][2][1].onPress() })
-    await asentar()
+    await asentarConReloj()
     expect(nativo()[1]).toEqual(['No se pudo convertir', 'El presupuesto venció.'])
     expect(botonesDelAviso()).toEqual([])
   })

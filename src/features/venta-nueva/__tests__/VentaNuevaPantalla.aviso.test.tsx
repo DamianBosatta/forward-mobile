@@ -3,7 +3,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AnfitrionDeAvisos, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
+import { AnfitrionDeAvisos, asentarConReloj, atrasDeAndroid, botonesDelAviso, enPlataforma, pasarPausa, tocarBoton, ventana } from '@/core/avisos/testing/avisosEnPrueba'
 import { ApiError } from '@/core/api/client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { storage } from '@/core/utils/storage'
@@ -38,7 +38,6 @@ const venta = {
   bultos: [],
 }
 
-const asentar = () => act(async () => { await jest.advanceTimersByTimeAsync(10) })
 const descartes = () => mockPost.mock.calls.filter((c) => c[0] === '/api/v1/Ventas/b9/descartar-borrador').length
 
 /** Un borrador retomado: abre en el carrito, con el tacho en la barra de arriba. */
@@ -50,7 +49,7 @@ async function pedirDescartar() {
     </AnfitrionDeAvisos>,
   )
   fireEvent.press(await screen.findByRole('button', { name: 'Descartar borrador' }))
-  await asentar()
+  await asentarConReloj()
 }
 
 beforeEach(() => {
@@ -87,7 +86,7 @@ describe('descartar el borrador de la venta en Android', () => {
     pasarPausa()
     expect(botonesDelAviso()).toEqual(['Descartar', 'Cancelar'])
     tocarBoton('Cancelar')
-    await asentar()
+    await asentarConReloj()
     pasarPausa()
     expect(botonesDelAviso()).toEqual([])
     expect(descartes()).toBe(0)
@@ -97,7 +96,7 @@ describe('descartar el borrador de la venta en Android', () => {
   it('fila 18: «Descartar» descarta una vez y vuelve una vez', async () => {
     await pedirDescartar()
     tocarBoton('Descartar')
-    await asentar()
+    await asentarConReloj()
     pasarPausa()
     expect(descartes()).toBe(1)
     expect(mockBack).toHaveBeenCalledTimes(1)
@@ -108,7 +107,7 @@ describe('descartar el borrador de la venta en Android', () => {
     mockPost.mockRejectedValue(new ApiError(500, 'error'))
     await pedirDescartar()
     tocarBoton('Descartar')
-    await asentar()
+    await asentarConReloj()
     expect(botonesDelAviso()).toEqual([])
     pasarPausa()
     expect(ventana().getByText(FALLA[0])).toBeTruthy()
@@ -139,7 +138,7 @@ describe('descartar el borrador de la venta en iPhone', () => {
       { text: 'Descartar', style: 'destructive', onPress: expect.any(Function) },
     ]]])
     act(() => { void nativo[0][2][1].onPress() })
-    await asentar()
+    await asentarConReloj()
     expect(nativo[1]).toEqual([...FALLA])
     expect(botonesDelAviso()).toEqual([])
   })

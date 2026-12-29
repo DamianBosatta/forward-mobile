@@ -334,6 +334,175 @@ describe('un aviso igual a uno abierto o en espera', () => {
   })
 })
 
+/** Un pedido siempre con el mismo texto y un espía por cada cosa que puede correr. */
+function gemelo(cancelable = true, alConfirmar?: () => void) {
+  const [si, no, cierre] = [jest.fn(), jest.fn(), jest.fn()]
+  const pedir = () => avisar('T', 'm', [{ text: 'No', style: 'cancel', onPress: no }, { text: 'Sí', onPress: () => { si(); alConfirmar?.() } }], { cancelable, onDismiss: cierre })
+  return { si, no, cierre, pedir }
+}
+
+const veces = (...espias: jest.Mock[]) => espias.map((e) => e.mock.calls.length)
+const atrasDibujado = () => screen.UNSAFE_getByType(Modal).props.onRequestClose as () => void
+const variantes = () => screen.UNSAFE_getAllByType(Button).map((b) => b.props.variant)
+
+describe.each([['normal', React.Fragment], ['StrictMode', StrictMode]])('el reemplazo, efecto por efecto (%s)', (_modo, Envoltura) => {
+  enPlataforma('android')
+  const anuncio = () => AccessibilityInfo.announceForAccessibility as jest.Mock
+  beforeEach(() => {
+    anuncio().mockClear()
+    render(<Envoltura><AvisoDeAppHost /></Envoltura>)
+  })
+
+  it.each(['Sí', 'No', 'atrás'])('cuatro iguales juntos y después %s: cada reemplazado solo se descarta, una vez', (como) => {
+    const g = [0, 1, 2, 3].map(() => gemelo())
+    act(() => { for (const x of g) x.pedir() })
+    expect(g.map((x) => veces(x.si, x.no, x.cierre))).toEqual([[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 0]])
+    if (como === 'atrás') atras()
+    else tocar(como)
+    pasarPausa()
+    const ultimo = { Sí: [1, 0, 0], No: [0, 1, 0], atrás: [0, 0, 1] }[como]
+    expect(g.map((x) => veces(x.si, x.no, x.cierre))).toEqual([[0, 0, 1], [0, 0, 1], [0, 0, 1], ultimo])
+    expect(botones()).toEqual([])
+  })
+
+  it.each([['sin redibujar', false], ['ya redibujada', true]])('botón y atrás de antes del reemplazo (%s): corre solo lo del último, una vez, y el reemplazado se descarta', (_como, redibujada) => {
+    const [a, b] = [gemelo(), gemelo()]
+    act(a.pedir)
+    const viejo = onPressDe('Sí')
+    const atrasViejo = atrasDibujado()
+    const tocarViejos = () => { viejo(); viejo(); atrasViejo() }
+    if (redibujada) {
+      act(b.pedir)
+      act(tocarViejos)
+    } else act(() => { b.pedir(); tocarViejos() })
+    pasarPausa()
+    act(() => { viejo(); atrasViejo() })
+    expect([a, b].map((x) => veces(x.si, x.no, x.cierre))).toEqual([[0, 0, 1], [1, 0, 0]])
+    expect(botones()).toEqual([])
+  })
+
+  it.each([[true, false], [false, true]])('atrás de antes del reemplazo, `cancelable` %s reemplazado por %s: decide el último', (primero, segundo) => {
+    const [a, b] = [gemelo(primero), gemelo(segundo)]
+    act(a.pedir)
+    const viejo = atrasDibujado()
+    act(() => { b.pedir(); viejo() })
+    pasarPausa()
+    expect(veces(a.cierre, b.cierre)).toEqual([1, segundo ? 1 : 0])
+    expect(botones()).toHaveLength(segundo ? 0 : 2)
+    if (!segundo) {
+      atras()
+      expect(botones()).toHaveLength(2)
+    }
+  })
+
+  it('un botón de un aviso ya cerrado no toca a uno igual pedido después', () => {
+    const [a, b] = [gemelo(), gemelo()]
+    act(a.pedir)
+    const viejo = onPressDe('Sí')
+    act(() => { viejo(); b.pedir(); viejo() })
+    pasarPausa()
+    act(() => viejo())
+    expect(botones()).toHaveLength(2)
+    expect([a, b].map((x) => veces(x.si, x.no, x.cierre))).toEqual([[1, 0, 0], [0, 0, 0]])
+  })
+
+  it.each([['con el primero a la vista', false], ['durante la pausa', true]])('uno que espera se reemplaza sin perder su lugar (%s)', (_cuando, enPausa) => {
+    const [a, b] = [gemelo(), gemelo()]
+    act(() => { avisar('1'); a.pedir(); avisar('3') })
+    if (enPausa) tocar('OK')
+    act(b.pedir)
+    if (!enPausa) tocar('OK')
+    pasarPausa()
+    tocar('Sí')
+    pasarPausa()
+    expect(screen.getByText('3')).toBeTruthy()
+    tocar('OK')
+    pasarPausa()
+    expect(botones()).toEqual([])
+    expect([a, b].map((x) => veces(x.si, x.no, x.cierre))).toEqual([[0, 0, 1], [1, 0, 0]])
+    expect(anuncio().mock.calls.map(([texto]) => texto)).toEqual(['1', 'T. m', '3'])
+  })
+
+  it.each(['desde su propio botón', 'durante la pausa'])('uno igual pedido después del cierre (%s) es nuevo: espera la pausa y se anuncia otra vez', (donde) => {
+    const b = gemelo()
+    const a = gemelo(true, donde === 'desde su propio botón' ? b.pedir : undefined)
+    act(a.pedir)
+    tocar('Sí')
+    if (donde === 'durante la pausa') act(b.pedir)
+    expect(botones()).toEqual([])
+    pasarPausa()
+    expect(botones()).toHaveLength(2)
+    expect(anuncio()).toHaveBeenCalledTimes(2)
+    expect(veces(a.cierre, b.cierre)).toEqual([0, 0])
+    tocar('Sí')
+    expect(b.si).toHaveBeenCalledTimes(1)
+  })
+
+  it('el `onDismiss` de un reemplazado que lanza, o que pide otro aviso, no traba la cola', () => {
+    const b = gemelo()
+    const mismos = [{ text: 'No' }, { text: 'Sí' }]
+    act(() => {
+      avisar('T', 'm', mismos, { onDismiss: () => { throw new Error('boom') } })
+      avisar('T', 'm', mismos, { onDismiss: () => avisar('otro') })
+      b.pedir()
+    })
+    expect(logger.error).toHaveBeenCalledTimes(1)
+    tocar('Sí')
+    pasarPausa()
+    expect(b.si).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('otro')).toBeTruthy()
+    tocar('OK')
+    pasarPausa()
+    expect(botones()).toEqual([])
+  })
+
+  it.each([
+    ['se cruzan cancelar y destructivo', ['cancel', 'destructive'], ['destructive', 'cancel'], ['peligroFuerte', 'secundario']],
+    ['el destructivo pasa de un botón al otro', [undefined, 'destructive'], ['destructive', undefined], ['peligroFuerte', 'primario']],
+  ] as const)('con otros estilos (%s), un botón dibujado antes corre lo suyo del último pedido', (_que, antes, despues, dibujadas) => {
+    const espias = () => ({ x: jest.fn(), y: jest.fn(), cierre: jest.fn() })
+    const [viejo, ultimo] = [espias(), espias()]
+    const pedir = (estilos: typeof antes | typeof despues, e: ReturnType<typeof espias>) => disparar('S', undefined, [
+      { text: 'X', style: estilos[0], onPress: e.x },
+      { text: 'Y', style: estilos[1], onPress: e.y },
+    ], { cancelable: true, onDismiss: e.cierre })
+    pedir(antes, viejo)
+    expect(botones()).toEqual(['Y', 'X'])
+    const xDeAntes = onPressDe('X')
+    pedir(despues, ultimo)
+    expect(botones()).toEqual(['X', 'Y'])
+    expect(variantes()).toEqual(dibujadas)
+    act(() => { xDeAntes(); xDeAntes() })
+    pasarPausa()
+    expect(veces(ultimo.x, ultimo.y, ultimo.cierre)).toEqual([1, 0, 0])
+    expect(veces(viejo.x, viejo.y, viejo.cierre)).toEqual([0, 0, 1])
+    expect(botones()).toEqual([])
+  })
+
+  it('cada botón corre solo lo suyo, también si dos tienen el mismo texto', () => {
+    const f = [jest.fn(), jest.fn(), jest.fn()]
+    const tres = [{ text: 'c', style: 'cancel' as const, onPress: f[0] }, { text: 'n', onPress: f[1] }, { text: 'd', style: 'destructive' as const, onPress: f[2] }]
+    for (const [i, texto] of ['c', 'n', 'd'].entries()) {
+      disparar('N', 'm', tres)
+      expect(botones()).toEqual(['d', 'n', 'c'])
+      expect(variantes()).toEqual(['peligroFuerte', 'primario', 'secundario'])
+      tocar(texto)
+      pasarPausa()
+      expect(veces(...f)).toEqual([0, 1, 2].map((j) => (j <= i ? 1 : 0)))
+    }
+    const g = [jest.fn(), jest.fn()]
+    disparar('R', 'm', [{ text: 'r', onPress: g[0] }, { text: 'r', onPress: g[1] }])
+    act(() => screen.UNSAFE_getAllByType(Button)[1].props.onPress())
+    expect(veces(...g)).toEqual([0, 1])
+    pasarPausa()
+    disparar('solo')
+    expect(botones()).toEqual(['OK'])
+    tocar('OK')
+    pasarPausa()
+    expect(botones()).toEqual([])
+  })
+})
+
 describe.each([['normal', React.Fragment], ['StrictMode', StrictMode]])('el orden de la cola (%s)', (_modo, Envoltura) => {
   enPlataforma('android')
   beforeEach(() => { render(<Envoltura><AvisoDeAppHost /></Envoltura>) })
@@ -480,6 +649,15 @@ describe('avisar en iPhone', () => {
     expect((Alert.alert as jest.Mock).mock.calls).toEqual([args])
     expect(screen.queryByText('¿Anular?')).toBeNull()
     expect(screen.UNSAFE_queryByType(Modal)).toBeNull()
+  })
+
+  it('dos iguales van los dos al aviso del sistema, sin que la app corra ningún `onDismiss`', () => {
+    render(<AvisoDeAppHost />)
+    const [a, b] = [gemelo(), gemelo()]
+    act(() => { a.pedir(); b.pedir() })
+    expect((Alert.alert as jest.Mock).mock.calls.map((l) => l[3].onDismiss)).toEqual([a.cierre, b.cierre])
+    expect(veces(a.cierre, b.cierre)).toEqual([0, 0])
+    expect(botones()).toEqual([])
   })
 
   it('la plataforma se mira en cada llamada, no al montar', () => {

@@ -35,3 +35,6 @@ export const pasarPausa = () => act(() => { jest.advanceTimersByTime(1000) })
 
 /** Deja correr las promesas pendientes sin mover el reloj. `vueltas`: cuántas encadenadas alcanza a resolver. */
 export const asentar = (vueltas = 10) => act(async () => { for (let i = 0; i < vueltas; i++) await Promise.resolve() })
+
+/** Deja correr las promesas adelantando 10 ms el reloj falso, sin llegar a la pausa entre dos avisos. Necesita `jest.useFakeTimers()`. */
+export const asentarConReloj = () => act(async () => { await jest.advanceTimersByTimeAsync(10) })
