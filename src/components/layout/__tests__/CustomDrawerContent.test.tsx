@@ -413,7 +413,7 @@ describe('CustomDrawerContent — por puesto sembrado (C-004, L-12)', () => {
   }
 
   const PUESTOS: Record<string, Fila[]> = {
-    Vendedor: [fila('MOD_VENTAS', 'RCUD'), fila('MOD_CLIENTES', 'RC')],
+    Vendedor: [fila('MOD_VENTAS', 'RCUD'), fila('MOD_CLIENTES', 'RC'), fila('MOD_CATALOGO'), fila('CAP_VER_CANTIDADES_STOCK')],
     Depósito: [fila('MOD_VIAJES', 'RU'), fila('MOD_STOCK', 'RCU'), fila('MOD_PEDIDOS', 'RU'), fila('CAP_OPERAR_DEPOSITO')],
     Chofer: [fila('MOD_VIAJES', 'RU')],
     'Gerente de depósito': [
@@ -427,7 +427,7 @@ describe('CustomDrawerContent — por puesto sembrado (C-004, L-12)', () => {
   }
 
   const ESPERADO: Record<string, string[]> = {
-    Vendedor: ['Inicio', 'Ventas', 'Clientes', 'Calendario', 'Reportes', 'Mi cuenta y contraseña'],
+    Vendedor: ['Inicio', 'Ventas', 'Clientes', 'Catálogo', 'Calendario', 'Reportes', 'Mi cuenta y contraseña'],
     // Lee viajes y no crea ventas: el menú lo trata como al chofer, más su stock. El Catálogo es otro módulo (MOD_CATALOGO), que el puesto sembrado no trae.
     Depósito: ['Inicio', 'Stock', 'Calendario', 'Logística', 'Mi cuenta y contraseña'],
     Chofer: ['Inicio', 'Calendario', 'Logística', 'Mi cuenta y contraseña'],
