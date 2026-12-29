@@ -29,7 +29,7 @@ describe.each(TEMAS)('lo ya hecho, tema %s (S8)', (tema) => {
   it.each([
     ['primario', c.primaryBg, c.primaryFg],
     ['secundario', c.surfaceAlt, c.text],
-    ['peligro', c.dangerFill, c.onState],
+    ['peligro', c.dangerStrong, c.onDangerStrong],
   ] as const)('el botón "%s" no usa la marca de hecho', (variant, fondo, texto) => {
     render(<Button label="x" variant={variant} onPress={jest.fn()} />)
     expect(estilo(screen.getByRole('button', { name: 'x' })).backgroundColor).toBe(fondo)

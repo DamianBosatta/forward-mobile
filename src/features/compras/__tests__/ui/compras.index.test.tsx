@@ -5,6 +5,7 @@ import { subDays } from 'date-fns'
 import { StyleSheet } from 'react-native'
 import { marcaDeContorno, radii, themeColors } from '@/libs/theme'
 import ComprasListScreen from '../../../../../app/(tabs)/compras/index'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 
 const mockGet = jest.fn()
 jest.mock('@/core/api/client', () => ({ api: { get: (...a: unknown[]) => mockGet(...a) }, API_URL: 'x' }))
@@ -174,6 +175,17 @@ describe('lista de compras', () => {
     await userEvent.press(screen.getByRole('button', { name: '7 días' }))
     await waitFor(() => expect(ultimaConsulta().get('FechaDesde')).toMatch(/^\d{4}-\d{2}-\d{2}$/))
     expect(ultimaConsulta().getAll('Estados')).toEqual(['Entregado'])
+  })
+
+  it('el buscador es la pastilla de las demás listas, con su rótulo y sin autocorrección', async () => {
+    pantalla()
+    await screen.findByText('Mostrando 2 de 5')
+    const campo = screen.getByLabelText('Buscar')
+    expect(campo.props).toMatchObject({ placeholder: 'Proveedor o número', autoCorrect: false })
+    const caja = cajaDe(campo)
+    expect(caja).toMatchObject({ minHeight: 56, borderRadius: radii.pastilla, backgroundColor: themeColors.light.surfaceAlt })
+    expect(caja.borderWidth).toBeUndefined()
+    expect(screen.getByText('Buscar')).toBeTruthy()
   })
 
   it('la búsqueda va al servidor después de una pausa, no con cada letra', async () => {

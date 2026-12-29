@@ -8,10 +8,10 @@ import { marcaDeHecho } from './marcaDeHecho'
 /**
  * `listo`: la acción que cierra un trabajo terminado (verde de "bien", `marcaDeHecho`). `peligroContorno`:
  * destructivo que no compite con nada, con el texto en rojo; el sólido queda para confirmar. `peligroContornoNeutro`: el mismo contorno
- * de peligro pero con el texto normal (decisión del dueño: "Cerrar sesión" en texto normal). `peligroFuerte`: rojo
- * pleno con texto blanco para el destructivo de las ventanas (maqueta 06); las hojas siguen con `peligro`.
+ * de peligro pero con el texto normal (decisión del dueño: "Cerrar sesión" en texto normal). `peligro`: el único
+ * destructivo lleno, en hojas y ventanas, rojo pleno con texto blanco (maqueta 06).
  */
-export type ButtonVariant = 'primario' | 'secundario' | 'peligro' | 'peligroFuerte' | 'peligroContorno' | 'peligroContornoNeutro' | 'listo'
+export type ButtonVariant = 'primario' | 'secundario' | 'peligro' | 'peligroContorno' | 'peligroContornoNeutro' | 'listo'
 /**
  * `md` 56 (filas y diálogos), `lg` 64 (el botón principal de ancho completo del pie, spec FWD §4)
  * y `xl` 72 con texto 19 (la consola del chofer: se lee al sol, con una mano).
@@ -37,8 +37,7 @@ interface ButtonProps {
 /** Contorno (2 px) solo en los destructivos suaves; el secundario va con relleno gris. `ondas`: color del ripple. */
 function paleta(c: ForwardColors, variant: ButtonVariant, inactivo: boolean) {
   if (inactivo) return { fondo: c.surfaceAlt, texto: c.textMuted, borde: null, ondas: c.border }
-  if (variant === 'peligro') return { fondo: c.dangerFill, texto: c.onState, borde: null, ondas: c.ink }
-  if (variant === 'peligroFuerte') return { fondo: c.dangerStrong, texto: c.onDangerStrong, borde: null, ondas: c.onDangerStrong }
+  if (variant === 'peligro') return { fondo: c.dangerStrong, texto: c.onDangerStrong, borde: null, ondas: c.onDangerStrong }
   if (variant === 'peligroContorno') return { fondo: c.surface, texto: c.chip.anulado.text, borde: c.chip.anulado.text, ondas: c.border }
   if (variant === 'peligroContornoNeutro') return { fondo: 'transparent', texto: c.text, borde: c.dangerFill, ondas: c.surfaceAlt }
   if (variant === 'secundario') return { fondo: c.surfaceAlt, texto: c.text, borde: null, ondas: c.border }

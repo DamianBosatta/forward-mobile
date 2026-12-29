@@ -50,8 +50,8 @@ function Fila({ cliente, onPress, vencida = false }: { cliente: ClienteElegido; 
       android_ripple={{ color: c.surface2 }}
       style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3] }}
     >
-      <View style={{ width: 40, height: 40, borderRadius: radii.pastilla, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ ...typeScale.secundario, color: c.brandInk }}>{inicialesDeDireccion(direccion)}</Text>
+      <View style={{ width: 40, height: 40, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...typeScale.secundario, color: c.text }}>{inicialesDeDireccion(direccion)}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>

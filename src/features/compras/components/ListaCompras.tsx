@@ -3,7 +3,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  Button, DocumentCard, MontoProtagonista, Field, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
+  Button, DocumentCard, MontoProtagonista, CampoBuscador, Notice, Segmented, TopBar, TwoPane, chipForEstado, useMenuLeading,
   type SegmentedOption, useInsetInferior } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -134,7 +134,11 @@ export function ListaCompras({ detalle, estadoDeRuta = null }: Props) {
 
   const filtros = (
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
-      <Field label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} autoCorrect={false} />
+      <View style={{ gap: space[1] }}>
+        {/* El buscador compartido no dibuja rótulo; va acá, como el de los demás campos. */}
+        <Text style={secundario}>Buscar</Text>
+        <CampoBuscador label="Buscar" placeholder="Proveedor o número" value={l.busqueda} onChangeText={l.setBusqueda} style={{ minHeight: 56 }} />
+      </View>
       <Text style={[typeScale.etiqueta, { color: c.textSecondary }]}>Fecha</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Período" style={SANGRADO} contentContainerStyle={CONTENIDO_SANGRADO}>
         {PERIODOS.map((p) => <FiltroChip key={p.value} label={p.label} activo={p.value === l.periodo} onPress={() => l.setPeriodo(p.value)} />)}

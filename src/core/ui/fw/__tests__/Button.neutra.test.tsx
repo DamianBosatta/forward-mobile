@@ -44,17 +44,11 @@ describe.each(TEMAS)('Button, medidas de la estética neutra (%s)', (tema) => {
 
   const colorDelTexto = () => estilo(screen.getByText('Volver')).color as string
 
-  it('el destructivo de las ventanas va en rojo pleno con texto blanco, sin borde y con 4,5:1', () => {
-    render(<Button label="Volver" variant="peligroFuerte" onPress={jest.fn()} />)
+  it('el destructivo va en rojo pleno con texto blanco, sin borde y con 4,5:1', () => {
+    render(<Button label="Volver" variant="peligro" onPress={jest.fn()} />)
     expect(boton().backgroundColor).toBe(c.dangerStrong)
     expect(colorDelTexto()).toBe(c.onDangerStrong)
     expect(boton().borderWidth).toBeUndefined()
     expect(contraste(c.onDangerStrong, c.dangerStrong)).toBeGreaterThanOrEqual(4.5)
-  })
-
-  it('el destructivo de las hojas conserva el coral', () => {
-    render(<Button label="Volver" variant="peligro" onPress={jest.fn()} />)
-    expect(boton().backgroundColor).toBe(c.dangerFill)
-    expect(colorDelTexto()).toBe(c.onState)
   })
 })

@@ -46,7 +46,7 @@ describe('Button', () => {
     const pares: [string, string, string][] = [
       ['P', c.primaryBg, c.primaryFg],
       ['S', c.surfaceAlt, c.text],
-      ['D', c.dangerFill, c.onState],
+      ['D', c.dangerStrong, c.onDangerStrong],
       ['X', c.surfaceAlt, c.textMuted],
     ]
     for (const [label, fondo, texto] of pares) {

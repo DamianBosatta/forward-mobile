@@ -267,8 +267,8 @@ function Cifra({ etiqueta, importe }: { etiqueta: string; importe: number }) {
 function Iniciales({ texto }: { texto: string }) {
   const c = useColors()
   return (
-    <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[typeScale.cuerpoDestacado, { color: c.brandInk }]}>{texto}</Text>
+    <View style={{ width: 44, height: 44, borderRadius: radii.pastilla, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={[typeScale.cuerpoDestacado, { color: c.text }]}>{texto}</Text>
     </View>
   )
 }

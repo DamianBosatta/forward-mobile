@@ -457,8 +457,8 @@ describe.each([['normal', React.Fragment], ['StrictMode', StrictMode]])('el reem
   })
 
   it.each([
-    ['se cruzan cancelar y destructivo', ['cancel', 'destructive'], ['destructive', 'cancel'], ['peligroFuerte', 'secundario']],
-    ['el destructivo pasa de un botón al otro', [undefined, 'destructive'], ['destructive', undefined], ['peligroFuerte', 'primario']],
+    ['se cruzan cancelar y destructivo', ['cancel', 'destructive'], ['destructive', 'cancel'], ['peligro', 'secundario']],
+    ['el destructivo pasa de un botón al otro', [undefined, 'destructive'], ['destructive', undefined], ['peligro', 'primario']],
   ] as const)('con otros estilos (%s), un botón dibujado antes corre lo suyo del último pedido', (_que, antes, despues, dibujadas) => {
     const espias = () => ({ x: jest.fn(), y: jest.fn(), cierre: jest.fn() })
     const [viejo, ultimo] = [espias(), espias()]
@@ -485,7 +485,7 @@ describe.each([['normal', React.Fragment], ['StrictMode', StrictMode]])('el reem
     for (const [i, texto] of ['c', 'n', 'd'].entries()) {
       disparar('N', 'm', tres)
       expect(botones()).toEqual(['d', 'n', 'c'])
-      expect(variantes()).toEqual(['peligroFuerte', 'primario', 'secundario'])
+      expect(variantes()).toEqual(['peligro', 'primario', 'secundario'])
       tocar(texto)
       pasarPausa()
       expect(veces(...f)).toEqual([0, 1, 2].map((j) => (j <= i ? 1 : 0)))

@@ -34,7 +34,7 @@ describe.each(['light', 'dark'] as const)('ConfirmModal con los colores del tema
 
   it('los botones son el Button compartido en `md`, apilados: confirmar arriba y cancelar abajo', () => {
     abrir()
-    expect(boton('Anular')).toMatchObject({ variant: 'peligroFuerte', loading: false })
+    expect(boton('Anular')).toMatchObject({ variant: 'peligro', loading: false })
     expect(boton('Cancelar')).toMatchObject({ variant: 'secundario', disabled: false })
     expect([boton('Anular').size, boton('Cancelar').size]).toEqual([undefined, undefined])
     // El árbol queda cancelar y confirmar; `column-reverse` los dibuja al revés.

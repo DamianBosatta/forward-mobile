@@ -1,6 +1,9 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { themeColors } from '@/libs/theme'
+import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
 import { guardarReciente } from '@/features/clientes/lib/recientes'
@@ -195,6 +198,14 @@ describe('MiDiaScreen', () => {
     expect(within(fila).getByText('T1')).toBeTruthy()
     expect(within(fila).getByText('Tarantino 1898')).toBeTruthy()
     expect(within(fila).getByText('Kiosco Uno')).toBeTruthy()
+  })
+
+  it('las iniciales van en gris con la letra del texto, como en la cartera', async () => {
+    guardarReciente('u1', { id: 'c1', direccion: 'Tarantino 1898', nombreFantasia: 'Kiosco Uno' })
+    pintar()
+    const iniciales = within(await screen.findByTestId('reciente-c1')).getByText('T1')
+    expect(StyleSheet.flatten(iniciales.props.style).color).toBe(themeColors.light.text)
+    expect(cajaDe(iniciales).backgroundColor).toBe(themeColors.light.surfaceAlt)
   })
 
   it('"Para resolver hoy" sale de /Inicio/resumen y abre cada lista', async () => {

@@ -13,7 +13,7 @@ const PAUSA_ENTRE_AVISOS = 300
 
 /** Apilados a lo ancho: el destructivo arriba, después el principal y cancelar abajo (maqueta 06). */
 const ORDEN = ['destructive', 'default', 'cancel'] as const
-const VARIANTE: Record<(typeof ORDEN)[number], ButtonVariant> = { destructive: 'peligroFuerte', default: 'primario', cancel: 'secundario' }
+const VARIANTE: Record<(typeof ORDEN)[number], ButtonVariant> = { destructive: 'peligro', default: 'primario', cancel: 'secundario' }
 
 const botonesDe = ([, , botones]: ArgumentosDeAviso): AlertButton[] => (botones?.length ? botones : [{ text: 'OK' }])
 
