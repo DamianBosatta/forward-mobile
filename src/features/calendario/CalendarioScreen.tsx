@@ -14,10 +14,11 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import { useResponsive } from '@/libs/useResponsive'
 import { PanelAvisos } from '@/features/notificaciones/PanelAvisos'
 import { useCalendario, type EventoCalendario } from '@/libs/api-client/calendario'
+import { useDepositos } from '@/libs/api-client/depositos'
 import { useAhoraArgentina } from '@/core/utils/useAhoraArgentina'
 import { diaDe, mesDelDia, semanaDelDia, sumarDias, tituloDia, tituloMes, tituloSemanaCorta } from './semana'
 import { tiposOfrecidos } from './presentacion'
-import { agruparPorDia, filtrarPorDeposito, opcionesDeDeposito, TODOS_LOS_DEPOSITOS } from './resumen'
+import { agruparPorDia, filtrarPorDeposito, opcionesDeDeposito, TODA_LA_EMPRESA } from './resumen'
 import { cargarVista, guardarVista, type Vista } from './vista'
 import { useEntregasDelCalendario } from './entregas'
 import { FiltrosCalendario, PeriodoCalendario } from './ControlesCalendario'
@@ -79,7 +80,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   const [elegido, setElegido] = useState<string | null>(null)
   const ancla = elegido ?? hoy
   const [apagados, setApagados] = useState<ReadonlySet<TipoEvento>>(new Set())
-  const [deposito, setDeposito] = useState(TODOS_LOS_DEPOSITOS)
+  const [deposito, setDeposito] = useState(TODA_LA_EMPRESA)
   const [creando, setCreando] = useState(!!precarga || !!nuevo)
   const [creandoTarea, setCreandoTarea] = useState(false)
   // La precarga de una venta vale para el primer evento; después, el botón abre uno en blanco.
@@ -107,7 +108,9 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
   const ofrecidos = useMemo(() => tiposOfrecidos(esGestion), [esGestion])
   const activos = useMemo(() => new Set(ofrecidos.filter((t) => !apagados.has(t))), [ofrecidos, apagados])
   const porTipo = useMemo(() => (q.data ?? []).filter((e) => activos.has(e.tipo)), [q.data, activos])
-  const depositos = useMemo(() => opcionesDeDeposito(porTipo), [porTipo])
+  const puedeListarDepositos = useAuthStore((s) => s.canDo('MOD_STOCK', 'read'))
+  const listaDepositos = useDepositos({ enabled: veTodosLosDepositos && puedeListarDepositos }).data
+  const depositos = useMemo(() => opcionesDeDeposito(porTipo, listaDepositos), [porTipo, listaDepositos])
   const porDia = useMemo(() => agruparPorDia(filtrarPorDeposito(porTipo, deposito)), [porTipo, deposito])
 
   const alternar = (t: TipoEvento) => setApagados((prev) => {
@@ -207,7 +210,7 @@ export function CalendarioScreen({ precarga, onAbrirVenta, onCobrar, nuevo, avis
                   ofrecidos={ofrecidos}
                   activos={activos}
                   onAlternar={alternar}
-                  depositos={veTodosLosDepositos && depositos.length > 0 ? depositos : null}
+                  depositos={veTodosLosDepositos && depositos.length > 1 ? depositos : null}
                   deposito={deposito}
                   onDeposito={setDeposito}
                 />

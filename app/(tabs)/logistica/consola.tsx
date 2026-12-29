@@ -40,7 +40,7 @@ import { AvisoSinRegistro } from '@/features/logistica/consola/AvisoSinRegistro'
 import { useRegistroGps } from '@/features/logistica/gps/useRegistroGps'
 import { useOfertaDeHuella } from '@/core/auth/store/ofertaDeHuella.store'
 import { useConfirmarReporte } from '@/features/logistica/consola/useConfirmarReporte'
-import { avisoDePosponer, idDeItem, siguienteParada, destinoDeGuia, destinoDelDeposito, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
+import { avisoDePosponer, idDeItem, siguienteParada, destinoDeGuia, destinoDelDeposito, textoDeAvance, urlComoLlegar, urlLlamar } from '@/features/logistica/consola/hojaDeRuta'
 import { formatDistancia } from '@/features/logistica/consola/entrega'
 import { tituloDelDia } from '@/features/ventas/lib/agruparPorDia'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -389,15 +389,15 @@ export default function ConsolaChoferScreen() {
     }
   }
 
-  const porcentaje = resumen.total > 0 ? Math.round((resumen.entregadas / resumen.total) * 100) : 0
+  const porcentaje = resumen.totalParadas > 0 ? Math.round((resumen.paradasHechas / resumen.totalParadas) * 100) : 0
   // chofer-01-viaje: progreso y total a cobrar del día arriba de la próxima parada.
   const cabecera = (
     <View testID="consola-progreso" style={{ gap: space[2], borderBottomWidth: 1, borderColor: c.border, paddingBottom: space[3] }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`${resumen.entregadas} de ${resumen.total} entregadas`}</Text>
+        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{textoDeAvance(resumen.paradasHechas, resumen.totalParadas)}</Text>
         <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary }}>{`${porcentaje} %`}</Text>
       </View>
-      <Progress value={resumen.entregadas} max={resumen.total} accessibilityLabel="Entregas hechas" />
+      <Progress value={resumen.paradasHechas} max={resumen.totalParadas} accessibilityLabel="Paradas hechas" />
       {/* Lo calcula el servidor; un servidor anterior no lo manda y no se muestra. */}
       {viaje.totalMontoCobrar != null ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
@@ -550,8 +550,8 @@ export default function ConsolaChoferScreen() {
             parada={lista.parada}
             cobrado={lista.cobrado}
             piezas={lista.piezas}
-            hechas={resumen.entregadas}
-            total={resumen.total}
+            hechas={resumen.paradasHechas}
+            total={resumen.totalParadas}
             claveCola={lista.claveCola}
             {...pasoQueSigue(() => setLista(null))}
           />

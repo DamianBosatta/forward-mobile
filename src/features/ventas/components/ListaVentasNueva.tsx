@@ -21,6 +21,7 @@ import { ListaBorradores } from './ListaBorradores'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { esEstadoVenta } from '@/core/constants/estados'
 import { motivosDe } from '@/features/autorizaciones/lib/motivos'
+import { codigoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { useVentasListaNueva, type PestanaVentas } from '../hooks/useVentasListaNueva'
 import { FiltrosDeVentas } from './FiltrosDeVentas'
 
@@ -81,7 +82,7 @@ const FilaVenta = memo(function FilaVenta({ v, indice, onAbrir, elegida }: { v: 
   return (
     <Entrada tipo="fila" indice={indice} style={{ marginBottom: space[3] }}>
       <DocumentCard
-        numero={v.codigoPedido ?? v.id.slice(0, 8).toUpperCase()}
+        numero={codigoDeVenta(v)}
         vendedor={v.vendedorNombre}
         {...clienteDe(v)}
         hora={horaDe(v.fecha)}

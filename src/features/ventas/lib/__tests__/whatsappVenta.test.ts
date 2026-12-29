@@ -20,6 +20,8 @@ describe('WhatsApp de una venta (web: telefono-whatsapp.ts y mensaje-whatsapp-ve
       .toBe('Hola! Te comparto el resumen de tu venta #A00419. Total: $ 88.738,89.')
     expect(mensajeWhatsAppVenta({ tipoOperacion: 1, id: 'abcdef123456', codigoPedido: null, total: '$ 1,00' }))
       .toBe('Hola! Te comparto el resumen de tu presupuesto #ABCDEF12. Total: $ 1,00.')
+    expect(mensajeWhatsAppVenta({ tipoOperacion: 1, id: 'abcdef123456', codigoPedido: null, codigoPresupuesto: 'P-00003', total: '$ 1,00' }))
+      .toBe('Hola! Te comparto el resumen de tu presupuesto #P-00003. Total: $ 1,00.')
   })
 
   it('el enlace lleva el número y el texto codificado', () => {

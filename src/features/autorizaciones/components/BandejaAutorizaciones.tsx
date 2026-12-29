@@ -18,6 +18,8 @@ import { DecisionSheet, type Decision } from './DecisionSheet'
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
+import { HayEnOtrosDepositos, useDepositoSesionEfectivo, usePuedeElegirDeposito } from '@/features/deposito-sesion'
+import { usePendientesEnOtrosDepositos } from '../api/queries'
 
 /** Total de la bandeja: solo si todas las ventas son de la misma moneda; si no, no hay una cifra honesta. */
 export function totalDeBandeja(lista: VentaPendienteAutorizacion[]): number | null {
@@ -132,6 +134,8 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
   const hero = heroDeBandeja(visibles)
   // Con la bandeja cargada y vacía no hay nada que elegir: el panel derecho no lo pide.
   const sinVentas = lista.length === 0 && !q.isLoading && !q.isError
+  const veTodos = usePuedeElegirDeposito()
+  const enOtros = usePendientesEnOtrosDepositos(useDepositoSesionEfectivo(), puede && veTodos && sinVentas && !q.isFetching)
   const secundario = useMemo(() => [typeScale.secundario, { color: c.textSecondary }], [c.textSecondary])
 
   const abrir = useCallback((id: string) => {
@@ -202,7 +206,12 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
         q.isLoading ? <Esqueletos bloques={BANDEJA_CARGANDO} />
           : q.isError && sinRed && lista.length === 0 ? <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar las autorizaciones" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
           : q.isError && !sinRed && !guardado ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar la bandeja. Deslizá hacia abajo para reintentar.')}</Notice>
-          : <EstadoDePantalla tipo="vacio" titulo="No hay ventas por autorizar." />
+          : (
+            <View style={{ gap: space[3] }}>
+              <EstadoDePantalla tipo="vacio" titulo="No hay ventas por autorizar." />
+              <HayEnOtrosDepositos depositos={enOtros.data ?? []} />
+            </View>
+          )
       }
     />
   )

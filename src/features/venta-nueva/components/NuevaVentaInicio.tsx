@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { FormContainer } from '@/core/ui/fw/FormContainer'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
-import { Button, PieFijo, Segmented, TopBar } from '@/core/ui/fw'
+import { Button, Notice, PieFijo, Segmented, TopBar } from '@/core/ui/fw'
 import { useUltimoPedido } from '../hooks/useUltimoPedido'
 import { direccionDeEntrega } from '@/core/utils/cliente'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
@@ -16,6 +16,8 @@ import { SelectorDepositoVenta } from './SelectorDepositoVenta'
 interface Props {
   /** La ficha del cliente que vino por `?clienteId=` todavía se está trayendo. */
   cargandoCliente?: boolean
+  /** Por qué la venta arranca vacía (el borrador que había se descartó). */
+  aviso?: string
   tipo: TipoDocumento
   onTipo: (t: TipoDocumento) => void
   /** "Continuar a productos" arranca la venta: crea el borrador y abre el catálogo (con `delUltimo`, ya filtrado). */
@@ -33,7 +35,7 @@ const TIPOS = [
  * Paso 1 de la venta nueva: "¿A quién le vendés?". No se ve el catálogo hasta elegir el cliente (la forma de
  * arrancar ya no existe). El tipo (Pedido o Presupuesto) se elige acá porque el borrador nace con él.
  */
-export function NuevaVentaInicio({ cargandoCliente, tipo, onTipo, onElegir, onNuevoCliente, onVolver }: Props) {
+export function NuevaVentaInicio({ cargandoCliente, aviso, tipo, onTipo, onElegir, onNuevoCliente, onVolver }: Props) {
   const c = useColors()
   const [elegido, setElegido] = useState<ClienteElegido | null>(null)
   const { ultimo } = useUltimoPedido(elegido?.id)
@@ -51,6 +53,7 @@ export function NuevaVentaInicio({ cargandoCliente, tipo, onTipo, onElegir, onNu
       <PasosVenta paso={1} />
       <FormContainer style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: space[4], paddingTop: space[3], gap: space[2] }}>
+        {aviso ? <Notice tone="info">{aviso}</Notice> : null}
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Elegí el cliente para ver sus precios y el stock.</Text>
         <Segmented options={TIPOS} value={tipo} onChange={onTipo} accessibilityLabel="Tipo de venta" />
         <SelectorDepositoVenta />

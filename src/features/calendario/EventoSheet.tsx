@@ -8,7 +8,7 @@ import {
   type EventoCalendario, type EventoDetalle,
 } from '@/libs/api-client/calendario'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { esHoraValida, esRecordatorio, textoSemanal, TIPO } from './presentacion'
+import { esHoraValida, esRecordatorio, textoDeVisibilidad, textoSemanal, TIPO } from './presentacion'
 import { resumenDeEvento } from './resumen'
 import { PuntoDeEstado } from './PuntoDeEstado'
 import { moverDia, nombreLargo } from './semana'
@@ -135,7 +135,7 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar, onReprogramar }: P
       <Text style={linea}>{`Depósito: ${depositoDe(evento)}`}</Text>
       {asignados ? <Text style={linea}>{`Asignada a ${asignados}`}</Text> : null}
       {evento.descripcion ? <Text style={linea}>{evento.descripcion}</Text> : null}
-      <Text style={linea}>La ven quienes la tienen asignada y Administración.</Text>
+      <Text style={linea}>La ve todo el equipo del depósito.</Text>
       <View accessibilityLabel="Estado de la tarea" style={{ gap: space[2] }}>
         {ESTADOS_DE_TAREA.map((e) => (
           <OptionCard
@@ -276,10 +276,14 @@ function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado, onRepr
         </>
       )}
     >
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{textoDeVisibilidad(d.visibilidad)}</Text>
       {confirmando ? null : evento.estado === 'Pagado' ? (
         <Button label={`Desmarcar ${verbo}`} variant="secundario" disabled={ocupado} loading={pagar.isPending} onPress={() => void marcar(false)} />
       ) : evento.estado !== 'Cancelado' ? (
         <Button label={`Marcar ${verbo}`} variant="secundario" disabled={ocupado} loading={pagar.isPending} onPress={() => void marcar(true)} />
+      ) : null}
+      {d.socioNombre ? (
+        <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Cliente: ${d.socioNombre}`}</Text>
       ) : null}
       <Field label="Título" value={titulo} onChangeText={setTitulo} maxLength={MAX_TITULO} />
       {d.recurrencia ? (
@@ -301,9 +305,6 @@ function Formulario({ d, evento, cabecera, onCerrar, onMovido, onBorrado, onRepr
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{textoSemanal(d.recurrencia.diasSemana ?? [])}</Text>
       ) : null}
       <Field label="Descripción (opcional)" value={descripcion} onChangeText={setDescripcion} maxLength={MAX_DESCRIPCION} />
-      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
-        {d.visibilidad === 'Personal' ? 'Lo ves solo vos.' : 'Lo ve Administración.'}
-      </Text>
     </Cuerpo>
   )
 }

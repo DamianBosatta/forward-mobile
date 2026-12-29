@@ -1,5 +1,7 @@
 export { DepositoSesion } from './components/DepositoSesion'
+export { HayEnOtrosDepositos } from './components/HayEnOtrosDepositos'
 export { DepositoDelTablero, ElegirDepositoSheet } from './components/ElegirDeposito'
+export { useCambiarDepositoDeSesion } from './hooks/useCambiarDepositoDeSesion'
 export {
   useDepositoParaRegistrar,
   useDepositoPropio,

@@ -82,6 +82,13 @@ describe('enviar las ventas guardadas en el teléfono (V9, D4)', () => {
     expect(leerCola('u1')[0].estado).toEqual({ tipo: 'enviada', ventaId: 'v1', codigo: 'A00419', estado: 'Confirmada' })
   })
 
+  it('un presupuesto queda Enviado con su número', async () => {
+    servidor({ detalle: () => ({ venta: { id: 'v1', codigoPedido: null, codigoPresupuesto: 'P-00003', estado: 1, version: 1 } }) })
+    encolar()
+    await enviarPendientes('u1')
+    expect(leerCola('u1')[0].estado).toMatchObject({ tipo: 'enviada', codigo: 'P-00003' })
+  })
+
   it('si no se puede leer el código, igual queda Enviada con el estado de la respuesta', async () => {
     servidor({ alta: () => alta200('v1', { estado: 9 }), detalle: tira(sinRed()) })
     encolar()

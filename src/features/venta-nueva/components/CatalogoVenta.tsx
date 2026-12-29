@@ -4,7 +4,7 @@ import { ArrowLeft, ScanBarcode } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
-import { CeldaDeGrilla, paddingDeGrilla } from '@/core/ui/listaFlash'
+import { CeldaDeGrilla, paddingDeGrilla, useListaPorColumnas } from '@/core/ui/listaFlash'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { CampoBuscador, Notice } from '@/core/ui/fw'
 import { conexionDeBooleano, type ConexionStockVivo } from '@/core/realtime/stockEnVivo'
@@ -84,6 +84,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   // Ancho real de la lista (después del menú fijo y del panel de la venta): de ahí salen las columnas.
   const [anchoLista, setAnchoLista] = useState<number | null>(null)
   const columnas = columnasDelCatalogo(formFactor, anchoLista)
+  const listaRef = useListaPorColumnas<CatalogoStockItem>(columnas)
   // El pie cuenta lo vendible del catálogo: las variantes no se venden sueltas.
   const totalVendible = useMemo(() => completo.filter((p) => !p.productoPadreId).length, [completo])
   const sinFiltros = !filtros.delUltimo && !filtros.conOferta && !filtros.hayStock
@@ -164,6 +165,8 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
         {avisoEscaneo && !compacto ? <Notice tone="advertencia">{avisoEscaneo}</Notice> : null}
       </View>
       <FlashList
+        ref={listaRef}
+        testID="catalogo-lista"
         onLayout={(e) => setAnchoLista(Math.round(e.nativeEvent.layout.width))}
         data={productos}
         {...PROPS_TECLADO_LISTA}

@@ -5,7 +5,6 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatImporte } from '@/core/ui/fw'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { horaDeEvento, resumenDeEvento, type ClaseDeEvento } from './resumen'
-import { depositoDe } from './tarea'
 import { PuntoDeEstado } from './PuntoDeEstado'
 
 const ICONO: Record<ClaseDeEvento, LucideIcon> = { tarea: SquareCheck, entrega: Package, cobro: Banknote, empresa: FileText }
@@ -40,10 +39,11 @@ export function TarjetaDeEvento({ evento: e, onPress, onLongPress, onReprogramar
         <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary, flexShrink: 1 }}>{hora ? `${hora} · ${r.tipo}` : r.tipo}</Text>
       </View>
       <Text style={{ ...typeScale.cuerpoDestacado, color: r.tachado ? c.textSecondary : c.text, textDecorationLine: r.tachado ? 'line-through' : 'none' }}>{e.titulo}</Text>
+      {r.cliente ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{r.cliente}</Text> : null}
       {r.para ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{`Para ${r.para}`}</Text> : null}
       {e.monto != null ? <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary }}>{formatImporte(e.monto)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[1], marginTop: 2 }}>
-        <Text style={{ ...typeScale.etiqueta, color: c.text, backgroundColor: c.surfaceAlt, borderRadius: radii.pastilla, paddingHorizontal: space[2], paddingVertical: 2, overflow: 'hidden' }}>{depositoDe(e)}</Text>
+        <Text style={{ ...typeScale.etiqueta, color: c.text, backgroundColor: c.surfaceAlt, borderRadius: radii.pastilla, paddingHorizontal: space[2], paddingVertical: 2, overflow: 'hidden' }}>{r.lugar}</Text>
         <PuntoDeEstado tono={r.tono} texto={r.estado} conCheck={r.conCheck} />
       </View>
     </Pressable>

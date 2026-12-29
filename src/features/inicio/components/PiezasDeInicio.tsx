@@ -106,12 +106,14 @@ export type TonoPunto = 'neutro' | 'atencion' | 'peligro' | 'info'
  * Una fila de lista: a la izquierda un punto de color o un avatar, título y apoyo, algo a la derecha
  * (un importe) y la flecha solo si tiene a dónde ir. Sin `onPress` se lee, no se toca.
  */
-export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress, accessibilityLabel, testID }: {
+export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, derechaBaja, onPress, accessibilityLabel, testID }: {
   titulo: string
   apoyo?: string | null
   izquierda?: React.ReactNode
   punto?: TonoPunto
   derecha?: React.ReactNode
+  /** Lo de la derecha baja de renglón cuando no entra al lado del título. */
+  derechaBaja?: boolean
   onPress?: () => void
   accessibilityLabel?: string
   testID?: string
@@ -119,12 +121,13 @@ export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress
   const c = useColors()
   const colorPunto = { neutro: c.textSecondary, atencion: c.warning, peligro: c.dangerFill, info: c.info }
   const etiqueta = accessibilityLabel ?? [titulo, apoyo].filter(Boolean).join('. ')
-  const estilo = { minHeight: 68, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: onPress ? space[1] : space[4] }
+  const estilo = { minHeight: 68, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: onPress ? space[1] : space[4], ...(derechaBaja ? { flexWrap: 'wrap' as const, alignContent: 'center' as const, rowGap: 0 } : null) }
+  // `derechaBaja` va sin flexShrink: con crecer y achicar juntos, Yoga mide el único hijo flexible en 0 y la fila nunca baja de renglón.
   const contenido = (
     <>
       {punto ? <View testID={testID ? `${testID}-punto` : undefined} style={{ width: space[3], height: space[3], borderRadius: radii.pastilla, backgroundColor: colorPunto[punto] }} /> : null}
       {izquierda}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View testID={testID ? `${testID}-textos` : undefined} style={derechaBaja ? { flexGrow: 1, flexBasis: 'auto', maxWidth: '100%' } : { flex: 1, minWidth: 0 }}>
         <Text style={[typeScale.cuerpoDestacado, { color: c.text }]} numberOfLines={2}>{titulo}</Text>
         {apoyo ? <Text style={[typeScale.secundario, { color: c.textSecondary }]} numberOfLines={2}>{apoyo}</Text> : null}
       </View>
@@ -142,10 +145,15 @@ export function FilaDeInicio({ titulo, apoyo, izquierda, punto, derecha, onPress
   )
 }
 
+/** Etiqueta con su importe o dato a la derecha; si no entran en un renglón (tablet vertical, letra grande), el importe baja. */
+export function CifraDeInicio({ etiqueta, valor, testID }: { etiqueta: string; valor: string; testID?: string }) {
+  return <FilaDeInicio testID={testID} titulo={etiqueta} accessibilityLabel={`${etiqueta}: ${valor}`} derechaBaja derecha={<ImporteDeFila texto={valor} />} />
+}
+
 /** Importe a la derecha de una fila (frame 8 de la venta): cifras tabulares, sin cortar. */
-export function ImporteDeFila({ texto }: { texto: string }) {
+function ImporteDeFila({ texto }: { texto: string }) {
   const c = useColors()
-  return <Text style={[typeScale.titulo, importe, { color: c.text, textAlign: 'right' }]} numberOfLines={1}>{texto}</Text>
+  return <Text style={[typeScale.titulo, importe, { color: c.text, textAlign: 'right', marginLeft: 'auto' }]} numberOfLines={1}>{texto}</Text>
 }
 
 /** Error de una sección con el texto de hoy y "Reintentar" (frames 3 y 8). */

@@ -161,7 +161,7 @@ describe.each(TEMAS)('Calendario como la web (%s)', (tema) => {
     expect(screen.getByLabelText('Tarea vencida, Vencido')).toBeTruthy()
     expect(screen.getByLabelText('Tarea cancelada, Cancelada')).toBeTruthy()
     expect(screen.getByLabelText('Pagar internet, Omitido')).toBeTruthy()
-    expect(screen.getByLabelText('Rendir la caja, Pagado')).toBeTruthy()
+    expect(screen.getByLabelText('Rendir la caja, Hecho')).toBeTruthy()
   })
 
   it('Mes: hasta 3 marcas por día y "+N más"; tocar un día abre su semana', async () => {
@@ -233,8 +233,17 @@ describe.each(TEMAS)('Calendario como la web (%s)', (tema) => {
     expect(screen.queryByLabelText('Todos los depósitos')).toBeNull()
   })
 
-  it('con CAP_VER_TODOS_LOS_DEPOSITOS elige un depósito o "Empresa"', async () => {
-    permisos(['CAP_VER_TODOS_LOS_DEPOSITOS'])
+  const DEPOSITOS = [
+    { id: 'c', nombre: 'Depósito Central', activo: true },
+    { id: 'h', nombre: 'Depósito Chaves', activo: true },
+    { id: 'n', nombre: 'Depósito Norte', activo: true },
+    { id: 'x', nombre: 'Depósito Cerrado', activo: false },
+  ]
+
+  it('con CAP_VER_TODOS_LOS_DEPOSITOS elige "Empresa" (todo junto) o un depósito puntual, tenga o no eventos', async () => {
+    permisos(['CAP_VER_TODOS_LOS_DEPOSITOS', 'MOD_STOCK'])
+    const antes = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => /depositos/i.test(url) ? Promise.resolve(DEPOSITOS) : antes(url))
     eventos = [
       ev({ clave: 'a', titulo: 'Entrega norte', depositoId: 'n', depositoNombre: 'Depósito Norte' }),
       ev({ clave: 'b', titulo: 'Entrega central', depositoId: 'c', depositoNombre: 'Depósito Central' }),
@@ -243,14 +252,25 @@ describe.each(TEMAS)('Calendario como la web (%s)', (tema) => {
     pintar()
     await screen.findByText('Entrega norte')
     const selector = within(screen.getByLabelText('Depósito'))
-    expect(selector.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Todos los depósitos', 'Depósito Central', 'Depósito Norte', 'Empresa'])
+    expect(selector.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Empresa', 'Depósito Central', 'Depósito Chaves', 'Depósito Norte'])
+    for (const t of ['Entrega norte', 'Entrega central', 'Pagar la luz']) expect(screen.getByText(t)).toBeTruthy()
     await userEvent.press(selector.getByLabelText('Depósito Norte'))
     expect(screen.getByText('Entrega norte')).toBeTruthy()
     expect(screen.queryByText('Entrega central')).toBeNull()
     expect(screen.queryByText('Pagar la luz')).toBeNull()
-    await userEvent.press(selector.getByLabelText('Empresa'))
-    expect(screen.getByText('Pagar la luz')).toBeTruthy()
+    await userEvent.press(selector.getByLabelText('Depósito Chaves'))
     expect(screen.queryByText('Entrega norte')).toBeNull()
+    await userEvent.press(selector.getByLabelText('Empresa'))
+    for (const t of ['Entrega norte', 'Entrega central', 'Pagar la luz']) expect(screen.getByText(t)).toBeTruthy()
+  })
+
+  it('sin permiso para listar depósitos no los pide y ofrece los de los eventos', async () => {
+    permisos(['CAP_VER_TODOS_LOS_DEPOSITOS'])
+    eventos = [ev({ clave: 'a', titulo: 'Entrega norte', depositoId: 'n', depositoNombre: 'Depósito Norte' })]
+    pintar()
+    await screen.findByText('Entrega norte')
+    expect(within(screen.getByLabelText('Depósito')).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Empresa', 'Depósito Norte'])
+    expect(urls().filter((u) => /depositos/i.test(u))).toEqual([])
   })
 
   it('con error dice que no se pudo cargar y ofrece reintentar', async () => {

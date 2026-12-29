@@ -63,7 +63,7 @@ describe('Calendario', () => {
     expect(urls()).toContain('/api/v1/Calendario?Desde=2026-10-05&Hasta=2026-10-11')
     const cheque = screen.getByLabelText('Cheque de Distribuidora Del Sur, Vencido')
     expect(within(cheque).getByText('$ 59.566,01')).toBeTruthy()
-    expect(within(screen.getByTestId('dia-2026-10-05')).getByLabelText('Llamar a Sofía, Pagado')).toBeTruthy()
+    expect(within(screen.getByTestId('dia-2026-10-05')).getByLabelText('Llamar a Sofía, Hecho')).toBeTruthy()
   })
 
   it('Semana siguiente pide los siete días que siguen', async () => {

@@ -31,11 +31,11 @@ import { DeudoresDeInicio } from './DeudoresDeInicio'
 import { MosaicoDeInicio } from './MosaicoDeInicio'
 import {
   BloqueCargando,
+  CifraDeInicio,
   ErrorConReintentar,
   FilaDeInicio,
   HeroCargando,
   HeroDeInicio,
-  ImporteDeFila,
   ListaEnTarjeta,
   SeccionDeInicio,
   TarjetaDeTexto,
@@ -185,8 +185,8 @@ export function MiDiaScreen() {
   ) : (
     <SeccionDeInicio titulo={`Tus números de ${mesNombre}`}>
       <ListaEnTarjeta testID="mi-dia-cifras">
-        <Cifra etiqueta={`Vendido en ${mesNombre}`} importe={resumen.data.ventas.facturado} />
-        <Cifra etiqueta="Tu comisión" importe={resumen.data.comisiones.neto} />
+        <CifraDeInicio etiqueta={`Vendido en ${mesNombre}`} valor={formatImporte(resumen.data.ventas.facturado)} />
+        <CifraDeInicio etiqueta="Tu comisión" valor={formatImporte(resumen.data.comisiones.neto)} />
       </ListaEnTarjeta>
     </SeccionDeInicio>
   )
@@ -256,11 +256,6 @@ export function MiDiaScreen() {
       </ScrollView>
     </View>
   )
-}
-
-function Cifra({ etiqueta, importe }: { etiqueta: string; importe: number }) {
-  const texto = formatImporte(importe)
-  return <FilaDeInicio titulo={etiqueta} accessibilityLabel={`${etiqueta}: ${texto}`} derecha={<ImporteDeFila texto={texto} />} />
 }
 
 /** Avatar con las iniciales de la dirección, como los Recientes del paso 1 de la venta. */

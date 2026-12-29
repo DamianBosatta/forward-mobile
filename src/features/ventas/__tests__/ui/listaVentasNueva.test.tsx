@@ -79,6 +79,13 @@ describe('lista de ventas nueva', () => {
     expect(within(tarjeta).getByText('Confirmado')).toBeTruthy()
   })
 
+  it('un presupuesto muestra su número (P-00003), no el comienzo del id', async () => {
+    mockGet.mockResolvedValue(pagina([venta({ id: '01a2c18f-7704', codigoPedido: null, codigoPresupuesto: 'P-00003', tipoOperacion: 1, estado: 'Pendiente' })], 1))
+    pantalla()
+    expect(await screen.findByRole('button', { name: /P-00003/ })).toBeTruthy()
+    expect(screen.queryByText(/01A2C18F/)).toBeNull()
+  })
+
   it('Presupuestos, estado y período van como filtros al servidor', async () => {
     pantalla()
     await screen.findByText('Mostrando 2 de 61')

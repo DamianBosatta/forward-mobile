@@ -573,6 +573,7 @@ export const CATALOGO_DE_ERRORES = {
   VehiculoTransportistaInvalido: { status: 400, mensaje: "El transportista del vehículo no es válido." },
   VentaAjusteDeAutorizacionInvalido: { status: 400, mensaje: "Los cambios pedidos al autorizar la venta no son válidos." },
   VentaAltaRechazada: { status: 400, mensaje: "La venta no se puede crear." },
+  VentaBorradorDescartado: { status: 409, mensaje: "Este borrador fue descartado y ya no se puede usar. Empezá una venta nueva." },
   VentaBorradorNoDescartable: { status: 400, mensaje: "El borrador no se puede descartar." },
   VentaCantidadNoPositiva: { status: 400, mensaje: "La cantidad debe ser mayor a cero." },
   VentaCantidadNoVendible: { status: 400, mensaje: "La cantidad no respeta la fracción de venta del producto." },

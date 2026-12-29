@@ -201,6 +201,15 @@ describe('editar y duplicar (PR 2.9b)', () => {
     expect(mockPut.mock.calls[0][1]).toMatchObject({ id: 'b1', version: 1, items: [{ productoId: 'p1', cantidad: 12, descuentoPorcentaje: 0 }] })
     expect(mockPut.mock.calls[0][1].fechaEntrega).not.toBe('2026-01-02')
   })
+
+  it.each(['duplicar', 'editar'] as const)('%s una venta anulada (activo en false) sigue como siempre: solo retomar un borrador la rechaza', async (modo) => {
+    const deSiempre = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string) => (url === '/api/v1/Ventas/v9' ? Promise.resolve({ ...venta, venta: cabecera({ activo: false }) }) : deSiempre(url)))
+    abrir({ modo, ventaId: 'v9' })
+    expect(await screen.findByText('Paso 3 de 4')).toBeTruthy()
+    expect(screen.getAllByText('Tarantino 1898').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/descart/)).toBeNull()
+  })
 })
 
 describe('editar, retomar y duplicar usan la revisión nueva (S9)', () => {

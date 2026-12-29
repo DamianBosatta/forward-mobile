@@ -1,5 +1,5 @@
 import { METODO_ENTREGA } from '@/features/ventas/lib/venta-form-retiro'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackHandler, Pressable, Text, View } from 'react-native'
 import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { useRouter } from 'expo-router'
@@ -51,7 +51,8 @@ import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { conStockFresco } from '../lib/avisoStockVivo'
 import { useVentaCargada } from '../hooks/useVentaCargada'
 import type { VentaCargada } from '../lib/hidratar'
-import { CLAVE_VENTA_EN_CURSO, type VentaEnCurso } from '../lib/ventaEnCurso'
+import { CLAVE_VENTA_EN_CURSO, olvidarVentaEnCurso, suscribirDescarte, type VentaEnCurso } from '../lib/ventaEnCurso'
+import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
 
 export { CLAVE_VENTA_EN_CURSO }
 export const RUTA_VENTA_NUEVA = '/(tabs)/ventas/nueva'
@@ -68,6 +69,8 @@ interface Props {
   abrir?: AbrirVenta
   /** `?clienteId=`: el cliente ya elegido (Vender de nuevo, Buscar, la ficha): se salta la lista y se llega al catálogo. */
   clienteId?: string
+  /** Identidad de lo que se le pidió a la ruta: cada navegación trae otra, aunque pida lo mismo que la anterior. */
+  pedido?: unknown
   /** La venta quedó grabada (o en la cola sin señal): la ruta descarta esta pantalla y abre una limpia para la siguiente. */
   alTerminar?: () => void
   /** La pantalla está a la vista (el menú lateral la deja montada): solo entonces el atrás de Android retrocede un paso. */
@@ -86,13 +89,41 @@ type VistaVenta = 'catalogo' | 'carrito' | 'entrega'
  * confirmar, que lleva a la pantalla de venta guardada). El paso no se guarda en el borrador: una venta que se abre
  * (retomar, editar, duplicar) arranca en el carrito, como antes arrancaba en la revisión.
  */
-export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true }: Props = {}) {
+export function VentaNuevaPantalla(props: Props = {}) {
+  const { activa = true, pedido, abrir, clienteId } = props
+  // Cuando su borrador se descarta, la pantalla se monta de cero acá y no por la ruta (`alTerminar`): puede estar montada
+  // en el cajón detrás de otra, y desde ahí la ruta no la puede renovar.
+  const [suelta, setSuelta] = useState<{ vez: number; pedido: unknown; aviso?: string } | null>(null)
+  // El último pedido y no el del render en que se armó `alSoltar`: lo llaman efectos que corren una sola vez.
+  const pedidoActual = useRef(pedido)
+  useEffect(() => { pedidoActual.current = pedido }, [pedido])
+  const alSoltar = useCallback((aviso?: string) => setSuelta((s) => ({ vez: (s?.vez ?? 0) + 1, pedido: pedidoActual.current, aviso })), [])
+  // El aviso se dice una vez: al irse de la pantalla ya no está.
+  useEffect(() => { if (!activa) setSuelta((s) => (s?.aviso ? { ...s, aviso: undefined } : s)) }, [activa])
+  // Ya suelta, lo que pedía abrir la ruta era el borrador descartado: arranca una venta vacía, hasta que la ruta pida abrir
+  // algo de nuevo (puede ser lo mismo: «Vender» al mismo cliente).
+  const pideAbrir = !!(abrir || clienteId) && suelta?.pedido !== pedido
+  return suelta && !pideAbrir
+    ? <VentaEnPantalla key={suelta.vez} {...props} abrir={undefined} clienteId={undefined} desdeCero avisoDeInicio={suelta.aviso} alSoltar={alSoltar} />
+    : <VentaEnPantalla key={suelta ? `${suelta.vez}-pedido` : 0} {...props} alSoltar={alSoltar} />
+}
+
+interface PropsEnPantalla extends Props {
+  /** No retoma la venta que quedó a medias. */
+  desdeCero?: boolean
+  /** Por qué arranca vacía (el borrador que tenía se descartó). */
+  avisoDeInicio?: string
+  /** El borrador de esta pantalla se descartó: se la reemplaza por una venta vacía. */
+  alSoltar: (aviso?: string) => void
+}
+
+function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCero = false, avisoDeInicio, alSoltar }: PropsEnPantalla) {
   const c = useColors()
   const router = useRouter()
   // `cliente`: el de la venta, desde que se elige (o se abre una venta); sin cliente no hay catálogo.
   const [cliente, setCliente] = useState<ClienteElegido | null>(null)
   // La venta que dejaste a medias (con borrador en el servidor) vuelve sola, como un borrador retomado; no al abrir una venta ni con cliente de antemano.
-  const [enCurso, setEnCurso] = useState<VentaEnCurso | null>(() => (abrir || clienteId ? null : leerBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO)?.valor ?? null))
+  const [enCurso, setEnCurso] = useState<VentaEnCurso | null>(() => (abrir || clienteId || desdeCero ? null : leerBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO)?.valor ?? null))
   const [tipo, setTipo] = useState<TipoDocumento>('Pedido')
   // Una venta nueva se arma en el catálogo; las que se abren arrancan en el carrito.
   const [vista, setVista] = useState<VistaVenta>(abrir || enCurso ? 'carrito' : 'catalogo')
@@ -136,7 +167,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const paraGuardar = aAutoguardado(lineas, descuentoValido, cab.cabecera)
   // Pedido sobre el tope (el del perfil rige también a quien está exento): con un servidor que no guarda el tipo
   // del borrador, éste (Presupuesto allá) guarda hasta el tope y lo demás va al confirmar (ver useBorradorVenta).
-  const b = useBorradorVenta(paraGuardar, tipo === 'Pedido' ? tope : 0, lineas)
+  const b = useBorradorVenta(paraGuardar, tipo === 'Pedido' ? tope : 0, lineas, cliente ? { clienteId: cliente.id, tipoOperacion: tipo } : undefined)
   useVentaEnEdicion(activa ? b.borrador?.id : undefined)
   const comision = useComisionEstimada(lineas, descuentoValido, cab.cabecera.flete, cab.porcentajeCedido)
   const [edicion, setEdicion] = useState<{ ventaId: string; version: number; codigo: string } | null>(null)
@@ -185,7 +216,11 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     return true
   }
   const guardarParaDespues = async () => {
-    if (b.borrador) { await b.flush(); guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId: b.borrador.id, tipo }) }
+    if (!b.borrador) return
+    await b.flush()
+    // Al guardar pudo cambiar de borrador (el que tenía estaba descartado).
+    const ventaId = b.idVigente()
+    if (ventaId) guardarBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO, { ventaId, tipo })
   }
   // Lo que muestra el aviso de salida: el cliente (por su dirección de entrega), los productos y el total estimado (el mismo que el pie).
   const resumenDeLaVenta = (): ResumenDeBorrador => ({
@@ -278,9 +313,28 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
     setDescuentoValido(d.descuentoGeneral)
     cab.hidratar(cabecera, proponerFecha, conFacturaDeLaVenta)
   }
+  // Retomar un borrador que ya no está activo (descartado desde otro lado o por la limpieza de 48 h): no se abre, se olvida
+  // y arranca una venta vacía. Si lo abrió el vendedor, se le dice; si volvía solo, únicamente cuando tenía productos.
+  const descartada = abrirEf?.modo === 'retomar' && !abierta ? cargada.inactiva : null
+  useEffect(() => {
+    if (!descartada || !abrirEf) return
+    olvidarVentaEnCurso(abrirEf.ventaId)
+    alSoltar(abrir ? CATALOGO_DE_ERRORES.VentaBorradorDescartado.mensaje
+      : descartada.conProductos ? 'El borrador anterior se descartó. Empezá una venta nueva.' : undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot: `alSoltar` replaces this screen
+  }, [descartada])
+  // Descartado desde la lista de Borradores con esta pantalla montada: se suelta. Cerrar el autoguardado evita que el último
+  // guardado al desmontarse lo busque.
+  const idEnPantalla = b.borrador?.id ?? (abrirEf?.modo === 'retomar' && !abierta ? abrirEf.ventaId : undefined)
+  useEffect(() => suscribirDescarte((ventaId) => {
+    if (idEnPantalla?.toLowerCase() !== ventaId) return
+    // `idVigente` y no `b.borrador`: esto se anota con el id, antes de que la pantalla termine de tomar el borrador.
+    if (b.idVigente()) b.cerrar()
+    alSoltar()
+  }), [idEnPantalla]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const d = cargada.datos
-    if (!abrirEf || !d || abierta) return
+    if (!abrirEf || !d || abierta || descartada) return
     setAbierta(true)
     setCliente(d.cliente)
     // Retomar, editar y duplicar siguen en el depósito de la venta: stock, disponibilidad y confirmación no discrepan.
@@ -355,6 +409,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   if (!cliente) {
     return (
       <NuevaVentaInicio
+        aviso={avisoDeInicio}
         cargandoCliente={(!!clienteId && !preseleccionado.current && !preseleccion.isError) || (!!aRestaurar && ((!clienteGuardado && socioARestaurar.isLoading) || catalogoCargando))}
         tipo={tipo}
         onTipo={setTipo}
@@ -401,6 +456,10 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
       <Notice tone="peligro">{aviso}</Notice>
       {b.estado === 'error' && b.reintentable ? <Button label="Reintentar" variant="secundario" onPress={b.reintentar} /> : null}
     </View>
+  ) : b.reemplazado ? (
+    <View style={{ padding: space[4], paddingBottom: 0 }}>
+      <Notice tone="info">El borrador anterior se descartó. Lo cargado se guardó en uno nuevo.</Notice>
+    </View>
   ) : null
 
   const avisoRestaurada = restaurada ? (
@@ -427,6 +486,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
   const ajustesCarrito = (
     <View style={{ gap: space[2] }}>
       <Button label="Agregar productos" variant="secundario" icon={Plus} onPress={() => setVista('catalogo')} />
+      {avisoDeInicio && restaurada ? <Notice tone="info">{avisoDeInicio}</Notice> : null}
       {avisoRestaurada}
       {Object.entries(stockVivo.avisos).map(([id, texto]) => <Notice key={id} tone="advertencia" testID={`aviso-stock-${id}`}>{texto}</Notice>)}
       {avisosRechazo}
@@ -501,7 +561,7 @@ export function VentaNuevaPantalla({ abrir, clienteId, alTerminar, activa = true
         />
       )}
       {compacto ? null : <CreditoDeudaVenta clienteId={cliente.id} tipo={tipo} />}
-      {compacto ? null : avisoDelBorrador}
+      {compacto || !avisoDelBorrador ? null : <View style={{ paddingBottom: space[3] }}>{avisoDelBorrador}</View>}
       <CatalogoVenta compacto={compacto} onBuscando={setBuscando} onVerVenta={() => setVista('carrito')} llevo={llevo} filtroInicialDelUltimo={arrancarDelUltimo} enVivo={stockVivo.enVivo} conexion={stockVivo.conexion} onAbrirOferta={setOferta} />
     </>
   )

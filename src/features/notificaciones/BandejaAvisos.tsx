@@ -10,9 +10,10 @@ import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
+import { HayEnOtrosDepositos } from '@/features/deposito-sesion'
 import { AvisoFila } from './AvisoFila'
 import { CalendarioAvisosTabs } from '@/core/ui/fw/CalendarioAvisosTabs'
-import { esAvisoFiscal, fiscalesSinLeer } from './avisos'
+import { avisosEnOtrosDepositos, esAvisoFiscal, fiscalesSinLeer, SUSTANTIVO_AVISO } from './avisos'
 import { conEncabezadosDeDia, destinoDelAviso, haceCuanto, type FilaDeBandeja } from './bandeja'
 import type { Aviso } from '@/libs/api-client/notificaciones'
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
@@ -76,6 +77,7 @@ export function BandejaAvisos() {
   const avisos = (q.data?.pages.flatMap((p) => p.items) ?? []).filter((a) => !esAvisoFiscal(a.tipo))
   const pagina0 = q.data?.pages[0]
   const noLeidas = pagina0 ? Math.max(0, pagina0.noLeidas - fiscalesSinLeer(pagina0)) : 0
+  const enOtros = avisosEnOtrosDepositos(pagina0)
   const ahora = Date.now()
   const ocultos = expandida ? 0 : Math.max(0, avisos.length - AVISOS_VISIBLES)
   const filas = conEncabezadosDeDia(expandida ? avisos : avisos.slice(0, AVISOS_VISIBLES), ahora)
@@ -185,6 +187,11 @@ export function BandejaAvisos() {
                 <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk, textAlign: 'center' }}>Nuevo evento</Text>
               </Pressable>
             </FormContainer>
+            ) : null}
+            {verAvisos && enOtros.length > 0 ? (
+              <FormContainer style={{ marginTop: space[2] }}>
+                <HayEnOtrosDepositos depositos={enOtros} que={SUSTANTIVO_AVISO} />
+              </FormContainer>
             ) : null}
           </>
         }

@@ -41,10 +41,9 @@ describe('resumenRuta con cobros: un solo orden (backend nuevo)', () => {
     expect(r.reportadas.map(idDe)).toEqual(['X'])
   })
 
-  it('el progreso sigue siendo de entregas: los cobros no suman a "entregadas" ni al total', () => {
+  it('el total de entregas y las reportadas no incluyen los cobros', () => {
     const r = resumenRuta([entrega('A', 1, EstadoParada.Entregado), entrega('B', 3)], [cobro('X', 2, 2)])
     expect(r.total).toBe(2)
-    expect(r.entregadas).toBe(1)
     expect(r.hechas).toBe(1)
   })
 
@@ -64,7 +63,7 @@ describe('resumenRuta con cobros: numeración del backend anterior (se ve como h
     expect(r.proxima).toMatchObject({ numero: 1, parada: { id: 'A' } })
     expect(r.proximaCobro).toBeNull()
     expect(r.despues.map((i) => [idDe(i), i.numero])).toEqual([['B', 2]])
-    expect(r.totalParadas).toBe(2)
+    expect(r.totalParadas).toBe(3)
   })
 
   it('un hueco en las entregas (números que no son 1..N+M) tampoco se mezcla: nada cambia respecto de hoy', () => {

@@ -6,7 +6,6 @@ import { Segmented } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { ESTADOS_DEL_CALENDARIO, ESTILO_ESTADO, ETIQUETA_TIPO } from './presentacion'
-import { TODOS_LOS_DEPOSITOS } from './resumen'
 import { VISTAS, type Vista } from './vista'
 import { PuntoDeEstado } from './PuntoDeEstado'
 
@@ -62,7 +61,6 @@ export function FiltrosCalendario(p: Pick<Props, 'ofrecidos' | 'activos' | 'onAl
       </ScrollView>
       {p.depositos ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Depósito" contentContainerStyle={{ gap: space[2] }}>
-          <FiltroChip label="Todos los depósitos" activo={p.deposito === TODOS_LOS_DEPOSITOS} onPress={() => p.onDeposito(TODOS_LOS_DEPOSITOS)} />
           {p.depositos.map((d) => <FiltroChip key={d.valor} label={d.etiqueta} activo={p.deposito === d.valor} onPress={() => p.onDeposito(d.valor)} />)}
         </ScrollView>
       ) : null}

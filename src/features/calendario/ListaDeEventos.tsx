@@ -5,7 +5,6 @@ import { formatImporte } from '@/core/ui/fw'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import { horaDeEvento, resumenDeEvento } from './resumen'
-import { depositoDe } from './tarea'
 import { tituloDia } from './semana'
 import { PuntoDeEstado } from './PuntoDeEstado'
 
@@ -49,8 +48,9 @@ export function ListaDeEventos({ dias, hoy, porDia, onAbrir, etiqueta }: Props) 
                 <Text style={{ ...typeScale.secundario, ...importe, color: c.textSecondary, width: 44 }}>{horaDeEvento(e)}</Text>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={{ ...typeScale.cuerpoDestacado, color: r.tachado ? c.textSecondary : c.text, textDecorationLine: r.tachado ? 'line-through' : 'none' }}>{e.titulo}</Text>
+                  {r.cliente ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{r.cliente}</Text> : null}
                   <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{r.para ? `${r.tipo} · Para ${r.para}` : r.tipo}</Text>
-                  <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{depositoDe(e)}</Text>
+                  <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{r.lugar}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: space[1] }}>
                   {e.monto != null ? <Text style={{ ...typeScale.secundario, ...importe, color: c.text }}>{formatImporte(e.monto)}</Text> : null}

@@ -9,6 +9,7 @@ let mockParams: Record<string, string> = {}
 const mockSetParams = jest.fn()
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
+  useRoute: () => ({ params: mockParams }),
   useRouter: () => ({ setParams: (...a: unknown[]) => mockSetParams(...a) }),
 }))
 

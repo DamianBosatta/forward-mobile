@@ -6,6 +6,7 @@ import { useLogisticaStore } from '@/features/logistica/store/logistica.store'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { permisoCamara, reiniciarCamara, sacarFoto, tomarFoto } from '@/features/logistica/__testing__/camara'
 import ConsolaChoferScreen from '../../../../app/(tabs)/logistica/consola'
+import { leerCola, quitarDeCola } from '../cola/colaConsola'
 
 /**
  * R21 (bloque 13, parcial de T12a): cámara propia (C3, ChoferCamara) y foto del lugar al no entregar (C5, ChoferNoEntrega).
@@ -80,6 +81,8 @@ beforeEach(() => {
   useLogisticaStore.getState().reset()
   conTema('light')
   reiniciarCamara()
+  // La llegada que un test deja en la cola no pasa al siguiente: con ella el botón fijo cambia de texto.
+  for (const a of leerCola('u1')) quitarDeCola('u1', a.clave)
   let subidas = 0
   mockPost.mockImplementation(async (url: string) => {
     if (url === '/api/v1/Media/upload-entrega') return { url: `https://r2.test/entregas/up-${++subidas}.jpg` }

@@ -12,6 +12,7 @@ import {
   suscribirDepositoDeSesion,
 } from '../lib/depositoDeSesion'
 import { useDepositoSesionEfectivo, usePuedeElegirDeposito } from '../hooks/useDepositoDeSesion'
+import { useCambiarDepositoDeSesion } from '../hooks/useCambiarDepositoDeSesion'
 import { DepositoDelTablero, ElegirDepositoSheet } from './ElegirDeposito'
 import { invalidarTodo } from '@/libs/api-client/invalidaciones'
 
@@ -59,11 +60,7 @@ function DepositoSesionConPermiso({ usuarioId, style }: { usuarioId: string; sty
 
   // Todo lo que está en caché se pidió con el depósito anterior (como la web). El catálogo de la venta se vuelve a
   // pedir igual (va sin depósito de sesión) y sin señal conserva lo que tenía; la cola de ventas no es una consulta.
-  const cambiar = (nuevo: string | null) => {
-    if (nuevo === depositoId) return
-    elegirDepositoDeSesion(usuarioId, nuevo)
-    void invalidarTodo(queryClient)
-  }
+  const cambiar = useCambiarDepositoDeSesion()
 
   const depositos = useMemo(
     () => (data ?? []).flatMap((d) => (d.id && d.activo !== false ? [{ id: d.id, nombre: d.nombre ?? 'Sin nombre' }] : [])),

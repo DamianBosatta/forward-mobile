@@ -38,7 +38,8 @@ export function StatusChip({ estado, label = CHIP_LABEL[estado], hecho = false }
           <Check size={11} color={listo.tinta} strokeWidth={4} />
         </View>
       ) : null}
-      <Text style={[typeScale.etiqueta, { color: text }]}>{label}</Text>
+      {/* En una sola línea: en pantallas de densidad 2 Android parte «Hay stock» por una fracción de píxel y queda «Hay». */}
+      <Text numberOfLines={1} style={[typeScale.etiqueta, { color: text }]}>{label}</Text>
     </View>
   )
 }

@@ -90,7 +90,7 @@ describe('resumenRuta con paradas pospuestas', () => {
   it('los totales y el progreso no cambian: sigue habiendo las mismas entregas pendientes', () => {
     const sin = resumenRuta(ruta, [])
     const con = resumenRuta(ruta, [], orden({ A: 1000, B: 2000 }))
-    expect([con.total, con.hechas, con.entregadas, con.totalParadas]).toEqual([sin.total, sin.hechas, sin.entregadas, sin.totalParadas])
+    expect([con.total, con.hechas, con.paradasHechas, con.totalParadas]).toEqual([sin.total, sin.hechas, sin.paradasHechas, sin.totalParadas])
   })
 
   it('sin orden local el resultado es el de siempre', () => {

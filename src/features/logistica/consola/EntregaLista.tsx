@@ -8,6 +8,7 @@ import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { safeHaptics } from '@/core/utils/haptics'
 import type { ParadaDto } from '@/libs/api-client/types'
 import { PasoSiguiente, TEXTO_ULTIMA_PARADA, type PropsDePaso } from './PasoSiguiente'
+import { textoDeAvance } from './hojaDeRuta'
 import { textoPiezas } from './piezasParada'
 import { useEntregaGuardada, type EstadoEntregaGuardada } from '../hooks/useEntregaGuardada'
 
@@ -78,7 +79,7 @@ export function EntregaLista({ parada, cobrado, piezas, hechas, total, siguiente
             ) : null}
           </View>
           <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5], gap: space[3] }}>
-            <Text style={{ ...typeScale.titulo, color: c.text }}>{`${hechas} de ${total} entregadas`}</Text>
+            <Text style={{ ...typeScale.titulo, color: c.text }}>{textoDeAvance(hechas, total)}</Text>
             <PuntosDeAvance hechas={hechas} total={total} />
             {proxima ? (
               <View accessibilityLabel="Próxima parada" style={{ gap: space[1] }}>
@@ -105,17 +106,17 @@ const PUNTO = 16
 const MAXIMO_DE_PUNTOS = 16
 
 /**
- * Una entrega por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `marcaDeContorno` y las demás solo con borde. Con más
+ * Una parada por punto: hechas en `marcaDeHecho` con tilde, la que sigue con `marcaDeContorno` y las demás solo con borde. Con más
  * de 16 paradas los puntos no entran y queda la barra. La lectura de pantalla sale del rol y el valor, no de los puntos.
  */
 function PuntosDeAvance({ hechas, total }: { hechas: number; total: number }) {
   const c = useColors()
   const listo = marcaDeHecho(c)
-  if (total > MAXIMO_DE_PUNTOS) return <Progress value={hechas} max={total} accessibilityLabel="Entregas hechas" />
+  if (total > MAXIMO_DE_PUNTOS) return <Progress value={hechas} max={total} accessibilityLabel="Paradas hechas" />
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="Entregas hechas"
+      accessibilityLabel="Paradas hechas"
       accessibilityValue={{ min: 0, max: total, now: hechas }}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}
     >

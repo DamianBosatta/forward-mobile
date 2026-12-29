@@ -26594,6 +26594,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Ventas/pendientes-autorizacion/otros-depositos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PendientesAutorizacionDepositoDto"][];
+                        "application/json": components["schemas"]["PendientesAutorizacionDepositoDto"][];
+                        "text/json": components["schemas"]["PendientesAutorizacionDepositoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Ventas/{id}/autorizar": {
         parameters: {
             query?: never;
@@ -27927,6 +27964,13 @@ export interface components {
         };
         /** @enum {string} */
         AvisoTalonario: "CaiPorVencer" | "CaiVencido" | "RangoPorAgotarse" | "RangoAgotado";
+        AvisosDeOtroDepositoDto: {
+            /** Format: uuid */
+            depositoId: string;
+            depositoNombre: string;
+            /** Format: int32 */
+            noLeidas: number;
+        };
         AvisosTalonarioDto: {
             /** Format: int32 */
             diasAvisoCai: number;
@@ -33150,6 +33194,7 @@ export interface components {
             /** Format: int32 */
             noLeidas: number;
             hayMas: boolean;
+            otrosDepositos: components["schemas"]["AvisosDeOtroDepositoDto"][];
         };
         OcurrenciaEventoDto: {
             /** Format: date */
@@ -33864,6 +33909,13 @@ export interface components {
             marca?: string | null;
             codigoPropio: string;
             /** Format: double */
+            cantidad: number;
+        };
+        PendientesAutorizacionDepositoDto: {
+            /** Format: uuid */
+            depositoId: string;
+            depositoNombre: string;
+            /** Format: int32 */
             cantidad: number;
         };
         PeriodoDto: {

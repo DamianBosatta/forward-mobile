@@ -20,6 +20,11 @@ describe.each(TEMAS)('StatusChip, estética neutra (%s)', (tema) => {
     expect(screen.UNSAFE_queryAllByType(Check)).toHaveLength(0)
   })
 
+  it.each([false, true])('la etiqueta va en un solo renglón: Android no parte "Hay stock" (hecho: %s)', (hecho) => {
+    render(<StatusChip estado="entregado" label="Hay stock" hecho={hecho} />)
+    expect(screen.getByText('Hay stock').props.numberOfLines).toBe(1)
+  })
+
   it('con `hecho` es una etiqueta neutra con el círculo verde y la tilde negra, y se lee igual', () => {
     render(<StatusChip estado="entregado" hecho />)
     expect(estilo(chip()).backgroundColor).toBe(c.surfaceAlt)

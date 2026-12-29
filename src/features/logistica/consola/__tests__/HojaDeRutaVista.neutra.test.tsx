@@ -27,6 +27,22 @@ const p = (id: string, orden: number, estado: number = EstadoParada.Pendiente) =
 describe.each(TEMAS)('HojaDeRutaVista, panel fijo (%s)', (tema) => {
   beforeEach(() => { conTema(tema); mockAncho.mockReturnValue(390) })
 
+  it.each([390, 1100])('a %i px, con la llegada marcada el botón del pie dice «Entregar», con el alto de «¡Llegué!», y abre la parada', (ancho) => {
+    mockAncho.mockReturnValue(ancho)
+    const onLlegue = jest.fn()
+    const marcada = { ...p('a', 1), llegadaMarcadaEn: '2026-12-24T13:42:00Z' } as ParadaDto
+    render(
+      <HojaDeRutaVista resumen={resumenRuta([marcada, p('b', 2)])} soloLectura={false} puedeReportar puedeLlamar={() => true} notaCargando={false}
+        onLlegue={onLlegue} onComoLlegar={jest.fn()} onLlamar={jest.fn()} onNota={jest.fn()} />,
+    )
+    const panel = within(screen.getByTestId('consola-panel'))
+    expect(panel.queryByRole('button', { name: '¡Llegué!' })).toBeNull()
+    const boton = panel.getByRole('button', { name: 'Entregar' })
+    expect(estilo(boton).minHeight ?? estilo(boton).height).toBe(72)
+    fireEvent.press(boton)
+    expect(onLlegue).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
+  })
+
   it.each([[390, 'column', 0], [1100, 'row', 1]] as const)('a %i px, el pie fijo lleva «Parada 1 de 2», «Ir» y «¡Llegué!» a la altura de siempre, con el inset una sola vez', (ancho, direccion, columnas) => {
     mockAncho.mockReturnValue(ancho)
     const fns = { onLlegue: jest.fn(), onComoLlegar: jest.fn(), onLlamar: jest.fn(), onNota: jest.fn(), onViaje: jest.fn() }

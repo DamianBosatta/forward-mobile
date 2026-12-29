@@ -173,7 +173,7 @@ describe('Consola del chofer sin señal', () => {
     await alResumen()
     await confirmarEntrega()
     await cerrarListo()
-    expect(await screen.findByText('1 de 2 entregadas')).toBeTruthy()
+    expect(await screen.findByText('1 de 2 paradas')).toBeTruthy()
     expect(screen.getByLabelText('2 acciones esperando señal')).toBeTruthy()
     await userEvent.press(screen.getByLabelText('Ver las acciones esperando señal'))
     const hoja = await screen.findByLabelText('Acciones esperando señal')

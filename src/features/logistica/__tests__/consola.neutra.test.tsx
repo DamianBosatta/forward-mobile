@@ -55,10 +55,10 @@ describe.each(TEMAS)('consola del chofer, resumen del viaje (%s)', (tema) => {
     expect(e.borderWidth ?? 0).toBe(0)
     expect(e.borderBottomWidth).toBe(1)
     expect(e.borderColor).toBe(c.border)
-    expect(within(resumen).getByText('0 de 1 entregadas')).toBeTruthy()
+    expect(within(resumen).getByText('0 de 1 parada')).toBeTruthy()
     expect(within(resumen).getByText('A cobrar hoy')).toBeTruthy()
     expect(within(resumen).getByText('$ 130.000,00')).toBeTruthy()
-    expect(within(resumen).getByLabelText('Entregas hechas')).toBeTruthy()
+    expect(within(resumen).getByLabelText('Paradas hechas')).toBeTruthy()
   })
 })
 

@@ -63,7 +63,7 @@ describe('resumenRuta con paradas de proveedor', () => {
     expect(r.proxima?.numero).toBe(1)
     expect(r.despues.map((i) => [idDeItem(i), i.numero])).toEqual([['pp1', 2], ['B', 3], ['pp2', 4], ['pc1', 5]])
     expect(r.totalParadas).toBe(5)
-    // The "x of y entregadas" counter still counts deliveries only.
+    // `total` still counts deliveries only: they are the ones that block closing the trip.
     expect(r.total).toBe(2)
   })
 

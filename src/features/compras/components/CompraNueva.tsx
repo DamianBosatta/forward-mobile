@@ -76,7 +76,9 @@ function CompraNuevaPantalla({ borradorId, editarId, proveedorId, alDescartar }:
   const [enCurso] = useState<string | null>(() => (borradorId || editarId || proveedorId ? null : leerBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO)?.valor.compraId ?? null))
   const b = useCompraBorrador(editarId ?? borradorId ?? enCurso ?? undefined, { edicion })
   const olvidarPuntero = () => borrarBorrador(CLAVE_COMPRA_EN_CURSO)
-  useEffect(() => { if (b.compraId && !edicion) guardarBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO, { compraId: b.compraId }) }, [b.compraId, edicion])
+  // Se anota recién cuando abrió (ya tiene proveedor): una que el servidor no devuelve, porque se descartó, no queda en curso.
+  const abierta = !!b.proveedor
+  useEffect(() => { if (b.compraId && abierta && !edicion) guardarBorrador<CompraEnCurso>(CLAVE_COMPRA_EN_CURSO, { compraId: b.compraId }) }, [b.compraId, abierta, edicion])
   // El borrador que apuntaba el puntero ya no existe: se olvida y la pantalla vuelve a pedir proveedor.
   useEffect(() => { if (enCurso && !b.cargando && b.error && !b.proveedor) olvidarPuntero() }, [enCurso, b.cargando, b.error, b.proveedor])
   // 2 = productos, 3 = carrito, 4 = recepción. El paso 1 (proveedor) es mientras no haya proveedor.

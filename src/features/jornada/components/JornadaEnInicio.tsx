@@ -4,7 +4,7 @@ import { useAuthStore } from '@/core/auth/store/auth.store'
 import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { Button, Notice, formatImporte } from '@/core/ui/fw'
 import { formatToLocalTime } from '@/core/utils/fecha'
-import { FilaDeInicio, ImporteDeFila, ListaEnTarjeta, TarjetaDeTexto } from '@/features/inicio/components/PiezasDeInicio'
+import { CifraDeInicio, ListaEnTarjeta, TarjetaDeTexto } from '@/features/inicio/components/PiezasDeInicio'
 import { useIniciarJornada } from '../hooks/useIniciarJornada'
 import { useJornada } from '../hooks/useJornada'
 import { descartarResumen, marcarCierreVisto } from '../lib/acciones'
@@ -80,22 +80,18 @@ function Resumen({ cierre, onListo }: { cierre: CierreLocal; onListo: () => void
   return (
     <PantallaDeJornada testID="jornada-resumen" titulo={titulo} subtitulo={nombreLargo(diaDe(desde))} acciones={<Button label={listo} onPress={onListo} />}>
       <ListaEnTarjeta>
-        <Dato etiqueta={inicio} valor={formatToLocalTime(cierre.iniciadaEn, 'HH:mm')} />
-        <Dato etiqueta={fin} valor={formatToLocalTime(cierre.cerradaEn, 'HH:mm')} />
-        <Dato etiqueta={duracion} valor={textoDeDuracion(Date.parse(cierre.cerradaEn) - desde)} />
+        <CifraDeInicio etiqueta={inicio} valor={formatToLocalTime(cierre.iniciadaEn, 'HH:mm')} />
+        <CifraDeInicio etiqueta={fin} valor={formatToLocalTime(cierre.cerradaEn, 'HH:mm')} />
+        <CifraDeInicio etiqueta={duracion} valor={textoDeDuracion(Date.parse(cierre.cerradaEn) - desde)} />
       </ListaEnTarjeta>
       {resumen ? (
         <ListaEnTarjeta>
-          <Dato etiqueta={ventas(resumen.cantidadVentas)} valor={formatImporte(resumen.totalVentas)} />
-          <Dato etiqueta={cobros(resumen.cantidadCobros)} valor={formatImporte(resumen.totalCobros)} />
+          <CifraDeInicio etiqueta={ventas(resumen.cantidadVentas)} valor={formatImporte(resumen.totalVentas)} />
+          <CifraDeInicio etiqueta={cobros(resumen.cantidadCobros)} valor={formatImporte(resumen.totalCobros)} />
         </ListaEnTarjeta>
       ) : (
         <TarjetaDeTexto texto={sinTotales} />
       )}
     </PantallaDeJornada>
   )
-}
-
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return <FilaDeInicio titulo={etiqueta} accessibilityLabel={`${etiqueta}: ${valor}`} derecha={<ImporteDeFila texto={valor} />} />
 }

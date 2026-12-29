@@ -1,5 +1,6 @@
 import type { EventoCalendario } from '@/libs/api-client/calendario'
-import { ESTILO_ESTADO, TIPO, type TonoDePunto } from './presentacion'
+import type { Deposito } from '@/libs/api-client/types'
+import { ESTILO_ESTADO, etiquetaDeEstado, TIPO, type TonoDePunto } from './presentacion'
 import { depositoDe, ESTADOS_DE_TAREA, TIPO_TAREA, type EstadoTarea, type TipoTarea } from './tarea'
 
 /**
@@ -16,6 +17,10 @@ export interface ResumenDeEvento {
   tono: TonoDePunto
   /** A quién se le encargó, o null si no es de nadie en particular. */
   para: string | null
+  /** Cliente de un evento manual; null en las tareas, donde el socio puede ser un proveedor. */
+  cliente: string | null
+  /** De dónde es: su depósito o "Empresa". Un recordatorio privado dice "Solo vos". */
+  lugar: string
   /** Un evento omitido (cancelado) o una tarea cerrada se tacha, como en la web. */
   tachado: boolean
   /** Tarea Hecha o Cancelada: fondo apagado y al final del día (maqueta #2 de la tanda del 13-12). */
@@ -48,9 +53,12 @@ export function resumenDeEvento(e: EventoCalendario): ResumenDeEvento {
   return {
     clase: e.tipoTarea ? CLASE_DE_TAREA[e.tipoTarea] : 'empresa',
     tipo: tipoDe(e),
-    estado: deTarea ? TEXTO_ESTADO_TAREA[deTarea] : estilo.etiqueta,
+    estado: deTarea ? TEXTO_ESTADO_TAREA[deTarea] : etiquetaDeEstado(e),
     tono: deTarea ? TONO_ESTADO_TAREA[deTarea] : estilo.tono,
     para: nombres.length > 0 ? nombres.join(', ') : null,
+    cliente: e.origen === 'Manual' && !e.tipoTarea ? (e.socioNombre ?? null) : null,
+    // El servidor manda el dueño solo en los eventos personales.
+    lugar: e.propietarioId ? 'Solo vos' : depositoDe(e),
     tachado: cerrada || (!deTarea && e.estado === 'Cancelado'),
     cerrada,
     conCheck: deTarea === 'Hecha',
@@ -76,24 +84,26 @@ export function agruparPorDia(eventos: readonly EventoCalendario[]): Map<string,
   return porDia
 }
 
-/** Valor del filtro de depósito para "todos" y para los eventos de la empresa (sin depósito). */
-export const TODOS_LOS_DEPOSITOS = ''
-export const SOLO_EMPRESA = 'empresa'
+/** Valor del filtro "Empresa": todos los depósitos y lo que no es de ninguno. */
+export const TODA_LA_EMPRESA = ''
 
-/** Los depósitos presentes en los eventos, por nombre, y "Empresa" si algún evento no tiene (no se pide la lista de depósitos). */
-export function opcionesDeDeposito(eventos: readonly EventoCalendario[]): { valor: string; etiqueta: string }[] {
+/**
+ * "Empresa" y cada depósito activo por su nombre, tenga o no eventos. La lista exige permiso de Stock: sin ella quedan
+ * los depósitos presentes en los eventos.
+ */
+export function opcionesDeDeposito(
+  eventos: readonly EventoCalendario[],
+  lista: readonly Pick<Deposito, 'id' | 'nombre' | 'activo'>[] = [],
+): { valor: string; etiqueta: string }[] {
   const porId = new Map<string, string>()
-  let hayEmpresa = false
-  for (const e of eventos) {
-    if (e.depositoId) porId.set(e.depositoId, depositoDe(e))
-    else hayEmpresa = true
-  }
+  for (const e of eventos) if (e.depositoId) porId.set(e.depositoId, depositoDe(e))
+  for (const d of lista) if (d.id && d.activo !== false) porId.set(d.id, d.nombre ?? 'Sin nombre')
   const depositos = [...porId].map(([valor, etiqueta]) => ({ valor, etiqueta }))
   depositos.sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'))
-  return hayEmpresa ? [...depositos, { valor: SOLO_EMPRESA, etiqueta: 'Empresa' }] : depositos
+  return [{ valor: TODA_LA_EMPRESA, etiqueta: 'Empresa' }, ...depositos]
 }
 
 export function filtrarPorDeposito(eventos: readonly EventoCalendario[], valor: string): EventoCalendario[] {
-  if (valor === TODOS_LOS_DEPOSITOS) return [...eventos]
-  return eventos.filter((e) => (valor === SOLO_EMPRESA ? !e.depositoId : e.depositoId === valor))
+  if (valor === TODA_LA_EMPRESA) return [...eventos]
+  return eventos.filter((e) => e.depositoId === valor)
 }

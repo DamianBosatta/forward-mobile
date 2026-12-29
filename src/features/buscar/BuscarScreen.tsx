@@ -16,6 +16,7 @@ import { clienteDeVenta } from '@/features/inicio/lib/clienteDeVenta'
 import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { fechaCorta } from '@/core/utils/fecha'
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
+import { codigoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { MINIMO_BUSQUEDA, clientesConCuenta, seccionesVisibles } from './lib/secciones'
 
 const MAX_POR_SECCION = 5
@@ -254,7 +255,7 @@ function SeccionVentas({ termino, columna }: { termino: string; columna: boolean
         const { titulo: cliente, nombre } = clienteDeVenta(v)
         const quien = nombre ?? cliente
         const tipo = v.tipoOperacion === 1 ? 'Presupuesto' : 'Pedido'
-        const numero = v.codigoPedido ?? v.id.slice(0, 8).toUpperCase()
+        const numero = codigoDeVenta(v)
         const monto = formatImporte(v.totalAmount)
         const chip = chipForEstado('venta', v.estado)
         return (

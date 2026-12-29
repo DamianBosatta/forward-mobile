@@ -4,6 +4,7 @@ import { CalendarDays, Check, Clock, History, Package, Route, UserRound, type Lu
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { diaCorto, estaAtrasado, textoPaso, textoUltimoCambio, type VentaTablero } from './tablero'
 import { etiquetaMetodo } from '@/core/utils/metodoEntrega'
+import { codigoDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { Etiqueta, pesoSemibold } from '@/core/ui/fw'
 import { marcaDeHecho } from '@/core/ui/fw/marcaDeHecho'
 import { plural } from '@/core/ui/plural'
@@ -73,7 +74,7 @@ function ListaDePasos({ pasos, hecho }: { pasos: NonNullable<VentaTablero['pasos
 export function TarjetaPedidoTablero({ venta, hoy, opciones = {}, onAbrir, children }: { venta: VentaTablero; hoy: string; opciones?: OpcionesTarjeta; onAbrir: () => void; children?: React.ReactNode }) {
   const c = useColors()
   const { etiquetaFecha = 'Entrega', marcarAtraso = true, mostrarItems, mostrarHoja, mostrarPiezas, mostrarUltimoCambio, hecho = false } = opciones
-  const codigo = venta.codigoPedido ?? venta.id.slice(0, 8).toUpperCase()
+  const codigo = codigoDeVenta(venta)
   const listo = marcaDeHecho(c)
   const atrasado = marcarAtraso && estaAtrasado(venta.fechaEntrega, hoy)
   const dia = venta.fechaEntrega ? diaCorto(venta.fechaEntrega) : null

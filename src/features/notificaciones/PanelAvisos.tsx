@@ -6,8 +6,9 @@ import { Notice } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { FilaActualizacion } from '@/core/ui/FilaActualizacion'
 import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
+import { HayEnOtrosDepositos } from '@/features/deposito-sesion'
 import { AvisoFila } from './AvisoFila'
-import { esAvisoFiscal, fiscalesSinLeer } from './avisos'
+import { avisosEnOtrosDepositos, esAvisoFiscal, fiscalesSinLeer, SUSTANTIVO_AVISO } from './avisos'
 import { cuandoFue, destinoDelAviso } from './bandeja'
 import { useAbrirAviso } from './useAbrirAviso'
 import { useDescartarAvisos } from './useDescartarAvisos'
@@ -54,6 +55,7 @@ export function PanelAvisos() {
             <AvisoFila key={a.id} aviso={a} destino={destinoDelAviso(a.accion)} cuando={cuandoFue(a.fechaCreacion, ahora)} onPress={() => abrir(a)} onDescartar={() => descartarUno(a.id)} />
           ))
         )}
+        {!q.isError || guardado ? <HayEnOtrosDepositos depositos={avisosEnOtrosDepositos(pagina0)} que={SUSTANTIVO_AVISO} /> : null}
       </ScrollView>
     </View>
   )

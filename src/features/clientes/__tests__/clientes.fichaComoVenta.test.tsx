@@ -96,6 +96,14 @@ describe('solapas (frames 5, 6 y 7)', () => {
     expect(within(screen.getByTestId('lista-ultimas-ventas')).getByText('PED-000123')).toBeTruthy()
   })
 
+  it('Compras: un presupuesto dice su número', async () => {
+    servidor(detalle(), {}, [{ id: 'v1', codigoPedido: null, codigoPresupuesto: 'P-00003', fecha: '2026-11-10T12:00:00Z', tipoOperacion: 1, totalAmount: 52300, estado: 'Pendiente' }])
+    renderConQuery(<FichaCliente id="c1" />)
+
+    const fila = await screen.findByRole('button', { name: /^P-00003, Presupuesto/ })
+    expect(within(fila).getByText('P-00003')).toBeTruthy()
+  })
+
   it('Datos: la condición de pago es una fila bloqueada con candado y la razón escrita', async () => {
     renderConQuery(<FichaCliente id="c1" />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))

@@ -25,6 +25,7 @@ import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useCifrasGenerales, useDashboardResumen } from '../api/queries'
 import { PulsoDelNegocio } from './PulsoDelNegocio'
 import { DeudoresDeInicio } from './DeudoresDeInicio'
+import { numeroDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { ParaResolver, type FilaParaResolver } from './ParaResolver'
 import { BloqueCargando, ErrorConReintentar, ListaEnTarjeta, SeccionDeInicio, TarjetaDeTexto } from './PiezasDeInicio'
 
@@ -187,7 +188,7 @@ function FilaDeVenta({ venta: v, onPress }: { venta: Venta; onPress: () => void 
   const c = useColors()
   const f = partesArgentina(new Date(v.fecha).getTime())
   const tipo = v.tipoOperacion === 1 ? 'Presupuesto' : 'Pedido'
-  const numeroYHora = `${[tipo, v.codigoPedido].filter(Boolean).join(' ')} · ${dos(f.hora)}:${dos(f.minuto)}`
+  const numeroYHora = `${[tipo, numeroDeVenta(v)].filter(Boolean).join(' ')} · ${dos(f.hora)}:${dos(f.minuto)}`
   const { titulo: direccion, nombre } = clienteDeVenta(v)
   const monto = formatImporte(v.totalAmount)
   const chip = chipForEstado('venta', v.estado)

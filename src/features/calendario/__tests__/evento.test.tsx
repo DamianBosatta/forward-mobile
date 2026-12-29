@@ -118,10 +118,10 @@ describe('Detalle de un evento del calendario', () => {
     expect(mockPost).toHaveBeenCalledWith(`/api/v1/Calendario/eventos/${ID}/ocurrencias/2026-10-09`, { estado: 'Pagado' })
   })
 
-  it('un recordatorio hecho (Pagado, no financiero) se lee "Pagado" como la web y se desmarca con DELETE de la marca', async () => {
+  it('un recordatorio cumplido (estado Pagado, no financiero) se lee "Hecho" como la web y se desmarca con DELETE de la marca', async () => {
     eventos = [{ ...CAJA, estado: 'Pagado' }]
     detalle = { ...DETALLE, ocurrencias: [{ fecha: '2026-10-09', estado: 'Pagado' }] }
-    await abrir('Rendir la caja, Pagado')
+    await abrir('Rendir la caja, Hecho')
     expect(await screen.findByLabelText('Desmarcar hecho')).toBeTruthy()
     expect(screen.queryByLabelText('Marcar hecho')).toBeNull()
     expect(screen.queryByLabelText('Desmarcar pagado')).toBeNull()
@@ -199,7 +199,7 @@ describe('Detalle de un evento del calendario', () => {
   it('mover el día de un evento con marcas pide confirmación: las marcas que quedan fuera se pierden', async () => {
     eventos = [{ ...CAJA, estado: 'Pagado' }]
     detalle = { ...DETALLE, ocurrencias: [{ fecha: '2026-10-09', estado: 'Pagado' }] }
-    await abrir('Rendir la caja, Pagado')
+    await abrir('Rendir la caja, Hecho')
     await userEvent.press(await screen.findByLabelText('Día siguiente'))
     await userEvent.press(screen.getByLabelText('Guardar cambios'))
     expect(screen.getByText('Se pierde su marca (pagada u omitida).')).toBeTruthy()

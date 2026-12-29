@@ -8,6 +8,7 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { useDescartarBorradorVenta, type BorradorVenta } from '@/libs/api-client/ventas'
+import { descartarDeLaLista } from '@/features/venta-nueva/lib/ventaEnCurso'
 import { horaDe, tituloDelDia } from '../lib/agruparPorDia'
 import { identidadDeBorrador } from '../lib/borradorCliente'
 
@@ -69,13 +70,13 @@ export function ListaBorradores({ borradores, cargando, error, sinConexion = fal
 
   const pedirDescarte = (b: BorradorVenta) => avisar('¿Descartar este borrador?', textoDescartarBorrador(b), [
     { text: 'Volver', style: 'cancel' },
-    { text: 'Descartar', style: 'destructive', onPress: () => descartar.mutate(b.id) },
+    { text: 'Descartar', style: 'destructive', onPress: () => { void descartarDeLaLista(b.id, descartar.mutateAsync).catch(() => undefined) } },
   ])
 
   const renderBorrador = useCallback(
     ({ item }: { item: BorradorVenta }) => <FilaBorrador b={item} onSeguir={onSeguir} onDescartar={pedirDescarte} />,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onSeguir, descartar.mutate],
+    [onSeguir, descartar.mutateAsync],
   )
 
   return (
