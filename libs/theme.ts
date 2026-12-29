@@ -618,9 +618,3 @@ export function useIsDark(): boolean {
   return mode === 'dark'
 }
 
-
-/** `shadowSm` del esquema activo, para `...sombra` en las tarjetas de contenido. */
-export function useSombraTarjeta() {
-  return shadowSm[useIsDark() ? 'dark' : 'light']
-}
-

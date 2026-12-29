@@ -5,7 +5,7 @@ import { BottomSheet, Button } from '@/core/ui/fw'
 import { CampoBuscador } from '@/core/ui/fw/CampoBuscador'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
-import { marcaDePastilla, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, importe as cifras, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { ESTADO_POR_DEFECTO, PERIODO_POR_DEFECTO, type FiltroEstado, type PeriodoVentas } from '../hooks/useVentasListaNueva'
 
 const PERIODOS: { value: PeriodoVentas; label: string }[] = [
@@ -97,7 +97,7 @@ export function FiltrosDeVentas({ busqueda, onBusqueda, estado, onEstado, period
                     accessibilityState={{ selected: sel }}
                     onPress={() => onEstado(e.value)}
                     android_ripple={{ color: c.surfaceAlt }}
-                    style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, ...marca.caja }}
+                    style={{ minHeight: ALTO_DE_PASTILLA, flexDirection: 'row', alignItems: 'center', gap: space[2], justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radii.pastilla, ...marca.caja }}
                   >
                     {sel ? <View testID="estado-tilde"><Check size={16} color={marca.texto} strokeWidth={2.5} /></View> : null}
                     <Text maxFontSizeMultiplier={maxFontScale} style={[typeScale.etiquetaChip, { color: marca.texto }]}>{e.label}</Text>

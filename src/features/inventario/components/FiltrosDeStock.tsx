@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react-native'
-import { importe, marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, importe, marcaDePastilla, radii, space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Casilla } from '@/core/ui/fw'
 import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
@@ -65,7 +65,7 @@ export function BotonFiltros({ filtros, onPress }: { filtros: FiltrosDeStock; on
       onPress={onPress}
       android_ripple={{ color: c.border }}
       style={{
-        minHeight: 48,
+        minHeight: ALTO_DE_PASTILLA,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[2],

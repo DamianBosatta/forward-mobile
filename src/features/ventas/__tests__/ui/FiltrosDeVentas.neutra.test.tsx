@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
-import { marcaDePastilla, radii, themeColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, marcaDePastilla, radii, themeColors } from '@/libs/theme'
 import { cajaDe, conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { FiltrosDeVentas } from '../../components/FiltrosDeVentas'
 
@@ -37,7 +37,7 @@ describe.each(TEMAS)('sales filters, neutral look (%s)', (tema) => {
     for (const [nombre, elegido] of [['Entregado', true], ['Anulado', false]] as const) {
       const radio = screen.getByRole('radio', { name: nombre })
       const marca = marcaDePastilla(c, elegido)
-      expect(estilo(radio)).toMatchObject({ ...marca.caja, borderRadius: radii.pastilla })
+      expect(estilo(radio)).toMatchObject({ ...marca.caja, borderRadius: radii.pastilla, minHeight: ALTO_DE_PASTILLA })
       expect(estilo(within(radio).getByText(nombre)).color).toBe(marca.texto)
       expect(within(radio).queryByTestId('estado-tilde', { includeHiddenElements: true }) !== null).toBe(elegido)
     }

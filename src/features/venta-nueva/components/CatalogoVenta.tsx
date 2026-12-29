@@ -89,7 +89,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
   const sinFiltros = !filtros.delUltimo && !filtros.conOferta && !filtros.hayStock
   const alternar = (k: keyof typeof filtros) => setFiltros((f) => ({ ...f, [k]: !f[k] }))
 
-  // Rows stay stable across +/-: one line map per cart change, and callbacks that read the latest cart through a ref.
+  // Las filas quedan estables al sumar y restar: un mapa de líneas por cada cambio del carrito, y callbacks que leen el carrito actual por una ref.
   const lineaPorProducto = useMemo(() => new Map(lineas.map((l) => [l.productoId, l])), [lineas])
   const renderItem = useCallback(({ item }: { item: CatalogoStockItem }) => (
     <CeldaDeGrilla columnas={columnas} espacio={columnas > 1 ? space[3] : 0}>
@@ -124,7 +124,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
     <View ref={teclado.ref} onLayout={teclado.onLayout} style={{ flex: 1, backgroundColor: c.bg }}>
       <View testID="catalogo-encabezado" style={compacto
         ? { paddingTop: insets.top, backgroundColor: c.topBar }
-        // Phone: tight, as in the approved mock-up, to give the list back what the stacked cart footer takes.
+        // Teléfono: apretado, como en la maqueta aprobada, para devolverle a la lista lo que ocupa el pie apilado del carrito.
         : { paddingHorizontal: space[3], paddingTop: isTablet ? space[3] : 0, paddingBottom: isTablet ? space[2] : space[1], gap: isTablet ? space[3] : space[2], backgroundColor: c.bg }}>
         <CampoBuscador
           value={busqueda}
@@ -146,8 +146,8 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
           </Pressable>
         </CampoBuscador>
         {compacto ? null : (
-          // Phone only: the row bleeds to the right edge and fades there (Android), so a narrow one shows there are more filters.
-          // The end padding is as long as the fade: scrolled to the end, the last chip is clear of it.
+          // Solo teléfono: la fila llega hasta el borde derecho y ahí se desvanece (Android), así en una pantalla angosta se ve que hay más filtros.
+          // El relleno del final mide lo mismo que el desvanecido: desplazada hasta el final, el último chip queda fuera de él.
           <ScrollView testID="catalogo-filtros" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} fadingEdgeLength={isTablet ? undefined : { start: 0, end: space[8] }} contentContainerStyle={{ gap: space[2], paddingRight: isTablet ? undefined : space[8] }} style={{ flexGrow: 0, marginRight: isTablet ? undefined : -space[3] }}>
             <FiltroChip unaLinea label="Todos" activo={sinFiltros} onPress={() => setFiltros(FILTROS_VACIOS)} />
             {llevo ? <FiltroChip unaLinea label="Del último pedido" activo={filtros.delUltimo} onPress={() => alternar('delUltimo')} /> : null}

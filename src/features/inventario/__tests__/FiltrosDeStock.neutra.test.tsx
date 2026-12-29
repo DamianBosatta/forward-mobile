@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
-import { radii, themeColors } from '@/libs/theme'
+import { ALTO_DE_PASTILLA, radii, themeColors } from '@/libs/theme'
 import { TEMAS, conTema, estilo } from '@/core/ui/fw/__testing__/tema'
 import { BotonFiltros, SelectorDeVista } from '../components/FiltrosDeStock'
 import { SIN_FILTROS } from '../lib/stock-presentacion'
@@ -22,7 +22,7 @@ describe.each(TEMAS)('Stock filters, neutral look (%s)', (tema) => {
 
   it.each([[[], c.surfaceAlt, c.text], [['SinStock' as const], c.elegidoFill, c.onElegido]])('"Filtros" is a 48 pill (%j)', (estados, fondo, texto) => {
     render(<BotonFiltros filtros={{ ...SIN_FILTROS, estados }} onPress={jest.fn()} />)
-    expect(estilo(screen.getByRole('button'))).toMatchObject({ minHeight: 48, borderRadius: radii.pastilla, borderWidth: 0, backgroundColor: fondo })
+    expect(estilo(screen.getByRole('button'))).toMatchObject({ minHeight: ALTO_DE_PASTILLA, borderRadius: radii.pastilla, borderWidth: 0, backgroundColor: fondo })
     expect(estilo(screen.getByText(/Filtros/)).color).toBe(texto)
   })
 })
