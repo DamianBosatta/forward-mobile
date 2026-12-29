@@ -70,6 +70,7 @@ const ventaConOtroCuerpo = (e: unknown): VentaActionResponseDto | null => {
  * se estaba grabando. Los demás 409 (clave foránea, concurrencia) llevan otro código y no son eso.
  */
 const claveEnCurso = (e: unknown) => esError(e, 'Duplicado')
+const SIN_REEMPLAZO = 'El borrador se descartó y no pudimos crear otro. Lo cargado sigue en pantalla: probá de nuevo.'
 const CLAVE_EN_CURSO = 'Este pedido ya se estaba grabando. Tocá Confirmar de nuevo para ver cómo quedó: no se va a duplicar.'
 
 /**
@@ -114,8 +115,17 @@ export function useConfirmarVenta(d: Datos) {
       }, (cuerpo) => api.put<VentaActionResponseDto>(`/api/v1/Ventas/${ventaId}`, cuerpo))
     } else if (!d.esPedido && b.borrador) {
       const ventaId = b.borrador.id
-      r = await conClave(intentoPresupuesto, { ventaId, version: await b.flush() }, (cuerpo) =>
-        api.post<VentaActionResponseDto>(`/api/v1/Ventas/${ventaId}/guardar-presupuesto`, cuerpo))
+      const guardar = (id: string, version: number) => conClave(intentoPresupuesto, { ventaId: id, version }, (cuerpo) =>
+        api.post<VentaActionResponseDto>(`/api/v1/Ventas/${id}/guardar-presupuesto`, cuerpo))
+      try {
+        r = await guardar(ventaId, await b.flush())
+      } catch (e) {
+        // El borrador se descartó desde otro lado: se guarda el que lo reemplaza, con lo que hay en pantalla.
+        if (!esError(e, 'VentaBorradorDescartado')) throw e
+        const nuevo = await b.reemplazoDe(ventaId)
+        if (!nuevo) throw new Error(SIN_REEMPLAZO)
+        r = await guardar(nuevo.id, nuevo.version)
+      }
     } else {
       const cuerpo = (claveIdempotencia: string) => aAlta(d.lineas, d.descuentoGeneral, d.cabecera, {
         clienteId: d.clienteId, depositoId, esPedido: d.esPedido, claveIdempotencia,

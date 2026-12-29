@@ -1,4 +1,4 @@
-import { leerBorrador } from '@/core/borradores/almacen'
+import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { seEditaAca } from '@/core/realtime/ventaEnEdicion'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
 
@@ -22,11 +22,51 @@ export function usarBorrador(ventaId: string): () => void {
 /** Alguna venta ya lo usó: pudo haberle cargado productos, así que no es «el vacío que nadie tomó». */
 export const seUsoElBorrador = (ventaId: string): boolean => usados.has(ventaId.toLowerCase())
 
+/** El puntero de la venta a medias es a este borrador. */
+const esLaVentaEnCurso = (ventaId: string): boolean =>
+  leerBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO)?.valor.ventaId?.toLowerCase() === ventaId.toLowerCase()
+
 /** El borrador es de la venta en curso de este teléfono: abierta en pantalla, editándose, o a medias para retomarla. */
 export function borradorEnUso(ventaId: string): boolean {
   const id = ventaId.toLowerCase()
-  return usados.get(id) === true || seEditaAca(id)
-    || leerBorrador<VentaEnCurso>(CLAVE_VENTA_EN_CURSO)?.valor.ventaId?.toLowerCase() === id
+  return usados.get(id) === true || seEditaAca(id) || esLaVentaEnCurso(id)
+}
+
+/** Este borrador ya no existe para el vendedor: si era la venta a medias, no se retoma. El puntero a otro queda. */
+export function olvidarVentaEnCurso(ventaId: string): void {
+  if (esLaVentaEnCurso(ventaId)) borrarBorrador(CLAVE_VENTA_EN_CURSO)
+}
+
+const descartandose = new Set<string>()
+/** El vendedor lo está descartando ahora: un guardado que rebota mientras tanto no crea otro en su lugar. */
+export const seEstaDescartando = (ventaId: string): boolean => descartandose.has(ventaId.toLowerCase())
+
+/** Descarta un borrador a pedido del vendedor, dejándolo anotado mientras dura. */
+export async function descartarAPedido(ventaId: string, descartar: (ventaId: string) => Promise<unknown>): Promise<void> {
+  const id = ventaId.toLowerCase()
+  descartandose.add(id)
+  try {
+    await descartar(ventaId)
+  } finally {
+    descartandose.delete(id)
+  }
+}
+
+const oyentesDelDescarte = new Set<(ventaId: string) => void>()
+/** Avisa cuando se descartó un borrador desde la lista (el id, en minúsculas); devuelve cómo dejar de escuchar. */
+export function suscribirDescarte(oyente: (ventaId: string) => void): () => void {
+  oyentesDelDescarte.add(oyente)
+  return () => { oyentesDelDescarte.delete(oyente) }
+}
+
+/**
+ * Descartar desde la lista de Borradores: recién cuando el servidor lo descartó, se olvida como venta en curso y lo
+ * suelta la «Nueva venta» que haya quedado montada con él. Si falla, todo queda como estaba.
+ */
+export async function descartarDeLaLista(ventaId: string, descartar: (ventaId: string) => Promise<unknown>): Promise<void> {
+  await descartarAPedido(ventaId, descartar)
+  olvidarVentaEnCurso(ventaId)
+  for (const oyente of [...oyentesDelDescarte]) oyente(ventaId.toLowerCase())
 }
 
 /** Una creación de borrador sin terminar. `vigente`: la venta que lo pidió lo sigue esperando. */
