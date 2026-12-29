@@ -48,6 +48,9 @@ export const tiposOfrecidos = (esGestion: boolean): TipoEvento[] =>
  */
 export const esRecordatorio = (e: Pick<EventoCalendario, 'tipo'>) => e.tipo === 'Manual'
 
+export const etiquetaDeEstado = (e: Pick<EventoCalendario, 'tipo' | 'estado'>): string =>
+  e.estado === 'Pagado' && esRecordatorio(e) ? 'Hecho' : (ESTILO_ESTADO[e.estado] ?? ESTILO_ESTADO.Pendiente).etiqueta
+
 export const TIPO: Record<EventoCalendario['tipo'], string> = {
   VencimientoCompra: 'Vencimiento de compra',
   ChequeEmitido: 'Cheque emitido',

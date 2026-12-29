@@ -1,6 +1,6 @@
 import type { EventoCalendario } from '@/libs/api-client/calendario'
 import type { Deposito } from '@/libs/api-client/types'
-import { ESTILO_ESTADO, TIPO, type TonoDePunto } from './presentacion'
+import { ESTILO_ESTADO, etiquetaDeEstado, TIPO, type TonoDePunto } from './presentacion'
 import { depositoDe, ESTADOS_DE_TAREA, TIPO_TAREA, type EstadoTarea, type TipoTarea } from './tarea'
 
 /**
@@ -53,7 +53,7 @@ export function resumenDeEvento(e: EventoCalendario): ResumenDeEvento {
   return {
     clase: e.tipoTarea ? CLASE_DE_TAREA[e.tipoTarea] : 'empresa',
     tipo: tipoDe(e),
-    estado: deTarea ? TEXTO_ESTADO_TAREA[deTarea] : estilo.etiqueta,
+    estado: deTarea ? TEXTO_ESTADO_TAREA[deTarea] : etiquetaDeEstado(e),
     tono: deTarea ? TONO_ESTADO_TAREA[deTarea] : estilo.tono,
     para: nombres.length > 0 ? nombres.join(', ') : null,
     cliente: e.origen === 'Manual' && !e.tipoTarea ? (e.socioNombre ?? null) : null,

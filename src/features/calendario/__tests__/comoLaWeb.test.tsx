@@ -161,7 +161,7 @@ describe.each(TEMAS)('Calendario como la web (%s)', (tema) => {
     expect(screen.getByLabelText('Tarea vencida, Vencido')).toBeTruthy()
     expect(screen.getByLabelText('Tarea cancelada, Cancelada')).toBeTruthy()
     expect(screen.getByLabelText('Pagar internet, Omitido')).toBeTruthy()
-    expect(screen.getByLabelText('Rendir la caja, Pagado')).toBeTruthy()
+    expect(screen.getByLabelText('Rendir la caja, Hecho')).toBeTruthy()
   })
 
   it('Mes: hasta 3 marcas por día y "+N más"; tocar un día abre su semana', async () => {

@@ -123,6 +123,13 @@ describe.each(TEMAS)('Recordatorio privado con cliente (%s)', (tema) => {
     const tarjeta = (e: EventoConTarea) => <TarjetaDeEvento evento={e} onPress={jest.fn()} />
     const agenda = (e: EventoConTarea) => <ListaDeEventos dias={['2026-10-22']} hoy="2026-10-22" porDia={new Map([['2026-10-22', [e]]])} onAbrir={jest.fn()} etiqueta="Agenda" />
 
+    it.each([['la tarjeta', tarjeta], ['la agenda', agenda]])('%s dice "Hecho" de un recordatorio cumplido y "Pagado" de un servicio', (_lugar, dibujar) => {
+      const { rerender } = render(dibujar({ ...base, estado: 'Pagado' }))
+      expect(screen.getByText('Hecho')).toBeTruthy()
+      rerender(dibujar({ ...base, estado: 'Pagado', tipo: 'ServicioRecurrente' }))
+      expect(screen.getByText('Pagado')).toBeTruthy()
+    })
+
     it.each([['la tarjeta', tarjeta], ['la agenda', agenda]])('%s dice "Solo vos" y el cliente; lo demás sigue diciendo de dónde es', (_lugar, dibujar) => {
       const { rerender } = render(dibujar({ ...base, propietarioId: 'u1' }))
       expect(screen.getByText('Solo vos')).toBeTruthy()
