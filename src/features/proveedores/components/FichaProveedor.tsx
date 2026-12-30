@@ -158,7 +158,8 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
           </>
         ) : (
           <>
-            {hero}
+            {/* En Datos no va el saldo: así los datos se ven sin bajar. */}
+            {solapa === 'datos' ? null : hero}
             <Segmented options={solapas} value={solapa} onChange={setSolapa} accessibilityLabel="Secciones de la ficha" />
             {solapa === 'cuenta' ? cuenta : null}
             {solapa === 'compras' ? <ComprasDelProveedor compras={compras} /> : null}

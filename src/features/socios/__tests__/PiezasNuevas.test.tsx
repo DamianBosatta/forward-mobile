@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Pencil } from 'lucide-react-native'
 import { formatImporte as $ } from '@/core/ui/fw'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { Seccion } from '../components/PiezasDeFicha'
+import { Datos, Seccion } from '../components/PiezasDeFicha'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
 
 const hero = { saldo: 89400, vencido: 45000, tope: null, disponible: null, accessibilityLabel: 'Me debe', etiqueta: 'Me debe' }
@@ -23,6 +23,19 @@ describe.each(TEMAS)('piezas de la ficha (%s)', (modo) => {
     await render(<Seccion titulo="Contacto" accion={{ label: 'Editar', icono: Pencil, onPress: editar }}><Text>x</Text></Seccion>)
     await fireEvent.press(screen.getByRole('button', { name: 'Editar' }))
     expect(editar).toHaveBeenCalledTimes(1)
+  })
+
+  it('Datos muestra solo lo cargado, con una línea entre un dato y el siguiente', async () => {
+    await render(<Datos filas={[{ etiqueta: 'Teléfono', valor: ' ' }, { etiqueta: 'Contacto', valor: 'Marta' }, { etiqueta: 'Email', valor: 'm@x.com' }]} />)
+    expect(screen.queryByText('Teléfono')).toBeNull()
+    const [primera, segunda] = screen.getAllByTestId('fila-de-dato')
+    expect(primera).not.toHaveStyle({ borderTopWidth: 1 })
+    expect(segunda).toHaveStyle({ borderTopWidth: 1 })
+  })
+
+  it('Datos sin nada cargado lo dice', async () => {
+    await render(<Datos filas={[{ etiqueta: 'Email', valor: null }]} />)
+    expect(screen.getByText('Sin cargar')).toBeTruthy()
   })
 
   it('HeroSaldo sin las props nuevas queda como antes: sin desglose y con el vencido debajo de la cifra', async () => {

@@ -175,7 +175,8 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
           </>
         ) : (
           <>
-            {tarjetaDeSaldo}
+            {/* En Datos no va el saldo: así los datos se ven sin bajar. El aviso de cliente ajeno queda siempre. */}
+            {solapa === 'datos' && enPalabras ? null : tarjetaDeSaldo}
             <Segmented options={solapas} value={solapa} onChange={setElegida} accessibilityLabel="Secciones de la ficha" />
             {solapa === 'cuenta' ? solapaDeCuenta : null}
             {solapa === 'compras' ? <ComprasDelCliente ventas={ventas} /> : null}

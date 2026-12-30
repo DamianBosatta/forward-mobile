@@ -3,15 +3,31 @@ import { Pressable, Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 
-/** Piezas de la ficha de un socio (clientes y proveedores): dato, acción, sección y cifra. */
-export function Dato({ etiqueta, valor, etiquetaChica = false }: { etiqueta: string; valor?: string | null; etiquetaChica?: boolean }) {
+/** Piezas de la ficha de un socio (clientes y proveedores): datos, acción, sección y cifra. */
+
+/** Un dato: la etiqueta en gris y el valor en negrita debajo. */
+export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const c = useColors()
-  if (!valor?.trim()) return null
   return (
-    <View style={{ gap: etiquetaChica ? 2 : space[1] }}>
-      {/* `etiquetaChica`: etiqueta 12/600 arriba del valor, como las filas de solo lectura de la venta (ficha de cliente). */}
-      <Text style={{ ...(etiquetaChica ? typeScale.etiqueta : typeScale.secundario), color: c.textSecondary }}>{etiqueta}</Text>
-      <Text style={{ ...typeScale.cuerpo, color: c.text }}>{valor}</Text>
+    <View style={{ gap: 2 }}>
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{etiqueta}</Text>
+      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{valor}</Text>
+    </View>
+  )
+}
+
+/** Los datos de un bloque, separados por una línea fina. Los que no están cargados no se muestran; si no hay ninguno, lo dice. */
+export function Datos({ filas }: { filas: readonly { etiqueta: string; valor?: string | null }[] }) {
+  const c = useColors()
+  const cargadas = filas.flatMap(({ etiqueta, valor }) => (valor?.trim() ? [{ etiqueta, valor }] : []))
+  if (cargadas.length === 0) return <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Sin cargar</Text>
+  return (
+    <View style={{ gap: space[3] }}>
+      {cargadas.map((fila, i) => (
+        <View key={fila.etiqueta} testID="fila-de-dato" style={i === 0 ? undefined : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3] }}>
+          <Dato {...fila} />
+        </View>
+      ))}
     </View>
   )
 }

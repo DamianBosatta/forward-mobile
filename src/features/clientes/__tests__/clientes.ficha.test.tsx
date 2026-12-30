@@ -207,15 +207,19 @@ describe('vencido y disponible (servidor con PR #882)', () => {
   it('sin tope (null) o con un servidor anterior, no hay vencido ni disponible', async () => {
     servidor(detalle(), { tieneDeudaVencida: false, deudaVencida: 0, creditoDisponible: null })
     const { unmount } = renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Datos')
     await screen.findByLabelText('Me debe $ 186.420,00')
+    expect(screen.queryByText(/Disponible|Pasado del tope|Vencido/)).toBeNull()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText(/Disponible|Pasado del tope|Vencido/)).toBeNull()
     unmount()
 
     servidor(detalle())
     renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Datos')
     await screen.findByLabelText('Me debe $ 186.420,00')
+    expect(screen.queryByText(/Disponible|Pasado del tope|Vencido|deuda vencida/)).toBeNull()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText(/Disponible|Pasado del tope|Vencido|deuda vencida/)).toBeNull()
   })
 })
@@ -231,6 +235,17 @@ describe('láminas Ficha del cliente y TabClientes (bloque 12, T7)', () => {
     await abrir('Datos')
     expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText('Todavía no tiene ventas.')).toBeNull()
+  })
+
+  it('en teléfono la tarjeta del saldo está en Cuenta y Compras, no en Datos', async () => {
+    renderConQuery(<FichaCliente id="c1" />)
+
+    expect(await screen.findByLabelText('Me debe $ 186.420,00')).toBeTruthy()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
+    expect(screen.queryByLabelText('Me debe $ 186.420,00')).toBeNull()
+    await abrir('Compras')
+    expect(screen.getByLabelText('Me debe $ 186.420,00')).toBeTruthy()
   })
 
   it('sin permiso para ver la cuenta no hay solapa Cuenta ni cifras', async () => {

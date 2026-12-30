@@ -104,7 +104,7 @@ function Local({ d, primero }: { d: DireccionEntrega; primero: boolean }) {
         android_ripple={{ color: c.border }}
         style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt }}
       >
-        <MapPin size={20} color={c.text} />
+        <MapPin size={20} color={c.brandInk} />
       </Pressable>
     </View>
   )

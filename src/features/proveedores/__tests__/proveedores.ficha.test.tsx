@@ -56,6 +56,16 @@ it('muestra lo que se le debe solo con saldo visible y MOD_CC:read', async () =>
   expect(await screen.findByText('Le debo')).toBeTruthy()
 })
 
+it('en teléfono la tarjeta del saldo está en Compras, no en Datos', async () => {
+  renderConQuery(<FichaProveedor id="p1" />)
+
+  expect(await screen.findByText('Le debo')).toBeTruthy()
+  await userEvent.press(screen.getByRole('radio', { name: 'Datos' }))
+  expect(screen.queryByText('Le debo')).toBeNull()
+  await userEvent.press(screen.getByRole('radio', { name: 'Compras' }))
+  expect(screen.getByText('Le debo')).toBeTruthy()
+})
+
 it('sin MOD_CC:read no muestra el saldo (como la web)', async () => {
   conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true, canUpdate: true }])
   renderConQuery(<FichaProveedor id="p1" />)
