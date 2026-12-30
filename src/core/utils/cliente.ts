@@ -62,11 +62,6 @@ export function textoMostrando(cantidad: number, total: number, saldoTotal?: num
   return `Mostrando ${cantidad} de ${total}${saldo}`
 }
 
-/** "N de M clientes" (lámina clientes-lista). El saldo de toda la cartera va aparte, solo si el servidor lo dio. */
-export function textoCantidad(cantidad: number, total: number): string {
-  return `${cantidad} de ${total} clientes`
-}
-
 /** La condición que viaja al servidor, a partir del tipo elegido y el plazo tipeado (días o día del mes). */
 export function condicionPagoParaEnviar(tipo: TipoCondicionPago, plazo: string) {
   const n = plazo.trim() === '' ? null : Number(plazo)

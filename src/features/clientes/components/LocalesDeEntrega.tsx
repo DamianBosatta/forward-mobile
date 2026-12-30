@@ -10,12 +10,9 @@ import { lineaDeLocalidad, textoDeHorario } from '@/features/venta-nueva/lib/dir
 import { BotonWhatsApp } from '@/features/socios/components/BotonWhatsApp'
 import { Seccion } from '@/features/socios/components/PiezasDeFicha'
 import { formatearTelefono } from '@/libs/reglas/telefono'
-import { urlWhatsApp } from '../lib/contacto'
+import { urlMapa, urlWhatsApp } from '../lib/contacto'
 import { datosDeDireccion, type FormDireccionNueva } from '../lib/direccion'
 import { DireccionSheet } from './DireccionSheet'
-
-/** La dirección en el mapa: la misma búsqueda para la ficha y para cada local. */
-export const urlMapa = (direccion: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
 
 const ESQUELETO = [{ alto: 24 }, { alto: 64 }]
 

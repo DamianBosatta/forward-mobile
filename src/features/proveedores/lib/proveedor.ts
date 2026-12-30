@@ -17,7 +17,7 @@ export function condicionBreve(cp?: CondicionPago | null): string | null {
 
 const ETIQUETA_ANTERIOR = { 'Le debo': 'Le debemos', 'Me debe': 'A favor', 'Al día': 'Al día' } as const
 
-/** Los textos que todavía muestran la fila y la ficha de proveedor; se va cuando usen la palabra de `saldoEnPalabras`. */
+/** Las palabras de Cuentas al elegir a quién pagar. La pantalla Proveedores usa las de `saldoEnPalabras`. */
 export function etiquetaDeSaldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
   const { palabra, monto } = saldoEnPalabras(saldo, 'proveedor')
   return { etiqueta: ETIQUETA_ANTERIOR[palabra], monto }
@@ -32,11 +32,6 @@ export const RAZON_SOCIAL_CORTA = 'La razón social necesita al menos 3 caracter
 export const CUIT_INVALIDO = 'El CUIT no es válido: revisá los números.'
 export const PLAZO_FALTANTE = 'Indicá los días de la condición de pago.'
 export const DIA_DEL_MES_FALTANTE = 'Indicá el día del mes de la condición de pago.'
-
-/** Pie de la lista: cuántos proveedores se cargaron de cuántos hay. */
-export function textoCantidadProveedores(cantidad: number, total: number): string {
-  return `${cantidad} de ${total} proveedores`
-}
 
 export interface TramoDeEntrega { dias: string; horario: string }
 

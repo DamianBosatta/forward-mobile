@@ -2,7 +2,7 @@ import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { ChevronRight, Lock, Phone } from 'lucide-react-native'
 import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
-import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, FilaDeSocio, hayPagadoSinRendir, textoPagadoAlChofer, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
@@ -36,6 +36,8 @@ interface ClienteCardProps {
 
 /** Cartera ajena: el tag del candado; el nombre del vendedor (si viene) va en la línea "Vendedor: …". */
 export const TAG_CARTERA_AJENA = 'Cartera de otro vendedor'
+/** Lo mismo en la pantalla Clientes y en la ficha, en lugar del saldo. */
+export const CLIENTE_DE_OTRO = 'Cliente de otro vendedor'
 export const SALDO_RESERVADO = 'Saldo reservado'
 const sinAccion = () => {}
 
@@ -92,10 +94,11 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
         linea2={lineaDeCliente(cliente)}
         nombre={nombre || direccion}
         telefono={telefono}
-        saldo={verSaldo ? saldoEnPalabras(cliente.saldoAmount, 'cliente') : { reservado: 'Cliente de otro vendedor' }}
+        saldo={verSaldo ? saldoEnPalabras(cliente.saldoAmount, 'cliente') : { reservado: CLIENTE_DE_OTRO }}
         vencido={vencida ? cliente.deudaVencidaAmount : null}
         vendedor={cliente.esPropio ? null : vendedor}
         extra={avisoSinRendir}
+        detalleAccesible={hayPagadoSinRendir(sinRendir) ? textoPagadoAlChofer(sinRendir) : undefined}
         seleccionado={seleccionado}
         onPress={onPress}
         onMenu={onMenu}

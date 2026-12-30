@@ -17,10 +17,13 @@ export function useProveedores(busqueda: string) {
 
   const proveedores = useMemo<SocioListDto[]>(() => (pages ?? []).flatMap(p => p?.items ?? []), [pages])
   const ultima = pages?.[pages.length - 1]
+  // Lo que se les debe a todos: el servidor lo manda en la primera página y solo a quien puede verlo.
+  const saldo = pages?.[0]?.saldoTotal
 
   return {
     proveedores,
     totalCount: typeof ultima?.totalCount === 'number' ? ultima.totalCount : undefined,
+    saldoTotal: typeof saldo === 'number' ? saldo : undefined,
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error,

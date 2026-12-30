@@ -3,6 +3,7 @@ import React from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import ProveedoresScreen from '../../../../app/(tabs)/proveedores/index'
+import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
@@ -90,4 +91,30 @@ it('mientras carga se ven esqueletos de fila, no la ruedita', async () => {
 
   expect((await screen.findAllByTestId('esqueleto-fila')).length).toBeGreaterThan(0)
   expect(screen.UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0)
+})
+
+it('la tarjeta de arriba dice cuánto les debo en total, con el dato del servidor', async () => {
+  get.mockResolvedValue({ ...pagina([proveedor()], 48), saldoTotal: 622050 })
+  renderConQuery(<ProveedoresScreen />)
+
+  const resumen = await screen.findByTestId('pie-proveedores')
+  expect(within(resumen).getByText('Les debo en total')).toBeTruthy()
+  expect(within(resumen).getByText('$ 622.050,00')).toBeTruthy()
+})
+
+it('sin permiso de cuentas corrientes no se muestra el total aunque llegue', async () => {
+  conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true }])
+  get.mockResolvedValue({ ...pagina([proveedor()], 48), saldoTotal: 622050 })
+  renderConQuery(<ProveedoresScreen />)
+
+  const resumen = await screen.findByTestId('pie-proveedores')
+  expect(within(resumen).getByText('48 proveedores')).toBeTruthy()
+  expect(within(resumen).queryByText('Les debo en total')).toBeNull()
+  expect(within(resumen).queryByText('$ 622.050,00')).toBeNull()
+})
+
+it('al elegir a quién pagar (Cuentas) la fila sigue diciendo "Le debemos"', () => {
+  renderConQuery(<ProveedorCard proveedor={proveedor()} onPress={() => {}} />)
+  expect(screen.getByText('Le debemos')).toBeTruthy()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })

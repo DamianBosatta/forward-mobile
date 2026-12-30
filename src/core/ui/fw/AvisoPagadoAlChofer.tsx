@@ -19,6 +19,11 @@ export function hayPagadoSinRendir(monto?: number | null): monto is number {
   return monto != null && Number.isFinite(monto) && monto > 0
 }
 
+/** El texto del aviso para el cliente, también para el lector de pantalla de una fila. */
+export function textoPagadoAlChofer(monto: number): string {
+  return `Ya pagó ${formatImporte(monto)} al chofer, falta rendir`
+}
+
 /**
  * Aviso único de "ya pagó al chofer, falta rendir". El saldo de la pantalla llega de la API tal cual y
  * no se le resta nada: esto solo informa que hay plata en la calle. Ícono y texto, nunca solo color.
@@ -30,7 +35,7 @@ export function AvisoPagadoAlChofer({ monto, variante = 'cliente', compacto = fa
   const texto =
     variante === 'pago'
       ? `Falta rendir: todavía no bajó la deuda · ${formatImporte(monto)}`
-      : `Ya pagó ${formatImporte(monto)} al chofer, falta rendir`
+      : textoPagadoAlChofer(monto)
 
   return (
     <View

@@ -16,7 +16,7 @@ import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import { SolicitudCambioSheet } from '@/features/clientes/components/SolicitudCambio'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
 import { Esqueletos, FICHA_CARGANDO } from '@/core/ui/estados/Esqueletos'
-import { urlLlamar, urlWhatsApp } from '@/features/clientes/lib/contacto'
+import { urlLlamar, urlMapa, urlWhatsApp } from '@/features/clientes/lib/contacto'
 import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
 import { useComprasDelProveedor } from '../hooks/useProveedores'
 import { AVISO_FALTAN_DATOS, condicionBreve } from '../lib/proveedor'
@@ -134,7 +134,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
           {whatsapp ? <Accion icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
           {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
           {direccion ? (
-            <Accion icono={MapPin} label="Cómo llegar" onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`)} />
+            <Accion icono={MapPin} label="Cómo llegar" onPress={() => Linking.openURL(urlMapa(direccion))} />
           ) : null}
           {puedeEditar ? <Accion icono={Pencil} label="Editar" onPress={() => setPaso('elegir')} /> : null}
         </View>

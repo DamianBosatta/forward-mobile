@@ -66,7 +66,7 @@ export default function ProveedoresScreen() {
   const espacioBajoLista = useEspacioBajoLaPastilla(conPastillaFlotante, space[6] + useInsetInferior())
   const [busqueda, setBusqueda] = useFiltroPersistente('proveedores.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
-  const { proveedores, totalCount, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
+  const { proveedores, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
   const sinRed = esFallaDeRed(error)
   const hayDatos = proveedores.length > 0
   const guardado = conservaLoGuardado(error, hayDatos)
@@ -127,7 +127,7 @@ export default function ProveedoresScreen() {
           )}
         </View>
       ) : null}
-      {totalCount !== undefined ? <TotalDeCartera testID="pie-proveedores" lado="proveedor" total={totalCount} /> : null}
+      {totalCount !== undefined ? <TotalDeCartera testID="pie-proveedores" lado="proveedor" saldoTotal={canRead('MOD_CC') ? saldoTotal : undefined} total={totalCount} /> : null}
       <FlashList
         data={proveedores}
         keyExtractor={item => item.id}

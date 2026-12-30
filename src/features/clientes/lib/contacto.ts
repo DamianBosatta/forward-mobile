@@ -1,7 +1,12 @@
-/** Enlaces de contacto de un cliente. */
+/** Enlaces de contacto de un cliente o un proveedor. */
 
 export function urlLlamar(telefono: string): string {
   return `tel:${telefono.replace(/[^\d+]/g, '')}`
+}
+
+/** La dirección en el mapa: la misma búsqueda para las fichas, el menú de la fila y cada local. */
+export function urlMapa(direccion: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
 }
 
 /**

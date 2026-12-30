@@ -27,3 +27,8 @@ describe.each(['light', 'dark'] as const)('ClienteCard: lo pagado al chofer sin 
     })
   })
 })
+
+it('en la lista de Clientes el lector también dice lo que falta rendir', () => {
+  render(<ClienteCard cliente={clienteDeLista({ saldoAmount: 12500, pagadoAlChoferSinRendir: 4000 })} variante="lista" onPress={() => {}} />)
+  expect(screen.getByLabelText(/Me debe \$ 12\.500,00, Ya pagó \$ 4\.000,00 al chofer, falta rendir/)).toBeTruthy()
+})
