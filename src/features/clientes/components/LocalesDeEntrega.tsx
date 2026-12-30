@@ -15,6 +15,8 @@ import { datosDeDireccion, type FormDireccionNueva } from '../lib/direccion'
 import { DireccionSheet } from './DireccionSheet'
 
 const ESQUELETO = [{ alto: 24 }, { alto: 64 }]
+/** Lo mínimo para leer la dirección al lado de los botones; con menos, los botones pasan abajo. */
+const ANCHO_MINIMO_DEL_TEXTO = 180
 
 interface Props {
   clienteId: string
@@ -76,7 +78,7 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
   )
 }
 
-/** Un local con sus botones. La persona no viene en la dirección: se muestra el nombre del local. */
+/** Un local con sus botones, que bajan juntos si la columna es angosta (ficha de la tablet). La persona no viene en la dirección: se muestra el nombre del local. */
 function Local({ d, primero }: { d: DireccionEntrega; primero: boolean }) {
   const c = useColors()
   const horario = textoDeHorario(d)
@@ -88,24 +90,26 @@ function Local({ d, primero }: { d: DireccionEntrega; primero: boolean }) {
   return (
     <View
       testID="local-de-entrega"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingTop: primero ? 0 : space[3], borderTopWidth: primero ? 0 : 1, borderTopColor: c.border }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], paddingTop: primero ? 0 : space[3], borderTopWidth: primero ? 0 : 1, borderTopColor: c.border }}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: ANCHO_MINIMO_DEL_TEXTO, gap: space[1] }}>
         <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.direccion}</Text>
         {donde ? linea(donde) : null}
         {horario ? linea(horario) : null}
         {quien ? linea(quien) : null}
       </View>
-      {urlWhatsApp(d.telefono) ? <BotonWhatsApp telefono={d.telefono} nombre={d.nombre || d.direccion || 'el local'} onSinTelefono={() => {}} /> : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Cómo llegar a ${d.direccion}`}
-        onPress={() => { void Linking.openURL(urlMapa(d.direccion ?? '')) }}
-        android_ripple={{ color: c.border }}
-        style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt }}
-      >
-        <MapPin size={20} color={c.brandInk} />
-      </Pressable>
+      <View style={{ flexDirection: 'row', gap: space[2] }}>
+        {urlWhatsApp(d.telefono) ? <BotonWhatsApp telefono={d.telefono} nombre={d.nombre || d.direccion || 'el local'} onSinTelefono={() => {}} /> : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Cómo llegar a ${d.direccion}`}
+          onPress={() => { void Linking.openURL(urlMapa(d.direccion ?? '')) }}
+          android_ripple={{ color: c.border }}
+          style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt }}
+        >
+          <MapPin size={20} color={c.brandInk} />
+        </Pressable>
+      </View>
     </View>
   )
 }
