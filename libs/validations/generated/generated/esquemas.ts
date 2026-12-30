@@ -56,6 +56,17 @@ export const ActualizarListaPrecioCommandSchema = z.object({
   nombre: z.string().min(1).max(100).nullable().optional(),
 })
 
+export const MinimoDeStockItemSchema = z.object({
+  minimoEsperado: z.number().optional(),
+  productoId: z.string().optional(),
+  stockMinimo: z.number().optional(),
+})
+
+export const ActualizarMinimosDeStockCommandSchema = z.object({
+  depositoId: z.string().optional(),
+  items: z.array(MinimoDeStockItemSchema).min(1).optional(),
+})
+
 export const ActualizarMisPreferenciasCommandSchema = z.object({
   foto: z.string().nullable().optional(),
   temaPreferido: z.string().nullable().optional(),
@@ -1499,6 +1510,11 @@ export const MoverAcreditacionTarjetaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   cuentaDestinoId: z.string().optional(),
   motivo: z.string().max(500).nullable().optional(),
+})
+
+export const OmitirMinimoSugeridoCommandSchema = z.object({
+  depositoId: z.string().optional(),
+  productoId: z.string().optional(),
 })
 
 export const PagarComisionVendedorCommandSchema = z.object({
