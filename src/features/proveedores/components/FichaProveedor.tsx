@@ -13,7 +13,7 @@ import { useAuthStore } from '@/core/auth/store/auth.store'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { direccionConLocalidad } from '@/core/utils/cliente'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { Accion } from '@/features/socios/components/PiezasDeFicha'
+import { Accion, CRECE } from '@/features/socios/components/PiezasDeFicha'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import { SolicitudCambioSheet } from '@/features/clientes/components/SolicitudCambio'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
@@ -34,8 +34,6 @@ const SOLAPAS: { value: Solapa; label: string }[] = [
   { value: 'compras', label: 'Compras' },
   { value: 'datos', label: 'Datos' },
 ]
-
-const CRECE = { flexGrow: 1, flexShrink: 1 } as const
 
 /**
  * Ficha de un proveedor (maquetas "Clientes y Proveedores en la app"): razón social, dónde está y cómo se le paga;

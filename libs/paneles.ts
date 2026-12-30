@@ -7,7 +7,8 @@ export const ANCHO_MENU_FIJO = 240
 /** Desde este ancho de pantalla la lista y la ficha van lado a lado. */
 export const ANCHO_DOS_PANELES = BREAKPOINTS.tabletLandscape
 
-const LISTA = { minimo: 320, maximo: 420, parte: 0.4 } as const
+/** El mínimo deja a la ficha 360 en la tablet más angosta: lo mismo que un teléfono chico. */
+const LISTA = { minimo: 300, maximo: 420, parte: 0.4 } as const
 
 /** Con menos que esto, dos columnas de tarjetas dentro de la ficha cortan importes y botones. */
 const FICHA_EN_COLUMNAS = 560

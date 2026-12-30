@@ -5,6 +5,9 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 
 /** Piezas de la ficha de un socio (clientes y proveedores): datos, acción, sección y cifra. */
 
+/** Botones del pie: cada uno ocupa según su texto y se reparten lo que sobra, así entran en un renglón en pantallas angostas. */
+export const CRECE = { flexGrow: 1, flexShrink: 1 } as const
+
 /** Un dato: la etiqueta en gris y el valor en negrita debajo. */
 export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const c = useColors()
@@ -43,8 +46,9 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       android_ripple={{ color: c.border }}
       style={{
         flex: 1,
-        minWidth: 72,
+        minWidth: 0,
         minHeight: 64,
+        paddingVertical: space[1],
         borderRadius: radii.fila,
         backgroundColor: c.surfaceAlt,
         alignItems: 'center',
@@ -54,7 +58,7 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       }}
     >
       <Icono size={22} color={c.brandInk} />
-      <Text style={{ ...typeScale.secundario, color: c.text }}>{label}</Text>
+      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center' }}>{label}</Text>
     </Pressable>
   )
 }

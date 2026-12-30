@@ -24,7 +24,7 @@ import { urlLlamar, urlMapa, urlWhatsApp } from '../lib/contacto'
 import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
-import { Accion } from '@/features/socios/components/PiezasDeFicha'
+import { Accion, CRECE } from '@/features/socios/components/PiezasDeFicha'
 import { ComprasDelCliente } from './ComprasDelCliente'
 import { CuentaDelCliente } from './CuentaDelCliente'
 import { DatosDelCliente } from './DatosDelCliente'
@@ -191,12 +191,12 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
         <PieFijo testID="ficha-pie" fondo="bg">
           <View style={{ flexDirection: 'row', gap: space[2] }}>
             {alVender ? (
-              <View style={{ flex: 1 }}>
+              <View style={CRECE}>
                 <Button label="Nueva venta" icon={ShoppingCart} variant={verCuenta ? 'secundario' : 'primario'} onPress={alVender} />
               </View>
             ) : null}
             {verCuenta ? (
-              <View style={{ flex: 1 }}>
+              <View style={CRECE}>
                 <Button label="Cobrar" icon={Banknote} variant="primario" disabled={!puedeCobrar} onPress={alCobrar} />
               </View>
             ) : null}

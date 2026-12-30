@@ -1,7 +1,7 @@
 import { anchoDeLista, fichaEnColumnas } from '../paneles'
 
 describe('reparto de la pantalla en dos paneles', () => {
-  it.each([[900, 320], [1024, 320], [1194, 382], [1280, 416], [1400, 420]])('con %i de pantalla la lista mide %i', (pantalla, lista) => {
+  it.each([[900, 300], [1024, 314], [1194, 382], [1280, 416], [1400, 420]])('con %i de pantalla la lista mide %i', (pantalla, lista) => {
     expect(anchoDeLista(pantalla)).toBe(lista)
   })
 
