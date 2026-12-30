@@ -2,7 +2,7 @@ import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { MoreVertical } from 'lucide-react-native'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
-import { importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
+import { importe, marcaDeMenu, radii, space, typeScale, useColors } from '@/libs/theme'
 import type { SaldoEnPalabras } from '../lib/saldo'
 import { BotonWhatsApp } from './BotonWhatsApp'
 
@@ -21,7 +21,7 @@ export interface FilaDeCarteraProps {
   /** Chips o renglones debajo del saldo. El lector no los alcanza: decirlos en `detalleAccesible`. */
   extra?: React.ReactNode
   detalleAccesible?: string
-  /** La abierta en el panel derecho de la tablet. */
+  /** La abierta en el panel derecho de la tablet: relleno de `marcaDeMenu` y barra a la izquierda (maqueta 05b). */
   seleccionado?: boolean
   onPress: () => void
   onMenu: () => void
@@ -48,7 +48,7 @@ export function FilaDeCartera({
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
 
   return (
-    <View testID={testID} style={{ ...marcaDeContorno(c, seleccionado, c.surface), borderRadius: seleccionado ? radii.contorno : 0 }}>
+    <View testID={testID} style={seleccionado ? marcaDeMenu(c, true) : { backgroundColor: c.surface }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={etiqueta}
@@ -78,7 +78,7 @@ export function FilaDeCartera({
       </Pressable>
       {/* Hermanos de la fila, no hijos: tocarlos no la abre y el lector los alcanza por separado. */}
       <View style={{ position: 'absolute', top: space[3], right: space[3], flexDirection: 'row', gap: space[2] }}>
-        <BotonWhatsApp telefono={telefono} nombre={nombre} onSinTelefono={onSinTelefono} />
+        <BotonWhatsApp telefono={telefono} nombre={nombre} onSinTelefono={onSinTelefono} sobreGris={seleccionado} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Más acciones de ${nombre}`}
@@ -90,6 +90,9 @@ export function FilaDeCartera({
         </Pressable>
       </View>
       <View style={{ height: 1, backgroundColor: c.border }} />
+      {seleccionado ? (
+        <View testID="barra-elegida" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: space[1], backgroundColor: c.text }} />
+      ) : null}
     </View>
   )
 }

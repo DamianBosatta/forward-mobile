@@ -2,7 +2,7 @@ import React from 'react'
 import { Text } from 'react-native'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { formatImporte as $ } from '@/core/ui/fw'
-import { themeColors } from '@/libs/theme'
+import { space, themeColors } from '@/libs/theme'
 import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
 import { FilaDeCartera } from '../components/FilaDeCartera'
 
@@ -70,5 +70,18 @@ describe.each(TEMAS)('FilaDeCartera (%s)', (modo) => {
   it('marca la elegida para el lector', async () => {
     await render(fila({ seleccionado: true }))
     expect(screen.getByRole('button', { name: /^Av\./ }).props.accessibilityState).toMatchObject({ selected: true })
+  })
+
+  it.each([true, false])('elegida (%s): relleno suave y barra a la izquierda, sin recuadro ni salto del texto', async (seleccionado) => {
+    const c = themeColors[modo]
+    await render(fila({ seleccionado }))
+    const caja = estilo(screen.getByTestId('fila'))
+    expect(caja.backgroundColor).toBe(seleccionado ? c.surfaceAlt : c.surface)
+    expect(caja.borderWidth ?? 0).toBe(0)
+    expect(estilo(screen.getByRole('button', { name: /^Av\./ })).padding).toBe(space[4])
+    expect(estilo(screen.getByRole('button', { name: 'WhatsApp a Don Julio, sin teléfono' })).backgroundColor).toBe(seleccionado ? c.surface : c.surfaceAlt)
+    const barra = screen.queryByTestId('barra-elegida')
+    if (seleccionado) expect(estilo(barra!)).toMatchObject({ position: 'absolute', left: 0, top: 0, bottom: 0, width: space[1], backgroundColor: c.text })
+    else expect(barra).toBeNull()
   })
 })
