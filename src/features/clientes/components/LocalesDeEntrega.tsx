@@ -1,14 +1,21 @@
 import React, { useState } from 'react'
-import { Text, View } from 'react-native'
-import { Plus } from 'lucide-react-native'
+import { Linking, Pressable, Text, View } from 'react-native'
+import { MapPin } from 'lucide-react-native'
 import { maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Notice } from '@/core/ui/fw'
 import { Esqueletos } from '@/core/ui/estados'
-import { useCrearDireccionEntrega, useDireccionesEntrega } from '@/libs/api-client/direcciones-entrega'
+import { useCrearDireccionEntrega, useDireccionesEntrega, type DireccionEntrega } from '@/libs/api-client/direcciones-entrega'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { lineaDeLocalidad, textoDeHorario } from '@/features/venta-nueva/lib/direccionEntrega'
+import { BotonWhatsApp } from '@/features/socios/components/BotonWhatsApp'
+import { Seccion } from '@/features/socios/components/PiezasDeFicha'
+import { formatearTelefono } from '@/libs/reglas/telefono'
+import { urlWhatsApp } from '../lib/contacto'
 import { datosDeDireccion, type FormDireccionNueva } from '../lib/direccion'
 import { DireccionSheet } from './DireccionSheet'
+
+/** La dirección en el mapa: la misma búsqueda para la ficha y para cada local. */
+export const urlMapa = (direccion: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`
 
 const ESQUELETO = [{ alto: 24 }, { alto: 64 }]
 
@@ -41,8 +48,11 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
   }
 
   return (
-    <View testID="locales-de-entrega" style={{ backgroundColor: c.surface, borderRadius: radii.tarjeta, padding: space[4], gap: space[3] }}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.seccion, color: c.text }}>Locales de entrega</Text>
+    <Seccion
+      testID="locales-de-entrega"
+      titulo="Locales de entrega"
+      accion={puedeAgregar ? { label: 'Agregar', icono: MapPin, onPress: () => { setErrorAlAgregar(null); setHoja(true) } } : undefined}
+    >
       {consulta.isLoading ? (
         <Esqueletos bloques={ESQUELETO} />
       ) : consulta.isError && consulta.data === undefined ? (
@@ -53,20 +63,8 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
       ) : lista.length === 0 ? (
         <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no tiene locales cargados.</Text>
       ) : (
-        lista.map((d) => {
-          const horario = textoDeHorario(d)
-          return (
-            <View key={d.id} testID="local-de-entrega" style={{ gap: space[1], padding: space[3], borderRadius: radii.tile, backgroundColor: c.surface2 }}>
-              <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.direccion}</Text>
-              <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary }}>
-                {[lineaDeLocalidad(d), d.esPrincipal ? 'Principal' : '', d.sinUbicar ? 'Sin ubicar' : ''].filter(Boolean).join(' · ')}
-              </Text>
-              {horario ? <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary }}>{horario}</Text> : null}
-            </View>
-          )
-        })
+        lista.map((d, i) => <Local key={d.id} d={d} primero={i === 0} />)
       )}
-      {puedeAgregar ? <Button label="Agregar local" variant="secundario" icon={Plus} onPress={() => { setErrorAlAgregar(null); setHoja(true) }} /> : null}
       <DireccionSheet
         visible={hoja}
         titulo="Local nuevo"
@@ -77,6 +75,40 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
         onClose={() => setHoja(false)}
         onGuardar={guardar}
       />
+    </Seccion>
+  )
+}
+
+/** Un local con sus botones. La persona no viene en la dirección: se muestra el nombre del local. */
+function Local({ d, primero }: { d: DireccionEntrega; primero: boolean }) {
+  const c = useColors()
+  const horario = textoDeHorario(d)
+  const donde = [lineaDeLocalidad({ ...d, nombre: '' }), d.esPrincipal ? 'Principal' : '', d.sinUbicar ? 'Sin ubicar' : ''].filter(Boolean).join(' · ')
+  const quien = [d.nombre, formatearTelefono(d.telefono) ?? d.telefono].filter(Boolean).join(' · ')
+  const linea = (texto: string) => (
+    <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.secundario, color: c.textSecondary }}>{texto}</Text>
+  )
+  return (
+    <View
+      testID="local-de-entrega"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingTop: primero ? 0 : space[3], borderTopWidth: primero ? 0 : 1, borderTopColor: c.border }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+        <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.direccion}</Text>
+        {donde ? linea(donde) : null}
+        {horario ? linea(horario) : null}
+        {quien ? linea(quien) : null}
+      </View>
+      {urlWhatsApp(d.telefono) ? <BotonWhatsApp telefono={d.telefono} nombre={d.nombre || d.direccion || 'el local'} onSinTelefono={() => {}} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Cómo llegar a ${d.direccion}`}
+        onPress={() => { void Linking.openURL(urlMapa(d.direccion ?? '')) }}
+        android_ripple={{ color: c.border }}
+        style={{ width: 44, height: 44, borderRadius: radii.pastilla, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt }}
+      >
+        <MapPin size={20} color={c.text} />
+      </Pressable>
     </View>
   )
 }
