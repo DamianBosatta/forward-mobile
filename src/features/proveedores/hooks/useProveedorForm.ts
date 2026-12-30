@@ -9,6 +9,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
 import { ERROR_CUIT_REQUERIDO, ERROR_EMAIL } from '@/features/clientes/lib/validarCliente'
 import { condicionPagoParaEnviar, type TipoCondicionPago } from '@/core/utils/cliente'
+import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import { condicionesDeCompraFaltantesDeAlta, CUIT_INVALIDO, DIA_DEL_MES_FALTANTE, PLAZO_FALTANTE, RAZON_SOCIAL_CORTA } from '../lib/proveedor'
 
 export interface DatosProveedor {
@@ -19,7 +20,7 @@ export interface DatosProveedor {
   tipoPago: TipoCondicionPago
   /** Días o día del mes, según el tipo de condición. */
   plazo: string
-  /** Solo en el alta (en la edición esto se devuelve como está). */
+  /** Alta y hoja por bloque (el formulario completo de edición devuelve estos cuatro como están). */
   direccion: string
   localidad: string
   nombreContacto: string
@@ -60,11 +61,14 @@ const primero = (e: ErroresDelProveedor) => ORDEN.find(k => e[k])
 /**
  * Alta y edición de un proveedor. Mismo endpoint que la web (`/socios-comerciales`, `tipoRaw: 1`) y
  * la misma regla de campos sensibles. La condición de pago viaja siempre (la web la exige a todo
- * proveedor). Lo que esta pantalla no edita (dirección, contacto, email, horario, franja de entrega)
- * se devuelve como está: el servidor pisa con lo que llegue.
+ * proveedor). Lo que el formulario completo no edita (dirección, contacto, email, horario, franja de entrega)
+ * se devuelve como está: el servidor pisa con lo que llegue. Las hojas por bloque (`bloque`) sí cambian
+ * dirección, localidad, contacto y email.
  */
-export function useProveedorForm(id: string | undefined, alGuardar: (id: string, faltantes?: string[]) => void) {
+export function useProveedorForm(id: string | undefined, alGuardar: (id: string, faltantes?: string[]) => void, { bloque }: { bloque?: PasoDeEdicion } = {}) {
   const editando = !!id
+  // Con `bloque` edita una hoja corta: llena y deja cambiar también dirección, localidad, contacto y email.
+  const porBloque = editando && bloque !== undefined
   const esAdmin = useAuthStore(s => s.isAdmin())
   const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch } = useSocio(id ?? '', { fresco: true })
   const crear = useCreateSocio()
@@ -88,19 +92,32 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
       telefono: actual.telefono ?? '',
       tipoPago: cp?.tipo ?? 'Contado',
       plazo: String((cp?.tipo === 'DiaFijoDelMes' ? cp.diaDelMes : cp?.dias) ?? ''),
+      ...(porBloque ? {
+        direccion: actual.direccion ?? '',
+        localidad: actual.localidad ?? '',
+        nombreContacto: actual.nombreContacto ?? '',
+        email: actual.email ?? '',
+      } : {}),
     })
     setCargado(true)
-  }, [editando, actual, isFetchedAfterMount, isSuccess, id])
+  }, [editando, porBloque, actual, isFetchedAfterMount, isSuccess, id])
 
   const cambiar = <K extends keyof DatosProveedor>(campo: K, valor: DatosProveedor[K]) =>
     setDatos(d => ({ ...d, [campo]: valor }))
 
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
 
+  /** En una hoja por bloque: lo que la persona cambió respecto de lo cargado. */
+  const tocado = (campo: 'direccion' | 'localidad' | 'nombreContacto' | 'email') => porBloque && datos[campo] !== (actual?.[campo] ?? '')
+  /** Al editar, el servidor pisa con lo que llegue: lo no tocado vuelve tal cual está guardado. */
+  const alEditar = (campo: 'direccion' | 'nombreContacto' | 'email') => (tocado(campo) ? datos[campo].trim() : actual?.[campo] ?? '')
+
   const guardar = async (): Promise<PuntoConErrorProveedor | undefined> => {
     if (editando && !cargado) return
     setError(null)
     const errores = erroresDe(datos, bloqueo, !editando)
+    // Un email viejo mal cargado no frena otro cambio: se revisa solo si se tocó.
+    if (tocado('email') && datos.email.trim() && !EmailDeSocioSchema.safeParse(datos.email.trim()).success) errores.email = ERROR_EMAIL
     const punto = primero(errores)
     if (punto) { setError(errores[punto]!); return punto }
     const franjas = expandirFilas(datos.franja.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
@@ -109,12 +126,14 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
       cuit: datos.cuit.trim(),
       condicionIva: datos.condicionIva,
       telefono: datos.telefono.trim(),
-      condicionPago: condicionPagoParaEnviar(datos.tipoPago, datos.plazo),
-      direccion: editando ? actual?.direccion ?? '' : datos.direccion.trim(),
+      // Fuera de la hoja de pago, un proveedor sin condición cargada no recibe "Contado" sin que nadie lo elija.
+      ...(porBloque && bloque !== 'pago' && !actual?.condicionPago ? {} : { condicionPago: condicionPagoParaEnviar(datos.tipoPago, datos.plazo) }),
+      direccion: editando ? alEditar('direccion') : datos.direccion.trim(),
       nombreFantasia: actual?.nombreFantasia ?? '',
-      nombreContacto: editando ? actual?.nombreContacto ?? '' : datos.nombreContacto.trim(),
-      email: editando ? actual?.email ?? '' : datos.email.trim(),
-      ...(editando ? {} : { localidad: datos.localidad.trim() }),
+      nombreContacto: editando ? alEditar('nombreContacto') : datos.nombreContacto.trim(),
+      email: editando ? alEditar('email') : datos.email.trim(),
+      // Al editar, la localidad ausente es "no tocar" en el servidor.
+      ...(editando && !tocado('localidad') ? {} : { localidad: datos.localidad.trim() }),
       horario: actual?.horario,
       franjaEntrega: editando ? actual?.franjaEntrega : franjas.length > 0 ? franjas : undefined,
     }

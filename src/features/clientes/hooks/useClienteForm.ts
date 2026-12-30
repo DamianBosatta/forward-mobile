@@ -75,7 +75,7 @@ export type PuntoConError = CampoConError | 'horario' | 'condiciones' | 'tope'
 const ORDEN_DE_CAMPOS: readonly CampoConError[] = ['direccion', 'localidad', 'nombreFantasia', 'cuit', 'razonSocial', 'nombreContacto', 'telefono', 'email', 'saldoInicial']
 const primerCampoConError = (e: ErroresDelCliente) => ORDEN_DE_CAMPOS.find(campo => e[campo])
 
-export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void, { exigirLocalidad = false }: { exigirLocalidad?: boolean } = {}) {
+export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void, { exigirLocalidad = false, porBloque = false }: { exigirLocalidad?: boolean; porBloque?: boolean } = {}) {
   const editando = !!id
   const puedeCambiarPago = useAuthStore(s => s.hasCapability('CAP_AUTORIZAR_VENTA'))
   const puedeSaldoInicial = useAuthStore(s => s.hasCapability('CAP_ADMINISTRAR_CUENTAS_CORRIENTES'))
@@ -124,7 +124,8 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
   const puedeEditarCondiciones = editando ? actual?.puedeEditarCondicionesPago === true : true
   const erroresDelCliente = (saldoInvalido: boolean): ErroresDelCliente =>
-    validarCliente({ ...datos, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial, exigirLocalidad })
+    // En una hoja por bloque, un email viejo mal cargado no frena otro cambio: se revisa solo si se tocó.
+    validarCliente({ ...datos, ...(porBloque && datos.email === (actual?.email ?? '') ? { email: '' } : {}), saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial, exigirLocalidad })
 
   /** `destino` solo cambia a dónde se va después de guardar: el pedido es el mismo. */
   /** Devuelve el primer punto con error si no se pudo ni intentar guardar (la pantalla lleva la vista hasta ahí). */
