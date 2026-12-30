@@ -4,7 +4,7 @@ import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, SectionList, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
-import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
+import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
@@ -15,7 +15,19 @@ import { useCartera } from '@/features/clientes/hooks/useCartera'
 import { FilaCliente } from '@/features/clientes/components/FilaCliente'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { FiltrosCartera, SIN_FILTROS, type FiltrosDeCartera } from '@/features/clientes/components/FiltrosCartera'
-import { textoCantidad } from '@/core/utils/cliente'
+import { direccionDeEntrega } from '@/core/utils/cliente'
+import { usePermissions } from '@/core/auth/RequirePermission'
+import { avisar } from '@/core/avisos/avisar'
+import { lineaDeCliente } from '@/features/clientes/components/ClienteCard'
+import { HojaEditarCliente } from '@/features/clientes/components/HojaEditarCliente'
+import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
+import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
+import { TotalDeCartera } from '@/features/socios/components/TotalDeCartera'
+import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
+import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
+import type { SocioListDto } from '@/libs/api-client/types'
 import { seccionesPorLetra } from '@/features/clientes/lib/secciones'
 import { DeudoresClientes } from '@/features/deudores/components/DeudoresClientes'
 import { usePuedeVerDeudores } from '@/features/deudores/lib/permiso'
@@ -58,22 +70,53 @@ function ClientesScreen() {
   const verDeudores = (soloDeudores || (filtro === FILTRO_DEUDORES)) && puedeVerDeudores
   const filtrando = filtros.conDeudaVencida || !!filtros.localidad
   const dosPaneles = width >= ANCHO_DOS_PANELES
+  // En dos paneles la primera ficha se ve sola, sin esperar un toque.
+  const enFicha = abierto ?? (dosPaneles && !verDeudores ? clientes[0]?.id ?? null : null)
+
+  const { canUpdate } = usePermissions()
+  const venderA = useVenderA()
+  const puedeCobrar = usePuedeCobrar()
+  // Un solo menú y una sola hoja por pantalla. `visible` va aparte para no vaciar el menú mientras se cierra.
+  const [menuDe, setMenuDe] = useState<{ cliente: SocioListDto; visible: boolean } | null>(null)
+  const [edicion, setEdicion] = useState<{ id: string; paso: PasoDeEdicion | null } | null>(null)
+  const puedeEditar = useCallback((cliente: SocioListDto) => !!cliente.puedeEditar && canUpdate('MOD_CLIENTES'), [canUpdate])
+  const abrirMenu = useCallback((cliente: SocioListDto) => setMenuDe({ cliente, visible: true }), [])
+  const sinTelefono = useCallback((cliente: SocioListDto) => {
+    if (puedeEditar(cliente)) setEdicion({ id: cliente.id, paso: 'contacto' })
+    else avisar('Sin teléfono', 'Este cliente no tiene teléfono cargado.')
+  }, [puedeEditar])
+
+  const elegido = menuDe?.cliente
+  const saldoElegido = elegido?.puedeVerSaldo ? saldoEnPalabras(elegido.saldoAmount, 'cliente') : null
+  const opciones = elegido
+    ? opcionesDeMenu({
+        lado: 'cliente',
+        telefono: elegido.telefono,
+        direccion: elegido.direccion,
+        saldo: saldoElegido && (saldoElegido.palabra === 'Al día' ? 'Al día' : `${saldoElegido.palabra} ${formatImporte(saldoElegido.monto)}`),
+        onVerCuenta: elegido.puedeVerCuentaCorriente ? () => router.push({ pathname: '/(tabs)/cuentas/[id]', params: { id: elegido.id } }) : null,
+        onEditar: puedeEditar(elegido) ? () => setEdicion({ id: elegido.id, paso: 'elegir' }) : null,
+        onOperar: venderA ? () => router.push(venderA(elegido.id) as never) : null,
+        onCobrar: elegido.puedeVerCuentaCorriente && puedeCobrar ? () => router.push({ pathname: '/(tabs)/cuentas/cobro', params: { socioId: elegido.id } }) : null,
+      })
+    : []
 
   const abrir = useCallback((id: string) => {
     if (dosPaneles) setAbierto(id)
     else router.push({ pathname: '/(tabs)/socios/[id]', params: { id } })
   }, [dosPaneles, router])
   const renderCliente = useCallback(({ item, index, section }: { item: (typeof clientes)[number]; index: number; section: { data: readonly unknown[] } }) => (
-    // Las filas de cada letra van en una tarjeta, como la lista de "Elegir cliente" de la venta (frame 1).
     <FilaCliente
-      variante="cartera"
+      variante="lista"
       primera={index === 0}
       ultima={index === section.data.length - 1}
       cliente={item}
-      seleccionado={dosPaneles && item.id === abierto}
+      seleccionado={dosPaneles && item.id === enFicha}
       onAbrir={abrir}
+      onMenu={abrirMenu}
+      onSinTelefono={sinTelefono}
     />
-  ), [dosPaneles, abierto, abrir])
+  ), [dosPaneles, enFicha, abrir, abrirMenu, sinTelefono])
 
   // Con permiso del export, la cuenta de un deudor lleva "Estado de cuenta" para compartir por WhatsApp.
   const listaDeudores = (
@@ -96,20 +139,7 @@ function ClientesScreen() {
           )}
         </View>
       ) : null}
-      {totalCount !== undefined ? (
-        // Resumen en una tarjeta con la cifra mediana (propuesta, frame 1).
-        <View testID="pie-clientes" style={{ marginHorizontal: space[4], marginBottom: space[2], paddingVertical: space[4], paddingHorizontal: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3] }}>
-          <Text accessibilityLiveRegion="polite" style={{ ...typeScale.secundario, color: c.textSecondary, flexShrink: 1 }}>
-            {textoCantidad(clientes.length, totalCount)}
-          </Text>
-          {saldoTotal !== undefined ? (
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Saldo total</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.tituloGrande, importe, { color: c.text }]}>{formatImporte(saldoTotal)}</Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {totalCount !== undefined ? <TotalDeCartera testID="pie-clientes" lado="cliente" saldoTotal={saldoTotal} total={totalCount} /> : null}
       <SectionList {...LISTA_LARGA_PROPS}
         // Sticky headers: with no sections (loading) React Native lets the Android content view clip and turns
         // clipping off once the cartera arrives; that toggle loses detached children and the next Fabric insert
@@ -180,8 +210,8 @@ function ClientesScreen() {
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View testID="columna-lista-clientes" style={{ width: 420, borderRightWidth: 1, borderRightColor: c.border }}>{encabezado}{lista}</View>
           <View style={{ flex: 1 }}>
-            {abierto ? (
-              <FichaCliente key={abierto} id={abierto} />
+            {enFicha ? (
+              <FichaCliente key={enFicha} id={enFicha} />
             ) : (
               <EstadoDePantalla tipo="vacio" titulo="Elegí un cliente para ver su ficha." />
             )}
@@ -191,6 +221,14 @@ function ClientesScreen() {
         lista
       )}
 
+      <MenuDeSocio
+        visible={!!menuDe?.visible}
+        onClose={() => setMenuDe(m => m && { ...m, visible: false })}
+        titulo={elegido ? direccionDeEntrega(elegido) : ''}
+        subtitulo={elegido ? lineaDeCliente(elegido) : undefined}
+        opciones={opciones}
+      />
+      {edicion ? <HojaEditarCliente key={edicion.id} id={edicion.id} paso={edicion.paso} onClose={() => setEdicion(e => e && { ...e, paso: null })} /> : null}
     </View>
   )
 }

@@ -3,9 +3,9 @@ import { FlashList } from '@shopify/flash-list'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { radii, space, typeScale, useColors } from '@/libs/theme'
+import { space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
-import { Fab, Notice, TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { Fab, Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { PastillaDeBarra, useEspacioBajoLaPastilla } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -14,19 +14,41 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import { BuscadorCartera } from '@/features/clientes/components/BuscadorCartera'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useProveedores } from '@/features/proveedores/hooks/useProveedores'
-import { textoCantidadProveedores } from '@/features/proveedores/lib/proveedor'
-import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
+import { lineaDeProveedor, ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
 import { FichaProveedor } from '@/features/proveedores/components/FichaProveedor'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
+import { avisar } from '@/core/avisos/avisar'
+import { HojaEditarProveedor } from '@/features/proveedores/components/HojaEditarProveedor'
+import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
+import { TotalDeCartera } from '@/features/socios/components/TotalDeCartera'
+import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
+import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
+import type { SocioListDto } from '@/libs/api-client/types'
 
 /** Desde este ancho la lista y la ficha van lado a lado (plan §8). */
 const ANCHO_DOS_PANELES = 900
 
-type PropsFilaProveedor = Omit<React.ComponentProps<typeof ProveedorCard>, 'onPress'> & { onAbrir: (id: string) => void }
+interface PropsFilaProveedor {
+  proveedor: SocioListDto
+  seleccionado: boolean
+  onAbrir: (id: string) => void
+  onMenu: (proveedor: SocioListDto) => void
+  onSinTelefono: (proveedor: SocioListDto) => void
+}
 
 /** Fila memoizada: no se vuelve a pintar mientras el proveedor, su posición y los callbacks no cambien. */
-const FilaProveedor = memo(function FilaProveedor({ onAbrir, ...tarjeta }: PropsFilaProveedor) {
-  return <ProveedorCard {...tarjeta} onPress={() => onAbrir(tarjeta.proveedor.id)} />
+const FilaProveedor = memo(function FilaProveedor({ proveedor, seleccionado, onAbrir, onMenu, onSinTelefono }: PropsFilaProveedor) {
+  return (
+    <ProveedorCard
+      proveedor={proveedor}
+      seleccionado={seleccionado}
+      onPress={() => onAbrir(proveedor.id)}
+      onMenu={() => onMenu(proveedor)}
+      onSinTelefono={() => onSinTelefono(proveedor)}
+    />
+  )
 })
 
 /** Proveedores (láminas Proveedores y Tablet · Proveedores): lista buscable y ficha; alta y edición con los permisos de la web. */
@@ -36,7 +58,7 @@ export default function ProveedoresScreen() {
   const leading = useMenuLeading()
   const { width, isTablet } = useResponsive()
   const columna = useColumnaDeFormulario()
-  const { canCreate } = usePermissions()
+  const { canCreate, canRead, canUpdate } = usePermissions()
   const puedeCrear = canCreate('MOD_PROVEEDORES')
   const nuevoProveedor = () => router.push('/(tabs)/proveedores/nuevo')
   // Phone: floating button over the list. Tablet: fixed beside the title, so the list reserves no room for it.
@@ -54,17 +76,45 @@ export default function ProveedoresScreen() {
     if (dosPaneles) setAbierto(id)
     else router.push({ pathname: '/(tabs)/proveedores/[id]', params: { id } })
   }, [dosPaneles, router])
+  // En dos paneles la primera ficha se ve sola, sin esperar un toque.
+  const enFicha = abierto ?? (dosPaneles ? proveedores[0]?.id ?? null : null)
+
   const puedeComprar = canCreate('MOD_COMPRAS')
-  const nuevaCompra = useCallback(() => router.push('/(tabs)/compras/nueva' as never), [router])
+  const puedePagar = usePuedeCobrar()
+  // Un solo menú y una sola hoja por pantalla. `visible` va aparte para no vaciar el menú mientras se cierra.
+  const [menuDe, setMenuDe] = useState<{ proveedor: SocioListDto; visible: boolean } | null>(null)
+  const [edicion, setEdicion] = useState<{ id: string; paso: PasoDeEdicion | null } | null>(null)
+  const puedeEditar = useCallback((proveedor: SocioListDto) => !!proveedor.puedeEditar && canUpdate('MOD_PROVEEDORES'), [canUpdate])
+  const abrirMenu = useCallback((proveedor: SocioListDto) => setMenuDe({ proveedor, visible: true }), [])
+  const sinTelefono = useCallback((proveedor: SocioListDto) => {
+    if (puedeEditar(proveedor)) setEdicion({ id: proveedor.id, paso: 'contacto' })
+    else avisar('Sin teléfono', 'Este proveedor no tiene teléfono cargado.')
+  }, [puedeEditar])
+
+  const elegido = menuDe?.proveedor
+  const saldoElegido = elegido?.puedeVerSaldo && canRead('MOD_CC') ? saldoEnPalabras(elegido.saldoAmount, 'proveedor') : null
+  const opciones = elegido
+    ? opcionesDeMenu({
+        lado: 'proveedor',
+        telefono: elegido.telefono,
+        direccion: elegido.direccion,
+        saldo: saldoElegido && (saldoElegido.palabra === 'Al día' ? 'Al día' : `${saldoElegido.palabra} ${formatImporte(saldoElegido.monto)}`),
+        onVerCuenta: elegido.puedeVerCuentaCorriente ? () => router.push({ pathname: '/(tabs)/cuentas/[id]', params: { id: elegido.id } }) : null,
+        onEditar: puedeEditar(elegido) ? () => setEdicion({ id: elegido.id, paso: 'elegir' }) : null,
+        onOperar: puedeComprar ? () => router.push({ pathname: '/(tabs)/compras/nueva', params: { proveedor: elegido.id } } as never) : null,
+        onCobrar: puedePagar ? () => router.push({ pathname: '/(tabs)/tesoreria/pagos/pagar', params: { socioId: elegido.id } }) : null,
+      })
+    : []
+
   const renderProveedor = useCallback(({ item }: { item: (typeof proveedores)[number] }) => (
-    // Filas sueltas (receta FWD).
     <FilaProveedor
       proveedor={item}
-      seleccionado={dosPaneles && item.id === abierto}
+      seleccionado={dosPaneles && item.id === enFicha}
       onAbrir={abrir}
-      onNuevaCompra={puedeComprar ? nuevaCompra : undefined}
+      onMenu={abrirMenu}
+      onSinTelefono={sinTelefono}
     />
-  ), [dosPaneles, abierto, abrir, puedeComprar, nuevaCompra])
+  ), [dosPaneles, enFicha, abrir, abrirMenu, sinTelefono])
 
   const lista = (
     <View style={{ flex: 1 }}>
@@ -77,14 +127,7 @@ export default function ProveedoresScreen() {
           )}
         </View>
       ) : null}
-      {totalCount !== undefined ? (
-        // Resumen en una tarjeta, como el de la lista de Clientes (propuesta, frame 1).
-        <View testID="pie-proveedores" style={{ marginHorizontal: space[4], marginBottom: space[2], paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radii.tarjeta, backgroundColor: c.surface }}>
-          <Text accessibilityLiveRegion="polite" style={{ ...typeScale.secundario, color: c.textSecondary }}>
-            {textoCantidadProveedores(proveedores.length, totalCount)}
-          </Text>
-        </View>
-      ) : null}
+      {totalCount !== undefined ? <TotalDeCartera testID="pie-proveedores" lado="proveedor" total={totalCount} /> : null}
       <FlashList
         data={proveedores}
         keyExtractor={item => item.id}
@@ -135,8 +178,8 @@ export default function ProveedoresScreen() {
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View testID="columna-lista-proveedores" style={{ width: 420, borderRightWidth: 1, borderRightColor: c.border }}>{buscador}{lista}</View>
           <View style={{ flex: 1 }}>
-            {abierto ? (
-              <FichaProveedor key={abierto} id={abierto} />
+            {enFicha ? (
+              <FichaProveedor key={enFicha} id={enFicha} />
             ) : (
               <EstadoDePantalla tipo="vacio" titulo="Elegí un proveedor para ver su ficha." />
             )}
@@ -145,6 +188,15 @@ export default function ProveedoresScreen() {
       ) : (
         lista
       )}
+
+      <MenuDeSocio
+        visible={!!menuDe?.visible}
+        onClose={() => setMenuDe(m => m && { ...m, visible: false })}
+        titulo={elegido?.razonSocial ?? ''}
+        subtitulo={elegido ? lineaDeProveedor(elegido) : undefined}
+        opciones={opciones}
+      />
+      {edicion ? <HojaEditarProveedor key={edicion.id} id={edicion.id} paso={edicion.paso} onClose={() => setEdicion(e => e && { ...e, paso: null })} /> : null}
     </View>
   )
 }

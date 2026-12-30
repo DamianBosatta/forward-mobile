@@ -153,7 +153,7 @@ describe('Ficha del cliente: estado de cuenta', () => {
     renderConQuery(<FichaCliente id="c1" />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Cuenta' }, ESPERA))
 
-    await userEvent.press(await screen.findByRole('button', { name: 'Estado de cuenta' }, ESPERA))
+    await userEvent.press(await screen.findByRole('button', { name: 'Mandar estado de cuenta' }, ESPERA))
     await userEvent.press(await screen.findByRole('button', { name: 'Compartir' }, ESPERA))
 
     await waitFor(() => expect(mockSharePdf).toHaveBeenCalledTimes(1))

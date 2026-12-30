@@ -30,22 +30,22 @@ beforeEach(() => {
   get.mockResolvedValue(pagina([proveedor()], 48))
 })
 
-it('pide al servidor solo proveedores activos (tipo=2), sin agenda, y muestra "N de M"', async () => {
+it('pide al servidor solo proveedores activos (tipo=2), sin agenda, y muestra cuántos son', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   expect(await screen.findByText('Insumos del Sur SA')).toBeTruthy()
-  expect(screen.getByText('1 de 48 proveedores')).toBeTruthy()
+  expect(screen.getByText('48 proveedores')).toBeTruthy()
   const url = urlsDeLista()[0]
   expect(url).toContain('tipo=2')
   expect(url).toContain('activo=true')
   expect(url).not.toContain('agenda')
 })
 
-it('la tarjeta dice el CUIT y cuánto se le debe, si el servidor deja ver el saldo', async () => {
+it('la fila dice cuánto se le debe, si el servidor deja ver el saldo; el CUIT queda en la ficha', async () => {
   renderConQuery(<ProveedoresScreen />)
 
-  expect(await screen.findByText('CUIT 30-70999888-5')).toBeTruthy()
-  expect(screen.getByText('Le debemos')).toBeTruthy()
+  expect(await screen.findByText('Le debo')).toBeTruthy()
+  expect(screen.queryByText(/CUIT/)).toBeNull()
   expect(screen.getByText(/710\.430/)).toBeTruthy()
 })
 
@@ -54,7 +54,7 @@ it('sin MOD_CC:read la fila no muestra el saldo aunque el servidor lo mande', as
   renderConQuery(<ProveedoresScreen />)
 
   await screen.findByText('Insumos del Sur SA')
-  expect(screen.queryByText('Le debemos')).toBeNull()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })
 
 it('si el servidor no deja ver el saldo, no se muestra', async () => {
@@ -62,7 +62,7 @@ it('si el servidor no deja ver el saldo, no se muestra', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   await screen.findByText('Insumos del Sur SA')
-  expect(screen.queryByText('Le debemos')).toBeNull()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })
 
 it('un proveedor que el servidor marca para completar muestra "Faltan datos"', async () => {
@@ -101,7 +101,7 @@ it('con solo MOD_CLIENTES:create no hay Nuevo proveedor', async () => {
 
 it('en el teléfono, tocar una tarjeta abre la ficha en su pantalla', async () => {
   renderConQuery(<ProveedoresScreen />)
-  await userEvent.press(await screen.findByRole('button', { name: /Insumos del Sur SA/ }))
+  await userEvent.press(await screen.findByRole('button', { name: /^Insumos del Sur SA/ }))
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/proveedores/[id]', params: { id: 'p1' } })
 })
 
@@ -116,9 +116,7 @@ it('en tablet, lista y ficha van lado a lado: tocar una tarjeta abre la ficha en
   )
   renderConQuery(<ProveedoresScreen />)
 
-  // MC-32: el panel vacío es la pantalla vacía común (título con ícono), no un texto suelto.
-  expect(await screen.findByRole('header', { name: 'Elegí un proveedor para ver su ficha.' })).toBeTruthy()
-  await userEvent.press(await screen.findByRole('button', { name: /Insumos del Sur SA/ }))
+  await userEvent.press(await screen.findByRole('button', { name: /^Insumos del Sur SA/ }))
 
   expect(await screen.findByRole('header', { name: 'Insumos del Sur SA' })).toBeTruthy()
   expect(mockPush).not.toHaveBeenCalled()
@@ -130,21 +128,25 @@ it('sin resultados lo dice', async () => {
   expect(await screen.findByText('Todavía no hay proveedores cargados.')).toBeTruthy()
 })
 
-describe('Nueva compra en la tarjeta (ModProveedores)', () => {
-  it('con MOD_COMPRAS:create la tarjeta trae "Nueva compra" y abre la compra nueva sin abrir la ficha', async () => {
+describe('Nueva compra en el menú de la fila (ModProveedores)', () => {
+  const abrirMenu = async () => userEvent.press(await screen.findByRole('button', { name: 'Más acciones de Insumos del Sur SA' }))
+
+  it('con MOD_COMPRAS:create el menú trae "Nueva compra" y abre la compra nueva sin abrir la ficha', async () => {
     conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true, canCreate: true }, { module: 'MOD_COMPRAS', canRead: true, canCreate: true }])
     renderConQuery(<ProveedoresScreen />)
 
-    await userEvent.press(await screen.findByLabelText('Nueva compra'))
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva')
+    await abrirMenu()
+    await userEvent.press(await screen.findByRole('button', { name: /^Nueva compra/ }))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/compras/nueva', params: { proveedor: 'p1' } }))
     expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/(tabs)/proveedores/[id]' }))
   })
 
-  it('sin MOD_COMPRAS:create la tarjeta no la ofrece', async () => {
+  it('sin MOD_COMPRAS:create el menú no la ofrece', async () => {
     renderConQuery(<ProveedoresScreen />)
 
-    await screen.findByText('Insumos del Sur SA')
-    expect(screen.queryByLabelText('Nueva compra')).toBeNull()
+    await abrirMenu()
+    expect(await screen.findByRole('button', { name: /^Llamar, / })).toBeTruthy()
+    expect(screen.queryByText('Nueva compra')).toBeNull()
   })
 })
 

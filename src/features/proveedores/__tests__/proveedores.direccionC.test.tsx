@@ -2,7 +2,6 @@ import React from 'react'
 import { StyleSheet } from 'react-native'
 import { render, screen } from '@testing-library/react-native'
 import { marcaDeContorno, radii, themeColors } from '@/libs/theme'
-import { cajaDe } from '@/core/ui/fw/__testing__/tema'
 import { ProveedorCard } from '../components/ProveedorCard'
 
 let mockModo: 'light' | 'dark' = 'light'
@@ -25,9 +24,10 @@ describe.each(['light', 'dark'] as const)('Proveedores, neutral look (%s)', (mod
   const c = themeColors[modo]
   beforeEach(() => { mockModo = modo })
 
-  it('has a neutral avatar and a squared "Comprar" button', () => {
-    render(<ProveedorCard proveedor={PROVEEDOR} onPress={jest.fn()} onNuevaCompra={jest.fn()} />)
-    expect(StyleSheet.flatten(screen.getByText(/^[A-Z0-9]{1,2}$/).props.style).color).toBe(c.text)
-    expect(cajaDe(screen.getByText('Comprar') as never).borderRadius).toBe(radii.botonRecto)
+  it('has no avatar and no "Comprar" button: the row actions are WhatsApp and the menu', () => {
+    render(<ProveedorCard proveedor={PROVEEDOR} onPress={jest.fn()} onMenu={jest.fn()} onSinTelefono={jest.fn()} />)
+    expect(screen.queryByText('Comprar')).toBeNull()
+    expect(StyleSheet.flatten(screen.getByText('Insumos del Sur SA').props.style).color).toBe(c.text)
+    expect(screen.getByRole('button', { name: 'Más acciones de Insumos del Sur SA' })).toBeTruthy()
   })
 })
