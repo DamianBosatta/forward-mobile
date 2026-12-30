@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCreateSocio, useSocio, useUpdateSocio } from '@/libs/api-client/socios'
+import type { SocioDetailDto } from '@/libs/api-client/types'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { esError } from '@/core/api/errores'
@@ -123,8 +124,10 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     setCargado(true)
   }, [editando, actual, isFetchedAfterMount, isSuccess, id])
 
-  const cambiar = <K extends keyof DatosCliente>(campo: K, valor: DatosCliente[K]) =>
-    setDatos(d => ({ ...d, [campo]: valor }))
+  // Con el guardado en curso o esperando señal no se cambia nada: ese cambio no viajaría y se perdería sin aviso.
+  const cambiar = <K extends keyof DatosCliente>(campo: K, valor: DatosCliente[K]) => {
+    if (!actualizar.isPending) setDatos(d => ({ ...d, [campo]: valor }))
+  }
 
   /** Alta nueva y CUIT bloqueado según la misma regla que muestra el formulario (`bloqueo`). */
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
@@ -140,8 +143,9 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     const punto = (p: PuntoConError, mensaje: string) => { setError(mensaje); return p }
     setError(null)
     setIntentoGuardar(true)
-    // Lo que se manda: lo tocado, y para el resto lo guardado ahora.
-    const aGuardar = editando && actual ? conLoNoTocado(cargados.current, datos, datosDelServidor(actual)) : datos
+    // Se valida con lo último que se conoce; el pedido se arma recién al mandarlo, sobre lo guardado en ese momento.
+    const conLoGuardado = (guardado: SocioDetailDto | undefined) => (editando && guardado ? conLoNoTocado(cargados.current, datos, datosDelServidor(guardado)) : datos)
+    const aGuardar = conLoGuardado(actual)
     if (validarFilas(aGuardar.horario).some(e => e)) return punto('horario', HORARIO_INVALIDO)
     // Alta: cualquiera que puede crear define las condiciones. Edición: solo con `puedeEditarCondicionesPago` y si cambiaron.
     const mandaCondiciones = puedeEditarCondiciones && (!editando || filasCambiaron(cargados.current.condiciones, datos.condiciones))
@@ -151,30 +155,37 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     const primero = primerCampoConError(erroresActuales)
     if (primero) return punto(primero, DATOS_INVALIDOS)
     // El tope lo fija solo quien autoriza ventas (el servidor lo exige): sin la capacidad no se manda.
-    const tope = puedeCambiarPago ? cambioDeTope(aGuardar.tope, actual?.topeCredito) : {}
-    if ('error' in tope) return punto('tope', tope.error)
-    const franjas = expandirFilas(aGuardar.horario.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
-    const comun = {
-      direccion: aGuardar.direccion.trim(),
-      nombreFantasia: aGuardar.nombreFantasia.trim(),
-      nombreContacto: aGuardar.nombreContacto.trim(),
-      telefono: aGuardar.telefono.trim(),
-      razonSocial: aGuardar.razonSocial.trim(),
-      cuit: aGuardar.cuit.trim(),
-      condicionIva: aGuardar.condicionIva,
-      email: aGuardar.email.trim(),
-      localidad: aGuardar.localidad.trim(),
-      ...(mandaCondiciones ? { condicionesPagoCliente: filasHaciaDto(datos.condiciones) } : {}),
-      ...tope,
+    const topeValido = puedeCambiarPago ? cambioDeTope(aGuardar.tope, actual?.topeCredito) : {}
+    if ('error' in topeValido) return punto('tope', topeValido.error)
+    const franjasDe = (d: DatosCliente) => expandirFilas(d.horario.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
+    const comunDe = (d: DatosCliente, guardado: SocioDetailDto | undefined) => {
+      const tope = puedeCambiarPago ? cambioDeTope(d.tope, guardado?.topeCredito) : {}
+      return {
+        direccion: d.direccion.trim(),
+        nombreFantasia: d.nombreFantasia.trim(),
+        nombreContacto: d.nombreContacto.trim(),
+        telefono: d.telefono.trim(),
+        razonSocial: d.razonSocial.trim(),
+        cuit: d.cuit.trim(),
+        condicionIva: d.condicionIva,
+        email: d.email.trim(),
+        localidad: d.localidad.trim(),
+        ...(mandaCondiciones ? { condicionesPagoCliente: filasHaciaDto(datos.condiciones) } : {}),
+        ...('error' in tope ? {} : tope),
+      }
     }
     try {
       if (editando && id) {
-        // El servidor pisa el horario con lo que llegue: sin filas se devuelve el actual si ya estaba vacío, y [] si se quitaron todas.
-        const horario = franjas.length > 0 || (actual?.horario?.length ?? 0) > 0 ? franjas : actual?.horario
-        await actualizar.mutateAsync({ ...comun, id, horario })
+        await actualizar.mutateAsync({ id, armar: guardado => {
+          const d = conLoGuardado(guardado)
+          const franjas = franjasDe(d)
+          // El servidor pisa el horario con lo que llegue: sin filas se devuelve el actual si ya estaba vacío, y [] si se quitaron todas.
+          return { ...comunDe(d, guardado), horario: franjas.length > 0 || (guardado.horario?.length ?? 0) > 0 ? franjas : guardado.horario }
+        } })
         alGuardar(id, destino)
       } else {
-        alGuardar(await crear.mutateAsync({ ...comun, ...(franjas.length > 0 ? { horario: franjas } : {}), tipoRaw: 0, altaProvisoria: datos.altaProvisoria, saldoInicial: saldo ?? 0 }), destino)
+        const franjas = franjasDe(datos)
+        alGuardar(await crear.mutateAsync({ ...comunDe(datos, undefined), ...(franjas.length > 0 ? { horario: franjas } : {}), tipoRaw: 0, altaProvisoria: datos.altaProvisoria, saldoInicial: saldo ?? 0 }), destino)
       }
     } catch (e) {
       const mensaje = mensajeDelServidor(e, 'No se pudo guardar el cliente.')

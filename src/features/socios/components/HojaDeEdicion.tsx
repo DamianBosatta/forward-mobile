@@ -57,7 +57,8 @@ export function HojaDeEdicion({ titulo, subtitulo, onCerrar, cargando, errorDeCa
         ) : cargando ? (
           <Esqueletos bloques={FORMULARIO_CARGANDO} />
         ) : (
-          children
+          // Mientras se guarda (o espera señal) los campos no se tocan: ese cambio no viajaría.
+          <View pointerEvents={guardando || enPausa ? 'none' : 'auto'} style={{ gap: space[4], opacity: enPausa ? 0.55 : 1 }}>{children}</View>
         )}
       </ScrollView>
       {enPausa ? <Notice tone="info">{textoAccionesEnEspera(1)}</Notice> : null}

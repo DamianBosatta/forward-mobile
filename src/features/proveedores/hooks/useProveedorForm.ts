@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCreateSocio, useSocio, useUpdateSocio } from '@/libs/api-client/socios'
+import type { SocioDetailDto } from '@/libs/api-client/types'
 import { cuitEsValido } from '@/libs/reglas'
 import { EmailDeSocioSchema } from '@/libs/validations/generated/reglas'
 import { esError } from '@/core/api/errores'
@@ -112,55 +113,61 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
     setCargado(true)
   }, [editando, porBloque, actual, isFetchedAfterMount, isSuccess, id])
 
-  const cambiar = <K extends keyof DatosProveedor>(campo: K, valor: DatosProveedor[K]) =>
-    setDatos(d => ({ ...d, [campo]: valor }))
+  // Con el guardado en curso o esperando señal no se cambia nada: ese cambio no viajaría y se perdería sin aviso.
+  const cambiar = <K extends keyof DatosProveedor>(campo: K, valor: DatosProveedor[K]) => {
+    if (!actualizar.isPending) setDatos(d => ({ ...d, [campo]: valor }))
+  }
 
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
 
   /** En una hoja por bloque: lo que la persona cambió respecto de lo cargado. */
   const tocado = (campo: 'direccion' | 'localidad' | 'nombreContacto' | 'email') => porBloque && datos[campo] !== cargados.current[campo]
   /** Al editar, el servidor pisa con lo que llegue: lo no tocado vuelve tal cual está guardado. */
-  const alEditar = (campo: 'direccion' | 'nombreContacto' | 'email') => (tocado(campo) ? datos[campo].trim() : actual?.[campo] ?? '')
+  const alEditar = (campo: 'direccion' | 'nombreContacto' | 'email', guardado: SocioDetailDto | undefined) => (tocado(campo) ? datos[campo].trim() : guardado?.[campo] ?? '')
 
   const guardar = async (): Promise<PuntoConErrorProveedor | undefined> => {
     if (editando && !cargado) return
     setError(null)
-    // Lo que se manda: lo tocado, y para el resto lo guardado ahora. Tipo y plazo son una sola condición.
-    let aGuardar = datos
-    if (editando && actual) {
-      aGuardar = conLoNoTocado(cargados.current, datos, datosDelServidor(actual, porBloque))
-      if (datos.tipoPago !== cargados.current.tipoPago || datos.plazo !== cargados.current.plazo) {
-        aGuardar = { ...aGuardar, tipoPago: datos.tipoPago, plazo: datos.plazo }
-      }
+    // Lo que se manda: lo tocado, y para el resto lo guardado en ese momento. Tipo y plazo son una sola condición.
+    const conLoGuardado = (guardado: SocioDetailDto | undefined): DatosProveedor => {
+      if (!editando || !guardado) return datos
+      const d = conLoNoTocado(cargados.current, datos, datosDelServidor(guardado, porBloque))
+      const cambioDePago = datos.tipoPago !== cargados.current.tipoPago || datos.plazo !== cargados.current.plazo
+      return cambioDePago ? { ...d, tipoPago: datos.tipoPago, plazo: datos.plazo } : d
     }
-    const errores = erroresDe(aGuardar, bloqueo, !editando)
+    // Se valida con lo último que se conoce; el pedido se arma recién al mandarlo.
+    const errores = erroresDe(conLoGuardado(actual), bloqueo, !editando)
     // El servidor rechaza cualquier guardado con un email mal escrito, también el que ya estaba cargado.
-    const email = (editando ? alEditar('email') : datos.email).trim()
+    const email = (editando ? alEditar('email', actual) : datos.email).trim()
     if (email && !EmailDeSocioSchema.safeParse(email).success) errores.email = ERROR_EMAIL
     const punto = primero(errores)
     if (punto) { setError(errores[punto]!); return punto }
     const franjas = expandirFilas(datos.franja.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
-    const comun = {
-      razonSocial: aGuardar.razonSocial.trim(),
-      cuit: aGuardar.cuit.trim(),
-      condicionIva: aGuardar.condicionIva,
-      telefono: aGuardar.telefono.trim(),
-      // Fuera de la hoja de pago, un proveedor sin condición cargada no recibe "Contado" sin que nadie lo elija.
-      ...(porBloque && bloque !== 'pago' && !actual?.condicionPago ? {} : { condicionPago: condicionPagoParaEnviar(aGuardar.tipoPago, aGuardar.plazo) }),
-      direccion: editando ? alEditar('direccion') : datos.direccion.trim(),
-      nombreFantasia: actual?.nombreFantasia ?? '',
-      nombreContacto: editando ? alEditar('nombreContacto') : datos.nombreContacto.trim(),
-      email: editando ? alEditar('email') : datos.email.trim(),
-      // Al editar, la localidad ausente es "no tocar" en el servidor.
-      ...(editando && !tocado('localidad') ? {} : { localidad: datos.localidad.trim() }),
-      horario: actual?.horario,
-      franjaEntrega: editando ? actual?.franjaEntrega : franjas.length > 0 ? franjas : undefined,
+    const pedido = (guardado: SocioDetailDto | undefined) => {
+      const d = conLoGuardado(guardado)
+      return {
+        razonSocial: d.razonSocial.trim(),
+        cuit: d.cuit.trim(),
+        condicionIva: d.condicionIva,
+        telefono: d.telefono.trim(),
+        // Fuera de la hoja de pago, un proveedor sin condición cargada no recibe "Contado" sin que nadie lo elija.
+        ...(porBloque && bloque !== 'pago' && !guardado?.condicionPago ? {} : { condicionPago: condicionPagoParaEnviar(d.tipoPago, d.plazo) }),
+        direccion: editando ? alEditar('direccion', guardado) : datos.direccion.trim(),
+        nombreFantasia: guardado?.nombreFantasia ?? '',
+        nombreContacto: editando ? alEditar('nombreContacto', guardado) : datos.nombreContacto.trim(),
+        email: editando ? alEditar('email', guardado) : datos.email.trim(),
+        // Al editar, la localidad ausente es "no tocar" en el servidor.
+        ...(editando && !tocado('localidad') ? {} : { localidad: datos.localidad.trim() }),
+        horario: guardado?.horario,
+        franjaEntrega: editando ? guardado?.franjaEntrega : franjas.length > 0 ? franjas : undefined,
+      }
     }
     try {
       if (editando && id) {
-        await actualizar.mutateAsync({ ...comun, id })
+        await actualizar.mutateAsync({ id, armar: pedido })
         alGuardar(id)
       } else {
+        const comun = pedido(undefined)
         const nuevoId = await crear.mutateAsync({ ...comun, tipoRaw: 1, saldoInicial: 0 })
         alGuardar(nuevoId, condicionesDeCompraFaltantesDeAlta(comun))
       }

@@ -165,10 +165,15 @@ export function useCreateSocio() {
   })
 }
 
+/**
+ * El PUT pisa el registro entero y el servidor no controla versiones: el pedido se arma sobre el detalle
+ * leído en el momento de mandarlo, también cuando sale tarde porque esperaba señal. Si no se puede leer, no se guarda.
+ */
 export function useUpdateSocio() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: UpdateSocioRequest) => api.put<string>(`/api/v1/socios-comerciales/${data.id}`, data),
+    mutationFn: async ({ id, armar }: { id: string; armar: (guardado: SocioDetailDto) => Omit<UpdateSocioRequest, 'id'> }) =>
+      api.put<string>(`/api/v1/socios-comerciales/${id}`, { ...armar(await fetchSocio(id)), id }),
     onSuccess: () => invalidarPorCambioDeSocio(qc),
   })
 }
