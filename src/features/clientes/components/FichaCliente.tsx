@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Banknote, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { fichaEnColumnas } from '@/libs/paneles'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import {
   AvisoPagadoAlChofer, Button, Notice, PieFijo, Segmented, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior,
@@ -44,7 +45,8 @@ type Solapa = 'cuenta' | 'compras' | 'datos'
 export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: boolean }) {
   const insetInferior = useInsetInferior()
   const columna = useColumnaDeFormulario()
-  const { isTabletLandscape: ancha } = useResponsive()
+  const { width } = useResponsive()
+  const ancha = fichaEnColumnas(width, { conLista: !conBarra })
   const c = useColors()
   const router = useRouter()
   const { canUpdate, canDo } = usePermissions()

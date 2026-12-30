@@ -29,7 +29,7 @@ describe.each(TEMAS)('ancho de la ficha del cliente (%s)', (tema) => {
   beforeEach(() => conTema(tema))
   afterEach(() => conTema('light'))
 
-  it('en tablet (>= 900) Cuenta y Datos van lado a lado, sin solapas, con Compras debajo', async () => {
+  it('en tablet ancha Cuenta y Datos van lado a lado, sin solapas, con Compras debajo', async () => {
     mockAncho.mockReturnValue(1194)
     renderConQuery(<FichaCliente id="c1" />)
 
@@ -56,13 +56,20 @@ describe.each(TEMAS)('ancho de la ficha del cliente (%s)', (tema) => {
     expect(get.mock.calls.some(([u]) => /estado-cuenta|\/movimientos/.test(String(u)))).toBe(false)
   })
 
-  it.each([390, 800])('debajo de 900 (%i px) hay solapas y una sola columna', async (ancho) => {
+  it.each([390, 800, 900, 1024])('si no le entran dos columnas (%i px, al lado de la lista) hay solapas y una sola columna', async (ancho) => {
     mockAncho.mockReturnValue(ancho)
     renderConQuery(<FichaCliente id="c1" />)
 
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
     expect(screen.queryByTestId('ficha-dos-columnas')).toBeNull()
     expect(screen.queryByText('Últimos movimientos')).toBeNull()
+  })
+
+  it('sola en la pantalla, con 900 px, le entran las dos columnas', async () => {
+    mockAncho.mockReturnValue(900)
+    renderConQuery(<FichaCliente id="c1" conBarra />)
+
+    expect(await screen.findByTestId('ficha-dos-columnas')).toBeTruthy()
   })
 
   it('con saldo cero dice "Al día" sin importe', async () => {

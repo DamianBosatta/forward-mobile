@@ -8,6 +8,7 @@ import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { Button, Notice, PieFijo, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { useResponsive } from '@/libs/useResponsive'
+import { fichaEnColumnas } from '@/libs/paneles'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { direccionConLocalidad } from '@/core/utils/cliente'
@@ -38,8 +39,8 @@ const CRECE = { flexGrow: 1, flexShrink: 1 } as const
 
 /**
  * Ficha de un proveedor (maquetas "Clientes y Proveedores en la app"): razón social, dónde está y cómo se le paga;
- * acciones; lo que se le debe; solapas Cuenta, Compras y Datos; y "Nueva compra" y "Pagar" en el pie fijo. Desde 900
- * de ancho, Cuenta y Datos van lado a lado y Compras debajo. Qué se ve lo decide el servidor (`puedeVerSaldo`,
+ * acciones; lo que se le debe; solapas Cuenta, Compras y Datos; y "Nueva compra" y "Pagar" en el pie fijo. Si a la
+ * ficha le entran (`fichaEnColumnas`), Cuenta y Datos van lado a lado y Compras debajo. Qué se ve lo decide el servidor (`puedeVerSaldo`,
  * `puedeVerCuentaCorriente`, `puedeEditar`) más los permisos de la persona; lo que no se puede ver no se pide.
  *
  * `conBarra`: en teléfono la ficha pone su propia barra; en el panel de la tablet la barra es la de la lista.
@@ -47,7 +48,7 @@ const CRECE = { flexGrow: 1, flexShrink: 1 } as const
 export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?: boolean }) {
   const insetInferior = useInsetInferior()
   const columna = useColumnaDeFormulario()
-  const { isTabletLandscape } = useResponsive()
+  const { width } = useResponsive()
   const c = useColors()
   const router = useRouter()
   const { canUpdate, canRead, canCreate } = usePermissions()
@@ -92,7 +93,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const faltan = proveedor.condicionesDeCompraFaltantes?.length > 0 || !condicion
   const saldoVisible = proveedor.puedeVerSaldo && canRead('MOD_CC')
   const verCuenta = !!proveedor.puedeVerCuentaCorriente
-  const ladoALado = verCuenta && isTabletLandscape
+  const ladoALado = verCuenta && fichaEnColumnas(width, { conLista: !conBarra })
   const solapas = verCuenta ? SOLAPAS : SOLAPAS.filter(o => o.value !== 'cuenta')
   const solapa = elegida && solapas.some(o => o.value === elegida) ? elegida : solapas[0].value
   const { saldoTstAmount: tst, saldoNormalAmount: normal } = proveedor
@@ -152,12 +153,12 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
 
         {ladoALado ? (
           <>
-            <View testID="ficha-columnas" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] }}>
-              <View style={{ flex: 1, minWidth: 280, gap: space[4] }}>
+            <View testID="ficha-columnas" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[4] }}>
+              <View style={{ flex: 1, minWidth: 0, gap: space[4] }}>
                 {hero}
                 {cuenta}
               </View>
-              <View style={{ flex: 1, minWidth: 280 }}>{datos}</View>
+              <View style={{ flex: 1, minWidth: 0 }}>{datos}</View>
             </View>
             <ComprasDelProveedor compras={compras} />
           </>

@@ -92,7 +92,7 @@ function Local({ d, primero }: { d: DireccionEntrega; primero: boolean }) {
       testID="local-de-entrega"
       style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], paddingTop: primero ? 0 : space[3], borderTopWidth: primero ? 0 : 1, borderTopColor: c.border }}
     >
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: ANCHO_MINIMO_DEL_TEXTO, gap: space[1] }}>
+      <View style={{ flex: 1, minWidth: ANCHO_MINIMO_DEL_TEXTO, gap: space[1] }}>
         <Text maxFontSizeMultiplier={maxFontScale} style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{d.direccion}</Text>
         {donde ? linea(donde) : null}
         {horario ? linea(horario) : null}

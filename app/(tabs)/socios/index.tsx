@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router'
 import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { ANCHO_DOS_PANELES, anchoDeLista } from '@/libs/paneles'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -37,8 +38,6 @@ import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
-/** Desde este ancho la lista y la ficha van lado a lado (plan §8). */
-const ANCHO_DOS_PANELES = 900
 /** Valor del parametro de ruta `filtro` que abre la pestana Clientes en Deudores (lo usa Inicio). */
 export const FILTRO_DEUDORES = 'deudores'
 
@@ -202,7 +201,7 @@ function ClientesScreen() {
 
       {dosPaneles ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View testID="columna-lista-clientes" style={{ width: 420, borderRightWidth: 1, borderRightColor: c.border }}>{encabezado}{lista}</View>
+          <View testID="columna-lista-clientes" style={{ width: anchoDeLista(width), borderRightWidth: 1, borderRightColor: c.border }}>{encabezado}{lista}</View>
           <View style={{ flex: 1 }}>
             {enFicha ? (
               <FichaCliente key={enFicha} id={enFicha} />

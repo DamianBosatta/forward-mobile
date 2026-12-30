@@ -5,6 +5,7 @@ import { RefreshControl, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { ANCHO_DOS_PANELES, anchoDeLista } from '@/libs/paneles'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { ConAccesosRapidos } from '@/src/components/layout/AccesosRapidos'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
@@ -27,9 +28,6 @@ import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import type { SocioListDto } from '@/libs/api-client/types'
-
-/** Desde este ancho la lista y la ficha van lado a lado (plan §8). */
-const ANCHO_DOS_PANELES = 900
 
 interface PropsFilaProveedor {
   proveedor: SocioListDto
@@ -173,7 +171,7 @@ function ProveedoresScreen() {
 
       {dosPaneles ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View testID="columna-lista-proveedores" style={{ width: 420, borderRightWidth: 1, borderRightColor: c.border }}>{buscador}{lista}</View>
+          <View testID="columna-lista-proveedores" style={{ width: anchoDeLista(width), borderRightWidth: 1, borderRightColor: c.border }}>{buscador}{lista}</View>
           <View style={{ flex: 1 }}>
             {enFicha ? (
               <FichaProveedor key={enFicha} id={enFicha} />

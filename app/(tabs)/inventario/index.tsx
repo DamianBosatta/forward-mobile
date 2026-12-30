@@ -9,6 +9,7 @@ import { useMutation } from '@tanstack/react-query'
 import { LayoutGrid, List, ScanBarcode } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
+import { ANCHO_DOS_PANELES } from '@/libs/paneles'
 import { Notice, TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -30,8 +31,6 @@ import { DIAS_DE_NOVEDADES, filtrarPorStock } from '@/features/catalogo/lib/pres
 import { BusquedaBajoBarra } from '@/features/inventario/components/BusquedaBajoBarra'
 import { useRefrescarAlEnfocar } from '@/core/hooks/useRefrescarAlEnfocar'
 
-/** Ancho desde el que la grilla y la ficha van lado a lado (plan §8, lámina TabCatalogoConsulta). */
-const ANCHO_DOS_PANELES = 900
 /** Lugar al pie de la lista para que el botón flotante "Catálogo PDF" no tape el último renglón. */
 const ESPACIO_DEL_BOTON = space[12] * 2
 /** El aviso de un escaneo que falló: sin red (no llegó respuesta), código rechazado (400) u otro error. */
