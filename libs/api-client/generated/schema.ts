@@ -29268,6 +29268,8 @@ export interface components {
             totalCurrency: string;
             /** Format: double */
             faltaPagar?: number | null;
+            movimientos: components["schemas"]["RecorridoMovimientoCompraDto"][];
+            movimientosIncompletos: boolean;
         };
         CompraRecorridoDtoResponse: {
             /** Format: int32 */
@@ -30284,6 +30286,10 @@ export interface components {
             pendingOrders?: number | null;
             /** Format: int32 */
             lowStockAlerts?: number | null;
+            /** Format: int32 */
+            negativeStock?: number | null;
+            /** Format: int32 */
+            outOfStock?: number | null;
             /** Format: int32 */
             activeRoutes?: number | null;
         };
@@ -34759,6 +34765,20 @@ export interface components {
             /** Format: double */
             total: number;
         };
+        RecorridoMovimientoCompraDto: {
+            estado: string;
+            /** Format: date-time */
+            fecha: string;
+            usuarioNombre?: string | null;
+            motivo?: string | null;
+        };
+        RecorridoMovimientoVentaDto: {
+            estado: string;
+            /** Format: date-time */
+            fecha: string;
+            usuarioNombre?: string | null;
+            motivo?: string | null;
+        };
         RecorridoNotaEntregaDto: {
             /** Format: int32 */
             numero: number;
@@ -36383,6 +36403,8 @@ export interface components {
             enAlerta?: number | null;
             /** Format: int32 */
             conStock?: number | null;
+            /** Format: int32 */
+            negativos?: number | null;
             /** Format: int32 */
             sinPeso: number;
         };
@@ -38017,6 +38039,8 @@ export interface components {
             facturaVigente?: components["schemas"]["FacturaVigenteDto"];
             /** Format: double */
             saldo?: number | null;
+            /** Format: date */
+            vencimientoSaldo?: string | null;
         };
         VentaDtoListPaginatedResponse: {
             /** Format: int32 */
@@ -38307,6 +38331,8 @@ export interface components {
             faltaCobrar?: number | null;
             /** Format: double */
             pagadoAlChoferSinRendir?: number | null;
+            movimientos: components["schemas"]["RecorridoMovimientoVentaDto"][];
+            movimientosIncompletos: boolean;
         };
         VentaRecorridoDtoResponse: {
             /** Format: int32 */
