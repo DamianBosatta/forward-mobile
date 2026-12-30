@@ -6,6 +6,7 @@ import { esperaDeReintento } from '@/features/venta-sin-senal/hooks/useVentasSin
 import { refrescarJornada, revisarRegistro } from '../lib/acciones'
 import { colaPuntos } from '../lib/colaPuntos'
 import { cambiarJornada, leerJornada, suscribirJornada, textoDeJornada } from '../lib/estadoJornada'
+import { puedeTenerJornada } from '../lib/puedeTenerJornada'
 import { cancelarRecordatorio, programarRecordatorio } from '../lib/recordatorio'
 import { useUiJornada } from '../lib/uiJornada'
 import { sincronizarJornada, type ResultadoSincronizar } from '../lib/sincronizar'
@@ -18,6 +19,8 @@ const CADA_CUANTO_REVISAR_MS = 60_000
  */
 export function useEnvioJornada() {
   const usuarioId = useAuthStore((s) => (s.isAuthenticated ? s.user?.id : undefined))
+  // Si los permisos cambian con la app abierta, se vuelve a leer.
+  const puedeTener = useAuthStore((s) => puedeTenerJornada(s.user?.permissions))
   const { isConnected } = useNetworkStatus({ desconocidoCuentaComoSinRed: false })
   const texto = useSyncExternalStore(suscribirJornada, () => textoDeJornada(usuarioId))
   const puntos = useSyncExternalStore(colaPuntos.suscribir, () => colaPuntos.texto(usuarioId))
@@ -66,7 +69,7 @@ export function useEnvioJornada() {
       fallos.current = 0
       faltaLeer.current = false
     }
-  }, [usuarioId, isConnected, correr, cortarReintento])
+  }, [usuarioId, puedeTener, isConnected, correr, cortarReintento])
 
   // Algo nuevo para mandar.
   useEffect(() => {

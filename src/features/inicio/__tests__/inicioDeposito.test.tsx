@@ -74,6 +74,28 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       expect(screen.queryByText('Por recibir')).toBeNull()
     })
 
+    it('stock negativo: con el permiso para mover stock lo avisa y abre el stock', async () => {
+      conPermisos('MOD_STOCK', 'CAP_MOVER_STOCK')
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock: 3, outOfStock: 9 } })
+      pintar()
+      const fila = await screen.findByText('3 productos con stock negativo')
+      expect(screen.getByText('4 productos bajo el mínimo')).toBeTruthy()
+      await userEvent.setup().press(fila)
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock')
+    })
+
+    it.each([
+      ['sin el permiso para mover stock, aunque el número llegue', ['MOD_STOCK'], 3],
+      ['sin productos en negativo', ['MOD_STOCK', 'CAP_MOVER_STOCK'], 0],
+      ['si el servidor no lo manda', ['MOD_STOCK', 'CAP_MOVER_STOCK'], null],
+    ])('stock negativo: %s, no aparece', async (_caso, permisos, negativeStock) => {
+      conPermisos(...permisos)
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock } })
+      pintar()
+      expect(await screen.findByText('4 productos bajo el mínimo')).toBeTruthy()
+      expect(screen.queryByText(/stock negativo/i)).toBeNull()
+    })
+
     it('sin dato del servidor muestra "—"', async () => {
       conPermisos('MOD_STOCK')
       servidor({ dashboard: { lowStockAlerts: null } })

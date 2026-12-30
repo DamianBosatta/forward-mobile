@@ -26,7 +26,7 @@ import { BloqueCargando, ErrorConReintentar, FilaDeInicio, HeroCargando, HeroDeI
 
 /**
  * Inicio de depósito (dirección A, "Depósito / preparación"): lo que el depósito resuelve con sus permisos de hoy,
- * sin capacidades nuevas. Stock bajo el mínimo (MOD_STOCK, `lowStockAlerts` de GET /Dashboard/summary) y compras
+ * sin capacidades nuevas. Stock negativo (con CAP_MOVER_STOCK) y bajo el mínimo (MOD_STOCK, GET /Dashboard/summary) y compras
  * por recibir (MOD_COMPRAS, GET /Inicio/resumen). Cada bloque cubre cargando, error, vacío y sin permiso (no se muestra).
  */
 export function InicioDeposito() {
@@ -36,7 +36,7 @@ export function InicioDeposito() {
   const menu = useMenuLeading()
   const insetInferior = useInsetInferior()
   const accionEnBarra = useAccionEnBarra('inicio')
-  const { user, canDo } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo })))
+  const { user, canDo, puedeMoverStock } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo, puedeMoverStock: s.hasCapability('CAP_MOVER_STOCK') })))
   const ahora = useAhoraArgentina()
   const veStock = canDo('MOD_STOCK', 'read')
   const veCompras = canDo('MOD_COMPRAS', 'read')
@@ -56,6 +56,8 @@ export function InicioDeposito() {
   const ir = (ruta: string) => () => irASeccion(router, ruta)
   const stockGuardado = conservaLoGuardado(dashboard.error, !!dashboard.data)
   const alertas = dashboard.data?.lowStockAlerts ?? null
+  // Lo resuelve quien puede mover stock: a los demás no se les avisa algo que no pueden corregir (igual que la web).
+  const enNegativo = puedeMoverStock ? dashboard.data?.negativeStock ?? 0 : 0
   const porRecibir = pendientes.compras?.porRecibir.cantidad ?? null
 
   const hero = !veStock ? null : dashboard.isLoading ? (
@@ -75,6 +77,14 @@ export function InicioDeposito() {
   const stock = !veStock ? null : (
     <SeccionDeInicio titulo="Stock">
       <ListaEnTarjeta testID="deposito-stock">
+        {enNegativo > 0 ? (
+          <FilaDeInicio
+            titulo={plural(enNegativo, 'producto con stock negativo', 'productos con stock negativo')}
+            apoyo="Stock negativo"
+            punto="peligro"
+            onPress={ir('/(tabs)/inventario/stock')}
+          />
+        ) : null}
         <FilaDeInicio
           titulo={alertas == null ? 'Alertas de stock' : plural(alertas, 'producto bajo el mínimo', 'productos bajo el mínimo')}
           apoyo="Alertas de stock"
