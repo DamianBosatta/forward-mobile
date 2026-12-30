@@ -19,8 +19,8 @@ export interface SociosParams {
   conDeudaVencida?: boolean
   /** Solo los clientes con saldo deudor ("Me deben"); con `activo` coincide con `clientesConDeuda` de /deudas/resumen. */
   conDeuda?: boolean
-  /** Orden de la lista (default del servidor: `RazonSocial`); `Direccion` deja los sin dirección al final. */
-  ordenarPor?: 'RazonSocial' | 'Direccion'
+  /** Orden de la lista (default del servidor: `RazonSocial`); `Direccion` deja los sin dirección al final y `Saldo` pide ver todos los saldos. */
+  ordenarPor?: components['schemas']['SociosOrdenarPor']
   desc?:       boolean
   pageNumber?: number
   pageSize?:   number

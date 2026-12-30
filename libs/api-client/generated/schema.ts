@@ -36185,7 +36185,7 @@ export interface components {
             saldoTotal?: number | null;
         };
         /** @enum {string} */
-        SociosOrdenarPor: "RazonSocial" | "Direccion";
+        SociosOrdenarPor: "RazonSocial" | "Direccion" | "Saldo";
         SolicitarCambioDireccionEntregaCommand: {
             /** Format: uuid */
             socioId?: string;

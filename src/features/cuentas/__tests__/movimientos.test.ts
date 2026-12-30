@@ -55,3 +55,8 @@ describe('texto de vencimiento e imputación', () => {
     expect(descripcionDe({ referencia: 'revisión visual', comprobante: 'A1' })).toBe('Revisión visual · A1')
   })
 })
+
+it('el número de compra que manda el servidor se muestra tal cual', () => {
+  expect(descripcionDe({ referencia: 'Compra C-00044', comprobante: null })).toBe('Compra C-00044')
+  expect(textoImputacion([{ comprobante: 'Compra C-00044' } as never])).toContain('Compra C-00044')
+})

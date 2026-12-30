@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useState } from 'react'
 import { FlashList } from '@shopify/flash-list'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
-import { RefreshControl, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
@@ -23,6 +23,8 @@ import { avisar } from '@/core/avisos/avisar'
 import { HojaEditarProveedor } from '@/features/proveedores/components/HojaEditarProveedor'
 import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
 import { TotalDeCartera } from '@/features/socios/components/TotalDeCartera'
+import { FiltroChip } from '@/core/ui/fw/FiltroChip'
+import { ORDEN_POR_SALDO, useEleccionPorSaldo } from '@/features/socios/hooks/useEleccionPorSaldo'
 import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
 import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
@@ -62,7 +64,15 @@ function ProveedoresScreen() {
   const espacioBajoLista = space[6] + useInsetInferior()
   const [busqueda, setBusqueda] = useFiltroPersistente('proveedores.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
-  const { proveedores, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda)
+  // La lista sin búsqueda ni filtros dice si se ven todos los saldos; sin elegir nada es el mismo pedido de la lista.
+  const listaEntera = useProveedores('')
+  const saldoALaVista = canRead('MOD_CC') && listaEntera.saldoTotal !== undefined
+  const soloConDeuda = useEleccionPorSaldo('proveedores.conDeuda', saldoALaVista)
+  const porSaldo = useEleccionPorSaldo('proveedores.porSaldo', saldoALaVista)
+  const { proveedores, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda, {
+    ...(soloConDeuda?.activo ? { conDeuda: true } : {}),
+    ...(porSaldo?.activo ? ORDEN_POR_SALDO : {}),
+  })
   const sinRed = esFallaDeRed(error)
   const hayDatos = proveedores.length > 0
   const guardado = conservaLoGuardado(error, hayDatos)
@@ -144,7 +154,13 @@ function ProveedoresScreen() {
           ) : (
             <EstadoDePantalla
               tipo="vacio"
-              titulo={busqueda.trim() ? 'Ningún proveedor coincide con la búsqueda.' : 'Todavía no hay proveedores cargados.'}
+              titulo={
+                busqueda.trim()
+                  ? 'Ningún proveedor coincide con la búsqueda.'
+                  : soloConDeuda?.activo
+                    ? 'No le debés a ningún proveedor.'
+                    : 'Todavía no hay proveedores cargados.'
+              }
             />
           )
         }
@@ -152,10 +168,22 @@ function ProveedoresScreen() {
     </View>
   )
 
-  // P17 A (MC-28): el buscador usa la misma columna que la lista (en dos paneles, dentro de la columna de la lista).
+  // P17 A (MC-28): el buscador y las pastillas usan la misma columna que la lista (en dos paneles, dentro de la columna de la lista).
   const buscador = (
     <View testID="buscador-proveedores" style={columna}>
       <BuscadorCartera sobre="pantalla" grande valor={busqueda} onCambio={setBusqueda} etiqueta="Buscar proveedor" placeholder="Nombre o CUIT" />
+      {soloConDeuda && porSaldo ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Filtros de proveedores"
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3], paddingTop: space[1] }}
+        >
+          <FiltroChip label="A los que les debo" activo={soloConDeuda.activo} onPress={() => soloConDeuda.onCambio(!soloConDeuda.activo)} />
+          <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} />
+        </ScrollView>
+      ) : null}
     </View>
   )
 

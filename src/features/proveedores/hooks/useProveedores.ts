@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
-import { useInfiniteSocios } from '@/libs/api-client/socios'
+import { useInfiniteSocios, type SociosParams } from '@/libs/api-client/socios'
 import { comprasKeys } from '@/libs/api-client/compras'
 import type { CompraDtoList, PagedResult, SocioListDto } from '@/libs/api-client/types'
 import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
@@ -10,9 +10,9 @@ import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
  * Proveedores activos, paginados y buscados EN EL SERVIDOR (nombre o CUIT): el mismo endpoint de
  * socios comerciales que usa la web, con `tipo=2`. No hay agenda: la cartera propia es de clientes.
  */
-export function useProveedores(busqueda: string) {
+export function useProveedores(busqueda: string, opciones?: Pick<SociosParams, 'conDeuda' | 'ordenarPor' | 'desc'>) {
   const texto = useValorDiferido(busqueda.trim())
-  const query = useInfiniteSocios({ tipo: 2, activo: true, search: texto, pageSize: 20 })
+  const query = useInfiniteSocios({ tipo: 2, activo: true, search: texto, pageSize: 20, ...opciones })
   const pages = query.data?.pages
 
   const proveedores = useMemo<SocioListDto[]>(() => (pages ?? []).flatMap(p => p?.items ?? []), [pages])
