@@ -1,5 +1,6 @@
 import { Linking } from 'react-native'
-import { Eye, HandCoins, Pencil, Phone, MapPin, ShoppingCart } from 'lucide-react-native'
+import { Banknote, FileText, Pencil, Phone, MapPin, ShoppingCart } from 'lucide-react-native'
+import { formatearTelefono } from '@/libs/reglas/telefono'
 import { urlLlamar, urlMapa } from '@/features/clientes/lib/contacto'
 import type { OpcionDeSocio } from '../components/MenuDeSocio'
 
@@ -24,12 +25,12 @@ export function opcionesDeMenu({ lado, telefono, direccion, saldo, onVerCuenta, 
   const tel = telefono?.trim()
   const dir = direccion?.trim()
   const opciones: (OpcionDeSocio | null)[] = [
-    tel ? { clave: 'llamar', icono: Phone, label: 'Llamar', detalle: tel, onPress: () => void Linking.openURL(urlLlamar(tel)) } : null,
+    tel ? { clave: 'llamar', icono: Phone, label: 'Llamar', detalle: formatearTelefono(tel) ?? tel, onPress: () => void Linking.openURL(urlLlamar(tel)) } : null,
     dir ? { clave: 'llegar', icono: MapPin, label: 'Cómo llegar', onPress: () => void Linking.openURL(urlMapa(dir)) } : null,
-    onVerCuenta ? { clave: 'cuenta', icono: Eye, label: 'Ver la cuenta', detalle: saldo ?? undefined, onPress: onVerCuenta } : null,
+    onVerCuenta ? { clave: 'cuenta', icono: FileText, label: 'Ver la cuenta', detalle: saldo ?? undefined, onPress: onVerCuenta } : null,
     onEditar ? { clave: 'editar', icono: Pencil, label: 'Editar', onPress: onEditar } : null,
     onOperar ? { clave: 'operar', icono: ShoppingCart, label: cliente ? 'Nueva venta' : 'Nueva compra', onPress: onOperar } : null,
-    onCobrar ? { clave: 'cobrar', icono: HandCoins, label: cliente ? 'Cobrar' : 'Pagar', onPress: onCobrar } : null,
+    onCobrar ? { clave: 'cobrar', icono: Banknote, label: cliente ? 'Cobrar' : 'Pagar', onPress: onCobrar } : null,
   ]
   return opciones.filter((o): o is OpcionDeSocio => o !== null)
 }

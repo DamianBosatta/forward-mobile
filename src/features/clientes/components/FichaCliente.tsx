@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { HandCoins, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
+import { Banknote, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
@@ -195,7 +195,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
             ) : null}
             {verCuenta ? (
               <View style={{ flex: 1 }}>
-                <Button label="Cobrar" icon={HandCoins} variant="primario" disabled={!puedeCobrar} onPress={alCobrar} />
+                <Button label="Cobrar" icon={Banknote} variant="primario" disabled={!puedeCobrar} onPress={alCobrar} />
               </View>
             ) : null}
           </View>
