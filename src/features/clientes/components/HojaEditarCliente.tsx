@@ -11,6 +11,7 @@ import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { HojaDeEdicion } from '@/features/socios/components/HojaDeEdicion'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
+import { useSigueAbierta } from '@/features/socios/lib/useSigueAbierta'
 import { DATOS_INVALIDOS, useClienteForm, type PuntoConError } from '../hooks/useClienteForm'
 import { AVISO_CAMPOS_SENSIBLES } from './ClienteForm'
 import { CondicionesPagoClienteEditor } from './CondicionesPagoClienteEditor'
@@ -52,12 +53,15 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
   const [afuera, setAfuera] = useState<PuntoConError | null>(null)
   const soltarRef = useRef<() => void>(() => undefined)
   const bloque = paso === 'elegir' ? elegido : paso
+  const abierta = useSigueAbierta()
 
   const form = useClienteForm(id, () => {
-    soltarRef.current()
     toast.show('Cliente actualizado', 'success')
+    // Un guardado que esperaba señal termina con la hoja ya cerrada: ahí no hay nada que cerrar.
+    if (!abierta.current) return
+    soltarRef.current()
     onClose()
-  }, { porBloque: true })
+  }, { alFallar: mensaje => { if (!abierta.current) toast.show(mensaje, 'error') } })
   const { datos, cambiar, bloqueo, errores, guardado } = form
   const { soltar, atras } = useCambiosSinGuardar(datos, { listo: !form.cargando && !form.errorDeCarga, enVentana: true })
   soltarRef.current = soltar
@@ -82,12 +86,15 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
     <HojaDeEdicion
       titulo={bloque ? BLOQUES_DE_EDICION[bloque].titulo : '¿Qué querés cambiar?'}
       subtitulo={guardado?.direccion?.trim() || undefined}
-      onCerrar={() => { if (!form.guardando) atras(onClose) }}
+      // En espera el cambio ya está mandado a guardar: se cierra sin preguntar.
+      onCerrar={() => { if (form.enPausa) onClose(); else if (!form.guardando) atras(onClose) }}
       cargando={form.cargando}
       errorDeCarga={form.errorDeCarga}
       onReintentar={form.reintentar}
       onGuardar={bloque && (form.cargando || abierto) ? guardar : undefined}
       guardando={form.guardando}
+      enPausa={form.enPausa}
+      sinConexion={form.sinConexion}
     >
       {!bloque && puedeEditar ? <ElegirQueCambiar bloques={permitidos} onElegir={setElegido} onTodos={todos} /> : null}
       {(bloque ? !abierto : !puedeEditar) ? <Notice tone="info">{SIN_PERMISO_PARA_EDITAR}</Notice> : null}

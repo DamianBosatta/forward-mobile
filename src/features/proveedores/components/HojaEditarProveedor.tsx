@@ -11,6 +11,7 @@ import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { HojaDeEdicion } from '@/features/socios/components/HojaDeEdicion'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
+import { useSigueAbierta } from '@/features/socios/lib/useSigueAbierta'
 import { useProveedorForm, type PuntoConErrorProveedor } from '../hooks/useProveedorForm'
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR } from '../lib/proveedor'
 
@@ -43,14 +44,18 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
   const { canUpdate } = usePermissions()
   const [elegido, setElegido] = useState<BloqueDeEdicion | null>(null)
   const [afuera, setAfuera] = useState<PuntoConErrorProveedor | null>(null)
+  const [puntoConError, setPuntoConError] = useState<PuntoConErrorProveedor | null>(null)
   const soltarRef = useRef<() => void>(() => undefined)
   const bloque = paso === 'elegir' ? elegido : paso
+  const abierta = useSigueAbierta()
 
   const form = useProveedorForm(id, () => {
-    soltarRef.current()
     toast.show('Proveedor actualizado', 'success')
+    // Un guardado que esperaba señal termina con la hoja ya cerrada: ahí no hay nada que cerrar.
+    if (!abierta.current) return
+    soltarRef.current()
     onClose()
-  }, { bloque: bloque ?? 'elegir' })
+  }, { bloque: bloque ?? 'elegir', alFallar: mensaje => { if (!abierta.current) toast.show(mensaje, 'error') } })
   const { datos, cambiar, bloqueo, guardado } = form
   const { soltar, atras } = useCambiosSinGuardar(datos, { listo: !form.cargando && !form.errorDeCarga, enVentana: true })
   soltarRef.current = soltar
@@ -59,9 +64,13 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
 
   const guardar = async () => {
     setAfuera(null)
+    setPuntoConError(null)
     const punto = await form.guardar()
+    setPuntoConError(punto ?? null)
     if (punto && DONDE[punto].bloque !== bloque) setAfuera(punto)
   }
+  // El email se marca en su campo, no otra vez al pie.
+  const errorDeEmail = puntoConError === 'email' && bloque === 'contacto' ? form.error : null
   const todos = () => {
     onClose()
     router.push({ pathname: '/(tabs)/proveedores/nuevo', params: { id } })
@@ -71,12 +80,15 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
     <HojaDeEdicion
       titulo={bloque ? BLOQUES_DE_EDICION[bloque].titulo : '¿Qué querés cambiar?'}
       subtitulo={guardado?.razonSocial?.trim() || undefined}
-      onCerrar={() => { if (!form.guardando) atras(onClose) }}
+      // En espera el cambio ya está mandado a guardar: se cierra sin preguntar.
+      onCerrar={() => { if (form.enPausa) onClose(); else if (!form.guardando) atras(onClose) }}
       cargando={form.cargando}
       errorDeCarga={form.errorDeCarga}
       onReintentar={form.reintentar}
       onGuardar={bloque && (form.cargando || puedeEditar) ? guardar : undefined}
       guardando={form.guardando}
+      enPausa={form.enPausa}
+      sinConexion={form.sinConexion}
     >
       {!puedeEditar ? <Notice tone="info">{SIN_PERMISO_PARA_EDITAR}</Notice> : null}
       {puedeEditar && !bloque ? <ElegirQueCambiar bloques={BLOQUES} onElegir={setElegido} onTodos={todos} /> : null}
@@ -85,7 +97,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
         <>
           <CampoDeSocio label="Teléfono" value={datos.telefono} onChangeText={v => cambiar('telefono', v)} keyboardType="phone-pad" placeholder="11 4555-0000" />
           <CampoDeSocio label="Persona de contacto" maxLength={160} value={datos.nombreContacto} onChangeText={v => cambiar('nombreContacto', v)} />
-          <CampoDeSocio label="Email" value={datos.email} onChangeText={v => cambiar('email', v)} keyboardType="email-address" autoCapitalize="none" placeholder="opcional" />
+          <CampoDeSocio label="Email" value={datos.email} onChangeText={v => cambiar('email', v)} keyboardType="email-address" autoCapitalize="none" placeholder="opcional" error={errorDeEmail ?? undefined} />
         </>
       ) : null}
 
@@ -133,7 +145,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
       ) : null}
 
       {afuera ? <Notice tone="peligro">{faltaCorregir(DONDE[afuera].dato, DONDE[afuera].bloque)}</Notice> : null}
-      {form.error ? <Notice tone="peligro">{form.error}</Notice> : null}
+      {form.error && !errorDeEmail && !(afuera === 'email') ? <Notice tone="peligro">{form.error}</Notice> : null}
     </HojaDeEdicion>
   )
 }

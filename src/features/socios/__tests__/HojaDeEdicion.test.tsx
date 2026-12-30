@@ -22,6 +22,29 @@ describe.each(['light', 'dark'] as const)('tema %s', (modo) => {
   })
 })
 
+describe.each(['light', 'dark'] as const)('sin señal, tema %s', (modo) => {
+  beforeEach(() => useThemeStore.setState({ mode: modo }))
+
+  it.each([390, 1024])('con el guardado en espera lo dice, no deja repetirlo y deja cerrar (ancho %i)', (width) => {
+    mockDims.mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 })
+    const onCerrar = jest.fn()
+    render(<HojaDeEdicion {...base} onCerrar={onCerrar} guardando enPausa onGuardar={jest.fn()}><Text>x</Text></HojaDeEdicion>)
+    expect(screen.getByText('1 acción espera señal. Se envía sola cuando vuelva la conexión.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Guardar' }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
+    fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(onCerrar).toHaveBeenCalled()
+  })
+
+  it.each([390, 1024])('sin detalle guardado muestra el estado sin conexión y deja reintentar (ancho %i)', (width) => {
+    mockDims.mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 })
+    const onReintentar = jest.fn()
+    render(<HojaDeEdicion {...base} cargando sinConexion onReintentar={onReintentar} onGuardar={jest.fn()}><Text>x</Text></HojaDeEdicion>)
+    expect(screen.getByText(/no hay señal/i)).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(onReintentar).toHaveBeenCalled()
+  })
+})
+
 describe('HojaDeEdicion', () => {
   it('dos toques seguidos guardan una sola vez', () => {
     const onGuardar = jest.fn(() => new Promise<void>(() => undefined))

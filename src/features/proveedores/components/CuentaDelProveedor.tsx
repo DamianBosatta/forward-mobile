@@ -31,7 +31,7 @@ export function CuentaDelProveedor({ id, razonSocial, cuentaId, cuentaNormalId }
         enabled
         onVerTodos={() => router.push({ pathname: '/(tabs)/cuentas/[id]', params: { id } })}
       />
-      {puedeExportar ? <HojaEstadoDeCuenta socio={compartiendo ? { id, razonSocial } : null} onClose={() => setCompartiendo(false)} /> : null}
+      {puedeExportar ? <HojaEstadoDeCuenta esProveedor socio={compartiendo ? { id, razonSocial } : null} onClose={() => setCompartiendo(false)} /> : null}
     </View>
   )
 }

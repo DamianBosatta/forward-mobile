@@ -1,7 +1,7 @@
 import { radii, space } from '@/libs/theme'
 import React from 'react'
 import { ALTO_FAB } from '@/core/ui/fw/espacioDelFab'
-import { SectionList, Linking, StyleSheet } from 'react-native'
+import { FlatList, Linking, StyleSheet } from 'react-native'
 import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import ClientesScreen from '../../../../app/(tabs)/socios/index'
 import { api } from '@/core/api/client'
@@ -156,7 +156,7 @@ describe('deuda vencida y saldo de la cartera (servidor con PR #882)', () => {
     renderConQuery(<ClientesScreen />)
     await screen.findByText(/\$ 4\.812\.330/)
 
-    fireEvent(screen.UNSAFE_getByType(SectionList), 'onEndReached')
+    fireEvent(screen.UNSAFE_getByType(FlatList), 'onEndReached')
 
     expect(await screen.findByText('Brandsen 3314')).toBeTruthy()
     expect(urlsDeLista().some(u => u.includes('pageNumber=2'))).toBe(true)
@@ -300,7 +300,7 @@ describe('lista de clientes como el diseño (D6c)', () => {
     await screen.findByText('142 clientes')
     expect(screen.getAllByRole('button', { name: 'Nuevo cliente' })).toHaveLength(1)
     expect(within(screen.getByTestId('barra-centro')).getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
-    const lista = screen.UNSAFE_getByType(SectionList)
+    const lista = screen.UNSAFE_getByType(FlatList)
     expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeLessThan(ALTO_FAB + 24)
   })
 
@@ -312,7 +312,7 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(screen.getByRole('header', { name: 'Clientes' })).toBeTruthy()
     expect(within(screen.getByTestId('topbar-accion')).getByText('Nuevo cliente')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Nuevo cliente' })).toHaveLength(1)
-    const lista = screen.UNSAFE_getByType(SectionList)
+    const lista = screen.UNSAFE_getByType(FlatList)
     expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBe(space[6])
   })
 
@@ -364,20 +364,19 @@ it('pide la cartera ordenada por dirección', async () => {
   expect(urlsDeLista()[0]).not.toContain('Desc=')
 })
 
-it('muestra un encabezado por letra de la dirección (sin tildes, "#" para lo que no empieza con letra) y los sin dirección al final', async () => {
+it('la lista va corrida, sin títulos por letra, en el orden del servidor y con los sin dirección al final', async () => {
   get.mockResolvedValue(pagina([
+    clienteDeLista({ id: 's', direccion: undefined }),
+    clienteDeLista({ id: 'n', direccion: '25 de Mayo 5' }),
     clienteDeLista({ id: 'a', direccion: 'Álvarez 12' }),
     clienteDeLista({ id: 'b', direccion: 'Belgrano 1' }),
-    clienteDeLista({ id: 'n', direccion: '25 de Mayo 5' }),
-    clienteDeLista({ id: 's', direccion: undefined }),
   ], 4))
   renderConQuery(<ClientesScreen />)
 
   await screen.findByText('Álvarez 12')
-  expect(screen.getByTestId('encabezado-letra-A')).toBeTruthy()
-  expect(screen.getByTestId('encabezado-letra-B')).toBeTruthy()
-  expect(screen.getByTestId('encabezado-letra-#')).toBeTruthy()
-  expect(screen.getByTestId('encabezado-letra-Sin dirección')).toBeTruthy()
+  expect(screen.queryByTestId(/^encabezado-letra-/)).toBeNull()
+  const lista = screen.UNSAFE_getByType(FlatList)
+  expect(lista.props.data.map((c: { id: string }) => c.id)).toEqual(['n', 'a', 'b', 's'])
   expect(screen.getByText('4 clientes')).toBeTruthy()
 })
 
@@ -393,7 +392,7 @@ it('en tablet la lista termina con el margen de la pantalla: nada flota sobre la
   renderConQuery(<ClientesScreen />)
   await screen.findByText('Av. del Valle 89')
 
-  const { paddingBottom } = screen.UNSAFE_getByType(SectionList).props.contentContainerStyle
+  const { paddingBottom } = screen.UNSAFE_getByType(FlatList).props.contentContainerStyle
   // space[6] of screen margin plus the bottom inset (0 in tests); the action is in the top bar.
   expect(paddingBottom).toBe(space[6])
   expect(within(screen.getByTestId('topbar-accion')).getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()

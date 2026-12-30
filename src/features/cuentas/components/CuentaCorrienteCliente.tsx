@@ -310,7 +310,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       </View>
     ) : null}
     {verCuenta && puedeExportar ? (
-      <HojaEstadoDeCuenta socio={compartiendo ? { id: socioId, razonSocial: cliente.razonSocial } : null} onClose={() => setCompartiendo(false)} />
+      <HojaEstadoDeCuenta esProveedor={esProveedor} socio={compartiendo ? { id: socioId, razonSocial: cliente.razonSocial } : null} onClose={() => setCompartiendo(false)} />
     ) : null}
     </View>
   )

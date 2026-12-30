@@ -3,6 +3,8 @@ import { ScrollView, Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { BottomSheet, Button, Notice } from '@/core/ui/fw'
 import { Esqueletos, FORMULARIO_CARGANDO } from '@/core/ui/estados/Esqueletos'
+import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
+import { textoAccionesEnEspera } from '@/core/ui/fw/TopBar'
 
 interface Props {
   titulo: string
@@ -15,11 +17,15 @@ interface Props {
   /** Sin esto no hay pie: la hoja solo muestra opciones o un aviso. */
   onGuardar?: () => Promise<unknown>
   guardando?: boolean
+  /** El guardado espera señal: se avisa, no se repite y la hoja se puede cerrar. */
+  enPausa?: boolean
+  /** Sin señal y sin el detalle: en vez del esqueleto. */
+  sinConexion?: boolean
   children: React.ReactNode
 }
 
 /** La hoja corta de edición de un socio: título, estados de carga y pie «Cancelar · Guardar». */
-export function HojaDeEdicion({ titulo, subtitulo, onCerrar, cargando, errorDeCarga, onReintentar, onGuardar, guardando = false, children }: Props) {
+export function HojaDeEdicion({ titulo, subtitulo, onCerrar, cargando, errorDeCarga, onReintentar, onGuardar, guardando = false, enPausa = false, sinConexion = false, children }: Props) {
   const c = useColors()
   // `guardando` tarda un render en llegar: el candado frena el segundo toque del mismo instante.
   const enCurso = useRef(false)
@@ -46,19 +52,22 @@ export function HojaDeEdicion({ titulo, subtitulo, onCerrar, cargando, errorDeCa
             <Notice tone="peligro">{errorDeCarga}</Notice>
             <Button label="Reintentar" onPress={onReintentar} />
           </>
+        ) : sinConexion ? (
+          <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar los datos" accion={{ label: 'Reintentar', onPress: onReintentar }} />
         ) : cargando ? (
           <Esqueletos bloques={FORMULARIO_CARGANDO} />
         ) : (
           children
         )}
       </ScrollView>
+      {enPausa ? <Notice tone="info">{textoAccionesEnEspera(1)}</Notice> : null}
       {onGuardar ? (
         <View style={{ flexDirection: 'row', gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <Button label="Cancelar" variant="secundario" onPress={onCerrar} disabled={guardando} />
+            <Button label={enPausa ? 'Cerrar' : 'Cancelar'} variant="secundario" onPress={onCerrar} disabled={guardando && !enPausa} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Guardar" onPress={() => { void guardar() }} disabled={!listo} loading={guardando} />
+            <Button label="Guardar" onPress={() => { void guardar() }} disabled={!listo || enPausa} loading={guardando && !enPausa} />
           </View>
         </View>
       ) : null}

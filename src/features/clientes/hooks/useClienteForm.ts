@@ -6,6 +6,8 @@ import { esError } from '@/core/api/errores'
 import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { agruparFranjas, expandirFilas, horaValida, validarFilas, type FilaHorario } from '@/core/utils/horario'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
+import { conLoNoTocado } from '@/features/socios/lib/loNoTocado'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import {
   filasCambiaron, filasDesdeDto, filasHaciaDto, hayErrores, validarFilas as validarCondiciones, type CondicionPagoClienteDto, type CondicionPagoDto, type FilaCondicion,
 } from '../lib/condicionesPago'
@@ -48,6 +50,26 @@ function filasDelServidor(actual: { condicionesPagoCliente?: CondicionPagoClient
   return filasDesdeDto([{ ...(actual.condicionPago ?? { tipo: 'Contado' as const }), predeterminada: true }])
 }
 
+/** El formulario tal como se llena con lo guardado. */
+function datosDelServidor(actual: NonNullable<ReturnType<typeof useSocio>['data']>): DatosCliente {
+  return {
+    direccion: actual.direccion ?? '',
+    nombreFantasia: actual.nombreFantasia ?? '',
+    nombreContacto: actual.nombreContacto ?? '',
+    telefono: actual.telefono ?? '',
+    razonSocial: actual.razonSocial ?? '',
+    cuit: actual.cuit ?? '',
+    condicionIva: actual.condicionIva ?? '',
+    email: actual.email ?? '',
+    localidad: actual.localidad ?? '',
+    condiciones: filasDelServidor(actual),
+    saldoInicial: '',
+    tope: actual.topeCredito != null ? mostrarNumero(actual.topeCredito) : '',
+    altaProvisoria: false,
+    horario: agruparFranjas(actual.horario),
+  }
+}
+
 export const HORARIO_INVALIDO = 'Revisá el horario de entrega: hay filas con errores.'
 export const TOPE_INVALIDO = 'Revisá el tope de crédito: va en pesos, sin signo.'
 
@@ -75,19 +97,19 @@ export type PuntoConError = CampoConError | 'horario' | 'condiciones' | 'tope'
 const ORDEN_DE_CAMPOS: readonly CampoConError[] = ['direccion', 'localidad', 'nombreFantasia', 'cuit', 'razonSocial', 'nombreContacto', 'telefono', 'email', 'saldoInicial']
 const primerCampoConError = (e: ErroresDelCliente) => ORDEN_DE_CAMPOS.find(campo => e[campo])
 
-export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void, { exigirLocalidad = false, porBloque = false }: { exigirLocalidad?: boolean; porBloque?: boolean } = {}) {
+export function useClienteForm(id: string | undefined, alGuardar: (id: string, destino: DestinoAlGuardar) => void, { exigirLocalidad = false, alFallar }: { exigirLocalidad?: boolean; alFallar?: (mensaje: string) => void } = {}) {
   const editando = !!id
   const puedeCambiarPago = useAuthStore(s => s.hasCapability('CAP_AUTORIZAR_VENTA'))
   const puedeSaldoInicial = useAuthStore(s => s.hasCapability('CAP_ADMINISTRAR_CUENTAS_CORRIENTES'))
   const esAdmin = useAuthStore(s => s.isAdmin())
-  const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch } = useSocio(id ?? '', { fresco: true })
+  const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch, fetchStatus } = useSocio(id ?? '', { fresco: true })
   const crear = useCreateSocio()
   const actualizar = useUpdateSocio()
   const [datos, setDatos] = useState<DatosCliente>(VACIO)
   const [error, setError] = useState<string | null>(null)
   const [intentoGuardar, setIntentoGuardar] = useState(false)
-  // La lista tal como se cargó: sin cambios no se manda (en edición mandarla pide el permiso de condiciones).
-  const condicionesCargadas = useRef<FilaCondicion[]>(CONDICION_INICIAL)
+  // El formulario tal como se llenó: contra esto se decide qué tocó la persona.
+  const cargados = useRef<DatosCliente>(VACIO)
 
   // Se llena UNA vez por cliente, con el detalle traído al abrir (si el refetch falló, el caché viejo no vale): un refetch posterior no pisa lo tipeado.
   const llenadoDe = useRef<string | null>(null)
@@ -96,24 +118,8 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
   useEffect(() => {
     if (!editando || !actual || !isFetchedAfterMount || !isSuccess || llenadoDe.current === id) return
     llenadoDe.current = id ?? null
-    const condiciones = filasDelServidor(actual)
-    condicionesCargadas.current = condiciones
-    setDatos({
-      direccion: actual.direccion ?? '',
-      nombreFantasia: actual.nombreFantasia ?? '',
-      nombreContacto: actual.nombreContacto ?? '',
-      telefono: actual.telefono ?? '',
-      razonSocial: actual.razonSocial ?? '',
-      cuit: actual.cuit ?? '',
-      condicionIva: actual.condicionIva ?? '',
-      email: actual.email ?? '',
-      localidad: actual.localidad ?? '',
-      condiciones,
-      saldoInicial: '',
-      tope: actual.topeCredito != null ? mostrarNumero(actual.topeCredito) : '',
-      altaProvisoria: false,
-      horario: agruparFranjas(actual.horario),
-    })
+    cargados.current = datosDelServidor(actual)
+    setDatos(cargados.current)
     setCargado(true)
   }, [editando, actual, isFetchedAfterMount, isSuccess, id])
 
@@ -123,9 +129,9 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
   /** Alta nueva y CUIT bloqueado según la misma regla que muestra el formulario (`bloqueo`). */
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
   const puedeEditarCondiciones = editando ? actual?.puedeEditarCondicionesPago === true : true
-  const erroresDelCliente = (saldoInvalido: boolean): ErroresDelCliente =>
-    // En una hoja por bloque, un email viejo mal cargado no frena otro cambio: se revisa solo si se tocó.
-    validarCliente({ ...datos, ...(porBloque && datos.email === (actual?.email ?? '') ? { email: '' } : {}), saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: datos.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial, exigirLocalidad })
+  const erroresDelCliente = (saldoInvalido: boolean, d: DatosCliente = datos): ErroresDelCliente =>
+    // El servidor rechaza cualquier guardado con un email mal escrito, también el que ya estaba cargado.
+    validarCliente({ ...d, saldoInicialInvalido: saldoInvalido }, { esAltaNueva: !editando, altaProvisoria: d.altaProvisoria, cuitEditable: !bloqueo.cuit, razonSocialEditable: !bloqueo.razonSocial, exigirLocalidad })
 
   /** `destino` solo cambia a dónde se va después de guardar: el pedido es el mismo. */
   /** Devuelve el primer punto con error si no se pudo ni intentar guardar (la pantalla lleva la vista hasta ahí). */
@@ -134,28 +140,30 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     const punto = (p: PuntoConError, mensaje: string) => { setError(mensaje); return p }
     setError(null)
     setIntentoGuardar(true)
-    if (validarFilas(datos.horario).some(e => e)) return punto('horario', HORARIO_INVALIDO)
+    // Lo que se manda: lo tocado, y para el resto lo guardado ahora.
+    const aGuardar = editando && actual ? conLoNoTocado(cargados.current, datos, datosDelServidor(actual)) : datos
+    if (validarFilas(aGuardar.horario).some(e => e)) return punto('horario', HORARIO_INVALIDO)
     // Alta: cualquiera que puede crear define las condiciones. Edición: solo con `puedeEditarCondicionesPago` y si cambiaron.
-    const mandaCondiciones = puedeEditarCondiciones && (!editando || filasCambiaron(condicionesCargadas.current, datos.condiciones))
+    const mandaCondiciones = puedeEditarCondiciones && (!editando || filasCambiaron(cargados.current.condiciones, datos.condiciones))
     if (mandaCondiciones && hayErrores(validarCondiciones(datos.condiciones))) return punto('condiciones', CONDICIONES_INVALIDAS)
     const saldo = !editando && puedeSaldoInicial ? (datos.saldoInicial.trim() === '' ? 0 : leerNumero(datos.saldoInicial)) : 0
-    const erroresActuales = erroresDelCliente(saldo === null)
+    const erroresActuales = erroresDelCliente(saldo === null, aGuardar)
     const primero = primerCampoConError(erroresActuales)
     if (primero) return punto(primero, DATOS_INVALIDOS)
     // El tope lo fija solo quien autoriza ventas (el servidor lo exige): sin la capacidad no se manda.
-    const tope = puedeCambiarPago ? cambioDeTope(datos.tope, actual?.topeCredito) : {}
+    const tope = puedeCambiarPago ? cambioDeTope(aGuardar.tope, actual?.topeCredito) : {}
     if ('error' in tope) return punto('tope', tope.error)
-    const franjas = expandirFilas(datos.horario.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
+    const franjas = expandirFilas(aGuardar.horario.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
     const comun = {
-      direccion: datos.direccion.trim(),
-      nombreFantasia: datos.nombreFantasia.trim(),
-      nombreContacto: datos.nombreContacto.trim(),
-      telefono: datos.telefono.trim(),
-      razonSocial: datos.razonSocial.trim(),
-      cuit: datos.cuit.trim(),
-      condicionIva: datos.condicionIva,
-      email: datos.email.trim(),
-      localidad: datos.localidad.trim(),
+      direccion: aGuardar.direccion.trim(),
+      nombreFantasia: aGuardar.nombreFantasia.trim(),
+      nombreContacto: aGuardar.nombreContacto.trim(),
+      telefono: aGuardar.telefono.trim(),
+      razonSocial: aGuardar.razonSocial.trim(),
+      cuit: aGuardar.cuit.trim(),
+      condicionIva: aGuardar.condicionIva,
+      email: aGuardar.email.trim(),
+      localidad: aGuardar.localidad.trim(),
       ...(mandaCondiciones ? { condicionesPagoCliente: filasHaciaDto(datos.condiciones) } : {}),
       ...tope,
     }
@@ -169,11 +177,15 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
         alGuardar(await crear.mutateAsync({ ...comun, ...(franjas.length > 0 ? { horario: franjas } : {}), tipoRaw: 0, altaProvisoria: datos.altaProvisoria, saldoInicial: saldo ?? 0 }), destino)
       }
     } catch (e) {
-      setError(mensajeDelServidor(e, 'No se pudo guardar el cliente.'))
+      const mensaje = mensajeDelServidor(e, 'No se pudo guardar el cliente.')
+      setError(mensaje)
+      alFallar?.(mensaje)
       // Someone loaded the same CUIT between the lookup and the save: the wizard takes the user back to the CUIT.
       if (esError(e, 'SocioCuitEnUso')) return 'cuit'
     }
   }
+
+  const sinConexion = useSinConexionSinDatos({ data: cargado || !editando ? datos : undefined, fetchStatus })
 
   return {
     datos, cambiar, guardar, error, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo,
@@ -187,6 +199,10 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     errorDeCarga: editando && !cargado && errorDeCarga ? mensajeDelServidor(errorDeCarga, 'No se pudo cargar el cliente.') : null,
     reintentar: () => { void refetch() },
     guardando: crear.isPending || actualizar.isPending,
+    /** El guardado está en pausa: sale solo cuando vuelva la señal. */
+    enPausa: actualizar.isPaused,
+    /** Al editar, sin señal y sin el detalle: no hay nada que mostrar. */
+    sinConexion,
     /** El detalle tal como está guardado: de ahí sale qué campos sensibles ya tienen valor (y se bloquean). */
     guardado: editando ? actual : undefined,
   }

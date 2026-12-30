@@ -1,5 +1,7 @@
 import React from 'react'
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { sociosKeys } from '@/libs/api-client/socios'
 import { api } from '@/core/api/client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { clienteDeLista, renderConQuery } from '../__testing__/ayuda'
@@ -57,6 +59,18 @@ async function cuerpoEnviado() {
   return put.mock.calls[0]![1]
 }
 
+/** Renders the sheet and returns a way to deliver a newer record, as a refetch while it is open would. */
+function conRefetch(ui: React.ReactElement) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>)
+  return async (nuevo: unknown) => {
+    get.mockResolvedValue(nuevo)
+    await act(async () => { await qc.invalidateQueries({ queryKey: sociosKeys.all }) })
+    // React Query avisa a quien observa en un turno aparte: se espera a que la pantalla tenga lo nuevo.
+    await act(() => new Promise<void>(r => setTimeout(r, 20)))
+  }
+}
+
 describe('hoja de edición del cliente: cuerpo entero del PUT', () => {
   it('contacto: cambia teléfono, contacto y email y el resto viaja igual', async () => {
     await abrir('contacto', 'Teléfono')
@@ -92,5 +106,29 @@ describe('hoja de edición del cliente: cuerpo entero del PUT', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(put.mock.calls[0]![1]).toStrictEqual(SIN_CAMBIOS)
+  })
+})
+
+describe('el detalle cambia mientras la hoja está abierta', () => {
+  const NUEVO = {
+    ...CLIENTE, email: 'nuevo@kiosco.com', nombreContacto: 'Nuevo contacto', direccion: 'Calle nueva 1', localidad: 'Ensenada',
+    horario: [{ dia: 5, desde: '08:00', hasta: '12:00' }], topeCredito: 800000,
+  }
+  const ACTUALES = { ...SIN_CAMBIOS, email: 'nuevo@kiosco.com', nombreContacto: 'Nuevo contacto', direccion: 'Calle nueva 1', localidad: 'Ensenada', horario: NUEVO.horario }
+
+  it('hoja: lo no tocado viaja como está guardado ahora y el tope ajeno no se pisa', async () => {
+    const llega = conRefetch(<HojaEditarCliente id="c1" paso="contacto" onClose={jest.fn()} />)
+    fireEvent.changeText(await screen.findByLabelText('Teléfono'), '221 555-0000')
+    await llega(NUEVO)
+    expect(await cuerpoEnviado()).toStrictEqual({ ...ACTUALES, telefono: '221 555-0000' })
+  })
+
+  it('formulario completo: lo no tocado viaja como está guardado ahora', async () => {
+    const llega = conRefetch(<ClienteForm id="c1" />)
+    fireEvent.changeText(await screen.findByDisplayValue('1146582291'), '221 555-0000')
+    await llega(NUEVO)
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put.mock.calls[0]![1]).toStrictEqual({ ...ACTUALES, telefono: '221 555-0000' })
   })
 })

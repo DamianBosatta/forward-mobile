@@ -1,10 +1,10 @@
 import { LISTA_LARGA_PROPS } from '@/core/ui/listaLargaProps'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
-import { RefreshControl, SectionList, Text, View } from 'react-native'
+import { FlatList, RefreshControl, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { opcionDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
-import { space, typeScale, useColors } from '@/libs/theme'
+import { space, useColors } from '@/libs/theme'
 import { useResponsive } from '@/libs/useResponsive'
 import { Notice, TopBar, formatImporte, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
@@ -28,7 +28,7 @@ import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import type { SocioListDto } from '@/libs/api-client/types'
-import { seccionesPorLetra } from '@/features/clientes/lib/secciones'
+import { enOrdenDeCartera } from '@/features/clientes/lib/ordenDeCartera'
 import { DeudoresClientes } from '@/features/deudores/components/DeudoresClientes'
 import { usePuedeVerDeudores } from '@/features/deudores/lib/permiso'
 import { FichaCliente } from '@/features/clientes/components/FichaCliente'
@@ -55,7 +55,7 @@ function ClientesScreen() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const [filtros, setFiltros] = useFiltroPersistente<FiltrosDeCartera>('socios.filtros', SIN_FILTROS)
   const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(busqueda, filtros, { ordenarPor: 'Direccion' })
-  const secciones = useMemo(() => seccionesPorLetra(clientes), [clientes])
+  const filas = useMemo(() => enOrdenDeCartera(clientes), [clientes])
   const sinRed = esFallaDeRed(error)
   const hayDatos = clientes.length > 0
   const guardado = conservaLoGuardado(error, hayDatos)
@@ -105,18 +105,18 @@ function ClientesScreen() {
     if (dosPaneles) setAbierto(id)
     else router.push({ pathname: '/(tabs)/socios/[id]', params: { id } })
   }, [dosPaneles, router])
-  const renderCliente = useCallback(({ item, index, section }: { item: (typeof clientes)[number]; index: number; section: { data: readonly unknown[] } }) => (
+  const renderCliente = useCallback(({ item, index }: { item: (typeof clientes)[number]; index: number }) => (
     <FilaCliente
       variante="lista"
       primera={index === 0}
-      ultima={index === section.data.length - 1}
+      ultima={index === filas.length - 1}
       cliente={item}
       seleccionado={dosPaneles && item.id === enFicha}
       onAbrir={abrir}
       onMenu={abrirMenu}
       onSinTelefono={sinTelefono}
     />
-  ), [dosPaneles, enFicha, abrir, abrirMenu, sinTelefono])
+  ), [filas.length, dosPaneles, enFicha, abrir, abrirMenu, sinTelefono])
 
   // Con permiso del export, la cuenta de un deudor lleva "Estado de cuenta" para compartir por WhatsApp.
   const listaDeudores = (
@@ -140,20 +140,14 @@ function ClientesScreen() {
         </View>
       ) : null}
       {totalCount !== undefined ? <TotalDeCartera testID="pie-clientes" lado="cliente" saldoTotal={saldoTotal} total={totalCount} /> : null}
-      <SectionList {...LISTA_LARGA_PROPS}
-        // Sticky headers: with no sections (loading) React Native lets the Android content view clip and turns
-        // clipping off once the cartera arrives; that toggle loses detached children and the next Fabric insert
-        // crashes the app (Sentry FORWARD-MOBILE-Z). This list never clips.
+      <FlatList {...LISTA_LARGA_PROPS}
+        // With no rows (loading) React Native lets the Android content view clip and turns clipping off once the
+        // cartera arrives; that toggle loses detached children and the next Fabric insert crashes the app
+        // (Sentry FORWARD-MOBILE-Z). This list never clips.
         removeClippedSubviews={false}
-        sections={secciones}
+        data={filas}
         keyExtractor={item => item.id}
-        stickySectionHeadersEnabled
         contentContainerStyle={{ paddingBottom: espacioBajoLista }}
-        renderSectionHeader={({ section }) => (
-          <View testID={`encabezado-letra-${section.title}`} accessibilityRole="header" style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[2], backgroundColor: c.bg }}>
-            <Text style={{ ...typeScale.etiqueta, color: c.textSecondary }}>{section.title}</Text>
-          </View>
-        )}
         renderItem={renderCliente}
 
         onEndReached={cargarMas}
