@@ -48,8 +48,10 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
  * `sinRelleno`: sin margen interno, para filas que llegan al borde (compras recientes). `holgada`: separación de 16
  * entre campos, como los grupos del formulario de cliente. Por defecto, la tarjeta de siempre.
  */
-export function Seccion({ titulo, children, testID, sinRelleno = false, holgada = false }: {
+export function Seccion({ titulo, children, testID, sinRelleno = false, holgada = false, accion }: {
   titulo?: string; children: React.ReactNode; testID?: string; sinRelleno?: boolean; holgada?: boolean
+  /** Acción de texto a la derecha del título ("Editar", "Ver todos"). Solo se muestra si hay `titulo`. */
+  accion?: { label: string; icono?: LucideIcon; onPress: () => void }
 }) {
   const c = useColors()
   return (
@@ -57,7 +59,22 @@ export function Seccion({ titulo, children, testID, sinRelleno = false, holgada 
       testID={testID}
       style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, ...(sinRelleno ? { overflow: 'hidden' } : { padding: space[5], gap: holgada ? space[4] : space[3] }) }}
     >
-      {titulo ? <TituloDeSeccion>{titulo}</TituloDeSeccion> : null}
+      {titulo && accion ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+          <View style={{ flexShrink: 1 }}><TituloDeSeccion>{titulo}</TituloDeSeccion></View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accion.label}
+            accessibilityHint={titulo}
+            onPress={accion.onPress}
+            android_ripple={{ color: c.border }}
+            style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[1], marginVertical: -space[2] }}
+          >
+            {accion.icono ? <accion.icono size={18} color={c.brandInk} /> : null}
+            <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{accion.label}</Text>
+          </Pressable>
+        </View>
+      ) : titulo ? <TituloDeSeccion>{titulo}</TituloDeSeccion> : null}
       {children}
     </View>
   )

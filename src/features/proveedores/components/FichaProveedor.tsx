@@ -21,7 +21,7 @@ import { urlLlamar, urlWhatsApp } from '@/features/clientes/lib/contacto'
 import { numeroDeCompra } from '@/features/compras/lib/numero'
 import { diaDeCompraTexto } from '@/features/compras/lib/fecha'
 import { useComprasDelProveedor } from '../hooks/useProveedores'
-import { AVISO_FALTAN_DATOS, condicionBreve, horariosDeEntrega, saldoDelProveedor } from '../lib/proveedor'
+import { AVISO_FALTAN_DATOS, condicionBreve, horariosDeEntrega, etiquetaDeSaldoDelProveedor } from '../lib/proveedor'
 
 type Solapa = 'compras' | 'condiciones' | 'datos'
 
@@ -84,7 +84,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const puedeEditar = proveedor.puedeEditar && canUpdate('MOD_PROVEEDORES')
   const condicion = condicionBreve(proveedor.condicionPago)
   const faltan = proveedor.condicionesDeCompraFaltantes?.length > 0 || !condicion
-  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? saldoDelProveedor(proveedor.saldoAmount) : null
+  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
   const cuit = proveedor.cuit?.trim() ? `CUIT ${formatearCuit(proveedor.cuit.trim())}` : null
   const subtitulo = [cuit, condicion ? `paga a ${condicion}` : null].filter(Boolean).join(' · ')
   const ultimas = compras.data?.items ?? []

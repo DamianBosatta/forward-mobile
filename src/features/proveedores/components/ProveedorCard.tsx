@@ -7,7 +7,7 @@ import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { inicialesDeDireccion } from '@/core/utils/cliente'
-import { FALTAN_DATOS_DE_COMPRA, saldoDelProveedor } from '../lib/proveedor'
+import { FALTAN_DATOS_DE_COMPRA, etiquetaDeSaldoDelProveedor } from '../lib/proveedor'
 
 interface ProveedorCardProps {
   proveedor: SocioListDto
@@ -28,7 +28,7 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
   const c = useColors()
   const { canRead } = usePermissions()
   const cuit = proveedor.cuit?.trim() ? `CUIT ${formatearCuit(proveedor.cuit.trim())}` : 'Sin CUIT cargado'
-  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? saldoDelProveedor(proveedor.saldoAmount) : null
+  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
   const secundario = (t: string) => <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{t}</Text>
 
   return (

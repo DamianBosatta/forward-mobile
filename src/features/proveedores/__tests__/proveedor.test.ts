@@ -1,4 +1,4 @@
-import { condicionBreve, saldoDelProveedor } from '../lib/proveedor'
+import { condicionBreve, etiquetaDeSaldoDelProveedor } from '../lib/proveedor'
 
 describe('condicionBreve: cómo se le paga al proveedor, en pocas palabras', () => {
   it.each([
@@ -16,8 +16,12 @@ describe('condicionBreve: cómo se le paga al proveedor, en pocas palabras', () 
   })
 })
 
-describe('saldoDelProveedor: saldo positivo es lo que le debemos (misma convención que la web)', () => {
-  it('positivo: le debemos', () => expect(saldoDelProveedor(710430)).toEqual({ etiqueta: 'Le debemos', monto: 710430 }))
-  it('negativo: a favor, en positivo', () => expect(saldoDelProveedor(-500)).toEqual({ etiqueta: 'A favor', monto: 500 }))
-  it('cero: al día', () => expect(saldoDelProveedor(0)).toEqual({ etiqueta: 'Al día', monto: 0 }))
+describe('etiquetaDeSaldoDelProveedor: los textos de la fila y la ficha no cambian', () => {
+  it.each([
+    [100, 'Le debemos', 100],
+    [-100, 'A favor', 100],
+    [0, 'Al día', 0],
+  ])('%d -> %s', (saldo, etiqueta, monto) => {
+    expect(etiquetaDeSaldoDelProveedor(saldo)).toEqual({ etiqueta, monto })
+  })
 })

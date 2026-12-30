@@ -1,4 +1,5 @@
 import type { CondicionPago } from '@/core/utils/cliente'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 
 /**
  * Cómo se le paga al proveedor, en pocas palabras ("30 días de factura"). Null si el servidor no
@@ -14,11 +15,12 @@ export function condicionBreve(cp?: CondicionPago | null): string | null {
   }
 }
 
-/** Misma convención que la web: saldo positivo es lo que se le debe, negativo es a favor. */
-export function saldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
-  if (saldo > 0) return { etiqueta: 'Le debemos', monto: saldo }
-  if (saldo < 0) return { etiqueta: 'A favor', monto: -saldo }
-  return { etiqueta: 'Al día', monto: 0 }
+const ETIQUETA_ANTERIOR = { 'Le debo': 'Le debemos', 'Me debe': 'A favor', 'Al día': 'Al día' } as const
+
+/** Los textos que todavía muestran la fila y la ficha de proveedor; se va cuando usen la palabra de `saldoEnPalabras`. */
+export function etiquetaDeSaldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
+  const { palabra, monto } = saldoEnPalabras(saldo, 'proveedor')
+  return { etiqueta: ETIQUETA_ANTERIOR[palabra], monto }
 }
 
 /** Una sola frase para "al proveedor le falta algo para comprarle": chip, avisos y filas la comparten (MC-14). */
