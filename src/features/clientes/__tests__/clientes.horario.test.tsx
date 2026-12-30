@@ -7,7 +7,7 @@ const ClienteFormScreen = () => <ClienteForm id={(useLocalSearchParams() as { id
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, renderConQuery } from '../__testing__/ayuda'
 import { HORARIO_INVALIDO } from '../hooks/useClienteForm'
-import { ERROR_SIN_DIAS } from '@/core/utils/horario'
+import { ERROR_PISADO, ERROR_SIN_DIAS } from '@/core/utils/horario'
 
 let mockId: string | undefined
 jest.mock('expo-router', () => ({
@@ -138,6 +138,18 @@ describe('payload del horario', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put.mock.calls[0][1].horario).toEqual([])
+  })
+
+  it('si se cambia el horario y queda pisado, sigue sin guardar y lo marca', async () => {
+    mockId = 'c1'
+    ;(api.get as jest.Mock).mockResolvedValue(detalle([f(1, '08:00', '12:00'), f(1, '13:00', '15:00')]))
+    renderConQuery(<ClienteFormScreen />)
+    await waitFor(() => expect(screen.getByTestId('horario-fila-1')).toBeTruthy())
+    fireEvent.changeText(screen.getAllByLabelText('Hasta')[0], '14:00')
+    await userEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect((await screen.findAllByText(ERROR_PISADO)).length).toBeGreaterThan(0)
+    expect(screen.getByText(HORARIO_INVALIDO)).toBeTruthy()
+    expect(put).not.toHaveBeenCalled()
   })
 
   it('al editar un cliente sin horario devuelve el valor que ya tenía', async () => {

@@ -5,6 +5,7 @@ import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { useToast } from '@/core/ui/Toast'
 import { Notice } from '@/core/ui/fw'
 import { CONDICIONES_IVA } from '@/core/utils/cliente'
+import { AvisoOtraPersonaLoCambio } from '@/features/socios/components/AvisoOtraPersonaLoCambio'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { BLOQUES_DE_EDICION, ElegirQueCambiar, SIN_PERMISO_PARA_EDITAR, faltaCorregir, type BloqueDeEdicion } from '@/features/socios/components/ElegirQueCambiar'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
@@ -72,9 +73,9 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
     : ['contacto', 'direccion', 'fiscales', ...(form.puedeEditarCondiciones || form.puedeCambiarPago ? ['pago' as const] : [])]
   const abierto = bloque && permitidos.includes(bloque) ? bloque : null
 
-  const guardar = async () => {
+  const marcar = async (intento: Promise<PuntoConError | undefined>) => {
     setAfuera(null)
-    const punto = await form.guardar()
+    const punto = await intento
     if (punto && DONDE[punto].bloque !== bloque) setAfuera(punto)
   }
   const todos = () => {
@@ -91,7 +92,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
       cargando={form.cargando}
       errorDeCarga={form.errorDeCarga}
       onReintentar={form.reintentar}
-      onGuardar={bloque && (form.cargando || abierto) ? guardar : undefined}
+      onGuardar={bloque && (form.cargando || abierto) ? () => marcar(form.guardar()) : undefined}
       guardando={form.guardando}
       enPausa={form.enPausa}
       sinConexion={form.sinConexion}
@@ -156,6 +157,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
 
       {afuera ? <Notice tone="peligro">{faltaCorregir(DONDE[afuera].dato, DONDE[afuera].bloque)}</Notice> : null}
       {form.error && !(afuera && form.error === DATOS_INVALIDOS) ? <Notice tone="peligro">{form.error}</Notice> : null}
+      <AvisoOtraPersonaLoCambio campos={form.conflicto} onElegir={elegidos => { void marcar(form.resolver(elegidos)) }} onCerrar={form.cerrarConflicto} />
     </HojaDeEdicion>
   )
 }

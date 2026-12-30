@@ -1,4 +1,4 @@
-import { agruparFranjas, expandirFilas, horaValida, textoHorario, validarFilas, type FilaHorario } from '../horario'
+import { agruparFranjas, expandirFilas, franjasDeFilas, horaValida, textoHorario, validarFilas, type FilaHorario } from '../horario'
 
 const f = (dia: number, desde: string, hasta: string) => ({ dia, desde, hasta })
 const lunesAViernes = (desde: string, hasta: string) => [1, 2, 3, 4, 5].map(d => f(d, desde, hasta))
@@ -32,6 +32,13 @@ describe('expandirFilas', () => {
       [1, 2, 3, 4, 5].flatMap(d => [f(d, '08:00', '12:00'), f(d, '15:00', '19:00')]).concat(f(6, '09:00', '13:00')),
     )
   })
+})
+
+it('franjasDeFilas: una franja por día, con las horas en HH:mm; lo que no es una hora queda como está', () => {
+  expect(franjasDeFilas([{ dias: [1, 2], desde: '8', hasta: 'x' }])).toEqual([
+    { dia: 1, desde: '08:00', hasta: 'x' },
+    { dia: 2, desde: '08:00', hasta: 'x' },
+  ])
 })
 
 describe('textoHorario', () => {

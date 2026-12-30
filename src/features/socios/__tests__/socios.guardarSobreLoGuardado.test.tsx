@@ -66,8 +66,8 @@ describe.each(['cliente', 'proveedor'] as const)('hoja corta de %s: guarda sobre
   const { Hoja, base, ajeno } = TIPOS[tipo]
   const onClose = jest.fn()
 
-  const abrirYCambiarTelefono = async () => {
-    servidor = { ...base }
+  const abrirYCambiarTelefono = async (extra: Registro = {}) => {
+    servidor = { ...base, ...extra }
     qc = crearQueryClient({ retry: false })
     render(<QueryClientProvider client={qc}><Hoja id={base.id as string} paso="contacto" onClose={onClose} /></QueryClientProvider>)
     fireEvent.changeText(await screen.findByLabelText('Teléfono'), '221')
@@ -125,6 +125,18 @@ describe.each(['cliente', 'proveedor'] as const)('hoja corta de %s: guarda sobre
     expect(screen.getByLabelText('Teléfono').props.value).toBe('221')
     await senal(true)
     await waitFor(() => expect(servidor.telefono).toBe('221'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('un horario viejo con franjas pisadas no frena guardar otro dato, y vuelve como estaba', async () => {
+    const pisado = [{ dia: 1, desde: '08:00', hasta: '12:00' }, { dia: 1, desde: '10:00', hasta: '14:00' }]
+    await abrirYCambiarTelefono({ horario: pisado, franjaEntrega: pisado })
+    tocar('Guardar')
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    const cuerpo = put.mock.calls[0]![1] as Registro
+    expect(cuerpo.telefono).toBe('221')
+    expect(cuerpo.horario).toEqual(pisado)
+    if (tipo === 'proveedor') expect(cuerpo.franjaEntrega).toEqual(pisado)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

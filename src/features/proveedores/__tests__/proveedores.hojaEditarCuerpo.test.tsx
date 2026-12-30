@@ -149,6 +149,10 @@ describe('el detalle cambia mientras la hoja está abierta', () => {
     fireEvent.changeText(await screen.findByDisplayValue('1145550000'), '221 555-0000')
     await llega({ ...NUEVO, razonSocial: 'Distribuidora Nueva SA', telefono: '999' })
     fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
+    // El teléfono lo cambiaron los dos: se elige lo escrito y el resto viaja igual.
+    fireEvent.press(await screen.findByRole('radio', { name: 'Lo que cargaste: 221 555-0000' }))
+    expect(put).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     const { localidad: _sin, ...esperado } = { ...ACTUALES, razonSocial: 'Distribuidora Nueva SA', telefono: '221 555-0000' }
     expect(put.mock.calls[0]![1]).toStrictEqual(esperado)

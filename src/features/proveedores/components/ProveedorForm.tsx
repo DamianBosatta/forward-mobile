@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { radii, space, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas'
 import { Button, FormContainer, Notice, TopBar } from '@/core/ui/fw'
+import { AvisoOtraPersonaLoCambio } from '@/features/socios/components/AvisoOtraPersonaLoCambio'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
 import { OpcionesRadio } from '@/features/socios/components/OpcionesRadio'
@@ -31,12 +32,12 @@ export function ProveedorForm({ id }: { id?: string }) {
   const router = useRouter()
   const soltarRef = useRef<() => void>(() => undefined)
   const alGuardar = (nuevoId: string) => { soltarRef.current(); router.replace({ pathname: '/(tabs)/proveedores/[id]', params: { id: nuevoId } }) }
-  const { datos, cambiar, guardar, error, editando, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado } = useProveedorForm(id, alGuardar)
+  const { datos, cambiar, guardar, error, editando, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado, conflicto, resolver, cerrarConflicto } = useProveedorForm(id, alGuardar)
   // Este formulario no edita el email: si el cargado está mal, se dice dónde corregirlo.
   const [emailMal, setEmailMal] = useState(false)
-  const alPresionarGuardar = async () => {
+  const marcar = async (intento: ReturnType<typeof guardar>) => {
     setEmailMal(false)
-    setEmailMal(await guardar() === 'email' && editando)
+    setEmailMal(await intento === 'email' && editando)
   }
   const { soltar } = useCambiosSinGuardar(datos, { listo: !cargando })
   soltarRef.current = soltar
@@ -110,11 +111,12 @@ export function ProveedorForm({ id }: { id?: string }) {
           </ScrollView>
           <PieDeFormulario>
             <FormContainer>
-              <Button label={editando ? 'Guardar cambios' : 'Guardar proveedor'} onPress={() => { void alPresionarGuardar() }} loading={guardando} />
+              <Button label={editando ? 'Guardar cambios' : 'Guardar proveedor'} onPress={() => { void marcar(guardar()) }} loading={guardando} />
             </FormContainer>
           </PieDeFormulario>
         </View>
       )}
+      <AvisoOtraPersonaLoCambio campos={conflicto} onElegir={elegidos => { void marcar(resolver(elegidos)) }} onCerrar={cerrarConflicto} />
     </View>
   )
 }

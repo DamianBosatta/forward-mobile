@@ -52,6 +52,10 @@ export function expandirFilas(filas: readonly FilaHorario[]): FranjaDia[] {
     .sort((a, b) => porDia(a.dia, b.dia) || a.desde.localeCompare(b.desde))
 }
 
+/** Lo editado, como lo espera el servidor: horas en "HH:mm" y una franja por día. */
+export const franjasDeFilas = (filas: readonly FilaHorario[]): FranjaDia[] =>
+  expandirFilas(filas.map(f => ({ ...f, desde: horaValida(f.desde) ?? f.desde, hasta: horaValida(f.hasta) ?? f.hasta })))
+
 const hora = (h: string) => (h.slice(3, 5) === '00' ? h.slice(0, 2) : hhmm(h))
 const rango = (desde: string, hasta: string) => `${hora(desde)} a ${hora(hasta)}`
 
