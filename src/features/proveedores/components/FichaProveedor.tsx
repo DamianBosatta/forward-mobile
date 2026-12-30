@@ -5,11 +5,12 @@ import { Banknote, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lu
 import { space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { Button, Notice, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { Button, Notice, PieFijo, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { usePermissions } from '@/core/auth/RequirePermission'
+import { direccionConLocalidad } from '@/core/utils/cliente'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { Accion } from '@/features/socios/components/PiezasDeFicha'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
@@ -32,6 +33,8 @@ const SOLAPAS: { value: Solapa; label: string }[] = [
   { value: 'compras', label: 'Compras' },
   { value: 'datos', label: 'Datos' },
 ]
+
+const CRECE = { flexGrow: 1, flexShrink: 1 } as const
 
 /**
  * Ficha de un proveedor (maquetas "Clientes y Proveedores en la app"): razón social, dónde está y cómo se le paga;
@@ -93,7 +96,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const solapas = verCuenta ? SOLAPAS : SOLAPAS.filter(o => o.value !== 'cuenta')
   const solapa = elegida && solapas.some(o => o.value === elegida) ? elegida : solapas[0].value
   const { saldoTstAmount: tst, saldoNormalAmount: normal } = proveedor
-  const lugar = [direccion, proveedor.localidad?.trim()].filter(Boolean).join(', ')
+  const lugar = direccionConLocalidad(direccion, proveedor.localidad)
   const seLePaga = condicion
     ? `Se le paga ${proveedor.condicionPago?.tipo === 'Contado' ? 'al contado' : proveedor.condicionPago?.tipo === 'DiaFijoDelMes' ? condicion : `a ${condicion}`}`
     : null
@@ -102,6 +105,8 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   // Mismo permiso que el "+" de la lista de compras (MOD_COMPRAS crear). La compra nueva arranca con este proveedor ya elegido.
   const alComprar = canCreate('MOD_COMPRAS') ? () => router.push({ pathname: '/(tabs)/compras/nueva', params: { proveedor: id } } as never) : null
   const alPagar = puedePagar ? () => router.push({ pathname: '/(tabs)/tesoreria/pagos/pagar', params: { socioId: id } }) : null
+
+  const hayPie = !!alComprar || !!alPagar
 
   const hero = saldoVisible ? (
     <HeroSaldo
@@ -122,7 +127,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   return (
     <View style={{ flex: 1 }}>
       {barraSimple}
-      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }, ladoALado ? null : columna]}>
+      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + (hayPie ? 0 : insetInferior), gap: space[4] }, ladoALado ? null : columna]}>
         <View style={{ gap: space[1] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{proveedor.razonSocial}</Text>
           {lugar ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{lugar}</Text> : null}
@@ -168,12 +173,15 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
         )}
       </ScrollView>
 
-      {alComprar || alPagar ? (
-        // Pie fijo como el de la ficha del cliente, también en el panel de la tablet.
-        <View testID="pie-ficha-proveedor" style={{ flexDirection: 'row', gap: space[2], padding: space[4], backgroundColor: c.bg }}>
-          {alComprar ? <View style={{ flex: 1 }}><Button label="Nueva compra" icon={ShoppingCart} variant="secundario" onPress={alComprar} /></View> : null}
-          {alPagar ? <View style={{ flex: 1 }}><Button label="Pagar" icon={Banknote} onPress={alPagar} /></View> : null}
-        </View>
+      {hayPie ? (
+        // El mismo pie que la ficha del cliente, también en el panel de la tablet.
+        <PieFijo testID="pie-ficha-proveedor" fondo="bg">
+          {/* Crecen desde su propio ancho: "Nueva compra" es más largo que "Pagar" y así entra en un renglón. */}
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            {alComprar ? <View style={CRECE}><Button label="Nueva compra" icon={ShoppingCart} variant="secundario" onPress={alComprar} /></View> : null}
+            {alPagar ? <View style={CRECE}><Button label="Pagar" icon={Banknote} onPress={alPagar} /></View> : null}
+          </View>
+        </PieFijo>
       ) : null}
 
       <SolicitudCambioSheet visible={pidiendoCambio} cliente={proveedor} onCerrar={() => setPidiendoCambio(false)} />

@@ -91,6 +91,29 @@ it('Nuevo proveedor lo ofrece MOD_PROVEEDORES:create', async () => {
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/proveedores/nuevo')
 })
 
+it('en teléfono está la barra de abajo de Clientes, con los accesos de la persona', async () => {
+  conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true, canCreate: true }, { module: 'MOD_CLIENTES', canRead: true }])
+  renderConQuery(<ProveedoresScreen />)
+
+  expect(await screen.findByRole('button', { name: 'Clientes' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Mi día' })).toBeTruthy()
+})
+
+it('en tablet no hay barra de abajo y Nuevo proveedor va arriba', async () => {
+  mockAncho.mockReturnValue(800)
+  renderConQuery(<ProveedoresScreen />)
+
+  expect(await screen.findByRole('button', { name: 'Nuevo proveedor' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Mi día' })).toBeNull()
+})
+
+it('si la dirección ya nombra la localidad, no se repite', async () => {
+  get.mockResolvedValue(pagina([proveedor({ direccion: 'Alem 100, Mar del Plata', localidad: 'Mar del Plata' })], 1))
+  renderConQuery(<ProveedoresScreen />)
+
+  expect(await screen.findByText('Alem 100, Mar del Plata')).toBeTruthy()
+})
+
 it('con solo MOD_CLIENTES:create no hay Nuevo proveedor', async () => {
   conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true }, { module: 'MOD_CLIENTES', canRead: true, canCreate: true }])
   renderConQuery(<ProveedoresScreen />)
@@ -151,11 +174,11 @@ describe('Nueva compra en el menú de la fila (ModProveedores)', () => {
 })
 
 describe.each(['light', 'dark'] as const)('revisión visual de proveedores (%s)', () => {
-  it('MC-8: la lista deja libre el botón flotante al final (96 + inset)', async () => {
+  it('MC-8: nada flota sobre la lista: termina con el aire normal (24), la barra de abajo va aparte', async () => {
     renderConQuery(<ProveedoresScreen />)
     await screen.findByText('Insumos del Sur SA')
     const lista = screen.UNSAFE_getByType(require('@shopify/flash-list').FlashList)
-    expect(lista.props.contentContainerStyle.paddingBottom).toBeGreaterThanOrEqual(96)
+    expect(lista.props.contentContainerStyle.paddingBottom).toBe(24)
   })
 
   it('en teléfono el menú lateral se abre con la hamburguesa', async () => {

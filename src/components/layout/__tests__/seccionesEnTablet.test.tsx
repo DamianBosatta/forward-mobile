@@ -1,5 +1,5 @@
 import React from 'react'
-import { SectionList } from 'react-native'
+import { FlatList } from 'react-native'
 import { screen, userEvent, within } from '@testing-library/react-native'
 import { api } from '@/core/api/client'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
@@ -83,5 +83,5 @@ it('on a tablet the client list reserves no room for a floating button', async (
   renderConQuery(<ClientesScreen />)
   await screen.findByTestId('topbar-accion')
 
-  expect(screen.UNSAFE_getByType(SectionList).props.contentContainerStyle.paddingBottom).toBe(24)
+  expect(screen.UNSAFE_getByType(FlatList).props.contentContainerStyle.paddingBottom).toBe(24)
 })

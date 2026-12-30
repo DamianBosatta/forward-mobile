@@ -1,4 +1,5 @@
 import { formatImporte } from '@/core/ui/fw/formatImporte'
+import { normalizarBusqueda } from './texto'
 
 /**
  * Cómo se nombra a un cliente en mobile (regla del dueño): el cliente se identifica por la
@@ -16,6 +17,14 @@ export const SIN_DIRECCION = 'Sin dirección cargada'
 
 export function direccionDeEntrega(c: ClienteNombrable): string {
   return c.direccion?.trim() || SIN_DIRECCION
+}
+
+/** «Calle, Localidad» en un renglón. Si la dirección ya nombra la localidad (así la devuelve el mapa), no se repite. */
+export function direccionConLocalidad(direccion?: string | null, localidad?: string | null): string {
+  const calle = direccion?.trim() ?? ''
+  const lugar = localidad?.trim() ?? ''
+  const yaLaNombra = calle.split(',').some(parte => normalizarBusqueda(parte.trim()) === normalizarBusqueda(lugar))
+  return [calle, yaLaNombra ? '' : lugar].filter(Boolean).join(', ')
 }
 
 /** "Contacto · Local": el local es el nombre de fantasía o, si no hay, la razón social. */

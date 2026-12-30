@@ -8,6 +8,8 @@ import { TEMAS, conTema } from '@/core/ui/fw/__testing__/tema'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 const mockPush = jest.fn()
+let mockInsetInferior = 0
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: mockInsetInferior }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
 jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
 
@@ -33,6 +35,7 @@ const PERMISOS = [{ module: 'MOD_PROVEEDORES', canRead: true, canUpdate: true },
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockInsetInferior = 0
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   conPermisos(PERMISOS)
   servidor(detalle())
@@ -119,6 +122,23 @@ describe('pie fijo como el de la ficha del cliente', () => {
     await userEvent.press(await screen.findByRole('button', { name: 'Nueva compra' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/compras/nueva', params: { proveedor: 'p1' } })
     expect(screen.getByTestId('pie-ficha-proveedor')).toBeTruthy()
+  })
+
+  it('queda arriba de la barra del sistema y el desplazamiento no la vuelve a sumar', async () => {
+    mockInsetInferior = 34
+    conPermisos([...PERMISOS, { module: 'MOD_COMPRAS', canRead: true, canCreate: true }])
+    renderConQuery(<FichaProveedor id="p1" />)
+
+    expect(estilo(await screen.findByTestId('pie-ficha-proveedor-contenido')).paddingBottom).toBe(16 + 34)
+    expect(StyleSheet.flatten(screen.getByTestId('ficha-scroll').props.contentContainerStyle).paddingBottom).toBe(16)
+  })
+
+  it('sin pie, el desplazamiento deja lugar para la barra del sistema', async () => {
+    mockInsetInferior = 34
+    renderConQuery(<FichaProveedor id="p1" />)
+
+    expect(StyleSheet.flatten((await screen.findByTestId('ficha-scroll')).props.contentContainerStyle).paddingBottom).toBe(16 + 34)
+    expect(screen.queryByTestId('pie-ficha-proveedor')).toBeNull()
   })
 })
 

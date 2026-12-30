@@ -5,7 +5,7 @@ import { formatearCuit } from '@/libs/reglas/cuit'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
-import { inicialesDeDireccion } from '@/core/utils/cliente'
+import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
 import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 import { etiquetaDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
@@ -24,7 +24,7 @@ const sinAccion = () => {}
 
 /** Segunda línea en la pantalla Proveedores, repetida como subtítulo de los tres puntos. */
 export function lineaDeProveedor(proveedor: SocioListDto): string {
-  const lugar = [proveedor.direccion?.trim(), proveedor.localidad?.trim()].filter(Boolean).join(', ')
+  const lugar = direccionConLocalidad(proveedor.direccion, proveedor.localidad)
   return lugar || (proveedor.telefono?.trim() ? 'Sin dirección' : 'Sin dirección ni teléfono')
 }
 

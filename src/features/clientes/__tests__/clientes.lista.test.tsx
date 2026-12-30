@@ -1,6 +1,5 @@
 import { radii, space } from '@/libs/theme'
 import React from 'react'
-import { ALTO_FAB } from '@/core/ui/fw/espacioDelFab'
 import { FlatList, Linking, StyleSheet } from 'react-native'
 import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import ClientesScreen from '../../../../app/(tabs)/socios/index'
@@ -301,7 +300,7 @@ describe('lista de clientes como el diseño (D6c)', () => {
     expect(screen.getAllByRole('button', { name: 'Nuevo cliente' })).toHaveLength(1)
     expect(within(screen.getByTestId('barra-centro')).getByRole('button', { name: 'Nuevo cliente' })).toBeTruthy()
     const lista = screen.UNSAFE_getByType(FlatList)
-    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBeLessThan(ALTO_FAB + 24)
+    expect(StyleSheet.flatten(lista.props.contentContainerStyle).paddingBottom).toBe(space[6])
   })
 
   it('en tablet "Nuevo cliente" va en la barra de arriba, al lado del título, y la lista no reserva lugar para una pastilla flotante (S10)', async () => {

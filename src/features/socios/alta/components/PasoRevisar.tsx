@@ -6,9 +6,8 @@ import { formatearTelefono } from '@/libs/reglas/telefono'
 import { Notice } from '@/core/ui/fw'
 import { expandirFilas, horaValida, textoHorario } from '@/core/utils/horario'
 import { AVISO_ALTA } from '@/features/clientes/components/ClienteForm'
-import { TIPOS_PAGO } from '@/core/utils/cliente'
 import { condicionBreve } from '@/features/proveedores/lib/proveedor'
-import { condicionPagoParaEnviar } from '@/core/utils/cliente'
+import { condicionPagoParaEnviar, direccionConLocalidad, TIPOS_PAGO } from '@/core/utils/cliente'
 import { textoDeIva, type PasoDelAlta } from '../lib/alta'
 import type { useAltaDeSocio } from '../hooks/useAltaDeSocio'
 
@@ -60,7 +59,7 @@ export function PasoRevisar({ alta }: { alta: Alta }) {
       <View style={{ gap: space[4] }}>
         {quien}
         <Tarjeta titulo="Contacto y dirección" paso="contacto" alta={alta}>
-          <Fila etiqueta="Dirección" valor={[datos.direccion.trim(), datos.localidad.trim()].filter(Boolean).join(', ')} />
+          <Fila etiqueta="Dirección" valor={direccionConLocalidad(datos.direccion, datos.localidad)} />
           <Fila etiqueta="Contacto" valor={datos.nombreContacto} />
           <Fila etiqueta="Teléfono" valor={formatearTelefono(datos.telefono) ?? datos.telefono} />
           <Fila etiqueta="Email" valor={datos.email} />
@@ -73,7 +72,7 @@ export function PasoRevisar({ alta }: { alta: Alta }) {
     <View style={{ gap: space[4] }}>
       {quien}
       <Tarjeta titulo="Dónde entregamos" paso="entrega" alta={alta}>
-        <Fila etiqueta="Dirección" valor={[datos.direccion.trim(), datos.localidad.trim()].filter(Boolean).join(', ')} />
+        <Fila etiqueta="Dirección" valor={direccionConLocalidad(datos.direccion, datos.localidad)} />
         <Fila etiqueta="Local" valor={datos.nombreFantasia} />
         <Fila etiqueta="Horario" valor={horarioEnTexto(datos.horario)} />
       </Tarjeta>
