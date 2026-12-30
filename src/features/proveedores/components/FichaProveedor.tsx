@@ -1,54 +1,57 @@
 import React, { useState } from 'react'
-import { formatearCuit } from '@/libs/reglas/cuit'
-import { formatearTelefono } from '@/libs/reglas/telefono'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { ChevronRight, FilePen, MapPin, MessageCircle, Pencil, Phone, Plus } from 'lucide-react-native'
-import { importe, space, typeScale, useColors } from '@/libs/theme'
+import { Banknote, MapPin, MessageCircle, Pencil, Phone, ShoppingCart } from 'lucide-react-native'
+import { space, typeScale, useColors } from '@/libs/theme'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { Button, Notice, Segmented, StatusChip, TopBar, chipForEstado, formatImporte, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
+import { Button, Notice, Segmented, TopBar, useColumnaDeFormulario, useInsetInferior } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
+import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
-import { puedePedirCambio } from '@/features/socios/lib/camposSensibles'
-import { Accion, Dato, Seccion, TituloDeSeccion } from '@/features/socios/components/PiezasDeFicha'
+import { Accion } from '@/features/socios/components/PiezasDeFicha'
+import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import { SolicitudCambioSheet } from '@/features/clientes/components/SolicitudCambio'
 import { HeroSaldo } from '@/features/clientes/components/SaldoDelCliente'
-import { Esqueletos, FICHA_CARGANDO, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
+import { Esqueletos, FICHA_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { urlLlamar, urlWhatsApp } from '@/features/clientes/lib/contacto'
-import { numeroDeCompra } from '@/features/compras/lib/numero'
-import { diaDeCompraTexto } from '@/features/compras/lib/fecha'
+import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
 import { useComprasDelProveedor } from '../hooks/useProveedores'
-import { AVISO_FALTAN_DATOS, condicionBreve, horariosDeEntrega, etiquetaDeSaldoDelProveedor } from '../lib/proveedor'
+import { AVISO_FALTAN_DATOS, condicionBreve } from '../lib/proveedor'
+import { ComprasDelProveedor } from './ComprasDelProveedor'
+import { CuentaDelProveedor, heroDeProveedor } from './CuentaDelProveedor'
+import { DatosDelProveedor } from './DatosDelProveedor'
+import { HojaEditarProveedor } from './HojaEditarProveedor'
 
-type Solapa = 'compras' | 'condiciones' | 'datos'
+type Solapa = 'cuenta' | 'compras' | 'datos'
 
 const SOLAPAS: { value: Solapa; label: string }[] = [
+  { value: 'cuenta', label: 'Cuenta' },
   { value: 'compras', label: 'Compras' },
-  { value: 'condiciones', label: 'Condiciones' },
   { value: 'datos', label: 'Datos' },
 ]
 
 /**
- * Ficha de un proveedor (láminas proveedores-ficha y Tablet · Proveedores) con el estilo de la ficha del cliente
- * (propuesta "Clientes como venta", frames 5 a 12): razón social, CUIT y cómo se le paga; acciones sin borde; lo que
- * se le debe en el hero de saldo; tres solapas (Compras, Condiciones, Datos) y "Nueva compra" en el pie fijo.
- * Lo que la web decidió se respeta: Editar con MOD_PROVEEDORES:update, razón social y CUIT solo por administrador
- * (los demás piden el cambio) y el saldo solo con MOD_CC:read.
+ * Ficha de un proveedor (maquetas "Clientes y Proveedores en la app"): razón social, dónde está y cómo se le paga;
+ * acciones; lo que se le debe; solapas Cuenta, Compras y Datos; y "Nueva compra" y "Pagar" en el pie fijo. Desde 900
+ * de ancho, Cuenta y Datos van lado a lado y Compras debajo. Qué se ve lo decide el servidor (`puedeVerSaldo`,
+ * `puedeVerCuentaCorriente`, `puedeEditar`) más los permisos de la persona; lo que no se puede ver no se pide.
  *
- * `conBarra`: en teléfono la ficha pone su propia barra (razón social, CUIT y lápiz de editar); en el panel de la
- * tablet la barra es la de la lista y Editar va entre las acciones.
+ * `conBarra`: en teléfono la ficha pone su propia barra; en el panel de la tablet la barra es la de la lista.
  */
 export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?: boolean }) {
   const insetInferior = useInsetInferior()
   const columna = useColumnaDeFormulario()
+  const { isTabletLandscape } = useResponsive()
   const c = useColors()
   const router = useRouter()
   const { canUpdate, canRead, canCreate } = usePermissions()
+  const puedePagar = usePuedeCobrar()
   const [pidiendoCambio, setPidiendoCambio] = useState(false)
-  const [solapa, setSolapa] = useState<Solapa>('compras')
+  const [paso, setPaso] = useState<PasoDeEdicion | null>(null)
+  const [elegida, setSolapa] = useState<Solapa | null>(null)
   const esAdmin = useAuthStore(s => s.isAdmin())
   const socio = useSocio(id)
   const { data: proveedor, isLoading, error } = socio
@@ -78,162 +81,102 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
 
   // Una sola marca para toda la ficha, con la hora de lo más viejo que se está mostrando.
   const guardadoA = guardadoMasViejo(socio, compras)
-  const comprasGuardadas = conservaLoGuardado(compras.error, !!compras.data)
   const telefono = proveedor.telefono?.trim()
   const whatsapp = urlWhatsApp(telefono)
+  const direccion = proveedor.direccion?.trim()
   const puedeEditar = proveedor.puedeEditar && canUpdate('MOD_PROVEEDORES')
   const condicion = condicionBreve(proveedor.condicionPago)
   const faltan = proveedor.condicionesDeCompraFaltantes?.length > 0 || !condicion
-  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
-  const cuit = proveedor.cuit?.trim() ? `CUIT ${formatearCuit(proveedor.cuit.trim())}` : null
-  const subtitulo = [cuit, condicion ? `paga a ${condicion}` : null].filter(Boolean).join(' · ')
-  const ultimas = compras.data?.items ?? []
-  const horarios = horariosDeEntrega(proveedor)
+  const saldoVisible = proveedor.puedeVerSaldo && canRead('MOD_CC')
+  const verCuenta = !!proveedor.puedeVerCuentaCorriente
+  const ladoALado = verCuenta && isTabletLandscape
+  const solapas = verCuenta ? SOLAPAS : SOLAPAS.filter(o => o.value !== 'cuenta')
+  const solapa = elegida && solapas.some(o => o.value === elegida) ? elegida : solapas[0].value
+  const { saldoTstAmount: tst, saldoNormalAmount: normal } = proveedor
+  const lugar = [direccion, proveedor.localidad?.trim()].filter(Boolean).join(', ')
+  const seLePaga = condicion
+    ? `Se le paga ${proveedor.condicionPago?.tipo === 'Contado' ? 'al contado' : proveedor.condicionPago?.tipo === 'DiaFijoDelMes' ? condicion : `a ${condicion}`}`
+    : null
+  const contacto = proveedor.nombreContacto?.trim()
+  const detalle = [contacto ? `Contacto: ${contacto}` : null, seLePaga].filter(Boolean).join(' · ')
   // Mismo permiso que el "+" de la lista de compras (MOD_COMPRAS crear). La compra nueva arranca con este proveedor ya elegido.
   const alComprar = canCreate('MOD_COMPRAS') ? () => router.push({ pathname: '/(tabs)/compras/nueva', params: { proveedor: id } } as never) : null
-  const alEditar = () => router.push({ pathname: '/(tabs)/proveedores/nuevo', params: { id } })
+  const alPagar = puedePagar ? () => router.push({ pathname: '/(tabs)/tesoreria/pagos/pagar', params: { socioId: id } }) : null
+
+  const hero = saldoVisible ? (
+    <HeroSaldo
+      {...heroDeProveedor(proveedor.saldoAmount)}
+      vencido={null}
+      tope={null}
+      disponible={null}
+      desglose={typeof tst === 'number' && typeof normal === 'number' ? { tst, normal } : undefined}
+    />
+  ) : null
+  const cuenta = verCuenta ? (
+    <CuentaDelProveedor id={id} razonSocial={proveedor.razonSocial} cuentaId={proveedor.cuentaId} cuentaNormalId={proveedor.cuentaNormalId} />
+  ) : null
+  const datos = (
+    <DatosDelProveedor proveedor={proveedor} puedeEditar={puedeEditar} esAdmin={esAdmin} onEditar={setPaso} onPedirCambio={() => setPidiendoCambio(true)} />
+  )
 
   return (
     <View style={{ flex: 1 }}>
-      {conBarra ? (
-        <TopBar
-          lineasMultiples
-          title={proveedor.razonSocial}
-          subtitle={cuit ?? undefined}
-          leading={{ kind: 'atras', onPress: () => router.back() }}
-          actions={puedeEditar ? [{ icon: Pencil, accessibilityLabel: 'Editar', onPress: alEditar }] : []}
-        />
-      ) : null}
-      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }, columna]}>
-        {!conBarra ? (
-          <View style={{ gap: space[1] }}>
-            <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{proveedor.razonSocial}</Text>
-            {subtitulo ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{subtitulo}</Text> : null}
-          </View>
-        ) : null}
+      {barraSimple}
+      <ScrollView testID="ficha-scroll" contentContainerStyle={[{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }, ladoALado ? null : columna]}>
+        <View style={{ gap: space[1] }}>
+          <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{proveedor.razonSocial}</Text>
+          {lugar ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{lugar}</Text> : null}
+          {detalle ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{detalle}</Text> : null}
+        </View>
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
           {whatsapp ? <Accion icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
-          {proveedor.direccion?.trim() ? (
-            <Accion
-              icono={MapPin}
-              label="Cómo llegar"
-              onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(proveedor.direccion)}`)}
-            />
+          {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
+          {direccion ? (
+            <Accion icono={MapPin} label="Cómo llegar" onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`)} />
           ) : null}
-          {!conBarra && puedeEditar ? <Accion icono={Pencil} label="Editar" onPress={alEditar} /> : null}
+          {puedeEditar ? <Accion icono={Pencil} label="Editar" onPress={() => setPaso('elegir')} /> : null}
         </View>
 
-        {faltan ? <Notice tone="info">{AVISO_FALTAN_DATOS}</Notice> : null}
+        {!faltan ? null : puedeEditar ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={AVISO_FALTAN_DATOS} onPress={() => setPaso('pago')} android_ripple={{ color: c.border }}>
+            <Notice tone="info">{AVISO_FALTAN_DATOS}</Notice>
+          </Pressable>
+        ) : <Notice tone="info">{AVISO_FALTAN_DATOS}</Notice>}
 
-        {saldo ? (
-          // TODO API: "N facturas sin pagar · la más vieja vence dd/mm" (hoy el servidor no manda la factura más vieja).
-          <HeroSaldo
-            saldo={saldo.monto}
-            vencido={null}
-            tope={null}
-            disponible={null}
-            etiqueta={saldo.etiqueta}
-            accessibilityLabel={`${saldo.etiqueta} ${formatImporte(saldo.monto)}`}
-          />
-        ) : null}
-
-        <Segmented options={SOLAPAS} value={solapa} onChange={setSolapa} accessibilityLabel="Secciones de la ficha" />
-
-        {solapa === 'compras' ? (
-          <View style={{ gap: space[3] }}>
-            <TituloDeSeccion>Compras recientes</TituloDeSeccion>
-            {compras.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-            {compras.error && !comprasGuardadas ? <Notice tone="peligro">{mensajeDelServidor(compras.error, 'No se pudieron cargar las compras.')}</Notice> : null}
-            {!compras.isLoading && (!compras.error || comprasGuardadas) && ultimas.length === 0 ? (
-              <Seccion>
-                <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no se le compró nada.</Text>
-              </Seccion>
-            ) : null}
-            {ultimas.length > 0 ? (
-              <Seccion testID="lista-compras-recientes" sinRelleno>
-                {ultimas.map((k, i) => {
-                  const chip = chipForEstado('compra', k.estado)
-                  return (
-                    <Pressable
-                      key={k.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Compra ${numeroDeCompra(k)}, ${formatImporte(k.totalAmount)}`}
-                      onPress={() => router.push({ pathname: '/(tabs)/compras/[id]', params: { id: k.id } })}
-                      android_ripple={{ color: c.surface2 }}
-                      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingLeft: space[4], paddingRight: space[3], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.surface2 }}
-                    >
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{`Compra ${numeroDeCompra(k)}`}</Text>
-                        <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{diaDeCompraTexto(k.fecha)}</Text>
-                      </View>
-                      <View style={{ alignItems: 'flex-end', gap: space[1] }}>
-                        <Text style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(k.totalAmount)}</Text>
-                        {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
-                      </View>
-                      <ChevronRight testID="compra-chevron" size={20} color={c.textSecondary} />
-                    </Pressable>
-                  )
-                })}
-              </Seccion>
-            ) : null}
-          </View>
-        ) : null}
-
-        {solapa === 'condiciones' ? (
-          <Seccion titulo="Condiciones de compra">
-            <Fila etiqueta="Plazo de pago" valor={condicion ?? 'Sin cargar'} />
-            <View style={{ borderTopWidth: 1, borderTopColor: c.surface2, paddingTop: space[3], gap: space[2] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
-                <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Horarios de entrega</Text>
-                {/* El chip desaparece cuando el dato es real (D10). */}
-                {horarios.confirmados ? null : <StatusChip estado="pendiente" label="A confirmar" />}
+        {ladoALado ? (
+          <>
+            <View testID="ficha-columnas" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] }}>
+              <View style={{ flex: 1, minWidth: 280, gap: space[4] }}>
+                {hero}
+                {cuenta}
               </View>
-              {horarios.tramos.map(t => <Fila key={t.dias} etiqueta={t.dias} valor={t.horario} />)}
-              {horarios.tramos.length === 0 ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no hay horarios cargados.</Text> : null}
+              <View style={{ flex: 1, minWidth: 280 }}>{datos}</View>
             </View>
-          </Seccion>
-        ) : null}
-
-        {solapa === 'datos' ? (
-          <Seccion>
-            <Dato etiquetaChica etiqueta="Razón social" valor={proveedor.razonSocial} />
-            <Dato etiquetaChica etiqueta="CUIT" valor={formatearCuit(proveedor.cuit)} />
-            <Dato etiquetaChica etiqueta="Condición frente al IVA" valor={proveedor.condicionIva} />
-            <Dato etiquetaChica etiqueta="Condición de pago" valor={condicion ? `Paga a ${condicion}` : null} />
-            <Dato etiquetaChica etiqueta="Teléfono" valor={formatearTelefono(proveedor.telefono) ?? proveedor.telefono} />
-            <Dato etiquetaChica etiqueta="Email" valor={proveedor.email} />
-            <Dato etiquetaChica etiqueta="Contacto" valor={proveedor.nombreContacto} />
-            <Dato etiquetaChica etiqueta="Dirección" valor={proveedor.direccion} />
-            <Dato etiquetaChica etiqueta="Localidad" valor={proveedor.localidad} />
-            {/* La razón social y el CUIT solo los cambia un administrador (regla de la web); el resto los pide. */}
-            {puedePedirCambio(esAdmin, puedeEditar) ? (
-              <Button label="Pedir cambio" variant="secundario" icon={FilePen} onPress={() => setPidiendoCambio(true)} />
-            ) : null}
-          </Seccion>
-        ) : null}
+            <ComprasDelProveedor compras={compras} />
+          </>
+        ) : (
+          <>
+            {hero}
+            <Segmented options={solapas} value={solapa} onChange={setSolapa} accessibilityLabel="Secciones de la ficha" />
+            {solapa === 'cuenta' ? cuenta : null}
+            {solapa === 'compras' ? <ComprasDelProveedor compras={compras} /> : null}
+            {solapa === 'datos' ? datos : null}
+          </>
+        )}
       </ScrollView>
 
-      {alComprar ? (
+      {alComprar || alPagar ? (
         // Pie fijo como el de la ficha del cliente, también en el panel de la tablet.
-        <View testID="pie-ficha-proveedor" style={{ padding: space[4], backgroundColor: c.bg }}>
-          <Button label="Nueva compra" icon={Plus} onPress={alComprar} />
+        <View testID="pie-ficha-proveedor" style={{ flexDirection: 'row', gap: space[2], padding: space[4], backgroundColor: c.bg }}>
+          {alComprar ? <View style={{ flex: 1 }}><Button label="Nueva compra" icon={ShoppingCart} variant="secundario" onPress={alComprar} /></View> : null}
+          {alPagar ? <View style={{ flex: 1 }}><Button label="Pagar" icon={Banknote} onPress={alPagar} /></View> : null}
         </View>
       ) : null}
 
       <SolicitudCambioSheet visible={pidiendoCambio} cliente={proveedor} onCerrar={() => setPidiendoCambio(false)} />
-    </View>
-  )
-}
-
-function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  const c = useColors()
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-      <Text style={{ ...typeScale.cuerpo, color: c.text }}>{etiqueta}</Text>
-      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{valor}</Text>
+      <HojaEditarProveedor id={id} paso={paso} onClose={() => setPaso(null)} />
     </View>
   )
 }

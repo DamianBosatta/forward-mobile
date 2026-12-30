@@ -25,7 +25,7 @@ export function nombreDelArchivo(razonSocial: string, formato: FormatoEstadoDeCu
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-  return `estado-cuenta-${slug || 'cliente'}-${diaArgentina(ahoraMs)}.${formato === 'Pdf' ? 'pdf' : 'xlsx'}`
+  return `estado-cuenta-${slug || 'socio'}-${diaArgentina(ahoraMs)}.${formato === 'Pdf' ? 'pdf' : 'xlsx'}`
 }
 
 interface Props {
@@ -35,7 +35,7 @@ interface Props {
 }
 
 /**
- * Hoja "Estado de cuenta" (S2): el archivo de las dos cuentas del cliente, con lo que debe y lo que pagó, en PDF o
+ * Hoja "Estado de cuenta" (S2): el archivo de las dos cuentas del cliente o proveedor, con sus deudas y sus pagos, en PDF o
  * Excel y, si se quiere, de un período. Se descarga con la sesión y se abre el panel de compartir del sistema
  * (WhatsApp, mail…). Quien la ofrece ya chequeó el permiso del export y que el servidor deja ver esa cuenta.
  */
@@ -73,7 +73,7 @@ export function HojaEstadoDeCuenta({ socio, onClose }: Props) {
         <Text accessibilityRole="header" style={[typeScale.titulo, { color: c.text }]}>Estado de cuenta</Text>
         {socio ? <Text style={[typeScale.cuerpo, { color: c.textSecondary }]}>{socio.razonSocial}</Text> : null}
       </View>
-      <Text style={ayuda}>Lo que debe y lo que pagó, de sus dos cuentas, para mandárselo al cliente.</Text>
+      <Text style={ayuda}>Las deudas y los pagos de sus dos cuentas, para mandárselo.</Text>
 
       <View style={{ gap: space[2] }}>
         <Text style={titulo}>Formato</Text>

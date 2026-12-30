@@ -7,6 +7,7 @@ import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 // P17 A / MC-35: en tablet la ficha del proveedor va en una columna de FORM_MAX_WIDTH; el teléfono no cambia.
+// S8: desde 900, Cuenta y Datos van lado a lado, sin solapas, y Compras debajo.
 
 let mockAncho = 390
 jest.mock('@/libs/useResponsive', () => ({ useResponsive: () => ({ width: mockAncho, isTablet: mockAncho >= 600, isTabletLandscape: mockAncho >= 900 }) }))
@@ -25,12 +26,24 @@ beforeEach(() => {
 })
 
 describe('Ficha de proveedor: ancho', () => {
-  it('en tablet va en una columna centrada de FORM_MAX_WIDTH (640)', async () => {
-    mockAncho = 1194
+  it('en tablet vertical va en una columna centrada de FORM_MAX_WIDTH (640), con solapas', async () => {
+    mockAncho = 800
     renderConQuery(<FichaProveedor id="p1" />)
     await screen.findByRole('header', { name: 'Insumos del Sur SA' })
     expect(contenido().maxWidth).toBe(FORM_MAX_WIDTH)
     expect(contenido().alignSelf).toBe('center')
+    expect(screen.getByRole('radio', { name: 'Cuenta' })).toBeTruthy()
+  })
+
+  it('desde 900, Cuenta y Datos van lado a lado sin solapas y Compras debajo', async () => {
+    mockAncho = 1194
+    renderConQuery(<FichaProveedor id="p1" />)
+    await screen.findByRole('header', { name: 'Insumos del Sur SA' })
+    expect(contenido().maxWidth).toBeUndefined()
+    expect(screen.queryByRole('radio', { name: 'Datos' })).toBeNull()
+    expect(screen.getByTestId('ficha-columnas')).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Contacto' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Compras recientes' })).toBeTruthy()
   })
 
   it('en teléfono no cambia: sin ancho máximo', async () => {
