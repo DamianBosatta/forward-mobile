@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCreateSocio, useSocio, useUpdateSocio } from '@/libs/api-client/socios'
+import type { SocioDetailDto } from '@/libs/api-client/types'
 import { cuitEsValido } from '@/libs/reglas'
 import { EmailDeSocioSchema } from '@/libs/validations/generated/reglas'
 import { esError } from '@/core/api/errores'
@@ -7,8 +8,11 @@ import { expandirFilas, horaValida, validarFilas, type FilaHorario } from '@/cor
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { sensiblesBloqueados } from '@/features/socios/lib/camposSensibles'
+import { conLoNoTocado } from '@/features/socios/lib/loNoTocado'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { ERROR_CUIT_REQUERIDO, ERROR_EMAIL } from '@/features/clientes/lib/validarCliente'
 import { condicionPagoParaEnviar, type TipoCondicionPago } from '@/core/utils/cliente'
+import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import { condicionesDeCompraFaltantesDeAlta, CUIT_INVALIDO, DIA_DEL_MES_FALTANTE, PLAZO_FALTANTE, RAZON_SOCIAL_CORTA } from '../lib/proveedor'
 
 export interface DatosProveedor {
@@ -19,7 +23,7 @@ export interface DatosProveedor {
   tipoPago: TipoCondicionPago
   /** Días o día del mes, según el tipo de condición. */
   plazo: string
-  /** Solo en el alta (en la edición esto se devuelve como está). */
+  /** Alta y hoja por bloque (el formulario completo de edición devuelve estos cuatro como están). */
   direccion: string
   localidad: string
   nombreContacto: string
@@ -57,16 +61,39 @@ function erroresDe(d: DatosProveedor, bloqueo: { razonSocial: boolean; cuit: boo
 const ORDEN: readonly PuntoConErrorProveedor[] = ['razonSocial', 'cuit', 'pago', 'email', 'franja']
 const primero = (e: ErroresDelProveedor) => ORDEN.find(k => e[k])
 
+/** El formulario tal como se llena con lo guardado; dirección, localidad, contacto y email solo en las hojas. */
+function datosDelServidor(actual: NonNullable<ReturnType<typeof useSocio>['data']>, porBloque: boolean): DatosProveedor {
+  const cp = actual.condicionPago
+  return {
+    ...VACIO,
+    razonSocial: actual.razonSocial ?? '',
+    cuit: actual.cuit ?? '',
+    condicionIva: actual.condicionIva ?? '',
+    telefono: actual.telefono ?? '',
+    tipoPago: cp?.tipo ?? 'Contado',
+    plazo: String((cp?.tipo === 'DiaFijoDelMes' ? cp.diaDelMes : cp?.dias) ?? ''),
+    ...(porBloque ? {
+      direccion: actual.direccion ?? '',
+      localidad: actual.localidad ?? '',
+      nombreContacto: actual.nombreContacto ?? '',
+      email: actual.email ?? '',
+    } : {}),
+  }
+}
+
 /**
  * Alta y edición de un proveedor. Mismo endpoint que la web (`/socios-comerciales`, `tipoRaw: 1`) y
  * la misma regla de campos sensibles. La condición de pago viaja siempre (la web la exige a todo
- * proveedor). Lo que esta pantalla no edita (dirección, contacto, email, horario, franja de entrega)
- * se devuelve como está: el servidor pisa con lo que llegue.
+ * proveedor). Lo que el formulario completo no edita (dirección, contacto, email, horario, franja de entrega)
+ * se devuelve como está: el servidor pisa con lo que llegue. Las hojas por bloque (`bloque`) sí cambian
+ * dirección, localidad, contacto y email.
  */
-export function useProveedorForm(id: string | undefined, alGuardar: (id: string, faltantes?: string[]) => void) {
+export function useProveedorForm(id: string | undefined, alGuardar: (id: string, faltantes?: string[]) => void, { bloque, alFallar }: { bloque?: PasoDeEdicion; alFallar?: (mensaje: string) => void } = {}) {
   const editando = !!id
+  // Con `bloque` edita una hoja corta: llena y deja cambiar también dirección, localidad, contacto y email.
+  const porBloque = editando && bloque !== undefined
   const esAdmin = useAuthStore(s => s.isAdmin())
-  const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch } = useSocio(id ?? '', { fresco: true })
+  const { data: actual, isFetchedAfterMount, isSuccess, error: errorDeCarga, refetch, fetchStatus } = useSocio(id ?? '', { fresco: true })
   const crear = useCreateSocio()
   const actualizar = useUpdateSocio()
   const [datos, setDatos] = useState<DatosProveedor>(VACIO)
@@ -75,62 +102,84 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
   // Se llena UNA vez por proveedor, con el detalle traído al abrir: un refetch posterior no pisa lo tipeado.
   const llenadoDe = useRef<string | null>(null)
   const [cargado, setCargado] = useState(false)
+  // El formulario tal como se llenó: contra esto se decide qué tocó la persona.
+  const cargados = useRef<DatosProveedor>(VACIO)
 
   useEffect(() => {
     if (!editando || !actual || !isFetchedAfterMount || !isSuccess || llenadoDe.current === id) return
     llenadoDe.current = id ?? null
-    const cp = actual.condicionPago
-    setDatos({
-      ...VACIO,
-      razonSocial: actual.razonSocial ?? '',
-      cuit: actual.cuit ?? '',
-      condicionIva: actual.condicionIva ?? '',
-      telefono: actual.telefono ?? '',
-      tipoPago: cp?.tipo ?? 'Contado',
-      plazo: String((cp?.tipo === 'DiaFijoDelMes' ? cp.diaDelMes : cp?.dias) ?? ''),
-    })
+    cargados.current = datosDelServidor(actual, porBloque)
+    setDatos(cargados.current)
     setCargado(true)
-  }, [editando, actual, isFetchedAfterMount, isSuccess, id])
+  }, [editando, porBloque, actual, isFetchedAfterMount, isSuccess, id])
 
-  const cambiar = <K extends keyof DatosProveedor>(campo: K, valor: DatosProveedor[K]) =>
-    setDatos(d => ({ ...d, [campo]: valor }))
+  // Con el guardado en curso o esperando señal no se cambia nada: ese cambio no viajaría y se perdería sin aviso.
+  const cambiar = <K extends keyof DatosProveedor>(campo: K, valor: DatosProveedor[K]) => {
+    if (!actualizar.isPending) setDatos(d => ({ ...d, [campo]: valor }))
+  }
 
   const bloqueo = sensiblesBloqueados(esAdmin, editando, actual)
+
+  /** En una hoja por bloque: lo que la persona cambió respecto de lo cargado. */
+  const tocado = (campo: 'direccion' | 'localidad' | 'nombreContacto' | 'email') => porBloque && datos[campo] !== cargados.current[campo]
+  /** Al editar, el servidor pisa con lo que llegue: lo no tocado vuelve tal cual está guardado. */
+  const alEditar = (campo: 'direccion' | 'nombreContacto' | 'email', guardado: SocioDetailDto | undefined) => (tocado(campo) ? datos[campo].trim() : guardado?.[campo] ?? '')
 
   const guardar = async (): Promise<PuntoConErrorProveedor | undefined> => {
     if (editando && !cargado) return
     setError(null)
-    const errores = erroresDe(datos, bloqueo, !editando)
+    // Lo que se manda: lo tocado, y para el resto lo guardado en ese momento. Tipo y plazo son una sola condición.
+    const conLoGuardado = (guardado: SocioDetailDto | undefined): DatosProveedor => {
+      if (!editando || !guardado) return datos
+      const d = conLoNoTocado(cargados.current, datos, datosDelServidor(guardado, porBloque))
+      const cambioDePago = datos.tipoPago !== cargados.current.tipoPago || datos.plazo !== cargados.current.plazo
+      return cambioDePago ? { ...d, tipoPago: datos.tipoPago, plazo: datos.plazo } : d
+    }
+    // Se valida con lo último que se conoce; el pedido se arma recién al mandarlo.
+    const errores = erroresDe(conLoGuardado(actual), bloqueo, !editando)
+    // El servidor rechaza cualquier guardado con un email mal escrito, también el que ya estaba cargado.
+    const email = (editando ? alEditar('email', actual) : datos.email).trim()
+    if (email && !EmailDeSocioSchema.safeParse(email).success) errores.email = ERROR_EMAIL
     const punto = primero(errores)
     if (punto) { setError(errores[punto]!); return punto }
     const franjas = expandirFilas(datos.franja.map(f => ({ ...f, desde: horaValida(f.desde)!, hasta: horaValida(f.hasta)! })))
-    const comun = {
-      razonSocial: datos.razonSocial.trim(),
-      cuit: datos.cuit.trim(),
-      condicionIva: datos.condicionIva,
-      telefono: datos.telefono.trim(),
-      condicionPago: condicionPagoParaEnviar(datos.tipoPago, datos.plazo),
-      direccion: editando ? actual?.direccion ?? '' : datos.direccion.trim(),
-      nombreFantasia: actual?.nombreFantasia ?? '',
-      nombreContacto: editando ? actual?.nombreContacto ?? '' : datos.nombreContacto.trim(),
-      email: editando ? actual?.email ?? '' : datos.email.trim(),
-      ...(editando ? {} : { localidad: datos.localidad.trim() }),
-      horario: actual?.horario,
-      franjaEntrega: editando ? actual?.franjaEntrega : franjas.length > 0 ? franjas : undefined,
+    const pedido = (guardado: SocioDetailDto | undefined) => {
+      const d = conLoGuardado(guardado)
+      return {
+        razonSocial: d.razonSocial.trim(),
+        cuit: d.cuit.trim(),
+        condicionIva: d.condicionIva,
+        telefono: d.telefono.trim(),
+        // Fuera de la hoja de pago, un proveedor sin condición cargada no recibe "Contado" sin que nadie lo elija.
+        ...(porBloque && bloque !== 'pago' && !guardado?.condicionPago ? {} : { condicionPago: condicionPagoParaEnviar(d.tipoPago, d.plazo) }),
+        direccion: editando ? alEditar('direccion', guardado) : datos.direccion.trim(),
+        nombreFantasia: guardado?.nombreFantasia ?? '',
+        nombreContacto: editando ? alEditar('nombreContacto', guardado) : datos.nombreContacto.trim(),
+        email: editando ? alEditar('email', guardado) : datos.email.trim(),
+        // Al editar, la localidad ausente es "no tocar" en el servidor.
+        ...(editando && !tocado('localidad') ? {} : { localidad: datos.localidad.trim() }),
+        horario: guardado?.horario,
+        franjaEntrega: editando ? guardado?.franjaEntrega : franjas.length > 0 ? franjas : undefined,
+      }
     }
     try {
       if (editando && id) {
-        await actualizar.mutateAsync({ ...comun, id })
+        await actualizar.mutateAsync({ id, armar: pedido })
         alGuardar(id)
       } else {
+        const comun = pedido(undefined)
         const nuevoId = await crear.mutateAsync({ ...comun, tipoRaw: 1, saldoInicial: 0 })
         alGuardar(nuevoId, condicionesDeCompraFaltantesDeAlta(comun))
       }
     } catch (e) {
-      setError(mensajeDelServidor(e, 'No se pudo guardar el proveedor.'))
+      const mensaje = mensajeDelServidor(e, 'No se pudo guardar el proveedor.')
+      setError(mensaje)
+      alFallar?.(mensaje)
       if (esError(e, 'SocioCuitEnUso')) return 'cuit'
     }
   }
+
+  const sinConexion = useSinConexionSinDatos({ data: cargado || !editando ? datos : undefined, fetchStatus })
 
   return {
     datos, cambiar, guardar, error, editando, bloqueo,
@@ -141,6 +190,10 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
     errorDeCarga: editando && !cargado && errorDeCarga ? mensajeDelServidor(errorDeCarga, 'No se pudo cargar el proveedor.') : null,
     reintentar: () => { void refetch() },
     guardando: crear.isPending || actualizar.isPending,
+    /** El guardado está en pausa: sale solo cuando vuelva la señal. */
+    enPausa: actualizar.isPaused,
+    /** Al editar, sin señal y sin el detalle: no hay nada que mostrar. */
+    sinConexion,
     guardado: editando ? actual : undefined,
   }
 }

@@ -12,6 +12,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: mockInsetInferior }),
 }))
 
+const mockHoja = jest.fn()
+jest.mock('../components/HojaEditarCliente', () => ({ HojaEditarCliente: (p: object) => { mockHoja(p); return null } }))
+
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
 jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
@@ -54,13 +57,14 @@ it('la dirección es el título y el nombre va aparte', async () => {
   expect(screen.getByText('Chela · Kiosco Chela')).toBeTruthy()
 })
 
-it('en teléfono la ficha pone su barra: dirección de título, nombre aparte y el lápiz de Editar', async () => {
+it('en teléfono la barra dice "Cliente" y la dirección es el título grande; Editar abre la hoja', async () => {
   renderConQuery(<FichaCliente id="c1" conBarra />)
 
-  expect(await screen.findByText('Av. del Valle 89')).toBeTruthy()
+  expect(await screen.findByRole('header', { name: 'Av. del Valle 89' })).toBeTruthy()
+  expect(screen.getByText('Cliente')).toBeTruthy()
   expect(screen.getByText('Chela · Kiosco Chela')).toBeTruthy()
-  await userEvent.press(screen.getByRole('button', { name: 'Editar' }))
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/socios/nuevo', params: { id: 'c1' } })
+  await userEvent.press(screen.getAllByRole('button', { name: 'Editar' })[0])
+  expect(mockHoja).toHaveBeenLastCalledWith(expect.objectContaining({ paso: 'elegir' }))
 })
 
 it('Llamar marca el teléfono y Cómo llegar abre el mapa con la dirección', async () => {
@@ -74,9 +78,8 @@ it('Llamar marca el teléfono y Cómo llegar abre el mapa con la dirección', as
 
 it('la cuenta corriente sale del endpoint vigente de estado de cuenta', async () => {
   renderConQuery(<FichaCliente id="c1" />)
-  await abrir('Cuenta')
 
-  expect(await screen.findByLabelText('Saldo: $ 186.420,00')).toBeTruthy()
+  expect(await screen.findByLabelText('Me debe $ 186.420,00')).toBeTruthy()
   expect(get).toHaveBeenCalledWith('/api/v1/cuentas-corrientes/socios/c1/estado-cuenta')
 })
 
@@ -122,6 +125,13 @@ it('si el servidor rechaza, se ve su mensaje', async () => {
 })
 
 describe('vendedor responsable (servidor con PR #896)', () => {
+  it('lo dice bajo el título cuando el servidor lo manda', async () => {
+    servidor(detalle({ vendedorResponsableId: 'u1', vendedorResponsableNombre: 'Ana Pérez' }))
+    renderConQuery(<FichaCliente id="c1" />)
+
+    expect(await screen.findByText('Contacto: Chela · Vende: Ana Pérez')).toBeTruthy()
+  })
+
   it('muestra "Vendedor" con el nombre en Datos cuando el servidor lo manda', async () => {
     servidor(detalle({ vendedorResponsableId: 'u1', vendedorResponsableNombre: 'Ana Pérez' }))
     renderConQuery(<FichaCliente id="c1" />)
@@ -138,9 +148,10 @@ describe('vendedor responsable (servidor con PR #896)', () => {
   ])('no muestra "Vendedor" %s', async (_caso, extra) => {
     servidor(detalle(extra))
     renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Datos')
 
-    await screen.findByText('Datos')
+    expect(await screen.findByText('Contacto: Chela')).toBeTruthy()
+    expect(screen.queryByText(/Vende:/)).toBeNull()
+    await abrir('Datos')
     expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText('Vendedor')).toBeNull()
   })
@@ -152,11 +163,11 @@ describe('vencido y disponible (servidor con PR #882)', () => {
   it('muestra lo vencido con la cuenta, el disponible y el aviso de autorización', async () => {
     servidor(detalle(), { ...vencidaTst, creditoDisponible: 113580 })
     renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Cuenta')
 
-    expect(await screen.findByLabelText('Vencido (más de 30 días): $ 86.400,00 · TST')).toBeTruthy()
+    expect(await screen.findByText('Tiene deuda vencida de más de 30 días: los pedidos nuevos van a quedar por autorizar.')).toBeTruthy()
+    await abrir('Datos')
+    expect(screen.getByLabelText('Vencido (más de 30 días): $ 86.400,00 · TST')).toBeTruthy()
     expect(screen.getByLabelText('Disponible: $ 113.580,00')).toBeTruthy()
-    expect(screen.getByText('Tiene deuda vencida de más de 30 días: los pedidos nuevos van a quedar por autorizar.')).toBeTruthy()
   })
 
   it('con deuda vencida dice los días hábiles de la deuda más vieja (SocioDetailDto.diasDeudaMasVieja)', async () => {
@@ -180,14 +191,14 @@ describe('vencido y disponible (servidor con PR #882)', () => {
 
     servidor(detalle({ diasDeudaMasVieja: 30 }), { tieneDeudaVencida: false, deudaVencida: 0 })
     renderConQuery(<FichaCliente id="c1" />)
-    await screen.findByLabelText('Saldo $ 186.420,00')
+    await screen.findByLabelText('Me debe $ 186.420,00')
     expect(screen.queryByText(/Deuda más vieja/)).toBeNull()
   })
 
   it('con el tope pasado, el disponible negativo se dice como "Pasado del tope por"', async () => {
     servidor(detalle(), { tieneDeudaVencida: false, deudaVencida: 0, creditoDisponible: -12000 })
     renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Cuenta')
+    await abrir('Datos')
 
     expect(await screen.findByText('Pasado del tope por $ 12.000,00')).toBeTruthy()
     expect(screen.queryByText(/Vencido/)).toBeNull()
@@ -196,28 +207,45 @@ describe('vencido y disponible (servidor con PR #882)', () => {
   it('sin tope (null) o con un servidor anterior, no hay vencido ni disponible', async () => {
     servidor(detalle(), { tieneDeudaVencida: false, deudaVencida: 0, creditoDisponible: null })
     const { unmount } = renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Cuenta')
-    await screen.findByLabelText('Saldo: $ 186.420,00')
+    await screen.findByLabelText('Me debe $ 186.420,00')
+    expect(screen.queryByText(/Disponible|Pasado del tope|Vencido/)).toBeNull()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText(/Disponible|Pasado del tope|Vencido/)).toBeNull()
     unmount()
 
     servidor(detalle())
     renderConQuery(<FichaCliente id="c1" />)
-    await abrir('Cuenta')
-    await screen.findByLabelText('Saldo: $ 186.420,00')
+    await screen.findByLabelText('Me debe $ 186.420,00')
+    expect(screen.queryByText(/Disponible|Pasado del tope|Vencido|deuda vencida/)).toBeNull()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText(/Disponible|Pasado del tope|Vencido|deuda vencida/)).toBeNull()
   })
 })
 
 describe('láminas Ficha del cliente y TabClientes (bloque 12, T7)', () => {
-  it('abre en Compras; Cuenta y Datos son solapas', async () => {
+  it('abre en Cuenta; Compras y Datos son solapas', async () => {
     renderConQuery(<FichaCliente id="c1" />)
 
+    await screen.findByText('Últimos movimientos')
+    await abrir('Compras')
     expect(await screen.findByText('Todavía no tiene ventas.')).toBeTruthy()
     expect(screen.queryByText('Razón social')).toBeNull()
     await abrir('Datos')
     expect(screen.getByText('Razón social')).toBeTruthy()
     expect(screen.queryByText('Todavía no tiene ventas.')).toBeNull()
+  })
+
+  it('en teléfono la tarjeta del saldo está en Cuenta y Compras, no en Datos', async () => {
+    renderConQuery(<FichaCliente id="c1" />)
+
+    expect(await screen.findByLabelText('Me debe $ 186.420,00')).toBeTruthy()
+    await abrir('Datos')
+    expect(screen.getByText('Razón social')).toBeTruthy()
+    expect(screen.queryByLabelText('Me debe $ 186.420,00')).toBeNull()
+    await abrir('Compras')
+    expect(screen.getByLabelText('Me debe $ 186.420,00')).toBeTruthy()
   })
 
   it('sin permiso para ver la cuenta no hay solapa Cuenta ni cifras', async () => {
@@ -313,20 +341,22 @@ describe('jerarquía de botones de la ficha', () => {
     expect(fondo(cobrar)).not.toBe(fondo(vender))
     expect(fondo(vender)).toBe(themeColors.light.surfaceAlt)
   })
+})
 
-  it('con barra, el título de la barra admite dos líneas', async () => {
+describe('título de la ficha', () => {
+  it('la dirección grande no se corta en una línea', async () => {
     renderConQuery(<FichaCliente id="c1" conBarra />)
 
     const titulo = await screen.findByRole('header', { name: 'Av. del Valle 89' })
-    expect(titulo.props.numberOfLines).toBe(2)
+    expect(titulo.props.numberOfLines ?? 2).toBeGreaterThanOrEqual(2)
   })
 })
 
 describe('ancho de la ficha (P17 A, MC-35)', () => {
   const contenido = () => StyleSheet.flatten(screen.getByTestId('ficha-scroll').props.contentContainerStyle)
 
-  it('en tablet va en una columna centrada de 640', async () => {
-    mockAncho.mockReturnValue(1194)
+  it('en tablet angosta va en una columna centrada de 640', async () => {
+    mockAncho.mockReturnValue(800)
     renderConQuery(<FichaCliente id="c1" />)
     await screen.findByTestId('ficha-scroll')
     expect(contenido().maxWidth).toBe(640)

@@ -35,11 +35,11 @@ beforeEach(() => {
   servidor(detalle())
 })
 
-it('la razón social es el título y debajo van el CUIT y cómo se le paga', async () => {
+it('la razón social es el título y debajo va cómo se le paga', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
 
   expect(await screen.findByRole('header', { name: 'Insumos del Sur SA' })).toBeTruthy()
-  expect(screen.getByText('CUIT 30-70999888-5 · paga a 30 días de factura')).toBeTruthy()
+  expect(screen.getByText('Se le paga a 30 días de factura')).toBeTruthy()
 })
 
 it('Llamar y WhatsApp salen del teléfono del proveedor', async () => {
@@ -53,7 +53,17 @@ it('Llamar y WhatsApp salen del teléfono del proveedor', async () => {
 
 it('muestra lo que se le debe solo con saldo visible y MOD_CC:read', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
-  expect(await screen.findByText('Le debemos')).toBeTruthy()
+  expect(await screen.findByText('Le debo')).toBeTruthy()
+})
+
+it('en teléfono la tarjeta del saldo está en Compras, no en Datos', async () => {
+  renderConQuery(<FichaProveedor id="p1" />)
+
+  expect(await screen.findByText('Le debo')).toBeTruthy()
+  await userEvent.press(screen.getByRole('radio', { name: 'Datos' }))
+  expect(screen.queryByText('Le debo')).toBeNull()
+  await userEvent.press(screen.getByRole('radio', { name: 'Compras' }))
+  expect(screen.getByText('Le debo')).toBeTruthy()
 })
 
 it('sin MOD_CC:read no muestra el saldo (como la web)', async () => {
@@ -61,7 +71,7 @@ it('sin MOD_CC:read no muestra el saldo (como la web)', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
 
   await screen.findByRole('header', { name: 'Insumos del Sur SA' })
-  expect(screen.queryByText('Le debemos')).toBeNull()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })
 
 it('si el servidor no deja ver el saldo, tampoco se muestra', async () => {
@@ -69,11 +79,14 @@ it('si el servidor no deja ver el saldo, tampoco se muestra', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
 
   await screen.findByRole('header', { name: 'Insumos del Sur SA' })
-  expect(screen.queryByText('Le debemos')).toBeNull()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })
+
+const verCompras = async () => userEvent.press(await screen.findByRole('radio', { name: 'Compras' }))
 
 it('las compras salen del servidor filtradas por este proveedor y abren su detalle', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
+  await verCompras()
 
   const fila = await screen.findByRole('button', { name: /1783/ })
   expect(get.mock.calls.some(([u]) => String(u).startsWith('/api/v1/Compras') && String(u).includes('proveedorId=p1'))).toBe(true)
@@ -84,14 +97,8 @@ it('las compras salen del servidor filtradas por este proveedor y abren su detal
 it('sin compras lo dice', async () => {
   servidor(detalle(), [])
   renderConQuery(<FichaProveedor id="p1" />)
+  await verCompras()
   expect(await screen.findByText('Todavía no se le compró nada.')).toBeTruthy()
-})
-
-it('Editar lo habilita MOD_PROVEEDORES:update y lleva al formulario del proveedor', async () => {
-  renderConQuery(<FichaProveedor id="p1" />)
-
-  await userEvent.press(await screen.findByRole('button', { name: 'Editar' }))
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/proveedores/nuevo', params: { id: 'p1' } })
 })
 
 it('con solo MOD_CLIENTES:update no hay Editar ni Pedir cambio', async () => {
@@ -151,12 +158,12 @@ describe('Nueva compra desde el proveedor (ResFichaProveedor)', () => {
 })
 
 describe('ficha en teléfono con barra (proveedores-ficha)', () => {
-  it('muestra las condiciones de compra con los horarios "A confirmar" y "Nueva compra" en la barra fija', async () => {
+  it('muestra la condición de pago con los horarios "A confirmar" en Datos y "Nueva compra" en la barra fija', async () => {
     conPermisos([...PERMISOS, { module: 'MOD_COMPRAS', canRead: true, canCreate: true }])
     renderConQuery(<FichaProveedor id="p1" conBarra />)
 
-    await userEvent.press(await screen.findByRole('radio', { name: 'Condiciones' }))
-    expect(screen.getByText('Condiciones de compra')).toBeTruthy()
+    await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
+    expect(screen.getByRole('header', { name: 'Condición de pago' })).toBeTruthy()
     expect(screen.getByText('30 días de factura')).toBeTruthy()
     expect(screen.getByText('A confirmar')).toBeTruthy()
     await userEvent.press(screen.getByRole('button', { name: 'Nueva compra' }))

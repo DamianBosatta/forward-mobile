@@ -3,15 +3,34 @@ import { Pressable, Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 
-/** Piezas de la ficha de un socio (clientes y proveedores): dato, acción, sección y cifra. */
-export function Dato({ etiqueta, valor, etiquetaChica = false }: { etiqueta: string; valor?: string | null; etiquetaChica?: boolean }) {
+/** Piezas de la ficha de un socio (clientes y proveedores): datos, acción, sección y cifra. */
+
+/** Botones del pie: cada uno ocupa según su texto y se reparten lo que sobra, así entran en un renglón en pantallas angostas. */
+export const CRECE = { flexGrow: 1, flexShrink: 1 } as const
+
+/** Un dato: la etiqueta en gris y el valor en negrita debajo. */
+export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const c = useColors()
-  if (!valor?.trim()) return null
   return (
-    <View style={{ gap: etiquetaChica ? 2 : space[1] }}>
-      {/* `etiquetaChica`: etiqueta 12/600 arriba del valor, como las filas de solo lectura de la venta (ficha de cliente). */}
-      <Text style={{ ...(etiquetaChica ? typeScale.etiqueta : typeScale.secundario), color: c.textSecondary }}>{etiqueta}</Text>
-      <Text style={{ ...typeScale.cuerpo, color: c.text }}>{valor}</Text>
+    <View style={{ gap: 2 }}>
+      <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{etiqueta}</Text>
+      <Text style={{ ...typeScale.cuerpoDestacado, color: c.text }}>{valor}</Text>
+    </View>
+  )
+}
+
+/** Los datos de un bloque, separados por una línea fina. Los que no están cargados no se muestran; si no hay ninguno, lo dice. */
+export function Datos({ filas }: { filas: readonly { etiqueta: string; valor?: string | null }[] }) {
+  const c = useColors()
+  const cargadas = filas.flatMap(({ etiqueta, valor }) => (valor?.trim() ? [{ etiqueta, valor }] : []))
+  if (cargadas.length === 0) return <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Sin cargar</Text>
+  return (
+    <View style={{ gap: space[3] }}>
+      {cargadas.map((fila, i) => (
+        <View key={fila.etiqueta} testID="fila-de-dato" style={i === 0 ? undefined : { borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3] }}>
+          <Dato {...fila} />
+        </View>
+      ))}
     </View>
   )
 }
@@ -27,8 +46,9 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       android_ripple={{ color: c.border }}
       style={{
         flex: 1,
-        minWidth: 72,
+        minWidth: 0,
         minHeight: 64,
+        paddingVertical: space[1],
         borderRadius: radii.fila,
         backgroundColor: c.surfaceAlt,
         alignItems: 'center',
@@ -38,7 +58,7 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       }}
     >
       <Icono size={22} color={c.brandInk} />
-      <Text style={{ ...typeScale.secundario, color: c.text }}>{label}</Text>
+      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center' }}>{label}</Text>
     </Pressable>
   )
 }
@@ -48,8 +68,10 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
  * `sinRelleno`: sin margen interno, para filas que llegan al borde (compras recientes). `holgada`: separación de 16
  * entre campos, como los grupos del formulario de cliente. Por defecto, la tarjeta de siempre.
  */
-export function Seccion({ titulo, children, testID, sinRelleno = false, holgada = false }: {
+export function Seccion({ titulo, children, testID, sinRelleno = false, holgada = false, accion }: {
   titulo?: string; children: React.ReactNode; testID?: string; sinRelleno?: boolean; holgada?: boolean
+  /** Acción de texto a la derecha del título ("Editar", "Ver todos"). Solo se muestra si hay `titulo`. */
+  accion?: { label: string; icono?: LucideIcon; onPress: () => void }
 }) {
   const c = useColors()
   return (
@@ -57,7 +79,22 @@ export function Seccion({ titulo, children, testID, sinRelleno = false, holgada 
       testID={testID}
       style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, ...(sinRelleno ? { overflow: 'hidden' } : { padding: space[5], gap: holgada ? space[4] : space[3] }) }}
     >
-      {titulo ? <TituloDeSeccion>{titulo}</TituloDeSeccion> : null}
+      {titulo && accion ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+          <View style={{ flexShrink: 1 }}><TituloDeSeccion>{titulo}</TituloDeSeccion></View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accion.label}
+            accessibilityHint={titulo}
+            onPress={accion.onPress}
+            android_ripple={{ color: c.border }}
+            style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[1], marginVertical: -space[2] }}
+          >
+            {accion.icono ? <accion.icono size={18} color={c.brandInk} /> : null}
+            <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{accion.label}</Text>
+          </Pressable>
+        </View>
+      ) : titulo ? <TituloDeSeccion>{titulo}</TituloDeSeccion> : null}
       {children}
     </View>
   )

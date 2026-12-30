@@ -8,6 +8,8 @@ import { TEMAS, conTema } from '@/core/ui/fw/__testing__/tema'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
 const mockPush = jest.fn()
+let mockInsetInferior = 0
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: mockInsetInferior }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
 jest.mock('@/core/api/client', () => ({ api: { get: jest.fn() }, API_URL: '' }))
 
@@ -33,6 +35,7 @@ const PERMISOS = [{ module: 'MOD_PROVEEDORES', canRead: true, canUpdate: true },
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockInsetInferior = 0
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   conPermisos(PERMISOS)
   servidor(detalle())
@@ -45,8 +48,8 @@ describe('hero de saldo (frame 5)', () => {
     const hero = await screen.findByTestId('hero-saldo')
     expect(estilo(hero)).toMatchObject({ backgroundColor: themeColors.light.surface })
     expect(estilo(hero).borderWidth ?? 0).toBe(0)
-    expect(within(hero).getByLabelText('Le debemos $ 710.430,00')).toBeTruthy()
-    expect(within(hero).getByText('Le debemos')).toBeTruthy()
+    expect(within(hero).getByLabelText('Le debo $ 710.430,00')).toBeTruthy()
+    expect(within(hero).getByText('Le debo')).toBeTruthy()
     expect(within(hero).queryByText('Saldo')).toBeNull()
   })
 
@@ -77,6 +80,7 @@ describe.each(TEMAS)('acciones de la ficha: la acción secundaria de la app (%s)
 describe('solapas (frames 5 a 7)', () => {
   it('Compras: las compras recientes son filas de una tarjeta, con flecha', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
+    await userEvent.press(await screen.findByRole('radio', { name: 'Compras' }))
 
     const fila = await screen.findByRole('button', { name: /1783/ })
     expect(within(fila).getAllByTestId('compra-chevron').length).toBeGreaterThan(0)
@@ -86,13 +90,13 @@ describe('solapas (frames 5 a 7)', () => {
     expect(lista.getByText('15/10/2026')).toBeTruthy()
   })
 
-  it('Condiciones: plazo de pago y horarios de entrega en su solapa', async () => {
+  it('Datos: plazo de pago y horarios de entrega en su bloque', async () => {
     renderConQuery(<FichaProveedor id="p1" />)
     await screen.findByTestId('hero-saldo')
-    expect(screen.queryByText('Plazo de pago')).toBeNull()
+    expect(screen.queryByText('Plazo')).toBeNull()
 
-    await userEvent.press(screen.getByRole('radio', { name: 'Condiciones' }))
-    expect(screen.getByRole('header', { name: 'Condiciones de compra' })).toBeTruthy()
+    await userEvent.press(screen.getByRole('radio', { name: 'Datos' }))
+    expect(screen.getByRole('header', { name: 'Condición de pago' })).toBeTruthy()
     expect(screen.getByText('30 días de factura')).toBeTruthy()
     expect(screen.getByText('A confirmar')).toBeTruthy()
   })
@@ -102,8 +106,9 @@ describe('solapas (frames 5 a 7)', () => {
     expect(screen.queryByRole('button', { name: 'Pedir cambio' })).toBeNull()
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
 
-    expect(screen.getByText('Ruta 2 km 40')).toBeTruthy()
-    await userEvent.press(screen.getByRole('button', { name: 'Pedir cambio' }))
+    expect(screen.getAllByText('Ruta 2 km 40')).toHaveLength(2) // S3: la segunda línea y el bloque Dirección
+    // S5: la dirección cargada y los datos fiscales están bloqueados: cada bloque pide el cambio.
+    await userEvent.press(screen.getAllByRole('button', { name: 'Pedir cambio' })[0])
     const hoja = screen.getByLabelText('Pedir cambio de datos')
     expect(within(hoja).getByLabelText('Nueva razón social').props.value).toBe('Insumos del Sur SA')
   })
@@ -117,6 +122,23 @@ describe('pie fijo como el de la ficha del cliente', () => {
     await userEvent.press(await screen.findByRole('button', { name: 'Nueva compra' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/compras/nueva', params: { proveedor: 'p1' } })
     expect(screen.getByTestId('pie-ficha-proveedor')).toBeTruthy()
+  })
+
+  it('queda arriba de la barra del sistema y el desplazamiento no la vuelve a sumar', async () => {
+    mockInsetInferior = 34
+    conPermisos([...PERMISOS, { module: 'MOD_COMPRAS', canRead: true, canCreate: true }])
+    renderConQuery(<FichaProveedor id="p1" />)
+
+    expect(estilo(await screen.findByTestId('pie-ficha-proveedor-contenido')).paddingBottom).toBe(16 + 34)
+    expect(StyleSheet.flatten(screen.getByTestId('ficha-scroll').props.contentContainerStyle).paddingBottom).toBe(16)
+  })
+
+  it('sin pie, el desplazamiento deja lugar para la barra del sistema', async () => {
+    mockInsetInferior = 34
+    renderConQuery(<FichaProveedor id="p1" />)
+
+    expect(StyleSheet.flatten((await screen.findByTestId('ficha-scroll')).props.contentContainerStyle).paddingBottom).toBe(16 + 34)
+    expect(screen.queryByTestId('pie-ficha-proveedor')).toBeNull()
   })
 })
 
@@ -135,7 +157,7 @@ describe('estados (frame 12)', () => {
     get.mockImplementation(async (url: string) => (url.startsWith('/api/v1/Compras') ? new Promise(() => {}) : detalle()))
     renderConQuery(<FichaProveedor id="p1" />)
 
-    await screen.findByTestId('hero-saldo')
+    await userEvent.press(await screen.findByRole('radio', { name: 'Compras' }))
     expect(screen.getAllByTestId('esqueleto-fila').length).toBeGreaterThan(0)
   })
 })

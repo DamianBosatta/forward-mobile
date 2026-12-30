@@ -5,8 +5,6 @@ import type { LucideIcon } from 'lucide-react-native'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { usePuedeTransferir } from '@/features/cuentas/lib/permiso'
 import { Fab } from '@/core/ui/fw/Fab'
-import { espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { useInsetInferior } from '@/core/ui/fw/insetInferior'
 import { useResponsive } from '@/libs/useResponsive'
 import { accionPrincipal, type AccionPrincipal, type SeccionPrincipal } from './accionPrincipal'
 
@@ -15,19 +13,6 @@ export function useAccionPrincipal(seccion: SeccionPrincipal): AccionPrincipal |
   const { canDo } = usePermissions()
   const puedeTransferir = usePuedeTransferir()
   return accionPrincipal(seccion, canDo, puedeTransferir)
-}
-
-/**
- * Relleno inferior de una lista que comparte pantalla con una pastilla flotante: con la pastilla dibujada deja el espacio
- * para que la última fila (y un estado vacío) salga de abajo de ella; sin pastilla (teléfono, sin permiso) queda el `base` de la pantalla.
- */
-export function espacioBajoLaLista(hayPastilla: boolean, insetInferior: number, base: number): number {
-  return hayPastilla ? espacioBajoElFab(insetInferior) : base
-}
-
-/** Lo mismo para una pastilla que la pantalla monta por su cuenta (`hayPastilla` = la dibuja o no). */
-export function useEspacioBajoLaPastilla(hayPastilla: boolean, base: number): number {
-  return espacioBajoLaLista(hayPastilla, useInsetInferior(), base)
 }
 
 /** The same pill as the floating button, but in the flow of the top bar (`TopBar`'s `accion`). */

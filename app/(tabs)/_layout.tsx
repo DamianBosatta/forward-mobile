@@ -2,6 +2,7 @@ import { Drawer } from 'expo-router/drawer'
 import { Platform } from 'react-native'
 import CustomDrawerContent from '@/src/components/layout/CustomDrawerContent'
 import { useResponsive } from '@/libs/useResponsive'
+import { ANCHO_MENU_FIJO } from '@/libs/paneles'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 
 export default function DrawerLayout() {
@@ -19,7 +20,7 @@ export default function DrawerLayout() {
         headerShown: false,
         drawerStyle: {
           backgroundColor: 'transparent',
-          width: isTablet ? 240 : '80%', // 240: lámina TabInicio
+          width: isTablet ? ANCHO_MENU_FIJO : '80%',
         },
         drawerType: isTablet ? 'permanent' : (Platform.OS === 'ios' ? 'slide' : 'front'),
         swipeEdgeWidth: 100,

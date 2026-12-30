@@ -38,7 +38,7 @@ describe('hero de saldo (frames 5 y 11)', () => {
 
     const hero = await screen.findByTestId('hero-saldo')
     expect(estilo(hero).backgroundColor).toBe(themeColors.light.surface)
-    expect(within(hero).getByLabelText('Saldo $ 186.420,00')).toBeTruthy()
+    expect(within(hero).getByLabelText('Me debe $ 186.420,00')).toBeTruthy()
     expect(within(hero).getByText('Crédito libre')).toBeTruthy()
     expect(estilo(within(hero).getByTestId('hero-credito-relleno')).backgroundColor).toBe(themeColors.light.text)
   })
@@ -63,33 +63,32 @@ describe('hero de saldo (frames 5 y 11)', () => {
     expect(estilo(within(hero).getByTestId('hero-credito-relleno')).backgroundColor).toBe(themeColors.light.dangerFill)
   })
 
-  it('TST y Normal van en dos tarjetas aparte, fuera del hero', async () => {
+  it('TST y Normal van adentro del hero', async () => {
     renderConQuery(<FichaCliente id="c1" />)
 
     const hero = await screen.findByTestId('hero-saldo')
-    expect(within(hero).queryByText('Cuenta TST')).toBeNull()
-    expect(screen.getByLabelText('Cuenta TST: $ 0,00')).toBeTruthy()
-    expect(screen.getByLabelText('Cuenta Normal (con factura): $ 186.420,00')).toBeTruthy()
+    expect(within(hero).getByLabelText('Cuenta TST: $ 0,00')).toBeTruthy()
+    expect(within(hero).getByLabelText('Cuenta Normal (con factura): $ 186.420,00')).toBeTruthy()
   })
 })
 
 describe('solapas (frames 5, 6 y 7)', () => {
-  it('Cuenta: los totales en una tarjeta y el saldo como renglón final, con el aviso de deuda fuera de la tarjeta', async () => {
+  it('el aviso de deuda va en Cuenta y los datos de crédito en un bloque de Datos', async () => {
     servidor(detalle(), { tieneDeudaVencida: true, deudaVencida: 86400, deudaVencidaTst: 86400, creditoDisponible: 113580 })
     renderConQuery(<FichaCliente id="c1" />)
-    await userEvent.press(await screen.findByRole('radio', { name: 'Cuenta' }))
 
-    const totales = await screen.findByTestId('totales-cuenta')
-    const renglones = within(totales).getAllByLabelText(/: \$/).map(r => r.props.accessibilityLabel as string)
+    expect(await screen.findByText(/los pedidos nuevos van a quedar por autorizar/)).toBeTruthy()
+    await userEvent.press(screen.getByRole('radio', { name: 'Datos' }))
+    const credito = await screen.findByTestId('bloque-credito')
+    const renglones = within(credito).getAllByLabelText(/: \$/).map(r => r.props.accessibilityLabel as string)
     expect(renglones[0]).toBe(`Tope de crédito: ${formatImporte(300000)}`)
-    expect(renglones[renglones.length - 1]).toBe(`Saldo: ${formatImporte(186420)}`)
-    expect(within(totales).queryByText(/los pedidos nuevos van a quedar por autorizar/)).toBeNull()
-    expect(screen.getByText(/los pedidos nuevos van a quedar por autorizar/)).toBeTruthy()
+    expect(within(credito).queryByText(/los pedidos nuevos van a quedar por autorizar/)).toBeNull()
   })
 
   it('Compras: las últimas ventas son filas de una tarjeta, con flecha', async () => {
     servidor(detalle(), {}, [{ id: 'v1', codigoPedido: 'PED-000123', fecha: '2026-11-10T12:00:00Z', tipoOperacion: 0, totalAmount: 52300, estado: 'Confirmado' }])
     renderConQuery(<FichaCliente id="c1" />)
+    await userEvent.press(await screen.findByRole('radio', { name: 'Compras' }))
 
     const fila = await screen.findByRole('button', { name: /PED-000123/ })
     expect(within(fila).getAllByTestId('venta-chevron').length).toBeGreaterThan(0)
@@ -99,6 +98,7 @@ describe('solapas (frames 5, 6 y 7)', () => {
   it('Compras: un presupuesto dice su número', async () => {
     servidor(detalle(), {}, [{ id: 'v1', codigoPedido: null, codigoPresupuesto: 'P-00003', fecha: '2026-11-10T12:00:00Z', tipoOperacion: 1, totalAmount: 52300, estado: 'Pendiente' }])
     renderConQuery(<FichaCliente id="c1" />)
+    await userEvent.press(await screen.findByRole('radio', { name: 'Compras' }))
 
     const fila = await screen.findByRole('button', { name: /^P-00003, Presupuesto/ })
     expect(within(fila).getByText('P-00003')).toBeTruthy()

@@ -2,12 +2,14 @@ import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { ChevronRight, Lock, Phone } from 'lucide-react-native'
 import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
-import { AvisoPagadoAlChofer, FilaDeSocio, StatusChip, formatImporte } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, FilaDeSocio, hayPagadoSinRendir, textoPagadoAlChofer, StatusChip, formatImporte } from '@/core/ui/fw'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { urlLlamar } from '../lib/contacto'
 import { direccionDeEntrega, inicialesDeDireccion, nombreDelCliente } from '@/core/utils/cliente'
 import { ChipAntiguedadDeuda } from '@/features/cuentas/components/ChipAntiguedadDeuda'
 import { chipAntiguedadDeuda } from '@/features/cuentas/lib/antiguedadDeuda'
+import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 
 interface ClienteCardProps {
   cliente: SocioListDto
@@ -21,8 +23,12 @@ interface ClienteCardProps {
   /**
    * 'fila' (por defecto): la fila plana de siempre. 'cartera': la fila de la lista de Clientes con la visual de
    * "Elegir cliente" de la venta (iniciales, saldo en el renglón de los chips, Llamar redondo; propuesta frames 1 y 2).
+   * 'lista': la de la pantalla Clientes (`FilaDeCartera`: saldo en palabras, WhatsApp y tres puntos).
    */
-  variante?: 'fila' | 'cartera'
+  variante?: 'fila' | 'cartera' | 'lista'
+  /** Con `variante="lista"`: los tres puntos y el WhatsApp sin teléfono. */
+  onMenu?: () => void
+  onSinTelefono?: () => void
   /** Con `variante="cartera"`: la fila es una tarjeta propia (radio `tarjetaPlana`); `primera` ya no cambia el aspecto. */
   primera?: boolean
   ultima?: boolean
@@ -30,7 +36,17 @@ interface ClienteCardProps {
 
 /** Cartera ajena: el tag del candado; el nombre del vendedor (si viene) va en la línea "Vendedor: …". */
 export const TAG_CARTERA_AJENA = 'Cartera de otro vendedor'
+/** Lo mismo en la pantalla Clientes y en la ficha, en lugar del saldo. */
+export const CLIENTE_DE_OTRO = 'Cliente de otro vendedor'
 export const SALDO_RESERVADO = 'Saldo reservado'
+const sinAccion = () => {}
+
+/** Segunda línea en la pantalla Clientes, repetida como subtítulo de los tres puntos. */
+export function lineaDeCliente(cliente: SocioListDto): string {
+  // "De la casa" solo aporta cuando no es de la cartera propia.
+  const deLaCasa = cliente.deLaCasa && !cliente.esPropio ? 'Cliente de la casa' : null
+  return [nombreDelCliente(cliente), cliente.localidad?.trim(), deLaCasa].filter(Boolean).join(' · ')
+}
 
 /**
  * Fila plana de cliente (lámina clientes-lista): la dirección de entrega es el título (línea 1) con el saldo a la
@@ -38,7 +54,7 @@ export const SALDO_RESERVADO = 'Saldo reservado'
  * este usuario puede verlo; sin permiso hay un candado y el tag de cartera ajena. La deuda vencida, solo si el
  * servidor la informa (la redacta igual que el saldo).
  */
-export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = false, conAntiguedad = false, variante = 'fila', primera: _primera = false, ultima = false }: ClienteCardProps) {
+export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = false, conAntiguedad = false, variante = 'fila', primera: _primera = false, ultima = false, onMenu = sinAccion, onSinTelefono = sinAccion }: ClienteCardProps) {
   const c = useColors()
   const direccion = direccionDeEntrega(cliente)
   const nombre = nombreDelCliente(cliente)
@@ -70,6 +86,26 @@ export function ClienteCard({ cliente, onPress, seleccionado = false, chevron = 
   ) : null
   const llamar = telefono ? () => Linking.openURL(urlLlamar(telefono)) : null
   const importeDeuda = <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{saldo}</Text>
+
+  if (variante === 'lista') {
+    return (
+      <FilaDeCartera
+        titulo={direccion}
+        linea2={lineaDeCliente(cliente)}
+        nombre={nombre || direccion}
+        telefono={telefono}
+        saldo={verSaldo ? saldoEnPalabras(cliente.saldoAmount, 'cliente') : { reservado: CLIENTE_DE_OTRO }}
+        vencido={vencida ? cliente.deudaVencidaAmount : null}
+        vendedor={cliente.esPropio ? null : vendedor}
+        extra={avisoSinRendir}
+        detalleAccesible={hayPagadoSinRendir(sinRendir) ? textoPagadoAlChofer(sinRendir) : undefined}
+        seleccionado={seleccionado}
+        onPress={onPress}
+        onMenu={onMenu}
+        onSinTelefono={onSinTelefono}
+      />
+    )
+  }
 
   if (variante === 'cartera') {
     const extras = (

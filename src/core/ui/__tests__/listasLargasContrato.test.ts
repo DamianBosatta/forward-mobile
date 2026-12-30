@@ -36,19 +36,27 @@ describe('listas largas', () => {
   // Sentry FORWARD-MOBILE-Z: on Android, React Native lets a list with sticky headers clip while it has no
   // header and turns clipping off once one appears; that toggle crashes the Fabric mount. Every sticky list
   // turns clipping off for good, overriding the `removeClippedSubviews: true` of LISTA_LARGA_PROPS.
-  const encabezadoFijo = /\b(stickySectionHeadersEnabled|stickyHeaderIndices)\b/g
-  const conEncabezadoFijo = todos.filter((p) => (readFileSync(p, 'utf8').match(encabezadoFijo) ?? []).length > 0)
+  // No list has sticky headers today (the client list dropped its letter headers), so the samples below
+  // keep the check itself honest while the rule waits for the next one.
+  const recortaConEncabezadoFijo = (fuente: string): boolean => {
+    const fijas = (fuente.match(/\b(stickySectionHeadersEnabled|stickyHeaderIndices)\b/g) ?? []).length
+    const sinRecorte = (fuente.match(/removeClippedSubviews=\{false\}/g) ?? []).length
+    return sinRecorte < fijas
+  }
 
-  it('encuentra las listas con encabezados fijos', () => {
-    expect(conEncabezadoFijo.length).toBeGreaterThan(0)
+  it.each([
+    ['<SectionList {...LISTA_LARGA_PROPS} stickySectionHeadersEnabled />', true],
+    ['<FlatList {...LISTA_LARGA_PROPS} stickyHeaderIndices={[0]} />', true],
+    ['<SectionList {...LISTA_LARGA_PROPS} stickySectionHeadersEnabled removeClippedSubviews={false} />', false],
+    ['<FlatList {...LISTA_LARGA_PROPS} />', false],
+  ])('detecta el recorte con encabezados fijos: %s', (fuente, recorta) => {
+    expect(recortaConEncabezadoFijo(fuente)).toBe(recorta)
   })
 
-  it.each(
-    conEncabezadoFijo.map((p) => [p.slice(RAIZ.length + 1).split(sep).join('/'), p]),
-  )('%s no recorta vistas en sus listas con encabezados fijos', (_nombre, p) => {
-    const fuente = readFileSync(p, 'utf8')
-    const fijas = (fuente.match(encabezadoFijo) ?? []).length
-    const sinRecorte = (fuente.match(/removeClippedSubviews=\{false\}/g) ?? []).length
-    expect(sinRecorte).toBeGreaterThanOrEqual(fijas)
+  it('ninguna lista con encabezados fijos recorta vistas', () => {
+    const queRecortan = todos
+      .filter((p) => recortaConEncabezadoFijo(readFileSync(p, 'utf8')))
+      .map((p) => p.slice(RAIZ.length + 1).split(sep).join('/'))
+    expect(queRecortan).toEqual([])
   })
 })

@@ -1,4 +1,5 @@
 import type { CondicionPago } from '@/core/utils/cliente'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
 
 /**
  * Cómo se le paga al proveedor, en pocas palabras ("30 días de factura"). Null si el servidor no
@@ -14,11 +15,12 @@ export function condicionBreve(cp?: CondicionPago | null): string | null {
   }
 }
 
-/** Misma convención que la web: saldo positivo es lo que se le debe, negativo es a favor. */
-export function saldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
-  if (saldo > 0) return { etiqueta: 'Le debemos', monto: saldo }
-  if (saldo < 0) return { etiqueta: 'A favor', monto: -saldo }
-  return { etiqueta: 'Al día', monto: 0 }
+const ETIQUETA_ANTERIOR = { 'Le debo': 'Le debemos', 'Me debe': 'A favor', 'Al día': 'Al día' } as const
+
+/** Las palabras de Cuentas al elegir a quién pagar. La pantalla Proveedores usa las de `saldoEnPalabras`. */
+export function etiquetaDeSaldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
+  const { palabra, monto } = saldoEnPalabras(saldo, 'proveedor')
+  return { etiqueta: ETIQUETA_ANTERIOR[palabra], monto }
 }
 
 /** Una sola frase para "al proveedor le falta algo para comprarle": chip, avisos y filas la comparten (MC-14). */
@@ -30,11 +32,6 @@ export const RAZON_SOCIAL_CORTA = 'La razón social necesita al menos 3 caracter
 export const CUIT_INVALIDO = 'El CUIT no es válido: revisá los números.'
 export const PLAZO_FALTANTE = 'Indicá los días de la condición de pago.'
 export const DIA_DEL_MES_FALTANTE = 'Indicá el día del mes de la condición de pago.'
-
-/** Pie de la lista: cuántos proveedores se cargaron de cuántos hay. */
-export function textoCantidadProveedores(cantidad: number, total: number): string {
-  return `${cantidad} de ${total} proveedores`
-}
 
 export interface TramoDeEntrega { dias: string; horario: string }
 

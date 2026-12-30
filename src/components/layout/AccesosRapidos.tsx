@@ -17,7 +17,7 @@ type Activa = SeccionPrincipal
  * Barra inferior de accesos rápidos (lámina CalleMiDia, D2): Mi día, Ventas, Clientes y Cobros.
  * Solo en teléfono: en tablet el menú está fijo. Cada acceso pide lo mismo que su entrada del menú
  * lateral (Ventas: crear ventas, como la web; Clientes: MOD_CLIENTES; Cobros, que abre
- * las cuentas corrientes: MOD_CC). Al centro va el "+" de la sección (`accionPrincipal`): Nueva venta, Nueva compra, Nuevo cliente o
+ * las cuentas corrientes: MOD_CC). Al centro va el "+" de la sección (`accionPrincipal`): Nueva venta, Nueva compra, Nuevo cliente, Nuevo proveedor o
  * Nueva transferencia; sin permiso para esa acción no se dibuja.
  */
 function AccesosRapidos({ activa }: { activa: Activa }) {
@@ -49,7 +49,7 @@ function AccesosRapidos({ activa }: { activa: Activa }) {
   return <BottomBar items={items} activeKey={activa} center={centro} />
 }
 
-/** Envuelve una pantalla principal (Inicio, Ventas, Clientes, Cobros, Compras) y le suma la barra en teléfono. */
+/** Envuelve una pantalla principal (Inicio, Ventas, Clientes, Proveedores, Cobros, Compras) y le suma la barra en teléfono. */
 export function ConAccesosRapidos({ activa, children }: { activa: Activa; children: React.ReactNode }) {
   const { isTablet } = useResponsive()
   return (

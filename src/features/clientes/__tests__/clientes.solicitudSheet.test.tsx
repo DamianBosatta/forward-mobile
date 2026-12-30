@@ -28,7 +28,7 @@ beforeEach(() => {
 async function abrirHoja() {
   renderConQuery(<FichaCliente id="c1" />)
   await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
-  await userEvent.press(screen.getByRole('button', { name: 'Pedir cambio' }))
+  await userEvent.press(within(screen.getByTestId('bloque-direccion')).getByRole('button', { name: 'Pedir cambio' }))
   return screen.getByLabelText('Pedir cambio de datos')
 }
 

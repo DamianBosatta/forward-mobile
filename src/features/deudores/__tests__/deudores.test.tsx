@@ -6,6 +6,7 @@ import { CuentaCorrienteCliente } from '@/features/cuentas/components/CuentaCorr
 import { formatImporte as $ } from '@/core/ui/fw'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '@/features/clientes/__testing__/ayuda'
 import { estadoDeCuenta, fichaConCuentas, paginaDeMovimientosSocio } from '@/features/cuentas/__testing__/servidor'
+import { HojaEstadoDeCuenta, nombreDelArchivo } from '../components/HojaEstadoDeCuenta'
 
 // T7 (S2): "poder ver tanto en telefono como web deudores , filtro por vendedores y que podamos exportar su cuenta
 // corriente con lo que nos debe y nos pagos asi el cliente tiene conocimiento de lo que tenemos pdf y excel."
@@ -214,6 +215,22 @@ describe('Estado de cuenta en PDF o Excel', () => {
     const [url, nombre] = mockSharePdf.mock.calls[0] as [string, string]
     expect(url).toBe('http://api.test/api/v1/cuentas-corrientes/socios/c1/estado-cuenta/export?formato=Pdf')
     expect(nombre).toMatch(/^estado-cuenta-graciela-ruiz-\d{4}-\d{2}-\d{2}\.pdf$/)
+  })
+
+  it('a un cliente la hoja le habla como en Deudores; a un proveedor, neutro', async () => {
+    await abrirDeudores()
+    await userEvent.press(await screen.findByLabelText('Estado de cuenta de Graciela Ruiz', {}, ESPERA))
+    expect(await screen.findByText('Lo que debe y lo que pagó, de sus dos cuentas, para mandárselo al cliente.', {}, ESPERA)).toBeTruthy()
+    screen.unmount()
+
+    renderConQuery(<HojaEstadoDeCuenta socio={{ id: 'p1', razonSocial: 'Sur SA' }} esProveedor onClose={jest.fn()} />)
+    expect(screen.getByText('Las deudas y los pagos de sus dos cuentas, para mandárselo.')).toBeTruthy()
+  })
+
+  it('sin nombre utilizable el archivo de un cliente se llama «cliente» y el de un proveedor «socio»', () => {
+    const ahora = Date.parse('2026-12-30T15:00:00Z')
+    expect(nombreDelArchivo('—', 'Pdf', ahora)).toBe('estado-cuenta-cliente-2026-12-30.pdf')
+    expect(nombreDelArchivo('—', 'Excel', ahora, true)).toBe('estado-cuenta-socio-2026-12-30.xlsx')
   })
 
   it('Excel con un período: formato=Excel, desde y hasta, y el archivo .xlsx', async () => {

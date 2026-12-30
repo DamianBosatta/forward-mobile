@@ -1,8 +1,9 @@
 import { radii } from '@/libs/theme'
 import React from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
-import { screen, userEvent, within } from '@testing-library/react-native'
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import ProveedoresScreen from '../../../../app/(tabs)/proveedores/index'
+import { ProveedorCard } from '@/features/proveedores/components/ProveedorCard'
 import { api } from '@/core/api/client'
 import { clienteDeLista, conPermisos, pagina, renderConQuery } from '../../clientes/__testing__/ayuda'
 
@@ -27,56 +28,54 @@ beforeEach(() => {
   get.mockResolvedValue(pagina([proveedor()], 48))
 })
 
-it('cada fila lleva las iniciales de la razón social, como la de Clientes', async () => {
+it('la fila no lleva iniciales, como la de Clientes', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   const fila = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
-  expect(within(fila).getByText('ID')).toBeTruthy()
+  expect(within(fila).queryByText('ID')).toBeNull()
 })
 
-it('las filas van sueltas: cada una con su radio de tarjeta y sin separador', async () => {
+it('las filas van planas, como las de Clientes', async () => {
   get.mockResolvedValue(pagina([proveedor(), proveedor({ id: 'p2', razonSocial: 'Limpieza Norte SRL' })], 2))
   renderConQuery(<ProveedoresScreen />)
 
   const primera = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
   const ultima = screen.getByRole('button', { name: /^Limpieza Norte SRL/ })
-  expect(estilo(primera)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.tarjetaPlana })
-  expect(estilo(ultima)).toMatchObject({ borderRadius: radii.tarjetaPlana })
-  expect(estilo(primera).borderBottomWidth ?? 0).toBe(0)
+  for (const fila of [primera, ultima]) {
+    expect(estilo(fila).borderRadius).toBeUndefined()
+    expect(estilo(fila).marginHorizontal).toBeUndefined()
+  }
 })
 
-it('MC-13: "Nueva compra" es un botón redondeado con ícono y el texto "Comprar" (48 de alto) y no abre la ficha', async () => {
+it('MC-13: "Nueva compra" va en el menú de los tres puntos y no abre la ficha', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   await screen.findByText('Insumos del Sur SA')
-  const comprar = screen.getByLabelText('Nueva compra')
-  expect(within(comprar).getByText('Comprar')).toBeTruthy()
-  expect(estilo(comprar).minHeight).toBeGreaterThanOrEqual(48)
-  expect(estilo(comprar).borderRadius).toBe(radii.botonRecto)
-  await userEvent.press(comprar)
-  expect(mockPush).toHaveBeenCalledWith('/(tabs)/compras/nueva')
+  expect(screen.queryByText('Comprar')).toBeNull()
+  await userEvent.press(screen.getByRole('button', { name: 'Más acciones de Insumos del Sur SA' }))
+  await userEvent.press(await screen.findByRole('button', { name: /^Nueva compra/ }))
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/compras/nueva', params: { proveedor: 'p1' } }))
   expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/(tabs)/proveedores/[id]' }))
 })
 
-it('MC-7: "Faltan datos de compra" va en su chip y el saldo en su propio renglón, a la izquierda', async () => {
+it('MC-7: "Faltan datos de compra" va en su chip, aparte del saldo en palabras', async () => {
   get.mockResolvedValue(pagina([proveedor({ requiereCompletar: true })], 1))
   renderConQuery(<ProveedoresScreen />)
 
   const fila = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
-  expect(within(fila).getByText('Faltan datos de compra')).toBeTruthy()
-  expect(within(within(fila).getByTestId('chips-proveedor')).queryByText('Le debemos')).toBeNull()
-  const saldo = within(fila).getByTestId('saldo-proveedor')
-  expect(within(saldo).getByText('Le debemos')).toBeTruthy()
-  expect(within(saldo).getByText('$ 710.430,00')).toBeTruthy()
-  expect(estilo(saldo).marginLeft).toBeUndefined()
+  const chips = within(fila).getByTestId('chips-proveedor')
+  expect(within(chips).getByText('Faltan datos de compra')).toBeTruthy()
+  expect(within(chips).queryByText('Le debo')).toBeNull()
+  expect(within(fila).getByText('Le debo')).toBeTruthy()
+  expect(within(fila).getByText('$ 710.430,00')).toBeTruthy()
 })
 
-it('"N de M proveedores" va en una tarjeta', async () => {
+it('la cantidad de proveedores va en una tarjeta', async () => {
   renderConQuery(<ProveedoresScreen />)
 
   const resumen = await screen.findByTestId('pie-proveedores')
-  expect(within(resumen).getByText('1 de 48 proveedores')).toBeTruthy()
-  expect(estilo(resumen)).toMatchObject({ marginHorizontal: 16, borderRadius: 16 })
+  expect(within(resumen).getByText('48 proveedores')).toBeTruthy()
+  expect(estilo(resumen)).toMatchObject({ marginHorizontal: 16, borderRadius: radii.tarjetaGrande })
 })
 
 it('el buscador es el grande de Clientes (52 de alto)', async () => {
@@ -92,4 +91,30 @@ it('mientras carga se ven esqueletos de fila, no la ruedita', async () => {
 
   expect((await screen.findAllByTestId('esqueleto-fila')).length).toBeGreaterThan(0)
   expect(screen.UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0)
+})
+
+it('la tarjeta de arriba dice cuánto les debo en total, con el dato del servidor', async () => {
+  get.mockResolvedValue({ ...pagina([proveedor()], 48), saldoTotal: 622050 })
+  renderConQuery(<ProveedoresScreen />)
+
+  const resumen = await screen.findByTestId('pie-proveedores')
+  expect(within(resumen).getByText('Les debo en total')).toBeTruthy()
+  expect(within(resumen).getByText('$ 622.050,00')).toBeTruthy()
+})
+
+it('sin permiso de cuentas corrientes no se muestra el total aunque llegue', async () => {
+  conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true }])
+  get.mockResolvedValue({ ...pagina([proveedor()], 48), saldoTotal: 622050 })
+  renderConQuery(<ProveedoresScreen />)
+
+  const resumen = await screen.findByTestId('pie-proveedores')
+  expect(within(resumen).getByText('48 proveedores')).toBeTruthy()
+  expect(within(resumen).queryByText('Les debo en total')).toBeNull()
+  expect(within(resumen).queryByText('$ 622.050,00')).toBeNull()
+})
+
+it('al elegir a quién pagar (Cuentas) la fila sigue diciendo "Le debemos"', () => {
+  renderConQuery(<ProveedorCard proveedor={proveedor()} onPress={() => {}} />)
+  expect(screen.getByText('Le debemos')).toBeTruthy()
+  expect(screen.queryByText('Le debo')).toBeNull()
 })

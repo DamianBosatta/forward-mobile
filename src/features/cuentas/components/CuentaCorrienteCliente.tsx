@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { useRouter } from 'expo-router'
-import { FileText, HandCoins } from 'lucide-react-native'
+import { Banknote, FileText, HandCoins } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
@@ -17,6 +17,8 @@ import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { AVISO_DEUDA_VENCIDA, CreditoDelCliente } from '@/features/clientes/components/CreditoDelCliente'
 import { HeroSaldo, SaldosPorCuenta } from '@/features/clientes/components/SaldoDelCliente'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { heroDeProveedor } from '@/features/proveedores/components/CuentaDelProveedor'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { HojaEstadoDeCuenta } from '@/features/deudores/components/HojaEstadoDeCuenta'
 import { usePuedeExportarEstadoDeCuenta } from '@/features/deudores/lib/permiso'
@@ -65,12 +67,12 @@ function LineaDeDetalle({ partes }: { partes: string[] }) {
  * Un movimiento como una línea del carrito de la venta (propuesta "Clientes como venta", frame 13). Teléfono: fecha en
  * pastilla e importe, el concepto a todo el ancho, y el detalle con el saldo (cada importe en color de texto, con su palabra).
  */
-function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
+function Movimiento({ m, tabla, esProveedor }: { m: MovimientoConCuenta; tabla?: boolean; esProveedor: boolean }) {
   const c = useColors()
   const fecha = formatToLocalTime(m.fecha, 'EEE d MMM')
   const esDebe = m.debe > 0
   // Con palabra y no con signo: un cobro con "−" en verde se lee como pérdida (MP-4).
-  const monto = esDebe ? `Deuda ${formatImporte(m.debe)}` : `Cobro ${formatImporte(m.haber)}`
+  const monto = esDebe ? `Deuda ${formatImporte(m.debe)}` : `${esProveedor ? 'Pago' : 'Cobro'} ${formatImporte(m.haber)}`
   const saldo = `Saldo después ${formatImporte(m.saldoHistorico)}`
   const detalle = m.medioPagoNombre?.trim()
   const descripcion = descripcionDe(m)
@@ -120,7 +122,8 @@ function Movimiento({ m, tabla }: { m: MovimientoConCuenta; tabla?: boolean }) {
 }
 
 /**
- * Cuenta corriente de un cliente (láminas CuentaCorriente y TabCuentaCorriente): saldo con el
+ * Cuenta corriente de un socio. El lado sale del tipo que informa el servidor: de un proveedor se dice lo que se le
+ * debe, se paga en vez de cobrar y no hay crédito. Lo de abajo describe el lado del cliente (láminas CuentaCorriente y TabCuentaCorriente): saldo con el
  * desglose TST / Normal que da el servidor y los movimientos de las dos cuentas. Qué se puede ver
  * lo decide el servidor (`puedeVerCuentaCorriente` y los permisos de cada endpoint). Con `onRegistrarCobro` (tablet)
  * el cobro se abre en el panel y no en otra pantalla.
@@ -165,12 +168,14 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       <View style={{ flex: 1 }}>
         {barraSimple}
         <View style={{ padding: space[4] }}>
-          <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir el cliente.')}</Notice>
+          <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir la cuenta.')}</Notice>
         </View>
       </View>
     )
   }
   const cliente = socio.data
+  // Mientras no se sabe el tipo (cargando o sin respuesta) la pantalla se queda del lado del cliente.
+  const esProveedor = cliente.tipo === 'Proveedor'
   const nombre = nombreDelCliente(cliente)
   const e = estado.data
   // Misma condición que `CreditoDelCliente`: lo vencido solo se dice si el servidor lo informa con importe.
@@ -180,7 +185,10 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
 
   // La pantalla de cobro pide los medios y las cajas abiertas: MOD_PAGOS:Read además de Create. Como en la web, el
   // botón no desaparece: sin permiso se ve deshabilitado y dice por qué.
-  const registrarCobro = (
+  const registrarCobro = esProveedor ? (
+    // Atajo a la pantalla de pagar, con la regla del "Debo" de Cuentas: sin permiso no se ofrece.
+    puedeCobrar ? <Button label="Pagar" icon={Banknote} onPress={() => router.push({ pathname: '/(tabs)/tesoreria/pagos/pagar', params: { socioId } })} /> : null
+  ) : (
     <View style={{ gap: space[2] }}>
       <Button
         label="Cobrar"
@@ -194,24 +202,35 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
 
   return (
     <View style={{ flex: 1 }}>
-    {conBarra ? <TopBar lineasMultiples title={direccionDeEntrega(cliente)} subtitle={nombre ? `Cuenta corriente · ${nombre}` : 'Cuenta corriente'} leading={{ kind: 'atras', onPress: () => router.back() }} /> : null}
+    {conBarra ? <TopBar lineasMultiples title={esProveedor ? cliente.razonSocial : direccionDeEntrega(cliente)} subtitle={nombre && !esProveedor ? `Cuenta corriente · ${nombre}` : 'Cuenta corriente'} leading={{ kind: 'atras', onPress: () => router.back() }} /> : null}
     <ScrollView testID="cuenta-corriente-scroll" onScroll={alDesplazar} scrollEventThrottle={200} contentContainerStyle={{ padding: space[4], paddingBottom: space[4] + insetInferior, gap: space[4] }}>
       {!conBarra ? (
         <View style={{ gap: space[1] }}>
-          <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{direccionDeEntrega(cliente)}</Text>
-          {nombre ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{nombre}</Text> : null}
+          <Text accessibilityRole="header" style={{ ...typeScale.titulo, color: c.text }}>{esProveedor ? cliente.razonSocial : direccionDeEntrega(cliente)}</Text>
+          {nombre && !esProveedor ? <Text style={{ ...typeScale.cuerpo, color: c.textSecondary }}>{nombre}</Text> : null}
         </View>
       ) : null}
       {guardados.length ? <AvisoGuardado guardadoA={Math.min(...guardados)} /> : null}
       {verCuenta && isTabletLandscape ? registrarCobro : null}
 
-      {!verCuenta ? <Notice tone="info">No tenés acceso a la cuenta corriente de este cliente.</Notice> : null}
+      {!verCuenta ? <Notice tone="info">{`No tenés acceso a la cuenta corriente de este ${esProveedor ? 'proveedor' : 'cliente'}.`}</Notice> : null}
 
       {verCuenta ? (
         <>
           {estado.isLoading ? <Esqueletos bloques={[{ alto: 180, radio: radii.hoja, testID: 'esqueleto-hero' }]} /> : null}
           {estado.error && !conservaLoGuardado(estado.error, !!e) ? <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
-          {e ? (
+          {e && esProveedor ? (
+            <>
+              <HeroSaldo {...heroDeProveedor(e.saldoActual)} vencido={null} tope={null} disponible={null} />
+              <SaldosPorCuenta tst={e.saldoTst} normal={e.saldoNormal} />
+              {e.saldoAFavor > 0 ? (
+                <Tarjeta>
+                  <TotalsRow label="A favor" importe={e.saldoAFavor} />
+                </Tarjeta>
+              ) : null}
+            </>
+          ) : null}
+          {e && !esProveedor ? (
             <>
               <HeroSaldo
                 saldo={e.saldoActual}
@@ -237,12 +256,12 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
         </>
       ) : null}
 
-      {verCuenta ? <Notice tone="info">{AVISO_CADA_COBRO}</Notice> : null}
+      {verCuenta && !esProveedor ? <Notice tone="info">{AVISO_CADA_COBRO}</Notice> : null}
 
       {verCuenta ? (
         <View style={{ gap: space[3] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Movimientos</Text>
-          {/* S2: el estado de cuenta en PDF o Excel para mandárselo al cliente (MOD_CC o MOD_CLIENTES, como el export). */}
+          {/* S2: el estado de cuenta en PDF o Excel para mandárselo al socio (MOD_CC o MOD_CLIENTES, como el export). */}
           {puedeExportar ? <Button label="Estado de cuenta" icon={FileText} variant="secundario" onPress={() => setCompartiendo(true)} /> : null}
           <Segmented options={FILTROS} value={filtro} onChange={setFiltro} accessibilityLabel="Cuenta" />
           <View accessibilityRole="radiogroup" accessibilityLabel="Período" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
@@ -261,7 +280,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           {movs.movimientos.length > 0 ? (
             <View testID="lista-movimientos" style={{ gap: space[2], ...(isTabletLandscape ? { maxWidth: 760 } : null) }}>
               {movs.movimientos.map(m => (
-                <Movimiento key={`${m.cuenta}-${m.id}`} m={m} tabla={isTabletLandscape} />
+                <Movimiento key={`${m.cuenta}-${m.id}`} m={m} tabla={isTabletLandscape} esProveedor={esProveedor} />
               ))}
             </View>
           ) : null}
@@ -281,15 +300,17 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       <View testID="pie-cuenta" style={{ padding: space[4], gap: space[2], backgroundColor: c.bg }}>
         {e ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Saldo</Text>
-            <Text style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(e.saldoActual)}</Text>
+            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{esProveedor ? saldoEnPalabras(e.saldoActual, 'proveedor').palabra : 'Saldo'}</Text>
+            {esProveedor && e.saldoActual === 0 ? null : (
+              <Text style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(esProveedor ? Math.abs(e.saldoActual) : e.saldoActual)}</Text>
+            )}
           </View>
         ) : null}
         {registrarCobro}
       </View>
     ) : null}
     {verCuenta && puedeExportar ? (
-      <HojaEstadoDeCuenta socio={compartiendo ? { id: socioId, razonSocial: cliente.razonSocial } : null} onClose={() => setCompartiendo(false)} />
+      <HojaEstadoDeCuenta esProveedor={esProveedor} socio={compartiendo ? { id: socioId, razonSocial: cliente.razonSocial } : null} onClose={() => setCompartiendo(false)} />
     ) : null}
     </View>
   )

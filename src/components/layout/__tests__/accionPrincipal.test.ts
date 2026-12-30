@@ -12,6 +12,7 @@ describe('accionPrincipal: el "+" de cada sección', () => {
     ['ventas', 'MOD_VENTAS:create', 'Nueva venta', '/(tabs)/ventas/nueva', ShoppingCart],
     ['compras', 'MOD_COMPRAS:create', 'Nueva compra', '/(tabs)/compras/nueva', PackagePlus],
     ['clientes', 'MOD_CLIENTES:create', 'Nuevo cliente', '/(tabs)/socios/nuevo', UserPlus],
+    ['proveedores', 'MOD_PROVEEDORES:create', 'Nuevo proveedor', '/(tabs)/proveedores/nuevo', UserPlus],
   ] as const)('%s con permiso abre %s', (seccion, permiso, label, ruta, icon) => {
     expect(resolver(seccion, [permiso])).toEqual({ label, ruta, icon })
   })
@@ -26,8 +27,9 @@ describe('accionPrincipal: el "+" de cada sección', () => {
     ['ventas', 'MOD_VENTAS:create'],
     ['compras', 'MOD_COMPRAS:create'],
     ['clientes', 'MOD_CLIENTES:create'],
+    ['proveedores', 'MOD_PROVEEDORES:create'],
   ] as const)('%s sin %s: nada, aunque pueda crear lo de las otras secciones (no cae a Nueva venta)', (seccion, falta) => {
-    const permisos = ['MOD_VENTAS:create', 'MOD_COMPRAS:create', 'MOD_CLIENTES:create'].filter((p) => p !== falta)
+    const permisos = ['MOD_VENTAS:create', 'MOD_COMPRAS:create', 'MOD_CLIENTES:create', 'MOD_PROVEEDORES:create'].filter((p) => p !== falta)
     expect(resolver(seccion, permisos, true)).toBeNull()
   })
 

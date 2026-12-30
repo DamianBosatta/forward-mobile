@@ -2,7 +2,7 @@ import { ArrowLeftRight, PackagePlus, ShoppingCart, UserPlus, type LucideIcon } 
 import { veEntradaDeVentas, type CanDo } from './menuModules'
 
 /** Secciones con barra inferior en teléfono (y con botón "+" propio en tablet). */
-export type SeccionPrincipal = 'inicio' | 'ventas' | 'compras' | 'clientes' | 'cobros'
+export type SeccionPrincipal = 'inicio' | 'ventas' | 'compras' | 'clientes' | 'proveedores' | 'cobros'
 
 export interface AccionPrincipal {
   /** Texto corto del botón y nombre accesible: lo que abre. */
@@ -27,6 +27,8 @@ export function accionPrincipal(seccion: SeccionPrincipal, canDo: CanDo, puedeTr
       return canDo('MOD_COMPRAS', 'create') ? { label: 'Nueva compra', ruta: '/(tabs)/compras/nueva', icon: PackagePlus } : null
     case 'clientes':
       return canDo('MOD_CLIENTES', 'create') ? { label: 'Nuevo cliente', ruta: '/(tabs)/socios/nuevo', icon: UserPlus } : null
+    case 'proveedores':
+      return canDo('MOD_PROVEEDORES', 'create') ? { label: 'Nuevo proveedor', ruta: '/(tabs)/proveedores/nuevo', icon: UserPlus } : null
     case 'cobros':
       return puedeTransferir ? { label: 'Nueva transferencia', ruta: '/(tabs)/tesoreria/transferencia', icon: ArrowLeftRight } : null
   }

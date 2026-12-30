@@ -1,6 +1,6 @@
 import React from 'react'
 import { Linking } from 'react-native'
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { ClienteForm } from '@/features/clientes/components/ClienteForm'
 // The legacy single-page form (edit, and the engine rules of the alta): the route now opens the step-by-step alta.
@@ -138,7 +138,7 @@ describe('solicitud de cambio desde la ficha', () => {
     conPermisos(SIN_CAP)
     renderConQuery(<FichaCliente id="c1" />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
-    await userEvent.press(await screen.findByRole('button', { name: 'Pedir cambio' }))
+    await userEvent.press(within(await screen.findByTestId('bloque-direccion')).getByRole('button', { name: 'Pedir cambio' }))
     fireEvent.changeText(screen.getByLabelText('Nueva dirección de entrega'), 'Av. del Valle 120')
     fireEvent.changeText(screen.getByLabelText('Motivo'), 'Se mudó a la esquina')
     await userEvent.press(screen.getByRole('button', { name: 'Enviar solicitud' }))
@@ -154,7 +154,7 @@ describe('solicitud de cambio desde la ficha', () => {
     post.mockRejectedValue(new Error('Indicá el motivo del cambio.'))
     renderConQuery(<FichaCliente id="c1" />)
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
-    await userEvent.press(await screen.findByRole('button', { name: 'Pedir cambio' }))
+    await userEvent.press(within(await screen.findByTestId('bloque-direccion')).getByRole('button', { name: 'Pedir cambio' }))
     fireEvent.changeText(screen.getByLabelText('Nueva dirección de entrega'), 'Av. del Valle 120')
     await userEvent.press(screen.getByRole('button', { name: 'Enviar solicitud' }))
 
@@ -176,7 +176,7 @@ describe('solicitud de cambio desde la ficha', () => {
     renderConQuery(<FichaCliente id="c1" />)
 
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
-    expect(await screen.findByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
+    expect(within(await screen.findByTestId('bloque-direccion')).getByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
   })
 
   it('un vendedor con solo Crear sobre su cliente puede pedir el cambio, y no ve Editar (F11)', async () => {
@@ -184,7 +184,7 @@ describe('solicitud de cambio desde la ficha', () => {
     renderConQuery(<FichaCliente id="c1" />)
 
     await userEvent.press(await screen.findByRole('radio', { name: 'Datos' }))
-    expect(await screen.findByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
+    expect(within(await screen.findByTestId('bloque-direccion')).getByRole('button', { name: 'Pedir cambio' })).toBeTruthy()
     expect(screen.queryByLabelText('Editar')).toBeNull()
   })
 

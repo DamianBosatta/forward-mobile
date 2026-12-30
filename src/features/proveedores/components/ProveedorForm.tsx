@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { radii, space, useColors } from '@/libs/theme'
@@ -12,6 +12,7 @@ import { Seccion } from '@/features/socios/components/PiezasDeFicha'
 import { Esqueletos, FORMULARIO_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { CONDICIONES_IVA, TIPOS_PAGO } from '@/core/utils/cliente'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { faltaCorregir } from '@/features/socios/components/ElegirQueCambiar'
 import { useProveedorForm } from '../hooks/useProveedorForm'
 import { AVISO_CAMPOS_SENSIBLES_PROVEEDOR, AVISO_EDICION_PROVEEDOR } from '../lib/proveedor'
 
@@ -31,6 +32,12 @@ export function ProveedorForm({ id }: { id?: string }) {
   const soltarRef = useRef<() => void>(() => undefined)
   const alGuardar = (nuevoId: string) => { soltarRef.current(); router.replace({ pathname: '/(tabs)/proveedores/[id]', params: { id: nuevoId } }) }
   const { datos, cambiar, guardar, error, editando, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado } = useProveedorForm(id, alGuardar)
+  // Este formulario no edita el email: si el cargado está mal, se dice dónde corregirlo.
+  const [emailMal, setEmailMal] = useState(false)
+  const alPresionarGuardar = async () => {
+    setEmailMal(false)
+    setEmailMal(await guardar() === 'email' && editando)
+  }
   const { soltar } = useCambiosSinGuardar(datos, { listo: !cargando })
   soltarRef.current = soltar
   const hayBloqueo = bloqueo.razonSocial || bloqueo.cuit
@@ -98,12 +105,12 @@ export function ProveedorForm({ id }: { id?: string }) {
               </Grupo>
 
               {editando ? <Notice tone="info">{AVISO_EDICION_PROVEEDOR}</Notice> : null}
-              {error ? <Notice tone="peligro">{error}</Notice> : null}
+              {emailMal ? <Notice tone="peligro">{faltaCorregir('el email', 'contacto')}</Notice> : error ? <Notice tone="peligro">{error}</Notice> : null}
             </FormContainer>
           </ScrollView>
           <PieDeFormulario>
             <FormContainer>
-              <Button label={editando ? 'Guardar cambios' : 'Guardar proveedor'} onPress={guardar} loading={guardando} />
+              <Button label={editando ? 'Guardar cambios' : 'Guardar proveedor'} onPress={() => { void alPresionarGuardar() }} loading={guardando} />
             </FormContainer>
           </PieDeFormulario>
         </View>

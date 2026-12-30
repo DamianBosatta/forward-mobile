@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { useWindowDimensions } from 'react-native'
+import { BREAKPOINTS } from './paneles'
 
 // ── Responsive Foundation ──────────────────────────────────────────────────
 // Single source of truth for breakpoints and capped scaling.
 // Backed by useWindowDimensions() so it reacts to rotation, split-screen and
 // font-driven relayout (replaces the stale module-scope Dimensions.get class).
 
-/** Puntos de corte del plan §8 (Bloque 9). */
-export const BREAKPOINTS = { tablet: 600, tabletLandscape: 900 } as const
+export { BREAKPOINTS }
 
 /** Teléfono < 600 · tablet vertical 600–899 · tablet horizontal ≥ 900. */
 export type FormFactor = 'phone' | 'tabletPortrait' | 'tabletLandscape'

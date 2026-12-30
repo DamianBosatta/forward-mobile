@@ -1,10 +1,9 @@
 import React from 'react'
-import { render, renderHook, screen, userEvent } from '@testing-library/react-native'
+import { render, screen, userEvent } from '@testing-library/react-native'
 import type { SeccionPrincipal } from '../accionPrincipal'
 import { themeColors } from '@/libs/theme'
 import { conTema, estilo, TEMAS } from '@/core/ui/fw/__testing__/tema'
-import { ALTO_FAB, espacioBajoElFab } from '@/core/ui/fw/espacioDelFab'
-import { espacioBajoLaLista, useAccionEnBarra, useEspacioBajoLaPastilla } from '../AccionPrincipalFab'
+import { useAccionEnBarra } from '../AccionPrincipalFab'
 
 const mockPush = jest.fn()
 const mockCanDo = jest.fn()
@@ -72,23 +71,5 @@ describe.each(TEMAS)('section action in the top bar on a tablet (%s)', (tema) =>
     conPermisos('MOD_COMPRAS:create')
     render(<EnBarra seccion="compras" />)
     expect(screen.queryByRole('button')).toBeNull()
-  })
-})
-
-describe.each(TEMAS)('espacio bajo la lista con la pastilla (%s)', (tema) => {
-  const BASE = 40
-  beforeEach(() => conTema(tema))
-  afterEach(() => conTema('light'))
-
-  it('con pastilla deja alto + separación + respiro + inset; sin ella, el base', () => {
-    expect(espacioBajoLaLista(true, 0, BASE)).toBe(espacioBajoElFab(0))
-    expect(espacioBajoLaLista(true, 0, BASE)).toBeGreaterThan(ALTO_FAB)
-    expect(espacioBajoLaLista(true, 20, BASE)).toBe(espacioBajoElFab(0) + 20)
-    expect(espacioBajoLaLista(false, 20, BASE)).toBe(BASE)
-  })
-
-  it('la pastilla propia de una pantalla (Proveedores) reserva según la bandera', () => {
-    expect(renderHook(() => useEspacioBajoLaPastilla(true, BASE)).result.current).toBe(espacioBajoElFab(0))
-    expect(renderHook(() => useEspacioBajoLaPastilla(false, BASE)).result.current).toBe(BASE)
   })
 })

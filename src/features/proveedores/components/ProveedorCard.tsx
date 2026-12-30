@@ -1,34 +1,65 @@
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { ShoppingCart } from 'lucide-react-native'
 import { GROSOR_CONTORNO, importe, marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { formatearCuit } from '@/libs/reglas/cuit'
 import { StatusChip, formatImporte } from '@/core/ui/fw'
 import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
-import { inicialesDeDireccion } from '@/core/utils/cliente'
-import { FALTAN_DATOS_DE_COMPRA, saldoDelProveedor } from '../lib/proveedor'
+import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
+import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
+import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { etiquetaDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
 
 interface ProveedorCardProps {
   proveedor: SocioListDto
   onPress: () => void
   /** En tablet, el proveedor abierto en el panel de la derecha. */
   seleccionado?: boolean
-  /** Si viene, la fila ofrece "Nueva compra" (el padre decide con el permiso de MOD_COMPRAS). */
-  onNuevaCompra?: () => void
+  /** Si viene, es la fila de la pantalla Proveedores (`FilaDeCartera`); sin él, la tarjeta para elegir a quién pagar. */
+  onMenu?: () => void
+  onSinTelefono?: () => void
+}
+
+const sinAccion = () => {}
+
+/** Segunda línea en la pantalla Proveedores, repetida como subtítulo de los tres puntos. */
+export function lineaDeProveedor(proveedor: SocioListDto): string {
+  const lugar = direccionConLocalidad(proveedor.direccion, proveedor.localidad)
+  return lugar || (proveedor.telefono?.trim() ? 'Sin dirección' : 'Sin dirección ni teléfono')
 }
 
 /**
- * Fila de proveedor con el estilo de la lista de Clientes (`ClienteCard variante="cartera"`): iniciales de la razón
- * social y CUIT, el chip "Faltan datos de compra", el saldo en su renglón ("Le debemos $ X", "A favor $ X" o "Al día")
- * y "Comprar" (accesible como "Nueva compra") en una pastilla donde Clientes pone Llamar.
- * El saldo solo con `puedeVerSaldo` y MOD_CC:read.
+ * Proveedor en una lista. El saldo solo con `puedeVerSaldo` y MOD_CC:read.
  */
-export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuevaCompra }: ProveedorCardProps) {
+export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu, onSinTelefono = sinAccion }: ProveedorCardProps) {
   const c = useColors()
   const { canRead } = usePermissions()
   const cuit = proveedor.cuit?.trim() ? `CUIT ${formatearCuit(proveedor.cuit.trim())}` : 'Sin CUIT cargado'
-  const saldo = proveedor.puedeVerSaldo && canRead('MOD_CC') ? saldoDelProveedor(proveedor.saldoAmount) : null
+  const verSaldo = proveedor.puedeVerSaldo && canRead('MOD_CC')
+
+  if (onMenu) {
+    return (
+      <FilaDeCartera
+        titulo={proveedor.razonSocial ?? ''}
+        linea2={lineaDeProveedor(proveedor)}
+        nombre={proveedor.razonSocial ?? ''}
+        telefono={proveedor.telefono}
+        saldo={verSaldo ? saldoEnPalabras(proveedor.saldoAmount, 'proveedor') : null}
+        extra={proveedor.requiereCompletar ? (
+          <View testID="chips-proveedor" style={{ flexDirection: 'row' }}>
+            <StatusChip estado="porAutorizar" label={FALTAN_DATOS_DE_COMPRA} />
+          </View>
+        ) : null}
+        detalleAccesible={proveedor.requiereCompletar ? FALTAN_DATOS_DE_COMPRA : undefined}
+        seleccionado={seleccionado}
+        onPress={onPress}
+        onMenu={onMenu}
+        onSinTelefono={onSinTelefono}
+      />
+    )
+  }
+  // Elegir a quién pagar es de Cuentas, que conserva sus palabras ("Le debemos").
+  const saldo = verSaldo ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
   const secundario = (t: string) => <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{t}</Text>
 
   return (
@@ -66,26 +97,13 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onNuev
           </View>
         ) : null}
         {saldo ? (
-          // MC-7/MP-18: el saldo ("Le debemos $ X", "A favor $ X" o "Al día") en su propio renglón, pegado a la izquierda.
+          // MC-7/MP-18: el saldo en su propio renglón, pegado a la izquierda.
           <View testID="saldo-proveedor" style={{ marginTop: space[2], flexDirection: 'row', alignItems: 'baseline', gap: space[1] }}>
             {secundario(saldo.etiqueta)}
             {saldo.etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(saldo.monto)}</Text> : null}
           </View>
         ) : null}
       </View>
-      {onNuevaCompra ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Nueva compra"
-          accessibilityHint={proveedor.razonSocial}
-          onPress={onNuevaCompra}
-          android_ripple={{ color: c.surface2 }}
-          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radii.botonRecto, backgroundColor: c.surfaceAlt }}
-        >
-          <ShoppingCart size={18} color={c.brandInk} />
-          <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>Comprar</Text>
-        </Pressable>
-      ) : null}
     </Pressable>
   )
 }
