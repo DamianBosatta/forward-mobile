@@ -129,6 +129,16 @@ export function varianteComoFila(v: VarianteProducto, linea: StockItem): StockIt
   }
 }
 
+/** Physical stock below zero (web `esStockNegativo`). Only the views with quantities ask: the others never get them. */
+export function esStockNegativo(item: Pick<StockItem, 'cantidadActual'>): boolean {
+  return (item.cantidadActual ?? 0) < 0
+}
+
+/** What the screen reader adds to a card or row with negative physical stock; empty otherwise. */
+export function sufijoStockNegativo(item: Pick<StockItem, 'cantidadActual'>): string {
+  return esStockNegativo(item) ? `, stock negativo: ${mostrarNumero(item.cantidadActual)}` : ''
+}
+
 /** Kilos con hasta tres decimales y coma ("1,05 kg"); sin dato, el texto que corresponda. */
 export function textoKg(valor: number | null | undefined, vacio: string): string {
   return valor == null ? vacio : `${String(Math.round(valor * 1000) / 1000).replace('.', ',')} kg`

@@ -9,7 +9,8 @@ import { mostrarNumero } from '@/core/utils/numero'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import type { StockItem } from '@/libs/api-client/types'
-import { chipDeFilaStock, leyendaDeDisponible, textoReservadas, textoStockReal } from '../lib/stock-presentacion'
+import { chipDeFilaStock, esStockNegativo, leyendaDeDisponible, sufijoStockNegativo, textoReservadas, textoStockReal } from '../lib/stock-presentacion'
+import { MarcaStockNegativo } from './MarcaStockNegativo'
 
 /** Foto del producto o, sin foto, el ícono de paquete (web ProductoCard). */
 export function FotoDeProducto({ imageUrl, alto }: { imageUrl?: string | null; alto: number }) {
@@ -65,7 +66,7 @@ export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.producto}, disponible: ${disponible}${alerta ? ', en alerta de stock' : sinStock ? ', sin stock' : ''}`}
+      accessibilityLabel={`${item.producto}, disponible: ${disponible}${alerta ? ', en alerta de stock' : sinStock ? ', sin stock' : ''}${sufijoStockNegativo(item)}`}
       onPress={() => onPress(item)}
       android_ripple={{ color: c.surfaceAlt }}
       style={{ flex: 1, minWidth: 0, gap: space[2], padding: space[4], borderRadius: radii.tarjetaPlana, overflow: 'hidden', backgroundColor: c.surface }}
@@ -78,6 +79,7 @@ export function TarjetaDeProducto({ item, onPress }: TarjetaProps) {
       <View style={{ alignSelf: 'flex-start' }}>
         <BloqueDisponible numero={item.cantidadDisponible ?? 0} cantidad={disponible} estado={chip?.estado === 'porAutorizar' || chip?.estado === 'anulado' ? chip.estado : 'entregado'} />
       </View>
+      {esStockNegativo(item) ? <MarcaStockNegativo cantidad={item.cantidadActual} /> : null}
     </Pressable>
   )
 }
@@ -98,7 +100,7 @@ export function TarjetaDeLinea({ item, onPress, abierta, onAlternar }: TarjetaLi
     <View style={{ flex: 1, minWidth: 0, borderRadius: radii.tarjetaPlana, backgroundColor: c.surface, padding: space[3], gap: space[2] }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.producto}, total en stock: ${disponible}`}
+        accessibilityLabel={`${item.producto}, total en stock: ${disponible}${sufijoStockNegativo(item)}`}
         onPress={() => onPress(item)}
         android_ripple={{ color: c.surfaceAlt }}
         style={{ gap: space[2] }}
@@ -109,6 +111,7 @@ export function TarjetaDeLinea({ item, onPress, abierta, onAlternar }: TarjetaLi
           <Text style={[typeScale.titulo, importe, { color: c.text }]}>{disponible}</Text>
           <Text style={[typeScale.secundario, { color: c.textSecondary }]}>en stock (línea)</Text>
         </View>
+        {esStockNegativo(item) ? <MarcaStockNegativo cantidad={item.cantidadActual} /> : null}
       </Pressable>
       <BotonFragancias abierta={abierta} onPress={onAlternar} />
     </View>
@@ -153,7 +156,7 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
     <View style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaPlana, paddingHorizontal: space[3] }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.producto}, ${item.codigoPropio}`}
+        accessibilityLabel={`${item.producto}, ${item.codigoPropio}${sufijoStockNegativo(item)}`}
         onPress={() => onPress(item)}
         android_ripple={{ color: c.surfaceAlt }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56 }}
@@ -162,6 +165,7 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
           <View style={{ flexShrink: 1 }}>
             <ProductoIdentidad nombre={item.producto} marca={item.marca} codigo={item.codigoPropio} lineasNombre={1} />
             {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.secundario, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
+            {esStockNegativo(item) ? <MarcaStockNegativo /> : null}
           </View>
           {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
         </View>

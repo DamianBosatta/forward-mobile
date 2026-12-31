@@ -124,3 +124,13 @@ it('sin el permiso para mover stock, el parámetro no filtra ni se ofrece el fil
   await waitFor(() => expect(listados().length).toBeGreaterThan(0))
   expect(listados().some((u) => u.includes('SoloNegativos'))).toBe(false)
 })
+
+it('quien no ve cantidades no recibe la marca, aunque llegue un físico negativo', async () => {
+  conPermisos('MOD_STOCK')
+  const fila = { id: 'p1', productoId: 'p1', nombre: 'Toalla', producto: 'Toalla', codigoPropio: 'T1', cantidadActual: -3 }
+  api.get.mockImplementation(() => Promise.resolve({ items: [fila], page: 1, pageSize: 20, totalCount: 1, hasNextPage: false }))
+  abrir()
+
+  expect(await screen.findByText('Toalla')).toBeTruthy()
+  expect(screen.queryByText(/Stock negativo/)).toBeNull()
+})

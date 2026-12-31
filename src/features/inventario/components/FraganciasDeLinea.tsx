@@ -9,7 +9,8 @@ import type { StockItem } from '@/libs/api-client/types'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { esqueletoDeFilas } from '@/core/ui/estados'
 import { TODOS_LOS_DEPOSITOS } from '../hooks/useStockPorDeposito'
-import { textoStockAroma, varianteComoFila } from '../lib/stock-presentacion'
+import { esStockNegativo, sufijoStockNegativo, textoStockAroma, varianteComoFila } from '../lib/stock-presentacion'
+import { MarcaStockNegativo } from './MarcaStockNegativo'
 
 interface Props {
   /** La tarjeta de la línea: su producto es el padre de las fragancias y su depósito, el de cada fragancia. */
@@ -50,20 +51,23 @@ export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
       ) : variantes.length === 0 ? (
         aviso('Esta línea todavía no tiene aromas generados.')
       ) : (
-        variantes.map((v) => <Fragancia key={v.id} v={v} onPress={() => onAbrirDetalle(varianteComoFila(v, linea))} />)
+        variantes.map((v) => {
+          const fila = varianteComoFila(v, linea)
+          return <Fragancia key={v.id} v={v} fila={fila} onPress={() => onAbrirDetalle(fila)} />
+        })
       )}
     </View>
   )
 }
 
-function Fragancia({ v, onPress }: { v: VarianteProducto; onPress: () => void }) {
+function Fragancia({ v, fila, onPress }: { v: VarianteProducto; fila: StockItem; onPress: () => void }) {
   const c = useColors()
   const texto = textoStockAroma(v)
   const inactiva = v.activo === false
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${v.fraganciaNombre ?? v.nombre}, ${texto}`}
+      accessibilityLabel={`${v.fraganciaNombre ?? v.nombre}, ${texto}${sufijoStockNegativo(fila)}`}
       onPress={onPress}
       android_ripple={{ color: c.border }}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[3], paddingVertical: space[2], borderTopWidth: 1, borderTopColor: c.border, opacity: inactiva ? 0.6 : 1 }}
@@ -71,6 +75,7 @@ function Fragancia({ v, onPress }: { v: VarianteProducto; onPress: () => void })
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={2} style={[typeScale.cuerpoDestacado, { color: inactiva ? c.textSecondary : c.text }]}>{v.fraganciaNombre ?? v.nombre}</Text>
         {inactiva ? <Text style={[typeScale.secundario, { color: c.textSecondary }]}>inactivo (no cuenta en la línea)</Text> : null}
+        {esStockNegativo(fila) ? <MarcaStockNegativo cantidad={fila.cantidadActual} /> : null}
       </View>
       <Text style={[typeScale.secundario, { color: c.textSecondary }]}>{texto}</Text>
     </Pressable>
