@@ -47,7 +47,9 @@ describe.each(TEMAS)('letra grande en clientes y proveedores (%s)', (tema) => {
     render(<Accion icono={MapPin} label="Cómo llegar" onPress={nada} />)
     const accion = estiloDe(screen.getByRole('button'))
     expect(accion.minWidth).toBeCloseTo(minimo)
-    expect(accion).toMatchObject({ flexGrow: 1, flexBasis: 0 })
+    // Basis equal to the minimum: with basis 0 the wrapped row was measured short and the balance card covered "Editar".
+    expect(accion.flexGrow).toBe(1)
+    expect(accion.flexBasis).toBeCloseTo(minimo)
   })
 
   it('el título de un bloque y su acción pasan a dos renglones', () => {

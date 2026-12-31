@@ -50,8 +50,9 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       android_ripple={{ color: c.border }}
       style={{
         // The row wraps: with a large font the last action goes to the next line instead of squeezing all of them.
+        // The basis is the minimum, not 0: Yoga measures a wrapped row with basis 0 too short and the next block covers it.
         flexGrow: 1,
-        flexBasis: 0,
+        flexBasis: ANCHO_MINIMO_DE_ACCION * fontScale,
         minWidth: ANCHO_MINIMO_DE_ACCION * fontScale,
         minHeight: 64,
         paddingVertical: space[1],
