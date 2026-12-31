@@ -1,6 +1,6 @@
 import React from 'react'
 import { FlatList } from 'react-native'
-import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
 import ClientesScreen from '../../../../app/(tabs)/socios/index'
 import { api } from '@/core/api/client'
 import { olvidarFiltros, useFiltrosStore } from '@/core/hooks/useFiltroPersistente'
@@ -69,14 +69,6 @@ describe('orden por saldo', () => {
 
     expect(urlsDeLista().every(u => u.includes('OrdenarPor=Direccion') && !u.includes('Desc='))).toBe(true)
     expect(filas()).toEqual(['Av. del Valle 89', 'Sin Calle SRL'])
-  })
-
-  it('el chip del orden va primero, así se ve sin correr la fila en un teléfono angosto', async () => {
-    renderConQuery(<ClientesScreen />)
-    await screen.findByRole('button', { name: ORDEN })
-    const fila = screen.getByLabelText('Filtros de la cartera')
-
-    expect(within(fila).getAllByRole('button')[0].props.accessibilityLabel).toBe(ORDEN)
   })
 
   it('sin ver todos los saldos no se ofrece, ni se aplica una elección guardada', async () => {

@@ -180,9 +180,8 @@ function ProveedoresScreen() {
           style={{ flexGrow: 0 }}
           contentContainerStyle={{ gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3], paddingTop: space[1] }}
         >
-          {/* El orden va primero, como en Clientes: así no queda cortado en un teléfono angosto. */}
-          <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} />
           <FiltroChip label="A los que les debo" activo={soloConDeuda.activo} onPress={() => soloConDeuda.onCambio(!soloConDeuda.activo)} />
+          <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} />
         </ScrollView>
       ) : null}
     </View>

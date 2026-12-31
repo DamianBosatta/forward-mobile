@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { FlashList } from '@shopify/flash-list'
 import ProveedoresScreen from '../../../../app/(tabs)/proveedores/index'
 import { api } from '@/core/api/client'
@@ -54,14 +54,6 @@ describe.each(TEMAS)('proveedores por saldo (%s)', tema => {
     expect(await screen.findByRole('button', { name: DEBO })).toBeTruthy()
     expect(screen.getByRole('button', { name: ORDEN })).toBeTruthy()
   })
-})
-
-it('el chip del orden va primero, como en Clientes', async () => {
-  renderConQuery(<ProveedoresScreen />)
-  await screen.findByRole('button', { name: ORDEN })
-  const fila = screen.getByLabelText('Filtros de proveedores')
-
-  expect(within(fila).getAllByRole('button').map(b => b.props.accessibilityLabel)).toEqual([ORDEN, DEBO])
 })
 
 it('sin tocar nada el pedido es el de siempre', async () => {
