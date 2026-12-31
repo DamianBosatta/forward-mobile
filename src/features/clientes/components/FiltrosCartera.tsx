@@ -54,6 +54,8 @@ export function FiltrosCartera({
       style={{ flexGrow: 0, backgroundColor: sobre === 'barra' ? c.topBar : c.bg }}
       contentContainerStyle={{ gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3], paddingTop: sobre === 'barra' ? 0 : space[1] }}
     >
+      {/* El orden va primero: en un teléfono angosto, más atrás queda cortado fuera de la pantalla. */}
+      {porSaldo && !deudores?.activo ? <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} /> : null}
       {/* La lista es siempre la cartera del vendedor: la pastilla dice cuántos son, no filtra. */}
       {totalCartera !== undefined || deudores?.activo ? (
         <FiltroChip
@@ -68,7 +70,6 @@ export function FiltrosCartera({
         activo={valor.conDeudaVencida}
         onPress={() => onCambio({ ...valor, conDeudaVencida: !valor.conDeudaVencida })}
       />}
-      {porSaldo && !deudores?.activo ? <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} /> : null}
       {(deudores?.activo ? [] : localidades).map(localidad => (
         <FiltroChip
           key={localidad}
