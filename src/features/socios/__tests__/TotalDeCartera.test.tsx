@@ -36,21 +36,4 @@ describe.each(TEMAS)('TotalDeCartera (%s)', tema => {
     expect(screen.queryByText(/en total/)).toBeNull()
     expect(screen.queryByText(/\$/)).toBeNull()
   })
-
-  it('con total vencido lo dice aparte, en tinta', () => {
-    render(<TotalDeCartera lado="cliente" saldoTotal={500000} vencido={120000} total={3} />)
-    expect(screen.getByText('Total vencido')).toBeTruthy()
-    expect(estilo(screen.getByText('$ 120.000,00'))).toMatchObject({ color: themeColors[tema].text })
-  })
-
-  it('el vencido no depende de que venga el total', () => {
-    render(<TotalDeCartera lado="cliente" vencido={0} total={3} />)
-    expect(screen.getByText('Total vencido')).toBeTruthy()
-    expect(screen.queryByText('Me deben en total')).toBeNull()
-  })
-
-  it('sin dato de vencido no dice nada', () => {
-    render(<TotalDeCartera lado="cliente" saldoTotal={500000} total={3} />)
-    expect(screen.queryByText('Total vencido')).toBeNull()
-  })
 })

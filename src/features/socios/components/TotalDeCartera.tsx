@@ -11,13 +11,11 @@ interface TotalDeCarteraProps {
   /** Sin dato del servidor no hay importe (nunca un 0 inventado). */
   saldoTotal?: number | null
   total: number
-  /** Deuda vencida de los clientes, del servidor; sin dato no se muestra (nunca un 0 inventado). */
-  vencido?: number
   testID?: string
 }
 
 /** Tarjeta de arriba de la cartera: cuánto se debe en total y cuántos son. */
-export function TotalDeCartera({ lado, saldoTotal, total, vencido, testID }: TotalDeCarteraProps) {
+export function TotalDeCartera({ lado, saldoTotal, total, testID }: TotalDeCarteraProps) {
   const c = useColors()
   const saldo = typeof saldoTotal === 'number' ? saldoEnPalabras(saldoTotal, lado) : null
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
@@ -25,17 +23,11 @@ export function TotalDeCartera({ lado, saldoTotal, total, vencido, testID }: Tot
 
   return (
     <View testID={testID} style={{ marginHorizontal: space[4], marginBottom: space[2], paddingVertical: space[4], paddingHorizontal: space[5], borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3] }}>
-      {saldo || vencido !== undefined ? (
+      {saldo ? (
         <View style={{ flex: 1 }}>
-          {saldo ? <Text style={secundario}>{TITULO[saldo.palabra]}</Text> : null}
-          {saldo && saldo.palabra !== 'Al día' ? (
+          <Text style={secundario}>{TITULO[saldo.palabra]}</Text>
+          {saldo.palabra !== 'Al día' ? (
             <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.tituloGrande, importe, { color: c.text }]}>{formatImporte(saldo.monto)}</Text>
-          ) : null}
-          {vencido !== undefined ? (
-            <View style={{ marginTop: saldo ? space[2] : 0 }}>
-              <Text style={secundario}>Total vencido</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(vencido)}</Text>
-            </View>
           ) : null}
         </View>
       ) : null}

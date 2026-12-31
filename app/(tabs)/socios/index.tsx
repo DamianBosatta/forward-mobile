@@ -24,8 +24,6 @@ import { HojaEditarCliente } from '@/features/clientes/components/HojaEditarClie
 import { useVenderA } from '@/features/venta-nueva/hooks/useVenderA'
 import { usePuedeCobrar } from '@/features/cuentas/lib/permiso'
 import { TotalDeCartera } from '@/features/socios/components/TotalDeCartera'
-import { ORDEN_POR_SALDO, useEleccionPorSaldo } from '@/features/socios/hooks/useEleccionPorSaldo'
-import { useDeudasResumen } from '@/features/cuentas/api/queries'
 import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
 import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
 import { saldoEnPalabras } from '@/features/socios/lib/saldo'
@@ -55,13 +53,8 @@ function ClientesScreen() {
   const [busqueda, setBusqueda] = useFiltroPersistente('socios.busqueda', '')
   const [abierto, setAbierto] = useState<string | null>(null)
   const [filtros, setFiltros] = useFiltroPersistente<FiltrosDeCartera>('socios.filtros', SIN_FILTROS)
-  // La cartera sin búsqueda ni filtros dice si se ven todos los saldos; sin elegir nada es el mismo pedido de la lista.
-  const carteraEntera = useCartera('', undefined, { ordenarPor: 'Direccion' })
-  const porSaldo = useEleccionPorSaldo('socios.porSaldo', carteraEntera.saldoTotal !== undefined)
-  const ordenadaPorSaldo = !!porSaldo?.activo
-  const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(busqueda, filtros, ordenadaPorSaldo ? ORDEN_POR_SALDO : { ordenarPor: 'Direccion' })
-  // Por saldo manda el orden del servidor: los sin dirección no se mandan al final.
-  const filas = useMemo(() => (ordenadaPorSaldo ? clientes : enOrdenDeCartera(clientes)), [clientes, ordenadaPorSaldo])
+  const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(busqueda, filtros, { ordenarPor: 'Direccion' })
+  const filas = useMemo(() => enOrdenDeCartera(clientes), [clientes])
   const sinRed = esFallaDeRed(error)
   const hayDatos = clientes.length > 0
   const guardado = conservaLoGuardado(error, hayDatos)
@@ -75,11 +68,6 @@ function ClientesScreen() {
   }, [filtro, puedeVerDeudores, setSoloDeudores])
   const verDeudores = (soloDeudores || (filtro === FILTRO_DEUDORES)) && puedeVerDeudores
   const filtrando = filtros.conDeudaVencida || !!filtros.localidad
-  // El vencido es de toda la cartera: solo acompaña a la lista entera.
-  const muestraVencido = puedeVerDeudores && !verDeudores && !busqueda.trim() && !filtrando && !filtros.conDeuda
-  const resumen = useDeudasResumen(muestraVencido)
-  const totalVencido = resumen.data?.totalDeudaVencidaClientes
-  const vencido = muestraVencido && !resumen.isError && typeof totalVencido === 'number' ? totalVencido : undefined
   const dosPaneles = width >= ANCHO_DOS_PANELES
   // En dos paneles la primera ficha se ve sola, sin esperar un toque.
   const enFicha = abierto ?? (dosPaneles && !verDeudores ? clientes[0]?.id ?? null : null)
@@ -150,7 +138,7 @@ function ClientesScreen() {
           )}
         </View>
       ) : null}
-      {totalCount !== undefined ? <TotalDeCartera testID="pie-clientes" lado="cliente" saldoTotal={saldoTotal} total={totalCount} vencido={vencido} /> : null}
+      {totalCount !== undefined ? <TotalDeCartera testID="pie-clientes" lado="cliente" saldoTotal={saldoTotal} total={totalCount} /> : null}
       <FlatList {...LISTA_LARGA_PROPS}
         // With no rows (loading) React Native lets the Android content view clip and turns clipping off once the
         // cartera arrives; that toggle loses detached children and the next Fabric insert crashes the app
@@ -163,7 +151,7 @@ function ClientesScreen() {
 
         onEndReached={cargarMas}
         onEndReachedThreshold={0.5}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); if (muestraVencido) void resumen.refetch() }} tintColor={c.brandInk} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch() }} tintColor={c.brandInk} />}
         ListEmptyComponent={
           // Con error del servidor la lista queda sin nada y el aviso va arriba; sin red, la pantalla entera.
           <EstadoDeConsulta
@@ -197,7 +185,6 @@ function ClientesScreen() {
         onCambio={setFiltros}
         totalCartera={verDeudores || filtrando || busqueda.trim() ? undefined : totalCount}
         deudores={puedeVerDeudores ? { activo: verDeudores, onCambio: setSoloDeudores } : undefined}
-        porSaldo={porSaldo}
       />
     </View>
   )

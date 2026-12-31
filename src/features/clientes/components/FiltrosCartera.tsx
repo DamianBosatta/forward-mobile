@@ -3,7 +3,6 @@ import { ScrollView } from 'react-native'
 import { space, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { useLocalidades } from '@/libs/api-client/socios'
-import type { EleccionPorSaldo } from '@/features/socios/hooks/useEleccionPorSaldo'
 
 export interface FiltrosDeCartera {
   /** Solo los de esta localidad. Sin definir = todas. */
@@ -27,7 +26,6 @@ export function FiltrosCartera({
   totalCartera,
   sobre = 'barra',
   deudores,
-  porSaldo,
 }: {
   valor: FiltrosDeCartera
   onCambio: (f: FiltrosDeCartera) => void
@@ -39,8 +37,6 @@ export function FiltrosCartera({
    * deudas). Activa, los demás filtros no aplican y se esconden: queda "Mi cartera" para volver.
    */
   deudores?: { activo: boolean; onCambio: (activo: boolean) => void }
-  /** Orden por saldo, mayor deuda primero. Sin definir no se ofrece (no se ven todos los saldos). */
-  porSaldo?: EleccionPorSaldo | null
 }) {
   const c = useColors()
   const { data } = useLocalidades()
@@ -68,7 +64,6 @@ export function FiltrosCartera({
         activo={valor.conDeudaVencida}
         onPress={() => onCambio({ ...valor, conDeudaVencida: !valor.conDeudaVencida })}
       />}
-      {porSaldo && !deudores?.activo ? <FiltroChip label="Mayor deuda primero" activo={porSaldo.activo} onPress={() => porSaldo.onCambio(!porSaldo.activo)} /> : null}
       {(deudores?.activo ? [] : localidades).map(localidad => (
         <FiltroChip
           key={localidad}
