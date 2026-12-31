@@ -81,3 +81,11 @@ describe.each(TEMAS)('ancho de la ficha del cliente (%s)', (tema) => {
     expect(screen.queryByLabelText('Me debe $ 0,00')).toBeNull()
   })
 })
+
+it('con letra grande las acciones y los botones del pie bajan de renglón en vez de cortar palabras', async () => {
+  conPermisos([{ module: 'MOD_CLIENTES', canRead: true }, { module: 'MOD_VENTAS', canRead: true, canCreate: true }, { module: 'MOD_CC', canRead: true }])
+  renderConQuery(<FichaCliente id="c1" />)
+
+  expect(StyleSheet.flatten((await screen.findByTestId('ficha-acciones')).props.style).flexWrap).toBe('wrap')
+  expect(StyleSheet.flatten((await screen.findByTestId('ficha-pie-botones')).props.style).flexWrap).toBe('wrap')
+})

@@ -100,7 +100,7 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
         ) : null}
         {saldo ? (
           // MC-7/MP-18: el saldo en su propio renglón, pegado a la izquierda.
-          <View testID="saldo-proveedor" style={{ marginTop: space[2], flexDirection: 'row', alignItems: 'baseline', gap: space[1] }}>
+          <View testID="saldo-proveedor" style={{ marginTop: space[2], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[1] }}>
             {secundario(saldo.etiqueta)}
             {saldo.etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(saldo.monto)}</Text> : null}
           </View>

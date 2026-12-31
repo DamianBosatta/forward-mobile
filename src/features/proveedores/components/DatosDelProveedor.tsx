@@ -63,7 +63,7 @@ export function DatosDelProveedor({ proveedor, puedeEditar, esAdmin, onEditar, o
       <Seccion titulo="Condición de pago" accion={accion('pago')}>
         <Datos filas={[{ etiqueta: 'Plazo', valor: condicionBreve(proveedor.condicionPago) ?? 'Sin cargar' }]} />
         <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
             <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Horarios de entrega</Text>
             {/* El chip desaparece cuando el dato es real (D10). */}
             {horarios.confirmados ? null : <StatusChip estado="pendiente" label="A confirmar" />}

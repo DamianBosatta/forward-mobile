@@ -21,10 +21,10 @@ export function Fila({ etiqueta, valor, alerta = false }: { etiqueta: string; va
     <View
       accessible
       accessibilityLabel={`${etiqueta}: ${valor}`}
-      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}
     >
       <Text style={{ ...typeScale.secundario, color: c.textSecondary, flexShrink: 1 }}>{etiqueta}</Text>
-      <Text style={[typeScale.secundario, importe, { color, textAlign: 'right', flexShrink: 1 }]}>{valor}</Text>
+      <Text style={[typeScale.secundario, importe, { color, textAlign: 'right', flexShrink: 1, marginLeft: 'auto' }]}>{valor}</Text>
     </View>
   )
 }
