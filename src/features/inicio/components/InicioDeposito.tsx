@@ -19,6 +19,7 @@ import { diaDe, nombreLargo } from '@/features/calendario/semana'
 import { puedeAbrir } from '@/core/auth/reglasDeRuta'
 import { permisosDesde } from '@/core/auth/lib/permisos'
 import { DepositoSesion } from '@/features/deposito-sesion'
+import { usePuedeFiltrarNegativos } from '@/features/inventario/hooks/useStockPorDeposito'
 import { usePendientesInicio } from '../hooks/usePendientesInicio'
 import { useDashboardResumen } from '../api/queries'
 import { ParaPrepararInicio } from './ParaPrepararInicio'
@@ -37,6 +38,7 @@ export function InicioDeposito() {
   const insetInferior = useInsetInferior()
   const accionEnBarra = useAccionEnBarra('inicio')
   const { user, canDo, puedeMoverStock } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo, puedeMoverStock: s.hasCapability('CAP_MOVER_STOCK') })))
+  const puedeFiltrarNegativos = usePuedeFiltrarNegativos()
   const ahora = useAhoraArgentina()
   const veStock = canDo('MOD_STOCK', 'read')
   const veCompras = canDo('MOD_COMPRAS', 'read')
@@ -82,7 +84,8 @@ export function InicioDeposito() {
             titulo={plural(enNegativo, 'producto con stock negativo', 'productos con stock negativo')}
             apoyo="Stock negativo"
             punto="peligro"
-            onPress={ir('/(tabs)/inventario/stock')}
+            // Filtrado solo para quien puede usar ese filtro; el resto abre Stock como siempre.
+            onPress={ir(puedeFiltrarNegativos ? '/(tabs)/inventario/stock?negativos=true' : '/(tabs)/inventario/stock')}
           />
         ) : null}
         <FilaDeInicio

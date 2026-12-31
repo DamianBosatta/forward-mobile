@@ -84,6 +84,17 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock')
     })
 
+    it('stock negativo: quien además ve cantidades abre el stock ya filtrado a negativos', async () => {
+      conPermisos('MOD_STOCK', 'CAP_MOVER_STOCK', 'CAP_VER_CANTIDADES_STOCK')
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock: 3 } })
+      pintar()
+      const user = userEvent.setup()
+      await user.press(await screen.findByText('3 productos con stock negativo'))
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock?negativos=true')
+      await user.press(screen.getByText('4 productos bajo el mínimo'))
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock')
+    })
+
     it.each([
       ['sin el permiso para mover stock, aunque el número llegue', ['MOD_STOCK'], 3],
       ['sin productos en negativo', ['MOD_STOCK', 'CAP_MOVER_STOCK'], 0],
