@@ -159,7 +159,7 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
         accessibilityLabel={`${item.producto}, ${item.codigoPropio}${sufijoStockNegativo(item)}`}
         onPress={() => onPress(item)}
         android_ripple={{ color: c.surfaceAlt }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56, paddingVertical: space[2] }}
       >
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           <View style={{ flexShrink: 1 }}>
@@ -167,7 +167,8 @@ export function FilaDeTabla({ item, onPress, conDeposito, linea }: FilaListaProp
             {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.secundario, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
             {esStockNegativo(item) ? <MarcaStockNegativo /> : null}
           </View>
-          {chip ? <StatusChip estado={chip.estado} label={chip.label} /> : null}
+          {/* StatusChip aligns itself to the start; this wrapper centers it in the row. */}
+          {chip ? <View testID={`fila-estado-${item.id}`} style={{ alignSelf: 'center' }}><StatusChip estado={chip.estado} label={chip.label} /></View> : null}
         </View>
         <CeldaNumero fuerte>{mostrarNumero(item.cantidadDisponible)}</CeldaNumero>
         <CeldaNumero>{mostrarNumero(item.cantidadActual)}</CeldaNumero>

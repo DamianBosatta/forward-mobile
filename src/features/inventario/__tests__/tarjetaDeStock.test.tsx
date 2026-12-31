@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { FilaDeTabla, FotoDeProducto, TarjetaDeLinea, TarjetaDeProducto } from '../components/TarjetaDeStock'
-import { radii } from '@/libs/theme'
+import { radii, space } from '@/libs/theme'
 import { estilo } from '@/core/ui/fw/__testing__/tema'
 import type { StockItem } from '@/libs/api-client/types'
 
@@ -50,6 +50,12 @@ describe('stock cards, neutral look', () => {
     render(<FilaDeTabla item={item({ cantidadDisponible: 5 })} onPress={jest.fn()} conDeposito={false} />)
     expect(root().borderRadius).toBe(radii.tarjetaPlana)
     expect(root().borderWidth).toBeUndefined()
+  })
+
+  it('the tablet table row keeps vertical room and centers its status chip', () => {
+    render(<FilaDeTabla item={item({ cantidadDisponible: 0, cantidadActual: -6 })} onPress={jest.fn()} conDeposito={false} />)
+    expect(estilo(screen.getByRole('button')).paddingVertical).toBe(space[2])
+    expect(estilo(screen.getByTestId('fila-estado-s1')).alignSelf).toBe('center')
   })
 
   it('the photo box uses the input radius', () => {
