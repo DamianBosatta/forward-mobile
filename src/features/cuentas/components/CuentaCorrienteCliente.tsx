@@ -222,7 +222,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           {estado.error && !conservaLoGuardado(estado.error, !!e) ? <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
           {e && esProveedor ? (
             <>
-              <HeroSaldo {...heroDeProveedor(e.saldoActual)} vencido={null} tope={null} disponible={null} />
+              <HeroSaldo {...heroDeProveedor({ saldoAmount: e.saldoActual, saldoTstAmount: e.saldoTst, saldoNormalAmount: e.saldoNormal })} vencido={null} tope={null} disponible={null} />
               <SaldosPorCuenta tst={e.saldoTst} normal={e.saldoNormal} />
               {e.saldoAFavor > 0 ? (
                 <Tarjeta>

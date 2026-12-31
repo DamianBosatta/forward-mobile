@@ -109,7 +109,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
 
   const hero = saldoVisible ? (
     <HeroSaldo
-      {...heroDeProveedor(proveedor.saldoAmount)}
+      {...heroDeProveedor(proveedor)}
       vencido={null}
       tope={null}
       disponible={null}
