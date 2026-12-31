@@ -5,6 +5,7 @@ import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
 import { useToast } from '@/core/ui/Toast'
 import { Notice } from '@/core/ui/fw'
 import { CONDICIONES_IVA, TIPOS_PAGO } from '@/core/utils/cliente'
+import { AvisoOtraPersonaLoCambio } from '@/features/socios/components/AvisoOtraPersonaLoCambio'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { BLOQUES_DE_EDICION, ElegirQueCambiar, SIN_PERMISO_PARA_EDITAR, faltaCorregir, type BloqueDeEdicion } from '@/features/socios/components/ElegirQueCambiar'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
@@ -62,10 +63,10 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
 
   const puedeEditar = guardado?.puedeEditar === true && canUpdate('MOD_PROVEEDORES')
 
-  const guardar = async () => {
+  const marcar = async (intento: Promise<PuntoConErrorProveedor | undefined>) => {
     setAfuera(null)
     setPuntoConError(null)
-    const punto = await form.guardar()
+    const punto = await intento
     setPuntoConError(punto ?? null)
     if (punto && DONDE[punto].bloque !== bloque) setAfuera(punto)
   }
@@ -85,7 +86,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
       cargando={form.cargando}
       errorDeCarga={form.errorDeCarga}
       onReintentar={form.reintentar}
-      onGuardar={bloque && (form.cargando || puedeEditar) ? guardar : undefined}
+      onGuardar={bloque && (form.cargando || puedeEditar) ? () => marcar(form.guardar()) : undefined}
       guardando={form.guardando}
       enPausa={form.enPausa}
       sinConexion={form.sinConexion}
@@ -146,6 +147,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
 
       {afuera ? <Notice tone="peligro">{faltaCorregir(DONDE[afuera].dato, DONDE[afuera].bloque)}</Notice> : null}
       {form.error && !errorDeEmail && !(afuera === 'email') ? <Notice tone="peligro">{form.error}</Notice> : null}
+      <AvisoOtraPersonaLoCambio campos={form.conflicto} onElegir={elegidos => { void marcar(form.resolver(elegidos)) }} onCerrar={form.cerrarConflicto} />
     </HojaDeEdicion>
   )
 }

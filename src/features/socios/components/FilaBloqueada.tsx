@@ -12,12 +12,12 @@ export function FilaBloqueada({ etiqueta, valor, razon }: { etiqueta: string; va
   const c = useColors()
   return (
     <View accessible accessibilityLabel={`${etiqueta}: ${valor}${razon ? `. ${razon}` : ''}`} style={{ gap: space[1] }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 }}>
           <Lock testID="candado" size={14} color={c.textSecondary} />
-          <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{etiqueta}</Text>
+          <Text style={{ ...typeScale.secundario, color: c.textSecondary, flexShrink: 1 }}>{etiqueta}</Text>
         </View>
-        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text, textAlign: 'right', flexShrink: 1 }}>{valor}</Text>
+        <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: c.text, textAlign: 'right', flexShrink: 1, marginLeft: 'auto' }}>{valor}</Text>
       </View>
       {razon ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{razon}</Text> : null}
     </View>

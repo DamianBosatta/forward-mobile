@@ -133,14 +133,16 @@ interface HojaProps {
   resumen: StockResumen | undefined
   filtros: FiltrosDeStock
   onCambiar: (f: FiltrosDeStock) => void
+  /** Ofrece "Stock negativo": solo a quien lo puede corregir. */
+  veNegativos?: boolean
 }
 
 /**
  * Hoja "Filtros" (web FacetasStock): Estado de stock (se suman), Línea y Marca (una de cada una: elegir otra la
- * reemplaza, tocar la elegida la suelta), "Solo sin peso" y "Solo ocultos", cada opción con lo que cuenta el
+ * reemplaza, tocar la elegida la suelta), "Stock negativo" (si corresponde), "Solo sin peso" y "Solo ocultos", cada opción con lo que cuenta el
  * servidor. Se aplican al tocarlos; "Ver n artículos" cierra. Filtrar no cambia datos.
  */
-export function HojaDeFiltros({ visible, onCerrar, resumen, filtros, onCambiar }: HojaProps) {
+export function HojaDeFiltros({ visible, onCerrar, resumen, filtros, onCambiar, veNegativos = false }: HojaProps) {
   const c = useColors()
   const hay = !!resumen
   const estados: Opcion[] = ESTADOS_STOCK.map((e) => ({
@@ -191,6 +193,7 @@ export function HojaDeFiltros({ visible, onCerrar, resumen, filtros, onCambiar }
         <Grupo titulo="Línea" opciones={lineas} elegidos={filtros.linea ? [filtros.linea.id] : []} onAlternar={alternarLinea} />
         <Grupo titulo="Marca" opciones={marcas} elegidos={filtros.marca ? [filtros.marca.clave] : []} onAlternar={alternarMarca} />
         <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[2] }}>
+          {veNegativos ? <OpcionConConteo label="Stock negativo" cantidad={resumen?.totales.negativos ?? undefined} marcada={filtros.soloNegativos} onPress={() => onCambiar({ ...filtros, soloNegativos: !filtros.soloNegativos })} /> : null}
           <OpcionConConteo label="Solo sin peso" cantidad={resumen?.totales.sinPeso} marcada={filtros.sinPeso} onPress={() => onCambiar({ ...filtros, sinPeso: !filtros.sinPeso })} />
           <OpcionConConteo label="Solo ocultos" marcada={filtros.soloOcultos} onPress={() => onCambiar({ ...filtros, soloOcultos: !filtros.soloOcultos })} />
         </View>

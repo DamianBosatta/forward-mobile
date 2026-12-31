@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import { guardadoMasViejo } from '@/core/api/errores'
@@ -18,6 +18,16 @@ export type StockResumen = components['schemas']['StockResumenResponse']
 
 const DEBOUNCE_BUSQUEDA_MS = 300
 const TAMANO_PAGINA = 20
+const CON_NEGATIVOS: FiltrosDeStock = { ...SIN_FILTROS, soloNegativos: true }
+
+/**
+ * Quién puede filtrar por stock negativo, igual que la web (`aFiltrosStock`): quien lo corrige (CAP_MOVER_STOCK) y
+ * además ve cantidades (sin eso el servidor ignora el filtro).
+ */
+export function usePuedeFiltrarNegativos(): boolean {
+  const permisos = useAuthStore((s) => s.user?.permissions)
+  return hasCapability(permisos, 'CAP_MOVER_STOCK') && hasCapability(permisos, 'CAP_VER_CANTIDADES_STOCK')
+}
 
 /**
  * Filtros que comparten el listado y el resumen de GET /Stocks, como la web (`aFiltrosStock`): el servidor cuenta
@@ -33,6 +43,7 @@ function filtrosDeConsulta(depositoId: string, termino: string, f: FiltrosDeStoc
   if (f.marca) p.set('Marca', f.marca.clave)
   for (const e of f.estados) p.append('EstadoStock', e)
   if (f.sinPeso) p.set('SinPeso', 'true')
+  if (f.soloNegativos) p.set('SoloNegativos', 'true')
   return p
 }
 
@@ -45,11 +56,30 @@ function filtrosDeConsulta(depositoId: string, termino: string, f: FiltrosDeStoc
  * de depósito) arranca en el suyo y también puede ver "Todos". Sin ninguna, no hay selector: ve el suyo. Mobile solo
  * mira. Los totales y los conteos de los filtros los cuenta el servidor (GET /Stocks/resumen); no se suman acá.
  */
-export function useStockPorDeposito({ conCantidades, busqueda }: { conCantidades: boolean; busqueda: string }) {
+export function useStockPorDeposito({ conCantidades, busqueda, pedirNegativos = false }: {
+  conCantidades: boolean
+  busqueda: string
+  /** Llegó desde la fila de stock negativo de Inicio: deja puesto solo ese filtro. */
+  pedirNegativos?: boolean
+}) {
   // El de la sesión (S8): quien ve todos lo elige en Inicio ("Todos" incluido); el resto, el propio o el Central.
   const depositoDeSesion = useDepositoSesionEfectivo()
   const [elegido, setDeposito] = useState<string | null>(null)
-  const [filtros, setFiltros] = useState<FiltrosDeStock>(SIN_FILTROS)
+  const [puestos, setFiltros] = useState<FiltrosDeStock>(pedirNegativos ? CON_NEGATIVOS : SIN_FILTROS)
+  const puedeFiltrarNegativos = usePuedeFiltrarNegativos()
+  const filtros = puedeFiltrarNegativos ? puestos : { ...puestos, soloNegativos: false }
+  const porLaFila = useRef(false)
+  useEffect(() => {
+    if (!pedirNegativos) return
+    porLaFila.current = true
+    setFiltros(CON_NEGATIVOS)
+  }, [pedirNegativos])
+  /** Saca el filtro que puso la fila de Inicio; el que puso la persona a mano queda. */
+  const soltarFila = useCallback(() => {
+    if (!porLaFila.current) return
+    porLaFila.current = false
+    setFiltros((f) => ({ ...f, soloNegativos: false }))
+  }, [])
   const permisos = useAuthStore((s) => s.user?.permissions)
   const veTodosLosDepositos = hasCapability(permisos, 'CAP_VER_TODOS_LOS_DEPOSITOS')
   const puedeVerTodos = veTodosLosDepositos || hasCapability(permisos, 'CAP_VER_STOCK_OTROS_DEPOSITOS')
@@ -105,6 +135,8 @@ export function useStockPorDeposito({ conCantidades, busqueda }: { conCantidades
     resumenGuardadoA,
     filtros,
     setFiltros,
+    puedeFiltrarNegativos,
+    soltarFila,
     filas,
     isLoading: lista.isLoading,
     isError: lista.isError,

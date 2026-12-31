@@ -75,7 +75,7 @@ beforeEach(() => {
   mockPuedeVolver = true
   mockBack.mockClear()
   mockReplace.mockClear()
-  useAuthStore.setState({ user: { id: U, nombre: 'Ana', roles: [], permissions: [] }, isAuthenticated: true } as never)
+  useAuthStore.setState({ user: { id: U, nombre: 'Ana', roles: [], permissions: [{ module: 'MOD_VENTAS', canRead: true, canCreate: true }] }, isAuthenticated: true } as never)
   useUiJornada.getState().limpiar()
   cambiarJornada(U, () => ({ ...leerJornada('nadie'), requiere: true }))
 })
@@ -384,6 +384,23 @@ describe('con la app abierta o en segundo plano', () => {
     await pasar(10)
     expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1)
     expect(andando).toBe(true)
+    r.unmount()
+  })
+
+  it('el chofer no la pide; si le dan el permiso con la app abierta, la pide', async () => {
+    mockConSenal = true
+    const pedidas: string[] = []
+    instalarRed((r) => { pedidas.push(r.url); return 'sinRed' })
+    const con = (permissions: object[]) => useAuthStore.setState((s) => ({ user: { ...s.user!, permissions } }) as never)
+    con([{ module: 'MOD_LOGISTICA', canRead: true }])
+    const r = render(<Raiz />)
+    await pasar(10)
+    act(() => alCambiar.forEach((c) => c('active')))
+    await pasar(10)
+    expect(pedidas).toEqual([])
+    act(() => con([{ module: 'MOD_VENTAS', canRead: true }]))
+    await pasar(10)
+    expect(pedidas.some((u) => u.endsWith('/Jornadas/actual'))).toBe(true)
     r.unmount()
   })
 })

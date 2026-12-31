@@ -9,7 +9,7 @@ export interface OpcionDeSocio {
   clave: string
   icono: LucideIcon
   label: string
-  /** Dato a la derecha (el teléfono, "Me debe $ X"). */
+  /** Dato a la derecha (el teléfono, "Me debe $ X"). Con `\n` va en dos renglones. */
   detalle?: string
   onPress: () => void
 }
@@ -51,14 +51,17 @@ export function MenuDeSocio({ visible, onClose, titulo, subtitulo, opciones }: M
           <Pressable
             key={opcion.clave}
             accessibilityRole="button"
-            accessibilityLabel={[opcion.label, opcion.detalle].filter(Boolean).join(', ')}
+            accessibilityLabel={[opcion.label, opcion.detalle?.replace('\n', ', ')].filter(Boolean).join(', ')}
             onPress={() => elegir(opcion)}
             android_ripple={{ color: c.border }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56, paddingVertical: space[2], borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}
           >
             <opcion.icono size={22} color={c.brandInk} />
-            <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flex: 1 }}>{opcion.label}</Text>
-            {opcion.detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary, flexShrink: 1, textAlign: 'right' }}>{opcion.detalle}</Text> : null}
+            {/* The detail drops below the label when both do not fit, instead of being squeezed into broken words. */}
+            <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[3] }}>
+              <Text style={{ ...typeScale.cuerpoDestacado, color: c.text, flexGrow: 1, flexShrink: 0, maxWidth: '100%' }}>{opcion.label}</Text>
+              {opcion.detalle ? <Text style={{ ...typeScale.secundario, color: c.textSecondary, flexShrink: 1, textAlign: 'right', marginLeft: 'auto' }}>{opcion.detalle}</Text> : null}
+            </View>
           </Pressable>
         ))}
       </ScrollView>

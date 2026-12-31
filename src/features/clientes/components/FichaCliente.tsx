@@ -157,7 +157,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
         </View>
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
-        <View testID="ficha-acciones" style={{ flexDirection: 'row', gap: space[2] }}>
+        <View testID="ficha-acciones" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {whatsapp ? <Accion icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
           {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
           {cliente.direccion?.trim() ? <Accion icono={MapPin} label="Cómo llegar" onPress={() => Linking.openURL(urlMapa(cliente.direccion ?? ''))} /> : null}
@@ -189,7 +189,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
 
       {hayPie ? (
         <PieFijo testID="ficha-pie" fondo="bg">
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <View testID="ficha-pie-botones" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {alVender ? (
               <View style={CRECE}>
                 <Button label="Nueva venta" icon={ShoppingCart} variant={verCuenta ? 'secundario' : 'primario'} onPress={alVender} />

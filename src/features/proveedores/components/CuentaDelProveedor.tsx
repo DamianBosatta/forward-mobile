@@ -4,17 +4,22 @@ import { useRouter } from 'expo-router'
 import { Share2 } from 'lucide-react-native'
 import { space } from '@/libs/theme'
 import { Button, formatImporte } from '@/core/ui/fw'
-import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosEnPalabras, type SaldosDelSocio } from '@/features/socios/lib/saldo'
 import { UltimosMovimientos } from '@/features/socios/components/UltimosMovimientos'
 import { HojaEstadoDeCuenta } from '@/features/deudores/components/HojaEstadoDeCuenta'
 import { usePuedeExportarEstadoDeCuenta } from '@/features/deudores/lib/permiso'
 
-/** Cómo se dice el saldo de un proveedor en el hero de saldo: con su palabra, el importe en positivo y en cero sin importe. */
-export function heroDeProveedor(saldo: number) {
-  const { palabra, monto } = saldoEnPalabras(saldo, 'proveedor')
-  return saldo === 0
-    ? { saldo: 0, etiqueta: 'Saldo', cifra: palabra, accessibilityLabel: palabra }
-    : { saldo: monto, etiqueta: palabra, accessibilityLabel: `${palabra} ${formatImporte(monto)}` }
+/**
+ * Cómo se dice el saldo de un proveedor en el hero de saldo: con su palabra, el importe en positivo y en cero sin importe.
+ * Con deuda en una cuenta y plata a favor en la otra van las dos, igual que en la lista: la deuda en la cifra y lo otro debajo.
+ */
+export function heroDeProveedor(saldos: SaldosDelSocio) {
+  const [{ palabra, monto }, otro] = saldosEnPalabras(saldos, 'proveedor')
+  if (monto === 0) return { saldo: 0, etiqueta: 'Saldo', cifra: palabra, accessibilityLabel: palabra }
+  const dicho = `${palabra} ${formatImporte(monto)}`
+  if (!otro) return { saldo: monto, etiqueta: palabra, accessibilityLabel: dicho }
+  const meta = `${otro.palabra} ${formatImporte(otro.monto)}`
+  return { saldo: monto, etiqueta: palabra, meta, accessibilityLabel: `${dicho}. ${meta}` }
 }
 
 /** Solapa Cuenta de la ficha del proveedor. Solo se monta si el servidor deja ver su cuenta corriente. */

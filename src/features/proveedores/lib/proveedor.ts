@@ -1,5 +1,5 @@
 import type { CondicionPago } from '@/core/utils/cliente'
-import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosEnPalabras, type SaldosDelSocio } from '@/features/socios/lib/saldo'
 
 /**
  * Cómo se le paga al proveedor, en pocas palabras ("30 días de factura"). Null si el servidor no
@@ -17,10 +17,9 @@ export function condicionBreve(cp?: CondicionPago | null): string | null {
 
 const ETIQUETA_ANTERIOR = { 'Le debo': 'Le debemos', 'Me debe': 'A favor', 'Al día': 'Al día' } as const
 
-/** Las palabras de Cuentas al elegir a quién pagar. La pantalla Proveedores usa las de `saldoEnPalabras`. */
-export function etiquetaDeSaldoDelProveedor(saldo: number): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number } {
-  const { palabra, monto } = saldoEnPalabras(saldo, 'proveedor')
-  return { etiqueta: ETIQUETA_ANTERIOR[palabra], monto }
+/** `saldosEnPalabras` con las palabras de Cuentas, para elegir a quién pagar. */
+export function etiquetasDeSaldoDelProveedor(saldos: SaldosDelSocio): { etiqueta: 'Le debemos' | 'A favor' | 'Al día'; monto: number }[] {
+  return saldosEnPalabras(saldos, 'proveedor').flatMap((s) => (s ? [{ etiqueta: ETIQUETA_ANTERIOR[s.palabra], monto: s.monto }] : []))
 }
 
 /** Una sola frase para "al proveedor le falta algo para comprarle": chip, avisos y filas la comparten (MC-14). */

@@ -23816,6 +23816,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Stocks/minimos-sugeridos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    DepositoId?: string;
+                    SemanasVentas?: number;
+                    SemanasCobertura?: number;
+                    Estado?: components["schemas"]["EstadoMinimoSugerido"];
+                    SearchTerm?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MinimosSugeridosResponseResponse"];
+                        "application/json": components["schemas"]["MinimosSugeridosResponseResponse"];
+                        "text/json": components["schemas"]["MinimosSugeridosResponseResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Stocks/minimos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ActualizarMinimosDeStockCommand"];
+                    "text/json": components["schemas"]["ActualizarMinimosDeStockCommand"];
+                    "application/*+json": components["schemas"]["ActualizarMinimosDeStockCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StockMinimoCambiadoDtoResponse"];
+                        "application/json": components["schemas"]["StockMinimoCambiadoDtoResponse"];
+                        "text/json": components["schemas"]["StockMinimoCambiadoDtoResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Stocks/minimos-sugeridos/omisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OmitirMinimoSugeridoCommand"];
+                    "text/json": components["schemas"]["OmitirMinimoSugeridoCommand"];
+                    "application/*+json": components["schemas"]["OmitirMinimoSugeridoCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: {
+                    depositoId?: string;
+                    productoId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BooleanResponse"];
+                        "application/json": components["schemas"]["BooleanResponse"];
+                        "text/json": components["schemas"]["BooleanResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Tesoreria": {
         parameters: {
             query?: never;
@@ -27505,6 +27748,11 @@ export interface components {
             /** Format: double */
             markupPorcentaje?: number;
             activa?: boolean;
+        };
+        ActualizarMinimosDeStockCommand: {
+            /** Format: uuid */
+            depositoId: string;
+            items: components["schemas"]["MinimoDeStockItem"][];
         };
         ActualizarMisPreferenciasCommand: {
             temaPreferido?: string | null;
@@ -31228,6 +31476,8 @@ export interface components {
         /** @enum {string} */
         EstadoHojaRuta: "Programada" | "EnCurso" | "Finalizada" | "Cancelada" | "Documentada" | "Rendida";
         /** @enum {string} */
+        EstadoMinimoSugerido: "ParaRevisar" | "YaEstaBien" | "SinDatos" | "Omitidos";
+        /** @enum {string} */
         EstadoNotaCredito: "Solicitada" | "Emitida" | "Rechazada";
         /** @enum {string} */
         EstadoOcurrenciaEvento: "Pagado" | "Omitido";
@@ -32748,6 +32998,77 @@ export interface components {
         };
         /** @enum {string} */
         MetodoEntrega: "LogisticaPropia" | "RetiroEnLocal" | "Expreso";
+        MinimoActualDto: {
+            /** Format: uuid */
+            productoId: string;
+            /** Format: double */
+            stockMinimo: number;
+        };
+        MinimoDeStockItem: {
+            /** Format: uuid */
+            productoId: string;
+            /** Format: double */
+            stockMinimo: number;
+            /** Format: double */
+            minimoEsperado: number;
+        };
+        MinimoSugeridoDto: {
+            /** Format: uuid */
+            productoId: string;
+            nombre: string;
+            codigo?: string | null;
+            /** Format: int32 */
+            unidadesPorPack: number;
+            /** Format: double */
+            vendidoPorSemana: number;
+            /** Format: double */
+            disponible: number;
+            /** Format: double */
+            stockMinimo: number;
+            /** Format: double */
+            minimoSugerido?: number | null;
+            motivoSinDatos?: components["schemas"]["MotivoSinDatosMinimo"];
+            /** Format: int32 */
+            ventasEnVentana: number;
+            /** Format: int32 */
+            semanasDesdeAlta: number;
+            /** Format: date-time */
+            omitidoHasta?: string | null;
+        };
+        MinimosSugeridosResponse: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            readonly hasNextPage?: boolean;
+            items?: components["schemas"]["MinimoSugeridoDto"][] | null;
+            totales: components["schemas"]["MinimosSugeridosTotales"];
+            vendePorPack: boolean;
+        };
+        MinimosSugeridosResponseResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["MinimosSugeridosResponse"];
+            codigo?: string | null;
+        };
+        MinimosSugeridosTotales: {
+            /** Format: int32 */
+            paraRevisar: number;
+            /** Format: int32 */
+            yaEstaBien: number;
+            /** Format: int32 */
+            sinDatos: number;
+            /** Format: int32 */
+            omitidos: number;
+        };
         MisPermisosDto: {
             permissions?: string[] | null;
         };
@@ -32819,6 +33140,8 @@ export interface components {
         MotivoNoSeMueve: "SinPermiso" | "Hecha" | "EnViaje" | "Automatico";
         /** @enum {string} */
         MotivoRiesgo: "SinCompras" | "Caida";
+        /** @enum {string} */
+        MotivoSinDatosMinimo: "PocasVentas" | "ProductoNuevo";
         MoverAcreditacionTarjetaCommand: {
             claveIdempotencia: string | null;
             /** Format: uuid */
@@ -33235,6 +33558,12 @@ export interface components {
             /** Format: double */
             precioMinimoRentable?: number | null;
             piso?: components["schemas"]["PisoVerdict"];
+        };
+        OmitirMinimoSugeridoCommand: {
+            /** Format: uuid */
+            depositoId: string;
+            /** Format: uuid */
+            productoId: string;
         };
         /** @enum {string} */
         OperacionDireccionEntrega: "Editar" | "Eliminar" | "HacerPrincipal";
@@ -36185,7 +36514,7 @@ export interface components {
             saldoTotal?: number | null;
         };
         /** @enum {string} */
-        SociosOrdenarPor: "RazonSocial" | "Direccion";
+        SociosOrdenarPor: "RazonSocial" | "Direccion" | "Saldo";
         SolicitarCambioDireccionEntregaCommand: {
             /** Format: uuid */
             socioId?: string;
@@ -36372,6 +36701,19 @@ export interface components {
             totalPages?: number;
             readonly hasNextPage?: boolean;
             items?: components["schemas"]["StockListResponse"][] | null;
+        };
+        StockMinimoCambiadoDto: {
+            cambiados: components["schemas"]["MinimoActualDto"][];
+        };
+        StockMinimoCambiadoDtoResponse: {
+            /** Format: int32 */
+            statusCode?: number;
+            succeeded?: boolean;
+            message?: string | null;
+            traceId?: string | null;
+            errors?: string[] | null;
+            data?: components["schemas"]["StockMinimoCambiadoDto"];
+            codigo?: string | null;
         };
         /** @enum {string} */
         StockOrdenarPor: "Nombre" | "Codigo" | "Marca" | "StockReal" | "Precio";

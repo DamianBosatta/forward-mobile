@@ -1,5 +1,7 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { StyleSheet } from 'react-native'
+import { space } from '@/libs/theme'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
@@ -72,6 +74,39 @@ describe.each(TEMAS)('InicioDeposito (%s)', (tema) => {
       pintar()
       expect(await within(await screen.findByTestId('deposito-hero')).findByText('Todo en orden')).toBeTruthy()
       expect(screen.queryByText('Por recibir')).toBeNull()
+    })
+
+    it('stock negativo: con el permiso para mover stock lo avisa y abre el stock', async () => {
+      conPermisos('MOD_STOCK', 'CAP_MOVER_STOCK')
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock: 3, outOfStock: 9 } })
+      pintar()
+      const fila = await screen.findByText('3 productos con stock negativo')
+      expect(screen.getByText('4 productos bajo el mínimo')).toBeTruthy()
+      await userEvent.setup().press(fila)
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock')
+    })
+
+    it('stock negativo: quien además ve cantidades abre el stock ya filtrado a negativos', async () => {
+      conPermisos('MOD_STOCK', 'CAP_MOVER_STOCK', 'CAP_VER_CANTIDADES_STOCK')
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock: 3 } })
+      pintar()
+      const user = userEvent.setup()
+      await user.press(await screen.findByText('3 productos con stock negativo'))
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock?negativos=true')
+      await user.press(screen.getByText('4 productos bajo el mínimo'))
+      expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/inventario/stock')
+    })
+
+    it.each([
+      ['sin el permiso para mover stock, aunque el número llegue', ['MOD_STOCK'], 3],
+      ['sin productos en negativo', ['MOD_STOCK', 'CAP_MOVER_STOCK'], 0],
+      ['si el servidor no lo manda', ['MOD_STOCK', 'CAP_MOVER_STOCK'], null],
+    ])('stock negativo: %s, no aparece', async (_caso, permisos, negativeStock) => {
+      conPermisos(...permisos)
+      servidor({ dashboard: { lowStockAlerts: 4, negativeStock } })
+      pintar()
+      expect(await screen.findByText('4 productos bajo el mínimo')).toBeTruthy()
+      expect(screen.queryByText(/stock negativo/i)).toBeNull()
     })
 
     it('sin dato del servidor muestra "—"', async () => {
@@ -167,3 +202,19 @@ describe('InicioDeposito: on a tablet the primary action sits in the top bar', (
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 })
+
+it.each([[390, {}], [768, { width: '100%', maxWidth: 640, alignSelf: 'center' }], [1194, { width: '100%', maxWidth: 640, alignSelf: 'center' }]])(
+  'a %i px las filas van en la columna de tablet; en teléfono, como siempre',
+  async (ancho, columna) => {
+    jest.clearAllMocks()
+    mockAncho.mockReturnValue(ancho)
+    conPermisos('MOD_STOCK')
+    servidor({ dashboard: { lowStockAlerts: 1 } })
+    pintar()
+    await screen.findByTestId('deposito-stock')
+
+    const { padding, gap, paddingBottom, ...resto } = StyleSheet.flatten(screen.getByTestId('deposito-scroll').props.contentContainerStyle)
+    expect({ padding, gap, paddingBottom }).toEqual({ padding: space[4], gap: space[5], paddingBottom: expect.any(Number) })
+    expect(resto).toEqual(columna)
+  },
+)

@@ -60,3 +60,11 @@ describe('Ficha de proveedor: ancho', () => {
     expect(contenido().maxWidth).toBeUndefined()
   })
 })
+
+it('con letra grande las acciones y los botones del pie bajan de renglón en vez de cortar palabras', async () => {
+  conPermisos([{ module: 'MOD_PROVEEDORES', canRead: true }, { module: 'MOD_CC', canRead: true }, { module: 'MOD_COMPRAS', canRead: true, canCreate: true }, { module: 'MOD_PAGOS', canRead: true, canCreate: true }])
+  renderConQuery(<FichaProveedor id="p1" />)
+
+  expect(StyleSheet.flatten((await screen.findByTestId('ficha-acciones')).props.style).flexWrap).toBe('wrap')
+  expect(StyleSheet.flatten((await screen.findByTestId('ficha-pie-botones')).props.style).flexWrap).toBe('wrap')
+})

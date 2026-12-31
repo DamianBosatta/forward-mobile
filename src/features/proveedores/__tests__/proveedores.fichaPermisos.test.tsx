@@ -75,6 +75,15 @@ it('en cero dice "Al día" sin importe', async () => {
   expect(await screen.findByLabelText('Al día')).toBeTruthy()
 })
 
+it('con deuda en una cuenta y plata a favor en la otra dice las dos, como la lista', async () => {
+  servidor(detalle({ saldoAmount: 0, saldoTstAmount: 50000, saldoNormalAmount: -50000 }))
+  renderConQuery(<FichaProveedor id="p1" />)
+
+  expect(await screen.findByLabelText('Le debo $\u00a050.000,00. Me debe $\u00a050.000,00')).toBeTruthy()
+  expect(screen.getByText('Me debe $\u00a050.000,00')).toBeTruthy()
+  expect(screen.queryByText('Al día')).toBeNull()
+})
+
 it('Cuenta es la primera solapa: últimos movimientos, "Ver todos" a su cuenta y el estado de cuenta', async () => {
   renderConQuery(<FichaProveedor id="p1" />)
 

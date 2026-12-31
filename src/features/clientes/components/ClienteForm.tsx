@@ -6,6 +6,7 @@ import { radii, space, typeScale, useColors } from '@/libs/theme'
 import { cuitDigitosFaltantes, cuitEsValido, formatearCuit } from '@/libs/reglas'
 import { Button, FormContainer, Notice, TopBar } from '@/core/ui/fw'
 import { useCambiosSinGuardar } from '@/core/hooks/useCambiosSinGuardar'
+import { AvisoOtraPersonaLoCambio } from '@/features/socios/components/AvisoOtraPersonaLoCambio'
 import { CampoDeSocio } from '@/features/socios/components/CampoDeSocio'
 import { InterruptorDeSocio } from '@/features/socios/components/InterruptorDeSocio'
 import { FilaBloqueada } from '@/features/socios/components/FilaBloqueada'
@@ -65,7 +66,7 @@ export function ClienteForm({ id }: { id?: string }) {
       ? router.replace({ pathname: '/(tabs)/ventas/nueva', params: { clienteId: nuevoId } })
       : router.replace({ pathname: '/(tabs)/socios/[id]', params: { id: nuevoId } })
   }
-  const { datos, cambiar, guardar: guardarYa, error, errores, erroresCondiciones, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado } = useClienteForm(id, alGuardar)
+  const { datos, cambiar, guardar: guardarYa, error, errores, erroresCondiciones, intentoGuardar, editando, puedeCambiarPago, puedeSaldoInicial, puedeEditarCondiciones, bloqueo, cargando, guardando, errorDeCarga, reintentar, guardado, conflicto, resolver, cerrarConflicto } = useClienteForm(id, alGuardar)
   const guardar = async (destino?: 'ficha' | 'vender') => { irAlError(await guardarYa(destino)) }
   const { soltar } = useCambiosSinGuardar(datos, { listo: !cargando })
   soltarRef.current = soltar
@@ -223,6 +224,7 @@ export function ClienteForm({ id }: { id?: string }) {
           </PieDeFormulario>
         </View>
       )}
+      <AvisoOtraPersonaLoCambio campos={conflicto} onElegir={async elegidos => { irAlError(await resolver(elegidos)) }} onCerrar={cerrarConflicto} />
     </View>
   )
 }

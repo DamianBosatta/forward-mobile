@@ -6,7 +6,8 @@ import { mostrarNumero } from '@/core/utils/numero'
 import { getFullImageUrl } from '@/libs/api-client/media'
 import { urlMiniaturaDeProducto } from '@/features/catalogo/lib/miniaturaDeProducto'
 import type { StockItem } from '@/libs/api-client/types'
-import { nivelDeStock, textoNivelDeStock, textoReservadasDeRenglon, type NivelDeStock } from '../lib/stock-presentacion'
+import { esStockNegativo, nivelDeStock, sufijoStockNegativo, textoNivelDeStock, textoReservadasDeRenglon, type NivelDeStock } from '../lib/stock-presentacion'
+import { MarcaStockNegativo } from './MarcaStockNegativo'
 
 /** Punto de color + texto escrito del estado de stock: el color nunca va solo. */
 function EstadoDeStock({ id, nivel, texto }: { id: string; nivel: NivelDeStock; texto: string }) {
@@ -48,13 +49,14 @@ export const RenglonDeStock = React.memo(function RenglonDeStock({ item, onPress
       marca={item.marca}
       codigo={item.codigoPropio}
       imagen={foto}
-      accessibilityLabel={`${item.producto}, ${item.codigoPropio}, ${texto}, ${numero} unidades, ${reservadas}`}
+      accessibilityLabel={`${item.producto}, ${item.codigoPropio}, ${texto}, ${numero} unidades, ${reservadas}${sufijoStockNegativo(item)}`}
       onPress={() => onPress(item)}
       derechaTestID={`renglon-stock-derecha-${item.id}`}
       estado={(
         <>
           {conDeposito && item.deposito ? <Text numberOfLines={1} style={[typeScale.detalleCompacto, { color: c.textSecondary }]}>{item.deposito}</Text> : null}
           <EstadoDeStock id={item.id} nivel={nivel} texto={texto} />
+          {esStockNegativo(item) ? <MarcaStockNegativo cantidad={item.cantidadActual} /> : null}
         </>
       )}
       derecha={(

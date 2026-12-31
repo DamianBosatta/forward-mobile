@@ -109,7 +109,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
 
   const hero = saldoVisible ? (
     <HeroSaldo
-      {...heroDeProveedor(proveedor.saldoAmount)}
+      {...heroDeProveedor(proveedor)}
       vencido={null}
       tope={null}
       disponible={null}
@@ -134,7 +134,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
         </View>
         {guardadoA ? <AvisoGuardado guardadoA={guardadoA} /> : null}
 
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
+        <View testID="ficha-acciones" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {whatsapp ? <Accion icono={MessageCircle} label="WhatsApp" onPress={() => Linking.openURL(whatsapp)} /> : null}
           {telefono ? <Accion icono={Phone} label="Llamar" onPress={() => Linking.openURL(urlLlamar(telefono))} /> : null}
           {direccion ? (
@@ -176,7 +176,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
         // El mismo pie que la ficha del cliente, también en el panel de la tablet.
         <PieFijo testID="pie-ficha-proveedor" fondo="bg">
           {/* Crecen desde su propio ancho: "Nueva compra" es más largo que "Pagar" y así entra en un renglón. */}
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <View testID="ficha-pie-botones" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {alComprar ? <View style={CRECE}><Button label="Nueva compra" icon={ShoppingCart} variant="secundario" onPress={alComprar} /></View> : null}
             {alPagar ? <View style={CRECE}><Button label="Pagar" icon={Banknote} onPress={alPagar} /></View> : null}
           </View>

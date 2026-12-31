@@ -137,6 +137,61 @@ describe('quién necesita jornada (D2)', () => {
   })
 })
 
+describe('solo pregunta quien puede tener jornada: ver o crear ventas o cobros', () => {
+  const conPermisos = (permissions: object[] | undefined) =>
+    useAuthStore.setState({ user: { id: U, permissions }, isAuthenticated: true } as never)
+  const DE_CHOFER = [{ module: 'MOD_LOGISTICA', canRead: true, canUpdate: true }, { module: 'MOD_VENTAS', canUpdate: true }]
+
+  it('el chofer no la pide, y no queda frenado por lo que se supo antes', async () => {
+    await conJornadaRequerida()
+    conPermisos(DE_CHOFER)
+    servidor({ 'GET /actual': new ApiError(403, 'no') })
+    await expect(refrescarJornada(U)).resolves.toBe('alDia')
+    expect(mockPedido).not.toHaveBeenCalled()
+    expect(faltaJornada()).toBe(false)
+  })
+
+  it.each([['MOD_VENTAS', 'canRead'], ['MOD_VENTAS', 'canCreate'], ['MOD_PAGOS', 'canRead'], ['MOD_PAGOS', 'canCreate']])(
+    'con %s %s la sigue pidiendo', async (module, accion) => {
+      conPermisos([{ module, [accion]: true }])
+      servidor({ 'GET /actual': actual() })
+      await refrescarJornada(U)
+      expect(hechos()).toEqual(['GET /actual'])
+      expect(faltaJornada()).toBe(true)
+    })
+
+  it('mientras no se conocen los permisos pregunta como siempre y no pierde la jornada ni los puntos', async () => {
+    conPermisos([{ module: 'MOD_VENTAS', canCreate: true }])
+    servidor({ 'POST ': sinRed(), 'GET ': sinRed() })
+    await iniciarJornada(U)
+    colaPuntos.encolar(U, [punto('tel-1', 5)])
+    conPermisos(undefined)
+    await refrescarJornada(U)
+    expect(leerJornada(U).jornada?.id).toBe('tel-1')
+    expect(colaPuntos.leer(U)).toHaveLength(1)
+    mockPedido.mockReset()
+    servidor({
+      'POST /Jornadas': propia(), 'POST /posiciones': { recibidas: 1, descartadas: 0, jornadaAbierta: true, enVivoHasta: null },
+      'GET /actual': actual({ jornada: propia() }),
+    })
+    await expect(refrescarJornada(U)).resolves.toBe('alDia')
+    expect(hechos()).toEqual(['POST ', 'POST /tel-1/posiciones', 'GET /actual'])
+    expect(colaPuntos.leer(U)).toEqual([])
+  })
+
+  it('a quien le sacaron el permiso igual se le manda lo que ya había registrado', async () => {
+    conPermisos([{ module: 'MOD_VENTAS', canCreate: true }])
+    servidor({ 'POST ': sinRed(), 'GET ': sinRed() })
+    await iniciarJornada(U)
+    colaPuntos.encolar(U, [punto('tel-1', 5)])
+    conPermisos(DE_CHOFER)
+    mockPedido.mockReset()
+    servidor({ 'POST /Jornadas': propia(), 'POST /posiciones': { recibidas: 1, descartadas: 0, jornadaAbierta: true, enVivoHasta: null } })
+    await refrescarJornada(U)
+    expect(hechos()).toEqual(['POST ', 'POST /tel-1/posiciones'])
+  })
+})
+
 describe('iniciar y cerrar (S1, D4)', () => {
   it('sin señal abre y cierra en el teléfono, y después manda en orden: inicio, puntos, cierre', async () => {
     await conJornadaRequerida()

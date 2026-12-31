@@ -7,8 +7,8 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
 import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
-import { saldoEnPalabras } from '@/features/socios/lib/saldo'
-import { etiquetaDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
+import { saldosEnPalabras } from '@/features/socios/lib/saldo'
+import { etiquetasDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
 
 interface ProveedorCardProps {
   proveedor: SocioListDto
@@ -38,13 +38,15 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
   const verSaldo = proveedor.puedeVerSaldo && canRead('MOD_CC')
 
   if (onMenu) {
+    const [saldo, otroSaldo] = verSaldo ? saldosEnPalabras(proveedor, 'proveedor') : [null]
     return (
       <FilaDeCartera
         titulo={proveedor.razonSocial ?? ''}
         linea2={lineaDeProveedor(proveedor)}
         nombre={proveedor.razonSocial ?? ''}
         telefono={proveedor.telefono}
-        saldo={verSaldo ? saldoEnPalabras(proveedor.saldoAmount, 'proveedor') : null}
+        saldo={saldo}
+        otroSaldo={otroSaldo}
         extra={proveedor.requiereCompletar ? (
           <View testID="chips-proveedor" style={{ flexDirection: 'row' }}>
             <StatusChip estado="porAutorizar" label={FALTAN_DATOS_DE_COMPRA} />
@@ -59,13 +61,13 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
     )
   }
   // Elegir a quién pagar es de Cuentas, que conserva sus palabras ("Le debemos").
-  const saldo = verSaldo ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
+  const saldos = verSaldo ? etiquetasDeSaldoDelProveedor(proveedor) : []
   const secundario = (t: string) => <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{t}</Text>
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[proveedor.razonSocial, proveedor.requiereCompletar && 'faltan datos', saldo && `${saldo.etiqueta} ${formatImporte(saldo.monto)}`].filter(Boolean).join(', ')}
+      accessibilityLabel={[proveedor.razonSocial, proveedor.requiereCompletar && 'faltan datos', ...saldos.map((s) => `${s.etiqueta} ${formatImporte(s.monto)}`)].filter(Boolean).join(', ')}
       accessibilityState={{ selected: seleccionado }}
       onPress={onPress}
       android_ripple={{ color: c.surface2 }}
@@ -96,11 +98,15 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
             <StatusChip estado="porAutorizar" label={FALTAN_DATOS_DE_COMPRA} />
           </View>
         ) : null}
-        {saldo ? (
+        {saldos.length > 0 ? (
           // MC-7/MP-18: el saldo en su propio renglón, pegado a la izquierda.
-          <View testID="saldo-proveedor" style={{ marginTop: space[2], flexDirection: 'row', alignItems: 'baseline', gap: space[1] }}>
-            {secundario(saldo.etiqueta)}
-            {saldo.etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(saldo.monto)}</Text> : null}
+          <View style={{ marginTop: space[2] }}>
+            {saldos.map(({ etiqueta, monto }) => (
+              <View key={etiqueta} testID="saldo-proveedor" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[1] }}>
+                {secundario(etiqueta)}
+                {etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(monto)}</Text> : null}
+              </View>
+            ))}
           </View>
         ) : null}
       </View>

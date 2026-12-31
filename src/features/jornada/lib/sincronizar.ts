@@ -5,6 +5,7 @@ import { anotarEnVivo } from './enVivo'
 import {
   cambiarJornada, conInicioConfirmado, conLoDelServidor, leerJornada, sinJornada, textoDeJornada, type Operacion,
 } from './estadoJornada'
+import { puedeTenerJornada } from './puedeTenerJornada'
 
 /** `sinSenal`: algo sigue esperando y hay que reintentar. */
 export type ResultadoSincronizar = 'alDia' | 'sinSenal'
@@ -134,6 +135,11 @@ async function ronda(usuarioId: string, leerDelServidor: boolean): Promise<Resul
   for (let i = 0; i < MAX_LECTURAS; i++) {
     if ((await mandarPendientes(usuarioId)) === 'sinSenal') return 'sinSenal'
     if (!leerDelServidor || sinPermiso.has(usuarioId)) return 'alDia'
+    if (esMiSesion(usuarioId) && !puedeTenerJornada(useAuthStore.getState().user?.permissions)) {
+      // El servidor contestaría 403: no se le pregunta y queda igual que si lo hubiera hecho.
+      cambiarJornada(usuarioId, sinJornada)
+      return 'alDia'
+    }
     const antes = textoDeJornada(usuarioId)
     try {
       const r = await jornadasApi.actual()

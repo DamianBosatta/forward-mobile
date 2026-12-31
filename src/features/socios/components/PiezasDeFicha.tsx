@@ -1,5 +1,5 @@
 import React from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 
@@ -7,6 +7,9 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 
 /** Botones del pie: cada uno ocupa según su texto y se reparten lo que sobra, así entran en un renglón en pantallas angostas. */
 export const CRECE = { flexGrow: 1, flexShrink: 1 } as const
+
+/** Narrowest an action gets at system font 1; scales with the font so its word ("WhatsApp") is never split. */
+const ANCHO_MINIMO_DE_ACCION = 72
 
 /** Un dato: la etiqueta en gris y el valor en negrita debajo. */
 export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -38,6 +41,7 @@ export function Datos({ filas }: { filas: readonly { etiqueta: string; valor?: s
 /** Acción de la ficha, con el aspecto de la acción secundaria: relleno gris y sin borde. */
 export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; label: string; onPress: () => void }) {
   const c = useColors()
+  const { fontScale } = useWindowDimensions()
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,8 +49,11 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       onPress={onPress}
       android_ripple={{ color: c.border }}
       style={{
-        flex: 1,
-        minWidth: 0,
+        // The row wraps: with a large font the last action goes to the next line instead of squeezing all of them.
+        // The basis is the minimum, not 0: Yoga measures a wrapped row with basis 0 too short and the next block covers it.
+        flexGrow: 1,
+        flexBasis: ANCHO_MINIMO_DE_ACCION * fontScale,
+        minWidth: ANCHO_MINIMO_DE_ACCION * fontScale,
         minHeight: 64,
         paddingVertical: space[1],
         borderRadius: radii.fila,
@@ -58,7 +65,7 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       }}
     >
       <Icono size={22} color={c.brandInk} />
-      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center' }}>{label}</Text>
+      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center', paddingBottom: space[1] }}>{label}</Text>
     </Pressable>
   )
 }
@@ -80,7 +87,7 @@ export function Seccion({ titulo, children, testID, sinRelleno = false, holgada 
       style={{ backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, ...(sinRelleno ? { overflow: 'hidden' } : { padding: space[5], gap: holgada ? space[4] : space[3] }) }}
     >
       {titulo && accion ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
           <View style={{ flexShrink: 1 }}><TituloDeSeccion>{titulo}</TituloDeSeccion></View>
           <Pressable
             accessibilityRole="button"
@@ -88,7 +95,7 @@ export function Seccion({ titulo, children, testID, sinRelleno = false, holgada 
             accessibilityHint={titulo}
             onPress={accion.onPress}
             android_ripple={{ color: c.border }}
-            style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[1], marginVertical: -space[2] }}
+            style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[1], marginVertical: -space[2], marginLeft: 'auto' }}
           >
             {accion.icono ? <accion.icono size={18} color={c.brandInk} /> : null}
             <Text style={{ ...typeScale.cuerpoDestacado, color: c.brandInk }}>{accion.label}</Text>

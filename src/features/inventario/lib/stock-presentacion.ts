@@ -129,6 +129,16 @@ export function varianteComoFila(v: VarianteProducto, linea: StockItem): StockIt
   }
 }
 
+/** Physical stock below zero (web `esStockNegativo`). Only the views with quantities ask: the others never get them. */
+export function esStockNegativo(item: Pick<StockItem, 'cantidadActual'>): boolean {
+  return (item.cantidadActual ?? 0) < 0
+}
+
+/** What the screen reader adds to a card or row with negative physical stock; empty otherwise. */
+export function sufijoStockNegativo(item: Pick<StockItem, 'cantidadActual'>): string {
+  return esStockNegativo(item) ? `, stock negativo: ${mostrarNumero(item.cantidadActual)}` : ''
+}
+
 /** Kilos con hasta tres decimales y coma ("1,05 kg"); sin dato, el texto que corresponda. */
 export function textoKg(valor: number | null | undefined, vacio: string): string {
   return valor == null ? vacio : `${String(Math.round(valor * 1000) / 1000).replace('.', ',')} kg`
@@ -157,13 +167,15 @@ export interface FiltrosDeStock {
   marca: { clave: string; nombre: string } | null
   sinPeso: boolean
   soloOcultos: boolean
+  /** Stock físico bajo cero; solo para quien lo puede corregir (ver `usePuedeFiltrarNegativos`). */
+  soloNegativos: boolean
 }
 
-export const SIN_FILTROS: FiltrosDeStock = { estados: [], linea: null, marca: null, sinPeso: false, soloOcultos: false }
+export const SIN_FILTROS: FiltrosDeStock = { estados: [], linea: null, marca: null, sinPeso: false, soloOcultos: false, soloNegativos: false }
 
 /** Cuántos filtros hay puestos, para el botón "Filtros (n activos)". */
 export function contarFiltros(f: FiltrosDeStock): number {
-  return f.estados.length + [f.linea, f.marca, f.sinPeso, f.soloOcultos].filter(Boolean).length
+  return f.estados.length + [f.linea, f.marca, f.sinPeso, f.soloOcultos, f.soloNegativos].filter(Boolean).length
 }
 
 /** "Filtros", "Filtros (1 activo)", "Filtros (3 activos)". */
@@ -173,9 +185,10 @@ export function textoBotonFiltros(n: number): string {
 
 /**
  * Vacío (web InventarioGrid): solo con el estado "En alerta" y nada más puesto, la lista vacía quiere decir que no
- * hay nada en alerta; con otra búsqueda o filtro encima, el vacío puede venir de esos.
+ * hay nada en alerta; con otra búsqueda o filtro encima, el vacío puede venir de esos. Lo mismo con "Stock negativo".
  */
 export function textoVacio(f: FiltrosDeStock, busqueda: string): string {
   const soloEnAlerta = f.estados.length === 1 && f.estados[0] === 'EnAlerta' && contarFiltros(f) === 1 && !busqueda.trim()
+  if (f.soloNegativos && contarFiltros(f) === 1 && !busqueda.trim()) return 'No hay artículos con stock negativo.'
   return soloEnAlerta ? 'No hay artículos en alerta. ¡El inventario está saludable!' : 'No hay artículos que coincidan con los filtros.'
 }
