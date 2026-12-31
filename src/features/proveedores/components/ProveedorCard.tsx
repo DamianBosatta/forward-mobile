@@ -8,7 +8,7 @@ import type { SocioListDto } from '@/libs/api-client/types'
 import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
 import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
 import { saldosEnPalabras } from '@/features/socios/lib/saldo'
-import { etiquetaDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
+import { etiquetasDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
 
 interface ProveedorCardProps {
   proveedor: SocioListDto
@@ -61,13 +61,13 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
     )
   }
   // Elegir a quién pagar es de Cuentas, que conserva sus palabras ("Le debemos").
-  const saldo = verSaldo ? etiquetaDeSaldoDelProveedor(proveedor.saldoAmount) : null
+  const saldos = verSaldo ? etiquetasDeSaldoDelProveedor(proveedor) : []
   const secundario = (t: string) => <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{t}</Text>
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[proveedor.razonSocial, proveedor.requiereCompletar && 'faltan datos', saldo && `${saldo.etiqueta} ${formatImporte(saldo.monto)}`].filter(Boolean).join(', ')}
+      accessibilityLabel={[proveedor.razonSocial, proveedor.requiereCompletar && 'faltan datos', ...saldos.map((s) => `${s.etiqueta} ${formatImporte(s.monto)}`)].filter(Boolean).join(', ')}
       accessibilityState={{ selected: seleccionado }}
       onPress={onPress}
       android_ripple={{ color: c.surface2 }}
@@ -98,11 +98,15 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
             <StatusChip estado="porAutorizar" label={FALTAN_DATOS_DE_COMPRA} />
           </View>
         ) : null}
-        {saldo ? (
+        {saldos.length > 0 ? (
           // MC-7/MP-18: el saldo en su propio renglón, pegado a la izquierda.
-          <View testID="saldo-proveedor" style={{ marginTop: space[2], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[1] }}>
-            {secundario(saldo.etiqueta)}
-            {saldo.etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(saldo.monto)}</Text> : null}
+          <View style={{ marginTop: space[2] }}>
+            {saldos.map(({ etiqueta, monto }) => (
+              <View key={etiqueta} testID="saldo-proveedor" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[1] }}>
+                {secundario(etiqueta)}
+                {etiqueta !== 'Al día' ? <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{formatImporte(monto)}</Text> : null}
+              </View>
+            ))}
           </View>
         ) : null}
       </View>

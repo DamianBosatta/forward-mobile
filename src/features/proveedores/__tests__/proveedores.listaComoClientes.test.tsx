@@ -118,3 +118,13 @@ it('al elegir a quién pagar (Cuentas) la fila sigue diciendo "Le debemos"', () 
   expect(screen.getByText('Le debemos')).toBeTruthy()
   expect(screen.queryByText('Le debo')).toBeNull()
 })
+
+it('al elegir a quién pagar, con una cuenta en deuda y la otra a favor se ven las dos y no "Al día"', () => {
+  renderConQuery(<ProveedorCard proveedor={proveedor({ saldoAmount: 0, saldoTstAmount: -50000, saldoNormalAmount: 50000 })} onPress={() => {}} />)
+  const [deuda, aFavor] = screen.getAllByTestId('saldo-proveedor')
+  expect(within(deuda).getByText('Le debemos')).toBeTruthy()
+  expect(within(aFavor).getByText('A favor')).toBeTruthy()
+  expect(screen.getAllByText('$\u00A050.000,00')).toHaveLength(2)
+  expect(screen.queryByText('Al día')).toBeNull()
+  expect(screen.getByRole('button', { name: /Le debemos \$\s50\.000,00, A favor \$\s50\.000,00$/ })).toBeTruthy()
+})
