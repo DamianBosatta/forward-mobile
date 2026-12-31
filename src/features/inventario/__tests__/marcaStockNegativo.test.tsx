@@ -38,6 +38,8 @@ describe.each(TEMAS)('marca de stock negativo (%s)', (tema) => {
     it('con stock físico bajo cero muestra la marca con ícono, la dice al lector y no cambia el disponible', () => {
       pintar(-3)
       expect(screen.getByText(marca)).toBeTruthy()
+      // With a large font the number has to stay readable: the text wraps instead of being cut.
+      expect(screen.getByText(marca).props.numberOfLines).toBeUndefined()
       expect(screen.getByTestId('marca-stock-negativo')).toBeTruthy()
       expect(screen.getByRole('button', { name: `${etiqueta}, stock negativo: -3` })).toBeTruthy()
     })
