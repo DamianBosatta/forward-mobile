@@ -27,7 +27,7 @@ import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { ORDEN_POR_SALDO, useEleccionPorSaldo } from '@/features/socios/hooks/useEleccionPorSaldo'
 import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
 import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
-import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosEnPalabras } from '@/features/socios/lib/saldo'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import type { SocioListDto } from '@/libs/api-client/types'
 
@@ -98,13 +98,13 @@ function ProveedoresScreen() {
   }, [puedeEditar])
 
   const elegido = menuDe?.proveedor
-  const saldoElegido = elegido?.puedeVerSaldo && canRead('MOD_CC') ? saldoEnPalabras(elegido.saldoAmount, 'proveedor') : null
+  const saldosDelElegido = elegido?.puedeVerSaldo && canRead('MOD_CC') ? saldosEnPalabras(elegido, 'proveedor') : null
   const opciones = elegido
     ? opcionesDeMenu({
         lado: 'proveedor',
         telefono: elegido.telefono,
         direccion: elegido.direccion,
-        saldo: saldoElegido && (saldoElegido.palabra === 'Al día' ? 'Al día' : `${saldoElegido.palabra} ${formatImporte(saldoElegido.monto)}`),
+        saldo: saldosDelElegido && saldosDelElegido.map(s => s && (s.palabra === 'Al día' ? s.palabra : `${s.palabra} ${formatImporte(s.monto)}`)).join('\n'),
         onVerCuenta: elegido.puedeVerCuentaCorriente ? () => router.push({ pathname: '/(tabs)/cuentas/[id]', params: { id: elegido.id } }) : null,
         onEditar: puedeEditar(elegido) ? () => setEdicion({ id: elegido.id, paso: 'elegir' }) : null,
         onOperar: puedeComprar ? () => router.push({ pathname: '/(tabs)/compras/nueva', params: { proveedor: elegido.id } } as never) : null,

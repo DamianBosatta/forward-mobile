@@ -14,6 +14,8 @@ export interface FilaDeCarteraProps {
   telefono?: string | null
   /** `reservado`: texto cuando no se puede ver el saldo. Null: sin renglón de saldo (nunca un 0 inventado). */
   saldo: SaldoEnPalabras | { reservado: string } | null
+  /** Segundo renglón cuando una cuenta debe y la otra tiene plata a favor (`saldosEnPalabras`). */
+  otroSaldo?: SaldoEnPalabras | null
   /** Solo se muestra si es mayor que 0 y el saldo es visible. */
   vencido?: number | null
   /** Nombre del vendedor; sale como "Vende: X". */
@@ -34,15 +36,16 @@ const ANCHO_DE_ACCIONES = 44 * 2 + space[2]
 
 /** Fila de la cartera de clientes y de proveedores. Presentacional: recibe los datos ya resueltos. */
 export function FilaDeCartera({
-  titulo, linea2, nombre, telefono, saldo, vencido, vendedor, extra, detalleAccesible, seleccionado = false, onPress, onMenu, onSinTelefono, testID,
+  titulo, linea2, nombre, telefono, saldo, otroSaldo, vencido, vendedor, extra, detalleAccesible, seleccionado = false, onPress, onMenu, onSinTelefono, testID,
 }: FilaDeCarteraProps) {
   const c = useColors()
   const reservado = saldo && 'reservado' in saldo ? saldo.reservado : null
   const visible = saldo && 'palabra' in saldo ? saldo : null
   const cifra = visible && visible.palabra !== 'Al día' ? formatImporte(visible.monto) : null
+  const otraCifra = visible && otroSaldo ? formatImporte(otroSaldo.monto) : null
   const textoVencido = visible && typeof vencido === 'number' && vencido > 0 ? `Vencido ${formatImporte(vencido)}` : null
   const vende = vendedor ? `Vende: ${vendedor}` : null
-  const etiqueta = [titulo, linea2, vende, reservado, visible ? [visible.palabra, cifra].filter(Boolean).join(' ') : null, textoVencido, detalleAccesible]
+  const etiqueta = [titulo, linea2, vende, reservado, visible ? [visible.palabra, cifra].filter(Boolean).join(' ') : null, otroSaldo && otraCifra ? `${otroSaldo.palabra} ${otraCifra}` : null, textoVencido, detalleAccesible]
     .filter(Boolean)
     .join(', ')
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
@@ -72,6 +75,12 @@ export function FilaDeCartera({
                 <StatusChip estado="anulado" label={textoVencido} />
               </View>
             ) : null}
+          </View>
+        ) : null}
+        {otroSaldo && otraCifra ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
+            <Text style={secundario}>{otroSaldo.palabra}</Text>
+            <Text style={[typeScale.cuerpoDestacado, importe, { color: c.text }]}>{otraCifra}</Text>
           </View>
         ) : null}
         {extra}

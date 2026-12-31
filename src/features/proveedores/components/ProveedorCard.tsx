@@ -7,7 +7,7 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
 import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
-import { saldoEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosEnPalabras } from '@/features/socios/lib/saldo'
 import { etiquetaDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
 
 interface ProveedorCardProps {
@@ -38,13 +38,15 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
   const verSaldo = proveedor.puedeVerSaldo && canRead('MOD_CC')
 
   if (onMenu) {
+    const [saldo, otroSaldo] = verSaldo ? saldosEnPalabras(proveedor, 'proveedor') : [null]
     return (
       <FilaDeCartera
         titulo={proveedor.razonSocial ?? ''}
         linea2={lineaDeProveedor(proveedor)}
         nombre={proveedor.razonSocial ?? ''}
         telefono={proveedor.telefono}
-        saldo={verSaldo ? saldoEnPalabras(proveedor.saldoAmount, 'proveedor') : null}
+        saldo={saldo}
+        otroSaldo={otroSaldo}
         extra={proveedor.requiereCompletar ? (
           <View testID="chips-proveedor" style={{ flexDirection: 'row' }}>
             <StatusChip estado="porAutorizar" label={FALTAN_DATOS_DE_COMPRA} />

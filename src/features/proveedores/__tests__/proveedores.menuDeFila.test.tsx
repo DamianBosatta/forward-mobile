@@ -39,6 +39,8 @@ beforeEach(() => {
   get.mockResolvedValue(pagina([proveedor()], 1))
 })
 
+/** `formatImporte` separa el signo con un espacio duro. */
+const conEspacioComun = (t: string) => t.replace(/\u00a0/g, ' ')
 const abrirMenu = async () => userEvent.press(await screen.findByRole('button', { name: 'Más acciones de Insumos del Sur SA' }))
 const elegir = async (nombre: RegExp) => userEvent.press(await screen.findByRole('button', { name: nombre }))
 
@@ -48,6 +50,49 @@ it('la fila dice dirección y localidad, "Le debo" y el importe', async () => {
   expect(within(fila).getByText('Mitre 330, Necochea')).toBeTruthy()
   expect(within(fila).getByText('Le debo')).toBeTruthy()
   expect(within(fila).getByText('$ 710.430,00')).toBeTruthy()
+})
+
+it.each([
+  ['se compensan', { saldoAmount: 0, saldoTstAmount: 50000, saldoNormalAmount: -50000 }, '$ 50.000,00', '$ 50.000,00'],
+  ['no se compensan', { saldoAmount: -20000, saldoTstAmount: -50000, saldoNormalAmount: 30000 }, '$ 30.000,00', '$ 50.000,00'],
+])('con deuda en una cuenta y plata a favor en la otra (%s) dice las dos', async (_caso, saldos, debo, meDebe) => {
+  get.mockResolvedValue(pagina([proveedor(saldos)], 1))
+  renderConQuery(<ProveedoresScreen />)
+  const fila = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
+
+  expect(within(fila).queryByText('Al día')).toBeNull()
+  expect(within(fila).getAllByText(/^(Le debo|Me debe)$/).map(n => n.props.children)).toEqual(['Le debo', 'Me debe'])
+  expect(within(fila).getAllByText(/^\$ /).map(n => conEspacioComun(n.props.children))).toEqual([debo, meDebe])
+  expect(conEspacioComun(fila.props.accessibilityLabel)).toContain(`Le debo ${debo}, Me debe ${meDebe}`)
+
+  await abrirMenu()
+  const cuenta = await screen.findByRole('button', { name: /^Ver la cuenta/ })
+  expect(conEspacioComun(cuenta.props.accessibilityLabel)).toBe(`Ver la cuenta, Le debo ${debo}, Me debe ${meDebe}`)
+  expect(conEspacioComun(within(cuenta).getByText(/^Le debo/).props.children)).toBe(`Le debo ${debo}\nMe debe ${meDebe}`)
+  // El detalle largo se parte antes de achicar el nombre de la acción.
+  expect(within(cuenta).getByText('Ver la cuenta')).toHaveStyle({ flexGrow: 1, flexShrink: 0 })
+})
+
+it.each([
+  ['las dos cuentas deben', { saldoAmount: 80000, saldoTstAmount: 50000, saldoNormalAmount: 30000 }, 'Le debo', '$ 80.000,00'],
+  ['las dos a favor', { saldoAmount: -80000, saldoTstAmount: -50000, saldoNormalAmount: -30000 }, 'Me debe', '$ 80.000,00'],
+  ['una sola cuenta con saldo', { saldoAmount: 50000, saldoTstAmount: 50000, saldoNormalAmount: 0 }, 'Le debo', '$ 50.000,00'],
+])('un solo renglón de saldo cuando %s', async (_caso, saldos, palabra, monto) => {
+  get.mockResolvedValue(pagina([proveedor(saldos)], 1))
+  renderConQuery(<ProveedoresScreen />)
+  const fila = await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
+
+  expect(within(fila).getAllByText(/^(Le debo|Me debe)$/).map(n => n.props.children)).toEqual([palabra])
+  expect(within(fila).getByText(monto)).toBeTruthy()
+})
+
+it('sin permiso de cuentas no dice ninguno de los dos saldos', async () => {
+  conPermisos(TODO.filter(p => p.module !== 'MOD_CC'))
+  get.mockResolvedValue(pagina([proveedor({ saldoAmount: 0, saldoTstAmount: 50000, saldoNormalAmount: -50000 })], 1))
+  renderConQuery(<ProveedoresScreen />)
+  await screen.findByRole('button', { name: /^Insumos del Sur SA/ })
+
+  expect(screen.queryByText(/Le debo|Me debe|50\.000/)).toBeNull()
 })
 
 it.each([
