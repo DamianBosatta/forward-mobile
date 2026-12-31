@@ -65,7 +65,7 @@ export function Accion({ icono: Icono, label, onPress }: { icono: LucideIcon; la
       }}
     >
       <Icono size={22} color={c.brandInk} />
-      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center' }}>{label}</Text>
+      <Text style={{ ...typeScale.secundario, color: c.text, textAlign: 'center', paddingBottom: space[1] }}>{label}</Text>
     </Pressable>
   )
 }
