@@ -8,7 +8,7 @@ import { space, useColors } from '@/libs/theme'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useShallow } from 'zustand/react/shallow'
 import { conservaLoGuardado } from '@/core/api/errores'
-import { TopBar, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
+import { TopBar, useColumnaDeFormulario, useInsetInferior, useMenuLeading } from '@/core/ui/fw'
 import { useAccionEnBarra } from '@/src/components/layout/AccionPrincipalFab'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -36,6 +36,7 @@ export function InicioDeposito() {
   const accionAvisos = useAccionAvisos()
   const menu = useMenuLeading()
   const insetInferior = useInsetInferior()
+  const columna = useColumnaDeFormulario()
   const accionEnBarra = useAccionEnBarra('inicio')
   const { user, canDo, puedeMoverStock } = useAuthStore(useShallow((s) => ({ user: s.user, canDo: s.canDo, puedeMoverStock: s.hasCapability('CAP_MOVER_STOCK') })))
   const puedeFiltrarNegativos = usePuedeFiltrarNegativos()
@@ -130,7 +131,7 @@ export function InicioDeposito() {
       />
       <ScrollView
         testID="deposito-scroll"
-        contentContainerStyle={{ padding: space[4], gap: space[5], paddingBottom: space[12] + insetInferior }}
+        contentContainerStyle={[{ padding: space[4], gap: space[5], paddingBottom: space[12] + insetInferior }, columna]}
         refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={c.brand} />}
       >
         <DepositoSesion />

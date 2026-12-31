@@ -6,7 +6,7 @@ import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { AvisoPagadoAlChofer, Button, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
+import { AvisoPagadoAlChofer, Button, FormContainer, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useResponsive } from '@/libs/useResponsive'
 import { useSocio } from '@/libs/api-client/socios'
@@ -211,7 +211,8 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
         </View>
       ) : null}
       {guardados.length ? <AvisoGuardado guardadoA={Math.min(...guardados)} /> : null}
-      {verCuenta && isTabletLandscape ? registrarCobro : null}
+      {/* Tablet: the form column, lined up to the left with the movements table below. */}
+      {verCuenta && isTabletLandscape ? <FormContainer style={{ alignSelf: 'flex-start' }}>{registrarCobro}</FormContainer> : null}
 
       {!verCuenta ? <Notice tone="info">{`No tenés acceso a la cuenta corriente de este ${esProveedor ? 'proveedor' : 'cliente'}.`}</Notice> : null}
 
@@ -262,7 +263,11 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
         <View style={{ gap: space[3] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Movimientos</Text>
           {/* S2: el estado de cuenta en PDF o Excel para mandárselo al socio (MOD_CC o MOD_CLIENTES, como el export). */}
-          {puedeExportar ? <Button label="Estado de cuenta" icon={FileText} variant="secundario" onPress={() => setCompartiendo(true)} /> : null}
+          {puedeExportar ? (
+            <FormContainer style={{ alignSelf: 'flex-start' }}>
+              <Button label="Estado de cuenta" icon={FileText} variant="secundario" onPress={() => setCompartiendo(true)} />
+            </FormContainer>
+          ) : null}
           <Segmented options={FILTROS} value={filtro} onChange={setFiltro} accessibilityLabel="Cuenta" />
           <View accessibilityRole="radiogroup" accessibilityLabel="Período" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {PERIODOS_DE_CUENTA.map(p => (
@@ -297,16 +302,18 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
     </ScrollView>
     {verCuenta && !isTabletLandscape ? (
       // Pie del carrito (frame 13): el saldo a la izquierda y "Cobrar" como botón principal.
-      <View testID="pie-cuenta" style={{ padding: space[4], gap: space[2], backgroundColor: c.bg }}>
-        {e ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
-            <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{esProveedor ? saldoEnPalabras(e.saldoActual, 'proveedor').palabra : 'Saldo'}</Text>
-            {esProveedor && e.saldoActual === 0 ? null : (
-              <Text style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(esProveedor ? Math.abs(e.saldoActual) : e.saldoActual)}</Text>
-            )}
-          </View>
-        ) : null}
-        {registrarCobro}
+      <View testID="pie-cuenta" style={{ padding: space[4], backgroundColor: c.bg }}>
+        <FormContainer style={{ gap: space[2] }}>
+          {e ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] }}>
+              <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{esProveedor ? saldoEnPalabras(e.saldoActual, 'proveedor').palabra : 'Saldo'}</Text>
+              {esProveedor && e.saldoActual === 0 ? null : (
+                <Text style={[typeScale.titulo, importe, { color: c.text }]}>{formatImporte(esProveedor ? Math.abs(e.saldoActual) : e.saldoActual)}</Text>
+              )}
+            </View>
+          ) : null}
+          {registrarCobro}
+        </FormContainer>
       </View>
     ) : null}
     {verCuenta && puedeExportar ? (

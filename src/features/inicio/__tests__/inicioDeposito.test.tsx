@@ -1,5 +1,7 @@
 import React from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { StyleSheet } from 'react-native'
+import { space } from '@/libs/theme'
 import { render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { crearQueryClient } from '@/core/query/queryClient'
@@ -200,3 +202,19 @@ describe('InicioDeposito: on a tablet the primary action sits in the top bar', (
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/nueva', { dangerouslySingular: true })
   })
 })
+
+it.each([[390, {}], [768, { width: '100%', maxWidth: 640, alignSelf: 'center' }], [1194, { width: '100%', maxWidth: 640, alignSelf: 'center' }]])(
+  'a %i px las filas van en la columna de tablet; en teléfono, como siempre',
+  async (ancho, columna) => {
+    jest.clearAllMocks()
+    mockAncho.mockReturnValue(ancho)
+    conPermisos('MOD_STOCK')
+    servidor({ dashboard: { lowStockAlerts: 1 } })
+    pintar()
+    await screen.findByTestId('deposito-stock')
+
+    const { padding, gap, paddingBottom, ...resto } = StyleSheet.flatten(screen.getByTestId('deposito-scroll').props.contentContainerStyle)
+    expect({ padding, gap, paddingBottom }).toEqual({ padding: space[4], gap: space[5], paddingBottom: expect.any(Number) })
+    expect(resto).toEqual(columna)
+  },
+)
