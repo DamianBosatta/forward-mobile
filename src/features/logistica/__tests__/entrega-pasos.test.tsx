@@ -387,13 +387,13 @@ describe('E3 Cobro mixto', () => {
     expect(await screen.findByText('¿Sumar otro cobro?')).toBeTruthy()
   })
 
-  it('Q101: las observaciones de la entrega tienen el tope del servidor (2000)', async () => {
+  it('Q101: las observaciones de la entrega tienen el tope del servidor (500)', async () => {
     pintar(hoja(P1_CONTADO))
     await abrir()
     await hastaElCobro()
     await cargarEfectivo('1000')
     await aConfirmar('Abel', { cobro: true })
-    expect(screen.getByLabelText('Observaciones').props.maxLength).toBe(2000)
+    expect(screen.getByLabelText('Observaciones').props.maxLength).toBe(500)
   })
 
   it('F700: hasta el doble no pregunta nada (1500 de 1000 sigue de largo)', async () => {

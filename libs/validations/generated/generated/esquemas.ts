@@ -167,7 +167,7 @@ export const LineaCobroEntregaInputSchema = z.object({
   cheques: z.array(ChequeDetalleItemSchema).nullable().optional(),
   fotoUrl: z.string().nullable().optional(),
   medioPagoId: z.string().optional(),
-  monto: z.number().optional(),
+  monto: z.number().gt(0).optional(),
 })
 
 export const AgregarCobroTardioCommandSchema = z.object({
@@ -180,8 +180,8 @@ export const AgregarCobroTardioCommandSchema = z.object({
 export const AgregarEntregaTardiaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   evidenciaUrl: z.string().nullable().optional(),
-  nombreReceptor: z.string().nullable().optional(),
-  observaciones: z.string().nullable().optional(),
+  nombreReceptor: z.string().max(160).nullable().optional(),
+  observaciones: z.string().max(500).nullable().optional(),
   ventaId: z.string().optional(),
 })
 
@@ -364,7 +364,9 @@ export const AsignarVendedorResponsableMasivoCommandSchema = z.object({
   vendedorResponsableId: z.string().optional(),
 })
 
-export const AssignRoleRequestDtoSchema = z.object({ roleName: z.string().nullable().optional() })
+export const AssignRoleRequestDtoSchema = z.object({
+  roleName: z.string().min(1).nullable().optional(),
+})
 
 export const AutorizarCotPesoIncompletoRequestSchema = z.object({
   motivo: z.string().nullable().optional(),
@@ -506,7 +508,9 @@ export const CancelarTransferenciaStockCommandSchema = z.object({
   version: z.number().int().nullable().optional(),
 })
 
-export const CargarCodigoCotRequestSchema = z.object({ codigo: z.string().nullable().optional() })
+export const CargarCodigoCotRequestSchema = z.object({
+  codigo: z.string().max(30).nullable().optional(),
+})
 
 export const CargarCodigoCotTransferenciaCommandSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
@@ -595,17 +599,17 @@ export const CatalogoExcelRequestSchema = z.object({
   columnas: z.array(z.string()).nullable().optional(),
   marca: z.string().nullable().optional(),
   productoIds: z.array(z.string()).nullable().optional(),
-  searchTerm: z.string().nullable().optional(),
+  searchTerm: z.string().max(100).nullable().optional(),
   stockIds: z.array(z.string()).nullable().optional(),
 })
 
 export const CerrarCajaConArqueoRequestSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
   diferenciaVista: z.number().optional(),
-  moneda: z.string().nullable().optional(),
-  motivoDiferencia: z.string().nullable().optional(),
-  pendientesVistos: z.number().int().optional(),
-  saldoFinalDeclarado: z.number().optional(),
+  moneda: z.string().min(1).max(3).nullable().optional(),
+  motivoDiferencia: z.string().max(500).nullable().optional(),
+  pendientesVistos: z.number().int().min(0).optional(),
+  saldoFinalDeclarado: z.number().min(0).optional(),
 })
 
 export const CerrarJornadaCommandSchema = z.object({ cerradaEn: z.string().optional() })
@@ -628,7 +632,7 @@ export const ChangePasswordCommandSchema = z.object({
 })
 
 export const CobrarParadaCobroCommandSchema = z.object({
-  claveIdempotencia: z.string().nullable().optional(),
+  claveIdempotencia: z.string().max(200).nullable().optional(),
   lineas: z.array(LineaCobroEntregaInputSchema).nullable().optional(),
   resueltaEn: z.string().nullable().optional(),
 })
@@ -1347,13 +1351,13 @@ export const DevolucionEnEntregaInputSchema = z.object({
 export const FirmaEnEntregaInputSchema = z.object({ fotoUrl: z.string().nullable().optional() })
 
 export const EntregarParadaCommandSchema = z.object({
-  claveIdempotencia: z.string().nullable().optional(),
+  claveIdempotencia: z.string().max(200).nullable().optional(),
   cobro: CobroEnEntregaInputSchema.optional(),
   devolucion: DevolucionEnEntregaInputSchema.optional(),
   evidenciaUrl: z.string().nullable().optional(),
   firma: FirmaEnEntregaInputSchema.optional(),
-  nombreReceptor: z.string().nullable().optional(),
-  observaciones: z.string().nullable().optional(),
+  nombreReceptor: z.string().max(160).nullable().optional(),
+  observaciones: z.string().max(1000).nullable().optional(),
   resueltaEn: z.string().nullable().optional(),
 })
 
@@ -1455,7 +1459,7 @@ export const IniciarJornadaCommandSchema = z.object({
 })
 
 export const IniciarPreparacionMasivaRequestSchema = z.object({
-  ventaIds: z.array(z.string()).nullable().optional(),
+  ventaIds: z.array(z.string()).min(1).nullable().optional(),
 })
 
 export const IniciarPreparacionTransferenciaStockCommandSchema = z.object({
@@ -1464,11 +1468,11 @@ export const IniciarPreparacionTransferenciaStockCommandSchema = z.object({
 })
 
 export const ListaSurtidoPdfRequestSchema = z.object({
-  ventaIds: z.array(z.string()).nullable().optional(),
+  ventaIds: z.array(z.string()).min(1).nullable().optional(),
 })
 
 export const ListaSurtidoTransferenciasPdfRequestSchema = z.object({
-  transferenciaIds: z.array(z.string()).nullable().optional(),
+  transferenciaIds: z.array(z.string()).min(1).nullable().optional(),
 })
 
 export const MarcarLlegadasCommandSchema = z.object({
@@ -1850,7 +1854,7 @@ export const ReordenarRutaRequestSchema = z.object({
 
 export const RepartirDevolucionRequestSchema = z.object({
   claveIdempotencia: z.string().nullable().optional(),
-  reparto: z.array(NotaCreditoItemInputSchema).nullable().optional(),
+  reparto: z.array(NotaCreditoItemInputSchema).min(1).nullable().optional(),
 })
 
 export const MotivoNoCobroSchema = z.enum(['YaPago', 'NoPago', 'EstabaCerrado'])
@@ -1865,9 +1869,9 @@ export const ReportarResultadoParadaCommandSchema = z.object({
   entregado: z.boolean().optional(),
   evidenciaUrl: z.string().nullable().optional(),
   hojaDeRutaId: z.string().optional(),
-  motivoRechazo: z.string().nullable().optional(),
+  motivoRechazo: z.string().max(500).nullable().optional(),
   nombreReceptor: z.string().nullable().optional(),
-  observaciones: z.string().nullable().optional(),
+  observaciones: z.string().max(500).nullable().optional(),
   paradaId: z.string().optional(),
   resueltaEn: z.string().nullable().optional(),
 })
@@ -1921,7 +1925,9 @@ export const PuntoDeRutaSchema = z.object({
 
 export const RutaPorCallesQuerySchema = z.object({ puntos: z.array(PuntoDeRutaSchema).optional() })
 
-export const SalidaSinFacturaRequestSchema = z.object({ motivo: z.string().nullable().optional() })
+export const SalidaSinFacturaRequestSchema = z.object({
+  motivo: z.string().max(400).nullable().optional(),
+})
 
 export const SetPasswordRequestDtoSchema = z.object({
   confirmNewPassword: z.string().nullable().optional(),
@@ -2303,7 +2309,7 @@ export const UpsertPuestoRequestSchema = z.object({
   activo: z.boolean().optional(),
   descripcion: z.string().nullable().optional(),
   detalles: z.array(PuestoDetalleInputSchema).nullable().optional(),
-  nombre: z.string().nullable().optional(),
+  nombre: z.string().min(1).nullable().optional(),
 })
 
 export const UpsertVendedorLimitesRequestDtoSchema = z.object({
@@ -2311,9 +2317,9 @@ export const UpsertVendedorLimitesRequestDtoSchema = z.object({
   depositoId: z.string().nullable().optional(),
   listaPrecioId: z.string().nullable().optional(),
   moneda: z.string().nullable().optional(),
-  montoMaximoOperacion: z.number().optional(),
-  porcentajeComision: z.number().optional(),
-  porcentajeDescuentoMaximo: z.number().optional(),
+  montoMaximoOperacion: z.number().min(0).optional(),
+  porcentajeComision: z.number().min(0).max(100).optional(),
+  porcentajeDescuentoMaximo: z.number().min(0).max(100).optional(),
   puedeVenderSinStock: z.boolean().optional(),
 })
 

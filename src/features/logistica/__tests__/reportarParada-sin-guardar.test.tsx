@@ -83,6 +83,12 @@ describe('ReportarParada: salir sin guardar', () => {
     expect(mockPrevenir).toBe(true)
   })
 
+  it('las observaciones del motivo "Otro" tienen el tope del servidor (500)', () => {
+    montar()
+    fireEvent.press(screen.getByText('Otro'))
+    expect(screen.getByLabelText('Observaciones').props.maxLength).toBe(500)
+  })
+
   it.each([['la flecha', flecha], ['el atrás de Android', atrasDeLaParada]])('con un motivo elegido, %s pregunta y no cierra', (_cual, salir) => {
     const onCerrar = montar()
     elegirMotivo()
