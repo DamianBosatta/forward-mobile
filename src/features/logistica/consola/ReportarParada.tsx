@@ -47,6 +47,9 @@ interface Props {
 
 export type Resultado = 'entregado' | 'noEntregado'
 
+// Tope de ReportarResultadoParadaCommand, por donde pasan la entrega y la no entrega.
+const LARGO_OBSERVACIONES = 500
+
 const formVacio = (): FormEntrega => ({
   receptor: '', observaciones: '', remitoUrl: null, remitoLocal: null, lineas: [], devolucion: {}, devolucionPorLinea: {},
 })
@@ -242,7 +245,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 onSubiendo={alSubir}
               />
               {motivo === 'Otro' ? (
-                <Field label="Observaciones" maxLength={2000} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
+                <Field label="Observaciones" maxLength={LARGO_OBSERVACIONES} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
               ) : null}
             </>
           ) : null}
@@ -314,7 +317,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 onSubiendo={alSubir}
               />
               <Field label="Quién recibió" value={f.receptor} onChangeText={(v) => cambiar({ receptor: v })} placeholder="Opcional: nombre de quien recibe" />
-              <Field label="Observaciones" maxLength={2000} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
+              <Field label="Observaciones" maxLength={LARGO_OBSERVACIONES} value={f.observaciones} onChangeText={(v) => cambiar({ observaciones: v })} placeholder="Algo que la oficina tenga que saber" />
               <ResumenEntrega
                 d={{
                   receptor: f.receptor.trim(),
