@@ -284,6 +284,29 @@ describe('S8: editar después de un corte no graba una segunda venta', () => {
     await confirmar()
     expect(claves()[1]).toBe(claves()[0])
   })
+
+  it.each((['con borrador', 'sin borrador'] as const).flatMap((b) => [500, 400].map((s) => [b, s] as const)))(
+    '%s, al volver el primero da %s: el segundo avisa que quedó con lo de antes', async (b, status) => {
+      if (b === 'sin borrador') nacer = sinSenal
+      respuestas = [sinRespuesta, () => Promise.reject(new ApiError(status, 'x')), () => Promise.resolve(REPETIDA)]
+      const app = abrirApp()
+      await armar()
+      if (b === 'con borrador') await autoguardado()
+      await confirmar()
+      await app.cerrar()
+      abrirApp()
+      await retomada()
+      poner(7)
+      await pasa(100)
+      await confirmar()
+      await confirmar()
+      expect(claves()).toHaveLength(3)
+      expect(new Set(claves()).size).toBe(1)
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1), ESPERA)
+      const { id, aviso } = mockReplace.mock.calls[0][0].params as { id: string; aviso: string }
+      expect(tomarMensajeDeVenta(id, aviso)).toBe(CON_LO_DE_ANTES)
+      expect(enDisco()).toBe('')
+    })
 })
 
 describe('S8: cuándo se suelta la clave', () => {

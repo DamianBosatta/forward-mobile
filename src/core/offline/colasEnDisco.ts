@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /** Lo que una cola tiene sin mandar. Solo `salenSolas` se puede prometer: lo que quedó para revisar lo decide la persona. */
 export interface SinMandar { salenSolas: number; paraRevisar: number }
@@ -48,11 +48,4 @@ export function useEnviosEnEspera(usuarioId: string | undefined, pathname: strin
     }
     return total
   })
-}
-
-/** Lo que el usuario tiene sin mandar, por nombre de cola (para decirlo al cerrar sesión). */
-export function useSinMandarPorCola(usuarioId: string | undefined): Record<string, SinMandar> {
-  const texto = useSyncExternalStore(suscribir, () =>
-    usuarioId ? JSON.stringify(Object.fromEntries([...colas].map(([nombre, { cola }]) => [nombre, cola.contar(usuarioId)]))) : '{}')
-  return useMemo(() => JSON.parse(texto) as Record<string, SinMandar>, [texto])
 }

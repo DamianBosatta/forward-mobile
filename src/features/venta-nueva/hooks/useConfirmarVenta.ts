@@ -14,7 +14,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { aAlta, aAutoguardado, errorDeAltaVenta, type Cabecera } from '../lib/payload'
 import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { conClave, crearIntento, nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
-import { claveDeVenta, soltarClaveDeVenta, ventaDelCarrito } from '../lib/claveDeVenta'
+import { claveDeVenta, soltarClaveDeVenta, tieneClaveDeVenta, ventaDelCarrito } from '../lib/claveDeVenta'
 import { ventaDelConflicto, yaExistia } from '../lib/ventaExistente'
 import { marcarConvertido, olvidarVentaEnCurso } from '../lib/ventaEnCurso'
 import { motivosAutorizacion } from '../lib/motivosAutorizacion'
@@ -69,6 +69,8 @@ const resultadoDelAlta = (r: VentaActionResponseDto) => {
 const claveEnCurso = (e: unknown) => esError(e, 'Duplicado')
 const CON_LO_DE_ANTES = 'El pedido ya se había grabado con lo de antes. Revisalo y editalo si cambiaste algo.'
 const SIN_REEMPLAZO = 'El borrador se descartó y no pudimos crear otro. Lo cargado sigue en pantalla: probá de nuevo.'
+/** En lugar de un cuerpo que quedó sin respuesta, cuando no se sabe cuál fue: no es igual a ninguno. */
+const CUERPO_DESCONOCIDO = ''
 const CLAVE_EN_CURSO = 'Este pedido ya se estaba grabando. Tocá Confirmar de nuevo para ver cómo quedó: no se va a duplicar.'
 
 /**
@@ -142,15 +144,11 @@ export function useConfirmarVenta(d: Datos) {
         r = await guardar(nuevo.id, nuevo.version)
       }
     } else {
-      otraVenta.current ||= ventaDelCarrito(nuevaClaveIdempotencia())
-      // Queda guardada en el teléfono antes de mandar nada.
-      const clave = claveDeVenta(b.ventaDeAhora?.() ?? otraVenta.current)
-      claveDelAlta = clave
       const cuerpo = (claveIdempotencia: string) => aAlta(d.lineas, d.descuentoGeneral, d.cabecera, {
         clienteId: d.clienteId, depositoId, esPedido: d.esPedido, claveIdempotencia,
         porcentajeComisionCedido: d.porcentajeCedido,
       })
-      const invalido = errorDeAltaVenta(cuerpo(clave))
+      const invalido = errorDeAltaVenta(cuerpo(''))
       if (invalido) throw new Error(invalido)
       // Sin el borrador: no es parte de lo que se vende (el servidor tampoco lo compara) y puede nacer o cambiar entre dos intentos.
       const firma = JSON.stringify(cuerpo(''))
@@ -167,8 +165,15 @@ export function useConfirmarVenta(d: Datos) {
       const visto = loQueVio(d.lineas, d.descuentoGeneral, d.cabecera.flete)
       const totalEsperado = t?.estado === 'listo' && t.total !== null ? { totalEsperado: t.total }
         : llevaIva(d.cabecera) ? { totalEsperado: totalVisto(visto) } : {}
+      otraVenta.current ||= ventaDelCarrito(nuevaClaveIdempotencia())
+      const venta = b.ventaDeAhora?.() ?? otraVenta.current
+      const yaTeniaClave = tieneClaveDeVenta(venta)
+      // Recién acá, con la venta lista para salir (antes no se mandó nada): queda guardada en el teléfono antes de mandarla.
+      const clave = claveDeVenta(venta)
+      claveDelAlta = clave
       const deAntes = mandadas.current.get(clave)
-      const sinRespuesta = deAntes ?? new Set<string>()
+      // La clave es de antes de esta pantalla (se cerró la app): lo que se mandó con ella no se sabe, y eso vale para todos los intentos de acá.
+      const sinRespuesta = deAntes ?? new Set<string>(yaTeniaClave ? [CUERPO_DESCONOCIDO] : [])
       mandadas.current.set(clave, sinRespuesta)
       let yaDescartado: string | undefined
       try {
