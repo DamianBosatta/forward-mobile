@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { FlashList } from '@shopify/flash-list'
 import { PROPS_TECLADO_LISTA, useRellenoTeclado } from '@/core/ui/fw/useEspacioTeclado'
 import { Pressable, Text, View } from 'react-native'
-import { EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
+import { ErrorDeConsulta, EstadoDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
 import { Plus } from 'lucide-react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import type { SocioListDto } from '@/libs/api-client/types'
@@ -82,7 +82,7 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
   const [busqueda, setBusqueda] = useState('')
   const [filtros, setFiltros] = useState<FiltrosDeCartera>(SIN_FILTROS)
   // La venta nueva busca sin el depósito de la sesión, como la web (venta-form.tsx): toda la cartera que el usuario ve.
-  const { clientes, isLoading, error, cargarMas, totalCount } = useCartera(busqueda, filtros, undefined, { sinDepositoDeSesion: true })
+  const { clientes, isLoading, error, sinConexion, refetch, cargarMas, totalCount } = useCartera(busqueda, filtros, undefined, { sinDepositoDeSesion: true })
   const buscando = busqueda.trim().length > 0
   const qc = useQueryClient()
   const [guardados, setGuardados] = useState(() => leerRecientes(usuarioId))
@@ -193,7 +193,9 @@ export function ElegirClienteVenta({ onElegir, onNuevoCliente, seleccionadoId, u
         }
         renderItem={renderCliente}
         ListEmptyComponent={
-          isLoading ? <EstadoDeConsulta cargando tituloError="No pudimos cargar los clientes" tituloVacio="" /> : error ? undefined : (
+          isLoading ? <EstadoDeConsulta cargando tituloError="No pudimos cargar los clientes" tituloVacio="" /> : sinConexion ? (
+            <ErrorDeConsulta error={error} sinConexion titulo="No pudimos cargar la cartera" onReintentar={() => { void refetch() }} />
+          ) : error ? undefined : (
             <Text style={{ ...typeScale.secundario, color: c.textSecondary, paddingHorizontal: space[4] }}>
               {buscando ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes en tu cartera.'}
             </Text>

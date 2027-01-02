@@ -27,7 +27,7 @@ export function esFallaDeRed(e: unknown): boolean {
 
 /** Cómo empieza todo aviso de "no hay red": una sola redacción, la usan {@link mensajeDeError} y las pantallas que le suman contexto. */
 export const TEXTO_SIN_CONEXION = 'Sin conexión'
-const MENSAJE_SIN_CONEXION = `${TEXTO_SIN_CONEXION}. Revisá tu red e intentá de nuevo.`
+export const MENSAJE_SIN_CONEXION = `${TEXTO_SIN_CONEXION}. Revisá tu red e intentá de nuevo.`
 const MENSAJE_TIEMPO_AGOTADO = 'La conexión tardó demasiado. Intentá de nuevo.'
 
 /** True si `e` es el corte por plazo de `fetchWithTimeout` (`AbortController.abort()` → `AbortError`). */

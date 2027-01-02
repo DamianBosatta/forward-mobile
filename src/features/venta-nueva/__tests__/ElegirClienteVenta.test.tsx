@@ -46,6 +46,16 @@ describe('V2 ¿A quién le vendés?', () => {
     expect(onElegir).toHaveBeenCalledWith(expect.objectContaining({ id: 'c2', direccion: 'Alem 3669' }))
   })
 
+  it('sin señal y sin nada guardado no dice que la cartera está vacía: ofrece Reintentar', async () => {
+    const refetch = jest.fn()
+    mockCartera.mockReturnValue({ clientes: [], isLoading: false, error: null, sinConexion: true, refetch, cargarMas: jest.fn(), totalCount: 0 })
+    abrir()
+    expect(screen.getByText(/no hay señal|sin conexión/i)).toBeTruthy()
+    expect(screen.queryByText('Todavía no hay clientes en tu cartera.')).toBeNull()
+    await userEvent.press(screen.getByText('Reintentar'))
+    expect(refetch).toHaveBeenCalled()
+  })
+
   it('la búsqueda y los filtros los hace el servidor: se los pasan a la cartera tal cual', async () => {
     abrir()
     await userEvent.type(screen.getByLabelText('Buscar cliente'), 'jara')

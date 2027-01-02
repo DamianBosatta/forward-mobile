@@ -10,6 +10,7 @@ import { useDepositoSesionEfectivo } from '@/features/deposito-sesion/hooks/useD
 import { hasCapability } from '@/core/auth/lib/capabilities'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { SIN_FILTROS, type FiltrosDeStock } from '../lib/stock-presentacion'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** "Todos" los depósitos: no se manda `DepositoId` y el servidor responde con los que el usuario puede ver. */
 export const TODOS_LOS_DEPOSITOS = 'todos'
@@ -130,7 +131,7 @@ export function useStockPorDeposito({ conCantidades, busqueda, pedirNegativos = 
     setDeposito,
     depositos,
     resumen: resumen.data,
-    resumenConError: resumen.isError && resumenGuardadoA == null,
+    resumenConError: (resumen.isError && resumenGuardadoA == null) || enPausaSinDatos(resumen),
     /** Cuándo se guardaron los totales, si el último pedido no tuvo respuesta. */
     resumenGuardadoA,
     filtros,
@@ -140,6 +141,8 @@ export function useStockPorDeposito({ conCantidades, busqueda, pedirNegativos = 
     filas,
     isLoading: lista.isLoading,
     isError: lista.isError,
+    /** Paused with nothing to show for this query: no signal, not an empty stock. */
+    sinConexion: enPausaSinDatos({ data: lista.isPlaceholderData && filas.length === 0 ? undefined : lista.data, fetchStatus: lista.fetchStatus }),
     error: lista.error,
     dataUpdatedAt: lista.dataUpdatedAt,
     refetch: lista.refetch,

@@ -16,6 +16,7 @@ import { armarEntrega, filasDeDevolucion, montoDeLinea, razonPendiente, topesPor
 import { razonCobro, razonDevolucionPaso, razonConfirmar, avisoDeCobro, cobroMuyDeMas, comparacionDeCobro, faltaACuenta, posicionDePaso, sinCobroDeDinero, totalRepartido, type ContextoCobro, type Paso } from './pasosEntrega'
 import { FotoEntrega } from './FotoEntrega'
 import { FirmarRemito } from './FirmarRemito'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 import { CobroEnEntrega } from './CobroEnEntrega'
 import { DevolucionEnEntrega, DevolucionEnviada, EleccionDevolucion } from './DevolucionEnEntrega'
 import { PasosDeEntrega } from './PasosDeEntrega'
@@ -256,6 +257,7 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
               renglones={renglones.data}
               cargando={renglones.isLoading}
               conError={renglones.isError}
+              sinSenal={enPausaSinDatos(renglones)}
               valores={f.devolucion}
               onCambio={(id, v) => cambiar({ devolucion: { ...f.devolucion, [id]: v } })}
               valoresPorLinea={f.devolucionPorLinea}
@@ -277,6 +279,8 @@ export function ReportarParada({ hojaDeRutaId, parada, numero, enviando, error, 
                 elegirAlEntrar={sumandoOtro}
                 medios={medios.data}
                 mediosError={medios.isError}
+                mediosSinSenal={enPausaSinDatos(medios)}
+                mediosCargando={medios.isLoading}
                 lineas={f.lineas}
                 onLineas={(l) => cambiar({ lineas: l })}
                 onSubiendo={alSubir}

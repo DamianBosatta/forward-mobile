@@ -1,3 +1,4 @@
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { useMemo } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
@@ -41,7 +42,10 @@ export function useProductosDeStockConsulta() {
     [resultados.map((r) => r.dataUpdatedAt).join(',')],
   )
 
+  const sinConexion = useSinConexionSinDatos({ data: query.isPlaceholderData && productos.length === 0 ? undefined : query.data, fetchStatus: query.fetchStatus })
+
   return {
+    sinConexion,
     busqueda,
     setBusqueda,
     productos,

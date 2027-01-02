@@ -3,14 +3,14 @@ import { Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
 import { importe, space, typeScale, useColors } from '@/libs/theme'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, mensajeDeConsulta } from '@/core/api/errores'
 import { Notice, StatusChip, chipForEstado, formatImporte } from '@/core/ui/fw'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { numeroDeCompra } from '@/features/compras/lib/numero'
 import { diaDeCompraTexto } from '@/features/compras/lib/fecha'
 import { Seccion, TituloDeSeccion } from '@/features/socios/components/PiezasDeFicha'
 import type { useComprasDelProveedor } from '../hooks/useProveedores'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** Compras recientes de la ficha del proveedor. La consulta vive en la ficha, que arma con ella la marca de "guardado". */
 export function ComprasDelProveedor({ compras }: { compras: ReturnType<typeof useComprasDelProveedor> }) {
@@ -18,12 +18,13 @@ export function ComprasDelProveedor({ compras }: { compras: ReturnType<typeof us
   const router = useRouter()
   const guardadas = conservaLoGuardado(compras.error, !!compras.data)
   const ultimas = compras.data?.items ?? []
+  const sinSenal = enPausaSinDatos(compras)
   return (
     <View style={{ gap: space[3] }}>
       <TituloDeSeccion>Compras recientes</TituloDeSeccion>
       {compras.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-      {compras.error && !guardadas ? <Notice tone="peligro">{mensajeDelServidor(compras.error, 'No se pudieron cargar las compras.')}</Notice> : null}
-      {!compras.isLoading && (!compras.error || guardadas) && ultimas.length === 0 ? (
+      {(compras.error && !guardadas) || sinSenal ? <Notice tone="peligro">{mensajeDeConsulta(compras, 'No se pudieron cargar las compras.')}</Notice> : null}
+      {!compras.isLoading && !sinSenal && (!compras.error || guardadas) && ultimas.length === 0 ? (
         <Seccion>
           <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no se le compró nada.</Text>
         </Seccion>

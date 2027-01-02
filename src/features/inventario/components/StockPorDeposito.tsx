@@ -89,8 +89,8 @@ function StockSinCantidades({ busqueda, columnas }: { busqueda: string; columnas
   ), [cat.disponible, columnas])
   if (cat.isLoading) return <Esqueletos columnas={columnas} />
   const guardado = conservaLoGuardado(cat.error, cat.productos.length > 0)
-  if (cat.isError && !guardado) {
-    return <ErrorDeConsulta error={cat.error} titulo="No pudimos cargar el stock" guardadoA={cat.dataUpdatedAt || undefined} onReintentar={() => { void cat.refetch() }} />
+  if ((cat.isError && !guardado) || cat.sinConexion) {
+    return <ErrorDeConsulta error={cat.error} sinConexion={cat.sinConexion} titulo="No pudimos cargar el stock" guardadoA={cat.dataUpdatedAt || undefined} onReintentar={() => { void cat.refetch() }} />
   }
   return (
     <FlashList
@@ -216,8 +216,8 @@ function StockConCantidades({ busqueda, tablet, pedirNegativos }: { busqueda: st
       </View>
       {s.isLoading ? (
         <Esqueletos columnas={columnas} />
-      ) : s.isError && !guardado ? (
-        <ErrorDeConsulta error={s.error} titulo="No pudimos cargar el stock" onReintentar={() => void s.refetch()} />
+      ) : (s.isError && !guardado) || s.sinConexion ? (
+        <ErrorDeConsulta error={s.error} sinConexion={s.sinConexion} titulo="No pudimos cargar el stock" onReintentar={() => void s.refetch()} />
       ) : (
         <FlashList
           data={bloques}

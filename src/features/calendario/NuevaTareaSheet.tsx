@@ -1,3 +1,4 @@
+import { mensajeDeConsulta } from '@/core/api/errores'
 import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
@@ -13,6 +14,7 @@ import { ElegirCliente, FilaElegible } from './ElegirCliente'
 import { useUsuariosOpciones } from './api'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
 import { TIPOS_DE_TAREA, aSolicitudDeTarea, pideCliente, puedeAsignarTareas, sePuedeRepetir, tareaVacia, validarTarea, type ErroresTarea, type FormularioTarea, type RepeticionTarea } from './tarea'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 interface Props {
   /** Día propuesto (YYYY-MM-DD). */
@@ -58,6 +60,7 @@ function ElegirAsignado({ valor, onCambiar }: { valor: string; onCambiar: (id: s
         <FilaElegible key={p.id} texto={p.nombre} activo={valor === p.id} rol="radio" onPress={() => onCambiar(p.id)} />
       ))}
       {u.isError ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>No pudimos cargar las personas. La tarea queda para vos.</Text> : null}
+      {enPausaSinDatos(u) ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{mensajeDeConsulta(u, '')}</Text> : null}
     </View>
   )
 }

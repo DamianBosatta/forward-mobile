@@ -1,3 +1,4 @@
+import { mensajeDeConsulta } from '@/core/api/errores'
 import React, { useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { MapPin } from 'lucide-react-native'
@@ -13,6 +14,7 @@ import { formatearTelefono } from '@/libs/reglas/telefono'
 import { urlMapa, urlWhatsApp } from '../lib/contacto'
 import { datosDeDireccion, type FormDireccionNueva } from '../lib/direccion'
 import { DireccionSheet } from './DireccionSheet'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 const ESQUELETO = [{ alto: 24 }, { alto: 64 }]
 /** Lo mínimo para leer la dirección al lado de los botones; con menos, los botones pasan abajo. */
@@ -35,6 +37,7 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
   const [hoja, setHoja] = useState(false)
   const [errorAlAgregar, setErrorAlAgregar] = useState<string | null>(null)
   const lista = consulta.data ?? []
+  const sinSenal = enPausaSinDatos(consulta)
 
   const guardar = async (f: FormDireccionNueva) => {
     setErrorAlAgregar(null)
@@ -54,9 +57,9 @@ export function LocalesDeEntrega({ clienteId, puedeAgregar }: Props) {
     >
       {consulta.isLoading ? (
         <Esqueletos bloques={ESQUELETO} />
-      ) : consulta.isError && consulta.data === undefined ? (
+      ) : (consulta.isError || sinSenal) && consulta.data === undefined ? (
         <View style={{ gap: space[2] }}>
-          <Notice tone="peligro" title="No pudimos cargar los locales.">Revisá la señal y probá de nuevo.</Notice>
+          <Notice tone="peligro" title="No pudimos cargar los locales.">{sinSenal ? mensajeDeConsulta(consulta, '') : 'Revisá la señal y probá de nuevo.'}</Notice>
           <Button label="Reintentar" variant="secundario" onPress={() => { void consulta.refetch() }} />
         </View>
       ) : lista.length === 0 ? (

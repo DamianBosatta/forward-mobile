@@ -1,3 +1,4 @@
+import { mensajeDeConsulta } from '@/core/api/errores'
 import React, { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { radii, space, useColors } from '@/libs/theme'
@@ -17,6 +18,7 @@ import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { useRegistrarGasto, useTiposGasto } from '../api/gastos'
 import { usePuedePagarServicio } from '../lib/permiso'
 import { cuerpoDelGasto, validarServicio, type FormServicio } from '../lib/servicio'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 const VACIO: FormServicio = { monto: '', tipoGastoId: null, descripcion: '', medioPagoId: null, cuentaOrigenId: null, comprobanteUrl: null }
 
@@ -62,12 +64,15 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
   }
 
   const tarjeta = { borderRadius: radii.tarjetaGrande, backgroundColor: c.surface, padding: space[5], gap: space[3] }
+  // Nothing saved and no network: one notice says so, and the account pickers do not claim there are none.
+  const sinSenal = [tipos, medios, cuentas].find(enPausaSinDatos)
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         {/* Propuesta "Finanzas como venta", frames 14 y 15: monto grande y tres tarjetas sin borde. */}
         <FormContainer style={{ gap: space[4] }}>
           {tipos.isLoading || medios.isLoading ? <Esqueletos bloques={[{ alto: 76 }]} /> : null}
+          {sinSenal ? <Notice tone="peligro">{mensajeDeConsulta(sinSenal, '')}</Notice> : null}
           {tipos.error ? <Notice tone="peligro">{mensajeDelServidor(tipos.error, 'No se pudieron cargar los conceptos.')}</Notice> : null}
           {medios.error ? <Notice tone="peligro">{mensajeDelServidor(medios.error, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
 
@@ -95,7 +100,7 @@ export function PagarServicio({ onListo }: { onListo: () => void }) {
             {f.medioPagoId ? (
               <>
                 {cuentas.error ? <Notice tone="peligro">{mensajeDelServidor(cuentas.error, 'No se pudieron cargar las cuentas.')}</Notice> : null}
-                <ElegirCuenta titulo="Cuenta de origen" cuentas={cuentas.data ?? []} cargando={cuentas.isLoading} valor={f.cuentaOrigenId} onCambio={cuentaOrigenId => setF(p => ({ ...p, cuentaOrigenId }))} />
+                <ElegirCuenta titulo="Cuenta de origen" cuentas={cuentas.data ?? []} cargando={cuentas.isLoading || enPausaSinDatos(cuentas)} valor={f.cuentaOrigenId} onCambio={cuentaOrigenId => setF(p => ({ ...p, cuentaOrigenId }))} />
               </>
             ) : null}
           </View>

@@ -1,3 +1,5 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { useSinSenalParaAbrir } from '@/core/network/sinConexion'
 import React, { useState } from 'react'
 import { ProductoIdentidad } from '@/core/ui/fw/ProductoIdentidad'
 import { ScrollView, Text, View } from 'react-native'
@@ -84,6 +86,16 @@ export function DetalleAutorizacion({ id, onVolver }: Props) {
 
   const titulo = venta?.codigoPedido ?? 'Autorizar venta'
   const barra = <TopBar title={titulo} subtitle={venta ? chipForEstado('venta', venta.estado)?.label : undefined} leading={{ kind: 'atras', onPress: volver }} />
+
+  const sinSenal = useSinSenalParaAbrir(q)
+  if (!venta && sinSenal) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        {barra}
+        <ErrorDeConsulta error={q.error} sinConexion titulo="No se pudo cargar la venta." onReintentar={() => { void q.refetch() }} />
+      </View>
+    )
+  }
 
   if (!venta) {
     return (

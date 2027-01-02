@@ -1,3 +1,5 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { useSinSenalParaAbrir } from '@/core/network/sinConexion'
 import React, { useState } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -57,6 +59,7 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
   const [elegida, setElegida] = useState<Solapa | null>(null)
   const socio = useSocio(id)
   const { data: cliente, isLoading, error } = socio
+  const sinSenal = useSinSenalParaAbrir(socio)
   const verCuenta = !!cliente?.puedeVerCuentaCorriente
   const cuenta = useEstadoCuentaSocio(id, verCuenta)
   const ventas = useVentas({ clienteId: id, pageSize: 3 }, { enabled: !!cliente })
@@ -69,6 +72,14 @@ export function FichaCliente({ id, conBarra = false }: { id: string; conBarra?: 
         <View style={{ padding: space[4] }}>
           <Esqueletos bloques={FICHA_CARGANDO} />
         </View>
+      </View>
+    )
+  }
+  if (sinSenal) {
+    return (
+      <View style={{ flex: 1 }}>
+        {barra}
+        <ErrorDeConsulta error={error} sinConexion titulo="No se pudo abrir el cliente." onReintentar={() => { void socio.refetch() }} />
       </View>
     )
   }

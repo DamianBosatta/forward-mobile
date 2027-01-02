@@ -1,5 +1,6 @@
 import React from 'react'
-import { fireEvent, screen } from '@testing-library/react-native'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { api } from '@/core/api/client'
 import { formatImporte as $ } from '@/core/ui/fw'
 import { conTema, TEMAS } from '@/core/ui/fw/__testing__/tema'
@@ -45,6 +46,19 @@ describe.each(TEMAS)('UltimosMovimientos (%s)', (modo) => {
     get.mockReturnValue(new Promise(() => {}))
     await ver()
     expect(screen.getByLabelText('Cargando')).toBeTruthy()
+  })
+
+  it('sin señal y sin nada guardado lo dice, no "no hay", y carga solo al volver', async () => {
+    act(() => onlineManager.setOnline(false))
+    try {
+      await ver()
+      expect(await screen.findByText(/sin conexión/i, {}, ESPERA)).toBeTruthy()
+      expect(screen.queryByText('No hay movimientos en esta cuenta.')).toBeNull()
+      await act(async () => { onlineManager.setOnline(true) })
+      expect(await screen.findByText('Venta A00031', {}, ESPERA)).toBeTruthy()
+    } finally {
+      act(() => onlineManager.setOnline(true))
+    }
   })
 
   it('sin movimientos lo dice', async () => {

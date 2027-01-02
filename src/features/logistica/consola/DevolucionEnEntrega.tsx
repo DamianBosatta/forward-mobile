@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { PackageCheck, PackageX } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, Notice, OptionCard, Stepper, TildeDeExito } from '@/core/ui/fw'
+import { MENSAJE_SIN_CONEXION } from '@/core/api/errores'
 import type { LineaParada } from '@/libs/api-client/logistica'
 import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { leerNumero } from '@/core/utils/numero'
@@ -43,6 +44,8 @@ interface Props {
   renglones: LineaParada[] | undefined
   cargando: boolean
   conError: boolean
+  /** Los renglones no llegaron a pedirse: no hay red y no están guardados. */
+  sinSenal?: boolean
   /** Cantidad devuelta por renglón (`ventaDetalleId` → texto del campo). */
   valores: Record<string, string>
   onCambio: (ventaDetalleId: string, valor: string) => void
@@ -55,7 +58,7 @@ interface Props {
 }
 
 /** Lo que el cliente devuelve en el momento (chofer-03--productos). Queda Solicitada: el depósito la autoriza después. */
-export function DevolucionEnEntrega({ renglones, cargando, conError, valores, onCambio, valoresPorLinea = {}, onCambioPorLinea, motivo, onMotivo }: Props) {
+export function DevolucionEnEntrega({ renglones, cargando, conError, sinSenal, valores, onCambio, valoresPorLinea = {}, onCambioPorLinea, motivo, onMotivo }: Props) {
   const c = useColors()
   const [busqueda, setBusqueda] = useState('')
   const disponibles = filasDeDevolucion(renglones)
@@ -76,6 +79,7 @@ export function DevolucionEnEntrega({ renglones, cargando, conError, valores, on
       <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text }}>¿Qué devuelve?</Text>
       {cargando ? <ActivityIndicator color={c.brand} accessibilityLabel="Cargando los productos del pedido" /> : null}
       {conError ? <Notice tone="peligro">No se pudieron cargar los productos del pedido.</Notice> : null}
+      {sinSenal ? <Notice tone="peligro">{MENSAJE_SIN_CONEXION}</Notice> : null}
       {conBuscador ? <Field limpiable label="Buscar producto o marca" value={busqueda} onChangeText={setBusqueda} autoCorrect={false} /> : null}
       {hayLineas ? (
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>

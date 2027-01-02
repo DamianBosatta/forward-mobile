@@ -1,8 +1,10 @@
 import React from 'react'
-import { screen, userEvent } from '@testing-library/react-native'
+import { onlineManager } from '@tanstack/react-query'
+import { act, screen, userEvent } from '@testing-library/react-native'
 import { api, ApiError } from '@/core/api/client'
 import { conTema } from '@/core/ui/fw/__testing__/tema'
 import { conPermisos, renderConQuery } from '@/features/clientes/__testing__/ayuda'
+import { EnviarEfectivo } from '../components/EnviarEfectivo'
 import { EfectivoEntreCajas } from '../components/EfectivoEntreCajas'
 import { FilaDeTransferencia } from '../components/FilaDeTransferencia'
 
@@ -121,5 +123,39 @@ describe.each(['light', 'dark'] as const)('Fila de transferencia: quien envía n
     renderConQuery(<FilaDeTransferencia transferencia={enTransito({ enviadaPorUsuarioId: 'u2' }) as never} esDestino esOrigen={false} />)
     await userEvent.press(screen.getByLabelText('Recibir'))
     expect(await screen.findByText('No podés recibir una transferencia que mandaste vos.', {}, ESPERA)).toBeTruthy()
+  })
+})
+
+describe('Efectivo entre cajas sin señal', () => {
+  const NO_HAY_SENAL = /no hay señal|sin conexión/i
+  beforeEach(() => {
+    conTema('light')
+    jest.clearAllMocks()
+    conUsuario()
+    get.mockImplementation(async () => [])
+    act(() => onlineManager.setOnline(false))
+  })
+  afterEach(() => { act(() => onlineManager.setOnline(true)) })
+
+  it('sin nada guardado lo dice: ni "no hay efectivo" ni "abrí la caja", y carga solo al volver', async () => {
+    renderConQuery(<EfectivoEntreCajas />)
+    expect((await screen.findAllByText(NO_HAY_SENAL, {}, ESPERA)).length).toBeGreaterThan(0)
+    expect(screen.getByText('Reintentar')).toBeTruthy()
+    expect(screen.queryByText('No hay efectivo en tránsito desde ni hacia tu depósito.')).toBeNull()
+    expect(screen.queryByText('Abrí la caja de tu depósito para enviar efectivo a otro.')).toBeNull()
+    await act(async () => { onlineManager.setOnline(true) })
+    expect(await screen.findByText('No hay efectivo en tránsito desde ni hacia tu depósito.', {}, ESPERA)).toBeTruthy()
+  })
+
+  it('con un error del servidor los destinos muestran el mismo texto de siempre', async () => {
+    act(() => onlineManager.setOnline(true))
+    get.mockRejectedValue(new ApiError(500, 'boom'))
+    renderConQuery(<EnviarEfectivo cajaId="c1" depositoOrigenId="dep-a" />)
+    expect(await screen.findByText('No se pudieron cargar los depósitos. Tirá para actualizar e intentá de nuevo.', {}, ESPERA)).toBeTruthy()
+  })
+
+  it('los depósitos de destino dicen que no hay señal', async () => {
+    renderConQuery(<EnviarEfectivo cajaId="c1" depositoOrigenId="dep-a" />)
+    expect(await screen.findByText(NO_HAY_SENAL, {}, ESPERA)).toBeTruthy()
   })
 })

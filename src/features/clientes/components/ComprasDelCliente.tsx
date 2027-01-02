@@ -5,25 +5,26 @@ import { ChevronRight } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Notice, StatusChip, chipForEstado, formatImporte } from '@/core/ui/fw'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { numeroDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, mensajeDeConsulta } from '@/core/api/errores'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import type { useVentas } from '@/libs/api-client/ventas'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** "Últimas compras" de la ficha: las 3 ventas más recientes del cliente. */
 export function ComprasDelCliente({ ventas }: { ventas: ReturnType<typeof useVentas> }) {
   const c = useColors()
   const router = useRouter()
   const ultimas = ventas.data?.items ?? []
+  const sinSenal = enPausaSinDatos(ventas)
   const guardadas = conservaLoGuardado(ventas.error, !!ventas.data)
   const tarjeta = { backgroundColor: c.surface, borderRadius: radii.tarjeta, overflow: 'hidden' } as const
   return (
     <View style={{ gap: space[3] }}>
       <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Últimas compras</Text>
       {ventas.isLoading ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-      {ventas.error && !guardadas ? <Notice tone="peligro">{mensajeDelServidor(ventas.error, 'No se pudieron cargar las ventas.')}</Notice> : null}
-      {!ventas.isLoading && (!ventas.error || guardadas) && ultimas.length === 0 ? (
+      {(ventas.error && !guardadas) || sinSenal ? <Notice tone="peligro">{mensajeDeConsulta(ventas, 'No se pudieron cargar las ventas.')}</Notice> : null}
+      {!ventas.isLoading && !sinSenal && (!ventas.error || guardadas) && ultimas.length === 0 ? (
         <View style={[tarjeta, { padding: space[4] }]}>
           <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Todavía no tiene ventas.</Text>
         </View>

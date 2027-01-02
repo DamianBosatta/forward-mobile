@@ -8,7 +8,9 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import { useDepositoParaRegistrar } from '@/features/deposito-sesion'
 import { useCajaActiva } from '@/libs/api-client/finanzas'
 import { useTransferenciasEfectivo } from '../api/transferenciasEfectivo'
-import { mensajeDeError } from '@/core/api/errores'
+import { mensajeDeConsulta, mensajeDeError } from '@/core/api/errores'
+import { ErrorDeConsulta } from '@/core/ui/estados/EstadoDeConsulta'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 import { EnviarEfectivo } from './EnviarEfectivo'
 import { FilaDeTransferencia } from './FilaDeTransferencia'
 
@@ -53,6 +55,8 @@ export function EfectivoEntreCajas() {
               <EnviarEfectivo cajaId={cajaAbierta.id} depositoOrigenId={cajaAbierta.depositoId ?? deposito} />
             ) : caja.isLoading ? (
               <Esqueletos bloques={[{ alto: 76 }]} />
+            ) : enPausaSinDatos(caja) ? (
+              <Notice tone="peligro">{mensajeDeConsulta(caja, '')}</Notice>
             ) : (
               <Notice tone="info">Abrí la caja de tu depósito para enviar efectivo a otro.</Notice>
             )
@@ -61,12 +65,13 @@ export function EfectivoEntreCajas() {
           <Text accessibilityRole="header" style={{ ...typeScale.cuerpoDestacado, color: c.text }}>En tránsito</Text>
           {transferencias.isLoading ? (
             <Esqueletos bloques={[{ alto: 96 }, { alto: 96 }]} />
-          ) : transferencias.isError ? (
-            <EstadoDePantalla
-              tipo="error"
+          ) : transferencias.isError || enPausaSinDatos(transferencias) ? (
+            <ErrorDeConsulta
+              error={transferencias.error}
+              sinConexion={enPausaSinDatos(transferencias)}
               titulo="No se pudo cargar el efectivo en tránsito"
               texto={mensajeDeError(transferencias.error, 'No se pudo cargar el efectivo en tránsito.')}
-              accion={{ label: 'Reintentar', onPress: () => void transferencias.refetch() }}
+              onReintentar={() => void transferencias.refetch()}
             />
           ) : enTransito.length === 0 ? (
             <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>No hay efectivo en tránsito desde ni hacia tu depósito.</Text>
