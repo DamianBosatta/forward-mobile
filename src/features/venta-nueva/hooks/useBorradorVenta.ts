@@ -44,8 +44,7 @@ export interface CarritoSinBorrador {
 }
 
 /** La clave del usuario de AHORA (se lee en cada llamada: el módulo carga antes del login). Sin sesión, no se guarda. */
-const claveCarritoSinBorrador = (): string | null => {
-  const usuarioId = useAuthStore.getState().user?.id
+const claveCarritoSinBorrador = (usuarioId = useAuthStore.getState().user?.id): string | null => {
   return usuarioId ? `venta-nueva:carrito-sin-borrador:${usuarioId}` : null
 }
 
@@ -62,8 +61,8 @@ const productosGuardados = (g: CarritoSinBorrador): CatalogoStockItem[] =>
   Array.isArray(g.productos) ? g.productos.filter((p) => typeof p?.id === 'string') : []
 
 /** El carrito sin borrador del usuario; lo ilegible no se usa. */
-export function leerCarritoSinBorrador(): CarritoSinBorrador | null {
-  const clave = claveCarritoSinBorrador()
+export function leerCarritoSinBorrador(usuarioId?: string): CarritoSinBorrador | null {
+  const clave = claveCarritoSinBorrador(usuarioId)
   if (!clave) return null
   try {
     const v: unknown = JSON.parse(storage.getString(clave) ?? 'null')
@@ -73,8 +72,8 @@ export function leerCarritoSinBorrador(): CarritoSinBorrador | null {
   }
 }
 
-export function borrarCarritoSinBorrador(): void {
-  const clave = claveCarritoSinBorrador()
+export function borrarCarritoSinBorrador(usuarioId?: string): void {
+  const clave = claveCarritoSinBorrador(usuarioId)
   if (clave) storage.remove(clave)
 }
 
@@ -157,6 +156,12 @@ export function useBorradorVenta(
   // Qué venta es la de la pantalla mientras no tiene borrador: una por venta, y viaja con el carrito guardado en el teléfono.
   const carritoId = useRef('')
   if (!carritoId.current) carritoId.current = nuevaClaveIdempotencia()
+  // Quien armó esta venta: al cerrarla puede haber entrado otro.
+  const duenio = useRef(useAuthStore.getState().user?.id)
+  /** Borra lo guardado en el teléfono solo si es de esta venta: puede ser de otra que se empezó después. */
+  const borrarSuCarrito = () => {
+    if (leerCarritoSinBorrador(duenio.current)?.carritoId === carritoId.current) borrarCarritoSinBorrador(duenio.current)
+  }
   // El de ahora mismo: `useConfirmarVenta` sigue con el objeto del render en que se tocó Confirmar, y mientras tanto pudo nacer.
   const vigente = useRef(borrador)
   vigente.current = borrador
@@ -309,7 +314,7 @@ export function useBorradorVenta(
   const soltar = () => {
     turno.current += 1
     sinBorrador.current = null
-    borrarCarritoSinBorrador()
+    borrarSuCarrito()
     vigente.current = null
     setBorrador(null)
     setReemplazado(false)
@@ -391,7 +396,7 @@ export function useBorradorVenta(
   const cerrar = () => {
     turno.current += 1
     sinBorrador.current = null
-    borrarCarritoSinBorrador()
+    borrarSuCarrito()
     autoguardado.cerrar(vigente.current?.id)
   }
 

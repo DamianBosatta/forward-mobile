@@ -184,7 +184,7 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
   const soltarSalida = useRef<() => void>(() => undefined)
   const conf = useConfirmarVenta({
     clienteId: cliente?.id ?? '', cliente, esPedido: tipo === 'Pedido', lineas, descuentoGeneral: descuentoValido, cabecera: cab.cabecera,
-    porcentajeCedido: cab.porcentajeCedido, borrador: b, alGuardar: () => { soltarSalida.current(); borrarBorrador(CLAVE_VENTA_EN_CURSO); vaciar(); alTerminar?.() }, edicion,
+    porcentajeCedido: cab.porcentajeCedido, borrador: b, alGuardar: () => { soltarSalida.current(); vaciar(); alTerminar?.() }, edicion,
     totalConIva: edicion ? undefined : totalConIva, alCambiarElTotal: reintentarTotal,
   })
   // Con factura no se manda sin el total del servidor: se espera el cálculo, y si falló con red se reintenta (sin red sigue como siempre).

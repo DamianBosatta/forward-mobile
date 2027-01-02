@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { avisar } from '@/core/avisos/avisar'
 import { useQueryClient } from '@tanstack/react-query'
@@ -16,7 +16,7 @@ import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { conClave, crearIntento, nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
 import { claveDeVenta, soltarClaveDeVenta, ventaDelCarrito } from '../lib/claveDeVenta'
 import { ventaDelConflicto, yaExistia } from '../lib/ventaExistente'
-import { marcarConvertido } from '../lib/ventaEnCurso'
+import { marcarConvertido, olvidarVentaEnCurso } from '../lib/ventaEnCurso'
 import { motivosAutorizacion } from '../lib/motivosAutorizacion'
 import { esEstadoVenta } from '@/core/constants/estados'
 import type { LineaCarrito } from '../lib/carrito'
@@ -43,6 +43,7 @@ interface Datos {
   cabecera: Cabecera
   porcentajeCedido?: number
   borrador: ReturnType<typeof useBorradorVenta>
+  /** Lo de la pantalla (carrito, aviso de salida, montarla de cero). No se llama si la respuesta llega con la pantalla ya ida. */
   alGuardar: () => void
   /** Editar una venta existente: PUT /Ventas/{id} con su versión, sin borrador. */
   edicion?: { ventaId: string; version: number } | null
@@ -95,9 +96,24 @@ export function useConfirmarVenta(d: Datos) {
   // El estado no alcanza como guardia: dos toques antes del re-render leen el mismo `enviando`.
   const enVuelo = useRef(false)
   const [error, setError] = useState<string | null>(null)
+  // La respuesta puede llegar cuando esta pantalla ya no está y el carrito es de otra venta: lo de la pantalla y la
+  // navegación no se tocan. Lo de ESTA venta (cola, clave, borrador, puntero) se cierra igual, por su identidad.
+  const enPantalla = useRef(true)
+  useEffect(() => {
+    enPantalla.current = true
+    return () => { enPantalla.current = false }
+  }, [])
+  /** Cierra la venta que acaba de quedar grabada o en la cola. `borradorId`: el suyo, si tenía. */
+  const cerrarVenta = (borradorId: string | undefined) => {
+    d.borrador.cerrar()
+    if (borradorId) olvidarVentaEnCurso(borradorId)
+    if (enPantalla.current) d.alGuardar()
+  }
   async function enviar() {
     const { borrador: b } = d
     let claveDelAlta: string | null = null
+    // El borrador de esta venta cuando ya se lo soltó (`descartarSinEsperar`).
+    let borradorDeLaVenta: string | undefined
     let r: VentaActionResponseDto
     // Lo que hay que decir cuando la venta ya existía y lo de la pantalla no está en ella: le gana a cualquier otro mensaje.
     let yaHabiaVenta: string | null = null
@@ -185,12 +201,11 @@ export function useConfirmarVenta(d: Datos) {
           // Sin señal (V9): la venta queda en el teléfono con esta misma clave y se manda sola al volver la red.
           const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado, ...conBorrador() }, cliente: d.cliente ?? {}, visto, ...b.paraLaCola() })
           if (enCola) {
-            b.cerrar()
-            d.alGuardar()
+            cerrarVenta(b.idVigente?.())
             // Recién acá: la cola ya la tiene guardada con la venta.
             soltarClaveDeVenta(clave)
             avisar('Sin respuesta del servidor', 'La venta queda en el teléfono y se manda sola apenas se pueda. La ves en Pendientes.')
-            router.replace('/(tabs)/ventas' as never)
+            if (enPantalla.current) router.replace('/(tabs)/ventas' as never)
             return
           }
           // Venta directa sin señal: no se encola. Con la misma clave, el reintento no duplica.
@@ -205,6 +220,7 @@ export function useConfirmarVenta(d: Datos) {
           : CON_LO_DE_ANTES
       }
       if (enviado) marcarConvertido(enviado)
+      borradorDeLaVenta = b.idVigente?.()
       // La venta ya existe: se suelta su borrador y, si no lo cerró el servidor, se borra en segundo plano sin demorar la confirmación.
       b.descartarSinEsperar(yaDescartado)
     }
@@ -225,10 +241,14 @@ export function useConfirmarVenta(d: Datos) {
     void invalidarPorCambioDeVenta(qc)
     // No es una mutación de react-query: la regla central también refresca Inicio.
     // La venta ya está guardada: vaciar el carrito no puede disparar un PUT con items=[] al borrador.
-    b.cerrar()
-    d.alGuardar()
+    cerrarVenta(borradorDeLaVenta ?? b.idVigente?.())
     // Al final: si la app se cierra antes de llegar acá, el borrador vuelve con su clave.
     if (claveDelAlta) soltarClaveDeVenta(claveDelAlta)
+    if (!enPantalla.current) {
+      // Sin sacarlo de donde está: se le dice, si sigue la misma persona.
+      if (useAuthStore.getState().user?.id === usuarioId) avisar('La venta anterior quedó guardada', mensaje ?? '')
+      return
+    }
     // Lámina Guardada: el resumen, lo que dijo el servidor y las acciones (compartir, convertir, agendar, anular).
     router.replace({ pathname: '/(tabs)/ventas/guardada', params: { id: r.ventaId, aviso: mensaje ? dejarMensajeDeVenta(r.ventaId, mensaje) : undefined } } as never)
   }
