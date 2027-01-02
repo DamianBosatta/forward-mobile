@@ -35,3 +35,6 @@ export function numeroCompleto(n: number): string {
 export function formatearNumero(n: number, { minimo = 0, maximo = 2 }: { minimo?: number; maximo?: number } = {}): string {
   return new Intl.NumberFormat('es-AR', { minimumFractionDigits: minimo, maximumFractionDigits: maximo }).format(n)
 }
+
+/** `leerNumero` que además acepta empezar por el separador (",5", ".5"), como ya aceptaban los porcentajes y cantidades. */
+export const leerDecimal = (texto: string): number | null => leerNumero(texto.trim().replace(/^(?=[.,]\d)/, '0'))

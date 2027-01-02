@@ -29,3 +29,18 @@ describe('descuento adicional al autorizar: formato y rango', () => {
     expect(r.error).toMatch(aviso)
   })
 })
+
+describe('descuento adicional: el punto se lee como en el resto de la app (MF-02)', () => {
+  it.each([
+    ['2.5', 2.5],
+    ['2.50', 2.5],
+    ['5,5', 5.5],
+    ['100.00', 100],
+  ])('el porcentaje "%s" vale %p, no %p0', (texto, valor) => {
+    expect(leerDescuentoAdicional(texto)).toEqual({ valor })
+  })
+
+  it.each(['1.500', '1.500,50', '1500', '1500,5', '2.500'])('"%s" es mil o más: fuera de rango', (texto) => {
+    expect(leerDescuentoAdicional(texto)).toEqual({ valor: null, error: 'Tiene que estar entre 0 y 100.' })
+  })
+})

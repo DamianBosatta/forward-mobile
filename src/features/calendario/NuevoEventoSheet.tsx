@@ -7,6 +7,7 @@ import { useCrearEvento } from '@/libs/api-client/calendario'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { hasCapability } from '@/core/auth/lib/capabilities'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { leerDecimal } from '@/core/utils/numero'
 import { Cuerpo } from './Cuerpo'
 import { SelectorDia } from './SelectorDia'
 import { ElegirCliente } from './ElegirCliente'
@@ -60,8 +61,8 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
   // Buscar clientes exige leerlos (MOD_CLIENTES): sin ese permiso el campo no se ofrece.
   const puedeElegirCliente = useAuthStore((s) => s.canDo('MOD_CLIENTES', 'read'))
   const [error, setError] = useState<string | null>(null)
-  const montoNumero = Number(monto.trim().replace(',', '.'))
-  const montoValido = monto.trim() === '' || (Number.isFinite(montoNumero) && montoNumero >= 0)
+  const montoNumero = leerDecimal(monto)
+  const montoValido = monto.trim() === '' || montoNumero !== null
   const horaValida = esHoraValida(hora.trim())
   // Sin días elegidos, el del primer día del evento (lo mismo que hace el servidor).
   const diasElegidos = dias.length > 0 ? dias : [diaDeLaSemana(fecha)]
@@ -79,7 +80,7 @@ export function NuevoEventoSheet({ fecha: inicial, precarga, onCerrar, onCreado 
         fechaInicio: fecha,
         avisarDiasAntes: Number(aviso),
         visibilidad: puedeAdministracion ? visibilidad : 'Personal',
-        ...(monto.trim() !== '' ? { montoEstimado: montoNumero } : {}),
+        ...(montoNumero !== null ? { montoEstimado: montoNumero } : {}),
         ...(hora.trim() ? { hora: hora.trim() } : {}),
         ...(cliente ? { socioComercialId: cliente.id } : {}),
         ...(precarga?.ventaId ? { ventaId: precarga.ventaId } : {}),

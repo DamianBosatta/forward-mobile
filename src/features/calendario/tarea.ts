@@ -2,6 +2,7 @@ import type { EventoCalendario, EventoDetalle, CrearEvento } from '@/libs/api-cl
 import type { components } from '@/libs/api-client/generated/schema'
 import type { ModulePermission } from '@/libs/api-client/types'
 import { permisosDesde } from '@/core/auth/lib/permisos'
+import { leerDecimal } from '@/core/utils/numero'
 
 export type TipoTarea = components['schemas']['TipoTarea']
 export type EstadoTarea = components['schemas']['EstadoTarea']
@@ -78,9 +79,6 @@ export const tareaVacia = (dia: string): FormularioTarea => ({
   monto: '',
 })
 
-/** El teclado numérico de es-AR escribe la coma decimal. */
-const aNumero = (texto: string): number => Number(texto.trim().replace(',', '.'))
-
 export type ErroresTarea = Partial<Record<'titulo' | 'cliente' | 'fecha' | 'monto', string>>
 
 export function validarTarea(f: FormularioTarea): ErroresTarea {
@@ -89,8 +87,7 @@ export function validarTarea(f: FormularioTarea): ErroresTarea {
   if (pideCliente(f.tipoTarea) && !f.cliente) errores.cliente = 'Elegí un cliente.'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) errores.fecha = 'Elegí la fecha.'
   if (f.tipoTarea === 'CobroPendiente' && f.monto.trim() !== '') {
-    const m = aNumero(f.monto)
-    if (!Number.isFinite(m) || m < 0) errores.monto = 'El monto no puede ser negativo.'
+    if (leerDecimal(f.monto) === null) errores.monto = 'El monto no puede ser negativo.'
   }
   return errores
 }
@@ -106,6 +103,7 @@ const tituloDeTarea = (f: FormularioTarea): string =>
 export function aSolicitudDeTarea(f: FormularioTarea, depositoId: string): CrearEvento {
   const repite = sePuedeRepetir(f.tipoTarea) && f.repeticion !== 'NoSeRepite'
   const detalle = f.detalle.trim()
+  const monto = leerDecimal(f.monto)
   return {
     tipo: 'Manual',
     titulo: tituloDeTarea(f),
@@ -116,7 +114,7 @@ export function aSolicitudDeTarea(f: FormularioTarea, depositoId: string): Crear
     tipoTarea: f.tipoTarea,
     depositoId,
     ...(pideCliente(f.tipoTarea) && f.cliente ? { socioComercialId: f.cliente.id } : {}),
-    ...(f.tipoTarea === 'CobroPendiente' && f.monto.trim() !== '' ? { montoEstimado: aNumero(f.monto) } : {}),
+    ...(f.tipoTarea === 'CobroPendiente' && monto !== null ? { montoEstimado: monto } : {}),
     ...(repite ? { recurrencia: { frecuencia: f.repeticion as Exclude<RepeticionTarea, 'NoSeRepite'>, intervalo: 1 } } : {}),
     ...(f.asignadoId ? { asignadosIds: [f.asignadoId] } : {}),
   }

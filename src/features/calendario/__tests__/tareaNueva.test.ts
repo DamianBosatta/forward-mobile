@@ -49,3 +49,22 @@ describe('tarea nueva: las mismas reglas que la web', () => {
     expect(puedeAsignarTareas(undefined)).toBe(false)
   })
 })
+
+describe('monto del cobro: miles con punto, decimales con coma (MF-02)', () => {
+  const cobro = (monto: string) => ({ ...tareaVacia('2026-12-21'), tipoTarea: 'CobroPendiente' as const, cliente: CLIENTE, monto })
+
+  it.each([
+    ['1.500', 1500],
+    ['1.500,50', 1500.5],
+    ['1500', 1500],
+    ['1500,5', 1500.5],
+  ])('"%s" viaja como %p', (texto, monto) => {
+    expect(validarTarea(cobro(texto))).toEqual({})
+    expect(aSolicitudDeTarea(cobro(texto), 'dep1').montoEstimado).toBe(monto)
+  })
+
+  it('vacío no viaja; lo que no es un número no pasa', () => {
+    expect(aSolicitudDeTarea(cobro(''), 'dep1')).not.toHaveProperty('montoEstimado')
+    expect(validarTarea(cobro('1,2,3'))).toEqual({ monto: 'El monto no puede ser negativo.' })
+  })
+})
