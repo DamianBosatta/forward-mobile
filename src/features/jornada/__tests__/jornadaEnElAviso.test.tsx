@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useEnviosEnEspera, useSinMandarPorCola } from '@/core/offline/colasEnDisco'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { useEnviosEnEspera } from '@/core/offline/colasEnDisco'
+import { useSinMandar } from '@/features/cuenta/hooks/useSinMandar'
 import { cambiarJornada, type Operacion } from '../lib/estadoJornada'
 
 const pendientes: Operacion[] = [
@@ -13,9 +15,10 @@ const anotar = (usuarioId: string, ops: Operacion[]) => cambiarJornada(usuarioId
 
 describe('la jornada en el aviso de acciones que esperan señal', () => {
   it('cuenta lo que sale solo y no el "visto"', () => {
+    useAuthStore.setState({ user: { id: 'u-aviso', permissions: [] } as never })
     anotar('u-aviso', pendientes)
     expect(renderHook(() => useEnviosEnEspera('u-aviso', '/inventario/stock')).result.current).toBe(3)
-    expect(renderHook(() => useSinMandarPorCola('u-aviso')).result.current.jornada).toEqual({ salenSolas: 3, paraRevisar: 0 })
+    expect(renderHook(() => useSinMandar()).result.current).toMatchObject({ jornada: 3, envios: 3, paraRevisar: false })
   })
 
   it('se actualiza cuando la cola cambia y no cuenta lo de otro usuario', () => {

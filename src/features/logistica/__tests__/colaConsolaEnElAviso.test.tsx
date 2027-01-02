@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useEnviosEnEspera, useSinMandarPorCola } from '@/core/offline/colasEnDisco'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { useEnviosEnEspera } from '@/core/offline/colasEnDisco'
+import { useSinMandar } from '@/features/cuenta/hooks/useSinMandar'
 import { cambiarEstado, encolarAccion, leerCola, quitarDeCola } from '../cola/colaConsola'
 
 const posponer = (clave: string) => ({ tipo: 'posponer' as const, clave, hojaDeRutaId: 'h1', paradaId: `p-${clave}`, cuerpo: { paradaId: `p-${clave}`, motivo: 'x' } })
@@ -22,10 +24,13 @@ describe('la cola de la consola en el aviso general (S10)', () => {
     expect(renderHook(() => useEnviosEnEspera('u1', '/logistica/consola')).result.current).toBe(0)
   })
 
-  it('por cola, separa lo que sale solo de lo que espera revisión', () => {
+  it('separa lo que sale solo de lo que espera revisión', () => {
+    useAuthStore.setState({ user: { id: 'u1', permissions: [] } as never })
     encolar('u1', 'a'); encolar('u1', 'b')
     cambiarEstado('u1', 'a', { tipo: 'revisar', mensaje: 'x' } as never)
-    const { result } = renderHook(() => useSinMandarPorCola('u1'))
-    expect(result.current.consola).toEqual({ salenSolas: 1, paraRevisar: 1 })
+    const { result } = renderHook(() => ({ salenSolas: useEnviosEnEspera('u1', '/'), sinMandar: useSinMandar() }))
+    // 2 sin mandar: la que sale sola y la que espera revisión.
+    expect(result.current.salenSolas).toBe(1)
+    expect(result.current.sinMandar).toMatchObject({ reparto: 2, envios: 2, paraRevisar: true })
   })
 })

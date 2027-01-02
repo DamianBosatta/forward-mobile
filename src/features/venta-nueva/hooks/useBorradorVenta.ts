@@ -26,6 +26,13 @@ import { descartarClaveDeVenta, moverClaveDeVenta, ventaDelBorrador, ventaDelCar
 
 type TipoOperacion = 'Pedido' | 'Presupuesto'
 
+/**
+ * El borrador ya es una venta. Con 400 y no con el 409 del servidor: para el autoguardado un 409 es «se cambió desde otro lado»
+ * (`useAutoguardado`).
+ */
+const borradorYaConvertido = (mensaje: string = CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje, data?: unknown) =>
+  new ApiError(400, mensaje, undefined, 'BorradorYaConvertido', data)
+
 /** El carrito de una venta cuyo borrador todavía no existe en el servidor (MR-02). */
 export interface CarritoSinBorrador {
   clienteId: string
@@ -184,7 +191,7 @@ export function useBorradorVenta(
         // Ya es una venta: no es "se cambió desde otro lado" ni nace otro en su lugar. Se dice en cuál terminó.
         if (e instanceof ApiError && esError(e, 'BorradorYaConvertido')) {
           marcarConvertido(borrador!.id)
-          throw new ApiError(400, mensajeDelServidor(e, CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje), undefined, 'BorradorYaConvertido', e.data)
+          throw borradorYaConvertido(mensajeDelServidor(e, CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje), e.data)
         }
         const nuevo = esError(e, 'VentaBorradorDescartado') ? await reemplazar.current(borrador!.id, v) : null
         if (!nuevo) throw e
@@ -327,7 +334,7 @@ export function useBorradorVenta(
    */
   reemplazar.current = async (id, contenido = aGuardar) => {
     if (!venta || vigente.current?.id !== id || turno.current !== turnoDelBorrador.current || seEstaDescartando(id)) return null
-    if (pudoVenderse(id)) throw new ApiError(400, CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje, undefined, 'BorradorYaConvertido')
+    if (pudoVenderse(id)) throw borradorYaConvertido()
     olvidarVentaEnCurso(id)
     // Es la misma venta: si un intento quedó sin respuesta, el reintento tiene que ir con la misma clave.
     moverClaveDeVenta(ventaDelBorrador(id), ventaDelCarrito(carritoId.current))
