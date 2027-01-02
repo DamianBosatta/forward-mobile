@@ -28024,6 +28024,7 @@ export interface components {
             motivoAnulacion?: string | null;
         };
         AplicarAccionMasivaProductosCommand: {
+            claveIdempotencia: string | null;
             productoIds: string[];
             accion?: components["schemas"]["AccionMasivaProducto"];
             /** Format: double */
@@ -29838,7 +29839,7 @@ export interface components {
             politicaDuplicados?: components["schemas"]["PoliticaDuplicados"];
         };
         ConfirmarRetiroCommand: {
-            claveIdempotencia?: string | null;
+            claveIdempotencia: string | null;
             /** Format: uuid */
             ventaId?: string;
             /** Format: int32 */
