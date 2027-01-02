@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { usePathname } from 'expo-router'
-import { useMutationState, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useSenalDebil } from '@/core/network/senalDebil'
 import { vigilarSenal } from '@/core/network/vigiaDeSenal'
+import { esRutaDe, useEnviosEnEspera } from '@/core/offline/colasEnDisco'
 import { useNetworkStatus } from '@/core/utils/useNetworkStatus'
 import { reintentarLecturas } from '@/libs/api-client/invalidaciones'
 import { AccionesEnEsperaContext, AvisoSenalDebilContext, AvisoSinConexionContext } from './fw/TopBar'
@@ -18,7 +20,7 @@ const ASENTAR_MS = 1_000
 const RUTAS_CON_AVISO_PROPIO = ['/logistica/consola', '/ventas/nueva']
 
 export function ocultaAvisoGlobalSinConexion(pathname: string | null | undefined): boolean {
-  return !!pathname && RUTAS_CON_AVISO_PROPIO.some((r) => pathname === r || pathname.startsWith(`${r}/`))
+  return RUTAS_CON_AVISO_PROPIO.some((r) => esRutaDe(pathname, r))
 }
 
 /**
@@ -37,9 +39,10 @@ export function OfflineBanner({ children }: { children?: React.ReactNode }) {
   const { isConnected } = useNetworkStatus()
   const pathname = usePathname()
   const visible = !isConnected && !ocultaAvisoGlobalSinConexion(pathname)
-  // RED-02: acciones de react-query pausadas por falta de señal; se avisa en toda pantalla, no solo en las de lectura.
-  const enEspera = useMutationState({ filters: { status: 'pending' }, select: (m) => m.state.isPaused }).filter(Boolean).length
   const reintentar = useSenalDebilConReintento(!!isConnected)
+  // S10: solo lo que está en una cola del disco; se avisa en toda pantalla, no solo en las de lectura. Con buena señal está saliendo.
+  const guardadas = useEnviosEnEspera(useAuthStore((s) => s.user?.id), pathname)
+  const enEspera = !isConnected || reintentar ? guardadas : 0
 
   return (
     <AvisoSinConexionContext.Provider value={visible}>

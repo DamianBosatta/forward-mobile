@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
-import { mensajeDeError } from '@/core/api/errores'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { formatImporte } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
@@ -24,14 +24,14 @@ export interface UltimosMovimientosProps {
 /** Los 3 últimos movimientos de la cuenta de un cliente o proveedor, para su ficha. */
 export function UltimosMovimientos({ socioId, cuentas, enabled, onVerTodos }: UltimosMovimientosProps) {
   const c = useColors()
-  const { movimientos, cargando, error, guardadoA } = useMovimientosDeCliente(socioId, cuentas, 'ambas', enabled)
+  const { movimientos, cargando, error, enPausa, guardadoA } = useMovimientosDeCliente(socioId, cuentas, 'ambas', enabled)
   if (!enabled) return null
 
-  const falla = !!error && guardadoA == null
+  const falla = enPausa || (!!error && guardadoA == null)
   return (
     <Seccion titulo="Últimos movimientos" accion={{ label: 'Ver todos', onPress: onVerTodos }}>
       {cargando ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-      {!cargando && falla ? <Notice tone="peligro">{mensajeDeError(error, 'No se pudieron cargar los movimientos.')}</Notice> : null}
+      {!cargando && falla ? <Notice tone="peligro">{mensajeDeConsulta({ error, fetchStatus: enPausa ? 'paused' : undefined }, 'No se pudieron cargar los movimientos.')}</Notice> : null}
       {guardadoA != null ? <AvisoGuardado guardadoA={guardadoA} /> : null}
       {!cargando && !falla && movimientos.length === 0 ? (
         <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>No hay movimientos en esta cuenta.</Text>

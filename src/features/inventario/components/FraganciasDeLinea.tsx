@@ -2,7 +2,7 @@ import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { AlertTriangle } from 'lucide-react-native'
 import { radii, space, typeScale, useColors } from '@/libs/theme'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, mensajeDeConsulta } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { useVariantesProducto, type VarianteProducto } from '@/libs/api-client/productos'
 import type { StockItem } from '@/libs/api-client/types'
@@ -11,6 +11,7 @@ import { esqueletoDeFilas } from '@/core/ui/estados'
 import { TODOS_LOS_DEPOSITOS } from '../hooks/useStockPorDeposito'
 import { esStockNegativo, sufijoStockNegativo, textoStockAroma, varianteComoFila } from '../lib/stock-presentacion'
 import { MarcaStockNegativo } from './MarcaStockNegativo'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 interface Props {
   /** La tarjeta de la línea: su producto es el padre de las fragancias y su depósito, el de cada fragancia. */
@@ -27,7 +28,7 @@ interface Props {
 export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
   const c = useColors()
   const depositoId = linea.depositoId && linea.depositoId !== TODOS_LOS_DEPOSITOS ? linea.depositoId : undefined
-  const { data, isLoading, isError, error, dataUpdatedAt } = useVariantesProducto(linea.productoId, true, depositoId)
+  const { data, isLoading, isError, error, dataUpdatedAt, fetchStatus } = useVariantesProducto(linea.productoId, true, depositoId)
   const variantes = data ?? []
   const guardado = conservaLoGuardado(error, !!data)
 
@@ -46,6 +47,8 @@ export function FraganciasDeLinea({ linea, onAbrirDetalle }: Props) {
         <View style={{ padding: space[3] }}>
           <Esqueletos bloques={esqueletoDeFilas(3, 44)} />
         </View>
+      ) : enPausaSinDatos({ data, fetchStatus }) ? (
+        aviso(mensajeDeConsulta({ error, fetchStatus }, ''), true)
       ) : isError && !guardado ? (
         aviso('No se pudieron cargar los aromas de esta línea.', true)
       ) : variantes.length === 0 ? (

@@ -1,3 +1,4 @@
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { useMemo, useState } from 'react'
 import { useFiltroPersistente } from '@/core/hooks/useFiltroPersistente'
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
@@ -53,7 +54,11 @@ export function useCatalogoConsulta() {
   // Para el PDF: si se puede elegir la lista de precios o cuál se aplica (la regla de la web, sobre los ítems).
   const lista = useMemo(() => ({ puedeElegir: puedeElegirLista(items), fija: listaDeLosPrecios(items) }), [items])
 
+  // The previous search's empty result says nothing about the new one: offline that is "no signal", not "no matches".
+  const sinConexion = useSinConexionSinDatos({ data: query.isPlaceholderData && items.length === 0 ? undefined : query.data, fetchStatus: query.fetchStatus })
+
   return {
+    sinConexion,
     busqueda,
     setBusqueda,
     soloConOferta,

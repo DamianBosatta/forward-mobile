@@ -186,7 +186,7 @@ describe('Inicio se refresca tras las mutaciones', () => {
 describe('mutaciones en el teléfono', () => {
   afterEach(() => onlineManager.setOnline(true))
 
-  it('no se guarda ninguna, ni en pausa (no hay cola offline): tampoco el cambio de contraseña', async () => {
+  it('no se guarda ninguna (no hay cola offline): tampoco el cambio de contraseña', async () => {
     const qc = crearQueryClient()
     const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     const { result } = renderHook(() => useCambiarContrasena(), { wrapper })
@@ -197,26 +197,36 @@ describe('mutaciones en el teléfono', () => {
     await new MutationObserver(qc, { mutationFn: async () => 'ok' }).mutate()
     expect(dehydrate(qc, opcionesDePersistencia).mutations).toHaveLength(0)
 
-    // En pausa sin red: al reiniciar la app no se podrían reanudar (no hay mutationFn registrada).
-    onlineManager.setOnline(false)
-    act(() => { result.current.mutate(cambio) })
-    void new MutationObserver(qc, { mutationFn: async () => 'ok', mutationKey: ['otra'] }).mutate()
+    // En vuelo.
+    let soltar = () => {}
+    void new MutationObserver(qc, { mutationFn: () => new Promise<void>((r) => { soltar = r }) }).mutate()
     await act(async () => {})
-    expect(qc.getMutationCache().getAll().filter((m) => m.state.isPaused)).toHaveLength(2)
+    expect(qc.isMutating()).toBe(1)
     expect(dehydrate(qc, opcionesDePersistencia).mutations).toHaveLength(0)
+    await act(async () => { soltar() })
   })
 
-  it('RED-02: todas las mutaciones comparten networkMode "online": sin red quedan en pausa y salen cuando vuelve', async () => {
+  it('S10: sin red ninguna queda en pausa en memoria: falla en el acto, y al volver la señal no sale sola', async () => {
     const qc = crearQueryClient()
-    expect(qc.getDefaultOptions().mutations?.networkMode).toBe('online')
-    const fn = jest.fn(async () => 'ok')
+    const fn = jest.fn(async () => { throw new TypeError('Network request failed') })
     onlineManager.setOnline(false)
-    void new MutationObserver(qc, { mutationFn: fn }).mutate()
-    await act(async () => {})
-    expect(fn).not.toHaveBeenCalled()
-    expect(qc.getMutationCache().getAll().filter((m) => m.state.isPaused)).toHaveLength(1)
+    const m = new MutationObserver(qc, { mutationFn: fn })
+    await expect(m.mutate()).rejects.toThrow('Network request failed')
+    expect(m.getCurrentResult()).toMatchObject({ isError: true, isPaused: false })
     await act(async () => { onlineManager.setOnline(true); await qc.resumePausedMutations() })
     expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('S10: tampoco la que pasa `networkMode: undefined`: al salir de la cuenta (`clear`) no hay ninguna en pausa que se pierda', async () => {
+    const qc = crearQueryClient()
+    onlineManager.setOnline(false)
+    const m = new MutationObserver(qc, { networkMode: undefined, mutationFn: async () => { throw new TypeError('Network request failed') } })
+    const envio = m.mutate()
+    envio.catch(() => {})
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+    expect(qc.getMutationCache().getAll().filter((x) => x.state.isPaused)).toHaveLength(0)
+    qc.clear()
+    await expect(envio).rejects.toThrow('Network request failed')
   })
 })
 

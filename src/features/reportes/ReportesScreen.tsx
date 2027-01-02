@@ -1,3 +1,4 @@
+import { useSinConexionSinDatos, enPausaSinDatos } from '@/core/network/sinConexion'
 import { plural } from '@/core/ui/plural'
 import React, { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
@@ -9,7 +10,7 @@ import { pesoRegular } from '@/core/ui/fw/tipografia'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, mensajeDeConsulta } from '@/core/api/errores'
 import { useResponsive } from '@/libs/useResponsive'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { useResumenVendedor, type ResumenVendedor } from '@/libs/api-client/reportes'
@@ -48,6 +49,7 @@ export function ReportesScreen() {
     vendedor?.id ?? null,
     puedeVerResumen,
   )
+  const sinConexion = useSinConexionSinDatos(q)
   const puedeElegir = q.data?.puedeElegirVendedor === true
   const vendedores = useVendedores(puedeElegir && eligiendo)
 
@@ -91,7 +93,7 @@ export function ReportesScreen() {
               <Secciones r={q.data} periodo={periodo} />
             </>
           ) : q.isError || !q.data ? (
-            <ErrorDeConsulta error={q.error ?? new Error('Sin datos')} titulo="No pudimos cargar los reportes" onReintentar={() => void q.refetch()} />
+            <ErrorDeConsulta error={q.error ?? new Error('Sin datos')} sinConexion={sinConexion} titulo="No pudimos cargar los reportes" onReintentar={() => void q.refetch()} />
           ) : (
             <Secciones r={q.data} periodo={periodo} />
           )}
@@ -118,6 +120,7 @@ export function ReportesScreen() {
             )
           })}
           {vendedores.isLoading ? <Esqueletos bloques={esqueletoDeFilas(3, 48)} /> : null}
+          {enPausaSinDatos(vendedores) ? <Notice tone="peligro">{mensajeDeConsulta(vendedores, '')}</Notice> : null}
           {vendedores.isError ? <Notice tone="peligro">No se pudo cargar la lista de vendedores.</Notice> : null}
         </View>
       </BottomSheet>

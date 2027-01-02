@@ -4,7 +4,7 @@ import {
   cambiarEstado, descartarAccion, encolarAccion, leerCola, olvidarRevisarDeParada, quitarDeCola, reintentarAccion, suscribirCola, textoDeCola, type DatosAccion,
 } from '../cola/colaConsola'
 import { TOPE_DE_INTENTOS, avisoDeTope } from '@/core/utils/colasSinSenal'
-import { enviarPendientesConsola } from '../cola/enviarConsola'
+import { PARADA_CON_OTRO_RESULTADO, enviarPendientesConsola } from '../cola/enviarConsola'
 
 const mockPost = jest.fn()
 jest.mock('@/core/api/client', () => ({
@@ -192,12 +192,27 @@ describe('envío de la cola de la consola', () => {
     expect(await enviarPendientesConsola(USUARIO)).toBe('vacia')
   })
 
-  it('"ya registrada" (409 de la clave o "ya fue reportada") cuenta como enviada', async () => {
-    encolarAccion(USUARIO, entrega(), 1000)
-    encolarAccion(USUARIO, noEntrega(), 2000)
-    mockPost
-      .mockRejectedValueOnce(rechazo(409, 'Esta entrega ya se había registrado antes con otros datos.', 'ClaveIdempotenciaConOtroCuerpo', { paradaId: 'p1' }))
-      .mockRejectedValueOnce(rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada'))
+  it.each([
+    ['la entrega que otra persona ya había reportado', () => entrega(), rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada')],
+    ['la entrega que el servidor ya tenía con otros datos', () => entrega(), rechazo(409, 'Ya registrada.', 'ClaveIdempotenciaConOtroCuerpo', { paradaId: 'p1' })],
+    ['el "no entregado" que otra persona ya había reportado', () => noEntrega(), rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada')],
+  ])('S9: %s no se descarta: queda para revisar con un texto claro y se vuelve a pedir el viaje', async (_, accion, error) => {
+    const a = encolarAccion(USUARIO, accion())
+    mockPost.mockRejectedValueOnce(error)
+    const alEnviar = jest.fn()
+    const alFallar = jest.fn()
+    expect(await enviarPendientesConsola(USUARIO, { alEnviar, alFallar })).toBe('completa')
+    expect(leerCola(USUARIO)).toEqual([{ ...a, estado: { tipo: 'revisar', mensaje: PARADA_CON_OTRO_RESULTADO } }])
+    expect(alFallar).toHaveBeenCalledWith(expect.objectContaining({ clave: a.clave }))
+    expect(alEnviar).toHaveBeenCalledWith('h1')
+    // No sale sola otra vez: la decide el chofer.
+    expect(await enviarPendientesConsola(USUARIO)).toBe('vacia')
+    expect(mockPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('S9: la repetición de su propio reporte (misma clave, mismo cuerpo) el servidor la contesta bien y sale de la cola', async () => {
+    encolarAccion(USUARIO, entrega())
+    mockPost.mockResolvedValueOnce({ paradaId: 'p1', repetida: true })
     expect(await enviarPendientesConsola(USUARIO)).toBe('completa')
     expect(leerCola(USUARIO)).toEqual([])
   })

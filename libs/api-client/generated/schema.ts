@@ -28024,6 +28024,7 @@ export interface components {
             motivoAnulacion?: string | null;
         };
         AplicarAccionMasivaProductosCommand: {
+            claveIdempotencia: string | null;
             productoIds: string[];
             accion?: components["schemas"]["AccionMasivaProducto"];
             /** Format: double */
@@ -29838,7 +29839,7 @@ export interface components {
             politicaDuplicados?: components["schemas"]["PoliticaDuplicados"];
         };
         ConfirmarRetiroCommand: {
-            claveIdempotencia?: string | null;
+            claveIdempotencia: string | null;
             /** Format: uuid */
             ventaId?: string;
             /** Format: int32 */
@@ -30385,6 +30386,8 @@ export interface components {
             direccionEntregaId?: string | null;
             /** Format: double */
             totalEsperado?: number | null;
+            /** Format: uuid */
+            borradorId?: string | null;
         };
         CreateVentaCommandItemDto: {
             /** Format: uuid */
@@ -36481,6 +36484,10 @@ export interface components {
             /** Format: double */
             saldoNormalAmount?: number;
             /** Format: double */
+            deudaAmount?: number;
+            /** Format: double */
+            saldoAFavorAmount?: number;
+            /** Format: double */
             pagadoAlChoferSinRendir?: number | null;
             saldoCurrency?: string | null;
             /** Format: uuid */
@@ -36512,6 +36519,8 @@ export interface components {
             items?: components["schemas"]["SocioListDto"][] | null;
             /** Format: double */
             saldoTotal?: number | null;
+            /** Format: double */
+            saldoAFavorTotal?: number | null;
         };
         /** @enum {string} */
         SociosOrdenarPor: "RazonSocial" | "Direccion" | "Saldo";

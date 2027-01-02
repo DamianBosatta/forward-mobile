@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-lib
 import { onlineManager } from '@tanstack/react-query'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
+import { crearQueryClient } from '@/core/query/queryClient'
 import { avisar } from '@/core/avisos/avisar'
 import { sociosKeys } from '@/libs/api-client/socios'
 import { clienteDeLista, conPermisos, renderConQuery } from '../__testing__/ayuda'
@@ -196,18 +197,6 @@ describe('hoja de edición del cliente', () => {
 
 describe('guardar sin señal', () => {
   afterEach(() => act(() => onlineManager.setOnline(true)))
-
-  async function guardarSinSenal() {
-    // El proveedor de consultas sigue montado, como en la app: al cerrar se va solo la hoja.
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    const con = (hijo: React.ReactNode) => <QueryClientProvider client={qc}>{hijo}</QueryClientProvider>
-    const { rerender } = render(con(<HojaEditarCliente id="c1" paso="contacto" onClose={onClose} />))
-    fireEvent.changeText(await screen.findByLabelText('Teléfono'), '221 555-0000')
-    act(() => onlineManager.setOnline(false))
-    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }))
-    await screen.findByText(/espera señal/)
-    return () => rerender(con(<HojaEditarCliente id="c1" paso={null} onClose={onClose} />))
-  }
   const volverLaSenal = async () => { await act(async () => { onlineManager.setOnline(true) }) }
 
   it('sin detalle guardado lo dice y deja reintentar', async () => {
@@ -217,27 +206,20 @@ describe('guardar sin señal', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
-  it('lo avisa, no deja guardar otra vez y se puede cerrar sin preguntar; al volver sale una vez', async () => {
-    const cerrarHoja = await guardarSinSenal()
-    expect(screen.getByRole('button', { name: 'Guardar' }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
-    fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }))
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(avisar).not.toHaveBeenCalled()
-    cerrarHoja()
-    expect(put).not.toHaveBeenCalled()
+  it('falla en el acto, lo dice, conserva lo escrito y no sale solo al volver', async () => {
+    put.mockRejectedValue(new TypeError('Network request failed'))
+    const qc = crearQueryClient({ retry: false })
+    render(<QueryClientProvider client={qc}><HojaEditarCliente id="c1" paso="contacto" onClose={onClose} /></QueryClientProvider>)
+    fireEvent.changeText(await screen.findByLabelText('Teléfono'), '221 555-0000')
+    act(() => onlineManager.setOnline(false))
+    guardar()
+    expect(await screen.findByText(/sin conexión/i)).toBeTruthy()
+    expect(screen.getByLabelText('Teléfono').props.value).toBe('221 555-0000')
+    expect(screen.getByRole('button', { name: 'Guardar' }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }))
+    expect(screen.queryByText(/espera señal/)).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
     await volverLaSenal()
-    await waitFor(() => expect(mockShow).toHaveBeenCalledWith('Cliente actualizado', 'success'))
     expect(put).toHaveBeenCalledTimes(1)
-    // La hoja ya estaba cerrada: no cierra lo que se haya abierto después.
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('si el servidor lo rechaza con la hoja ya cerrada, lo dice igual', async () => {
-    put.mockRejectedValue(new Error('rechazado'))
-    const cerrarHoja = await guardarSinSenal()
-    cerrarHoja()
-    await volverLaSenal()
-    await waitFor(() => expect(mockShow).toHaveBeenCalledWith('rechazado', 'error'))
-    expect(put).toHaveBeenCalledTimes(1)
+    qc.clear()
   })
 })

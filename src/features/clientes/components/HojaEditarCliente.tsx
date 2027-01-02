@@ -58,7 +58,7 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
 
   const form = useClienteForm(id, () => {
     toast.show('Cliente actualizado', 'success')
-    // Un guardado que esperaba señal termina con la hoja ya cerrada: ahí no hay nada que cerrar.
+    // Un guardado en curso puede terminar con la hoja ya cerrada: ahí no hay nada que cerrar.
     if (!abierta.current) return
     soltarRef.current()
     onClose()
@@ -87,14 +87,12 @@ function Contenido({ id, paso, onClose }: { id: string; paso: PasoDeEdicion; onC
     <HojaDeEdicion
       titulo={bloque ? BLOQUES_DE_EDICION[bloque].titulo : '¿Qué querés cambiar?'}
       subtitulo={guardado?.direccion?.trim() || undefined}
-      // En espera el cambio ya está mandado a guardar: se cierra sin preguntar.
-      onCerrar={() => { if (form.enPausa) onClose(); else if (!form.guardando) atras(onClose) }}
+      onCerrar={() => { if (!form.guardando) atras(onClose) }}
       cargando={form.cargando}
       errorDeCarga={form.errorDeCarga}
       onReintentar={form.reintentar}
       onGuardar={bloque && (form.cargando || abierto) ? () => marcar(form.guardar()) : undefined}
       guardando={form.guardando}
-      enPausa={form.enPausa}
       sinConexion={form.sinConexion}
     >
       {!bloque && puedeEditar ? <ElegirQueCambiar bloques={permitidos} onElegir={setElegido} onTodos={todos} /> : null}

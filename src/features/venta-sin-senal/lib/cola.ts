@@ -1,4 +1,5 @@
 import { storage } from '@/core/utils/storage'
+import { registrarColaEnDisco } from '@/core/offline/colasEnDisco'
 import { respaldarLoRoto } from '@/core/storage/respaldarLoRoto'
 import { diaArgentina } from '@/core/utils/fecha'
 import { redondear2 } from '@/libs/reglas/dinero'
@@ -45,9 +46,10 @@ export type EstadoEnCola =
   /**
    * El servidor la rechazó, o se detuvo por el tope de intentos (`TOPE_DE_INTENTOS`): no se reintenta sola; el vendedor
    * la revisa con este mensaje. `fase`: solo la detenida por el tope, el paso donde quedó (pudo haberse grabado), para
-   * retomarla desde ahí con la misma clave (`reintentarVenta`).
+   * retomarla desde ahí con la misma clave (`reintentarVenta`). `ventaId`: solo si su borrador ya era otra venta, cuál es
+   * (`null`: el servidor no lo dijo).
    */
-  | { tipo: 'revisar'; mensaje: string; fase?: FaseEnvio }
+  | { tipo: 'revisar'; mensaje: string; fase?: FaseEnvio; ventaId?: string | null }
 
 /** Lo que el vendedor vio al vender: el total y el precio de cada producto (el del servidor, de la hora del catálogo). */
 export interface LoQueVio {
@@ -163,6 +165,19 @@ export function suscribirCola(oyente: () => void): () => void {
 }
 
 /**
+ * El aviso general cuenta las que salen solas. Sin `rutaConAvisoPropio`: el número de «Pendientes de enviar» suma las que esperan
+ * revisión, y taparía el aviso también en `/ventas/nueva` y en el detalle, que no dicen nada.
+ */
+registrarColaEnDisco({
+  nombre: 'ventas',
+  suscribir: suscribirCola,
+  contar: (usuarioId) => {
+    const de = (tipo: EstadoEnCola['tipo']) => leerCola(usuarioId).filter((v) => v.estado.tipo === tipo).length
+    return { salenSolas: de('esperando'), paraRevisar: de('revisar') }
+  },
+})
+
+/**
  * Guarda la venta en el teléfono. La misma clave dos veces queda una sola vez (devuelve la que ya estaba).
  * Antes corre el esquema del contrato (X5, `errorDeAltaVenta`): una venta que el servidor rechazaría
  * por forma no se guarda; tira un Error con el mensaje para mostrarlo en la venta.
@@ -221,13 +236,25 @@ export function reintentarVenta(usuarioId: string, clave: string): void {
 const faseDe = (v: VentaEnCola): FaseEnvio | undefined =>
   v.estado.tipo === 'esperando' || v.estado.tipo === 'revisar' ? v.estado.fase : undefined
 
+/** En minúsculas: el servidor puede mandar el Guid con otras mayúsculas. Lo guardado en el disco puede no ser un texto. */
+export const esElBorrador = (ventaId: string) => (otro: unknown): boolean => typeof otro === 'string' && otro.toLowerCase() === ventaId.toLowerCase()
+
+/**
+ * La cola ya vendió ese borrador, o pudo venderlo (su alta salió y no se sabe si llegó): que el servidor lo haya cerrado quiere
+ * decir eso. Una que rechazó el servidor, o que todavía no salió, no lo vendió.
+ */
+export function colaPudoVenderBorrador(cola: readonly VentaEnCola[], ventaId: string): boolean {
+  const es = esElBorrador(ventaId)
+  return cola.some((v) => (es(v.alta.borradorId) || es(v.borradorId)) && (
+    v.estado.tipo === 'enviada' || faseDe(v)?.paso === 'altaEnviada' || (v.estado.tipo === 'revisar' && v.estado.ventaId !== undefined)))
+}
+
 /**
  * La cola necesita ese borrador: es el de una venta que todavía no se grabó, lo creó para una venta que cambió de precio, o puede estar creándolo ahora (todavía sin
  * id: cualquiera puede ser). Quien borre borradores solo pregunta acá antes.
  */
 export function colaReservaBorrador(cola: readonly VentaEnCola[], ventaId: string): boolean {
-  const id = ventaId.toLowerCase()
-  const es = (otro: unknown) => typeof otro === 'string' && otro.toLowerCase() === id
+  const es = esElBorrador(ventaId)
   return cola.some((v) => {
     const fase = faseDe(v)
     if (fase?.paso === 'creandoBorrador') return true

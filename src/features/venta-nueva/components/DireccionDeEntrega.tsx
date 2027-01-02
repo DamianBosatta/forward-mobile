@@ -55,7 +55,7 @@ export function DireccionDeEntrega({ dir }: Props) {
         <View testID="direcciones-cargando"><Esqueletos bloques={ESQUELETO} /></View>
       ) : dir.error ? (
         <View style={{ gap: space[2] }}>
-          <Notice tone="peligro" title="No pudimos cargar las direcciones.">Revisá la señal y probá de nuevo.</Notice>
+          <Notice tone="peligro" title="No pudimos cargar las direcciones.">Probá de nuevo.</Notice>
           <Button label="Reintentar" variant="secundario" onPress={dir.reintentar} />
         </View>
       ) : (

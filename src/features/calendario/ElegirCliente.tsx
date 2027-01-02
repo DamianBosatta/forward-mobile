@@ -4,9 +4,10 @@ import { Check } from 'lucide-react-native'
 import { marcaDeContorno, radii, space, typeScale, useColors } from '@/libs/theme'
 import { Field, Notice, pesoSemibold } from '@/core/ui/fw'
 import { useSocios } from '@/libs/api-client/socios'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { useSubirEnElCuerpo } from './Cuerpo'
 import type { FormularioTarea } from './tarea'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** Fila elegible con tilde (cliente, persona, repetición): 56 pt, el elegido con contorno y con tilde, nunca solo color. */
 export function FilaElegible({ texto, detalle, activo, onPress, rol }: { texto: string; detalle?: string; activo: boolean; onPress: () => void; rol: 'radio' | 'button' }) {
@@ -41,6 +42,7 @@ export function ElegirCliente({ valor, error, opcional = false, onCambiar }: { v
   const q = useSocios({ tipo: 1, activo: true, pageSize: 20, search: buscando ? busqueda.trim() : undefined }, { enabled: valor === null && pide })
   const etiqueta = opcional ? 'Cliente (opcional)' : 'Cliente'
   const items = pide ? (q.data?.items ?? []) : []
+  const sinSenal = enPausaSinDatos({ data: q.isPlaceholderData && items.length === 0 ? undefined : q.data, fetchStatus: q.fetchStatus })
   const subir = useSubirEnElCuerpo()
   const y = useRef(0)
   const hayResultados = buscando && items.length > 0
@@ -61,8 +63,8 @@ export function ElegirCliente({ valor, error, opcional = false, onCambiar }: { v
     <View testID="elegir-cliente" onLayout={(e) => { y.current = e.nativeEvent.layout.y }} style={{ gap: space[2] }}>
       <Field label={etiqueta} value={busqueda} onChangeText={setBusqueda} placeholder="Buscá por dirección o razón social" limpiable error={error} />
       {q.isLoading ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Buscando clientes…</Text> : null}
-      {q.isError ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No pudimos cargar los clientes.')}</Notice> : null}
-      {pide && !q.isLoading && !q.isError && items.length === 0 ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Ningún cliente coincide con la búsqueda.</Text> : null}
+      {q.isError || sinSenal ? <Notice tone="peligro">{mensajeDeConsulta(q, 'No pudimos cargar los clientes.')}</Notice> : null}
+      {pide && !q.isLoading && !q.isError && !sinSenal && items.length === 0 ? <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>Ningún cliente coincide con la búsqueda.</Text> : null}
       {items.map((s) => (
         <FilaElegible key={s.id} texto={s.direccion || s.razonSocial} detalle={s.direccion ? s.razonSocial : undefined} activo={false} rol="button" onPress={() => {
           // Opcional: al quitarlo, el campo vuelve vacío.

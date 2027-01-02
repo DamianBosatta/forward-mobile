@@ -1,3 +1,5 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { useSinSenalParaAbrir } from '@/core/network/sinConexion'
 import React from 'react'
 import { esRetiroEnLocal, etiquetaMetodo } from '@/core/utils/metodoEntrega'
 import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native'
@@ -71,6 +73,16 @@ export function DetalleVenta({ id, onVolver }: Props) {
   const comision = useComisionSimulacionVenta(id, propia, [h?.totalAmount, pagos.data?.montoPagado])
   const volver = { kind: 'atras' as const, onPress: onVolver ?? (() => router.back()) }
   const sec = { ...typeScale.secundario, color: c.textSecondary }
+
+  const sinSenal = useSinSenalParaAbrir(q)
+  if (sinSenal) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <TopBar title="Venta" leading={volver} />
+        <ErrorDeConsulta error={q.error} sinConexion titulo="No pudimos cargar la venta" onReintentar={() => { void q.refetch() }} />
+      </View>
+    )
+  }
 
   if (!q.data || !h) {
     return (

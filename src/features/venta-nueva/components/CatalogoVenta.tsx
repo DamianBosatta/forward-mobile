@@ -180,7 +180,7 @@ export function CatalogoVenta({ onVerVenta, llevo = null, escanearAlAbrir = fals
             vacio={productos.length === 0}
             esqueleto={esqueletoDeFilas(3)}
             tituloError="No pudimos cargar el catálogo"
-            textoError={isError ? mensajeDeError(error, 'No se pudo cargar el catálogo. Revisá la conexión y volvé a intentar.') : undefined}
+            textoError={isError ? mensajeDeError(error, 'No se pudo cargar el catálogo. Volvé a intentar.') : undefined}
             tituloVacio="No hay productos que coincidan."
             onReintentar={() => { void reintentar() }}
           />

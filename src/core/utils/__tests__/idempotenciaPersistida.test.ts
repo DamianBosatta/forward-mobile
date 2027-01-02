@@ -10,6 +10,7 @@ jest.mock('@/core/utils/storage', () => ({
     getString: (k: string) => mockDisco.get(k),
     set: (k: string, v: string) => { mockDisco.set(k, v) },
     remove: (k: string) => { mockDisco.delete(k) },
+    getAllKeys: () => [...mockDisco.keys()],
   },
 }))
 jest.mock('@/core/auth/store/auth.store', () => ({
@@ -126,5 +127,50 @@ describe('a confirmed key is cleared from every fingerprint that points at it', 
 
     expect(intento.paraCuerpo({ monto: 2 }, '', 23 * HORA)).toBe(deA)
     expect(intento.paraCuerpo({ monto: 2 }, '', 26 * HORA)).not.toBe(deA)
+  })
+})
+
+describe('a key that belongs to something that changes its name (a sale and its draft, S8)', () => {
+  it('moves to the new name, survives a restart there, and the old name starts over', () => {
+    const intento = reabrirApp().crearIntento('venta')
+    const clave = intento.paraCuerpo('carrito:1')
+    intento.mover('carrito:1', 'borrador:9')
+    const despues = reabrirApp().crearIntento('venta')
+    expect(despues.paraCuerpo('borrador:9')).toBe(clave)
+    expect(despues.paraCuerpo('carrito:1')).not.toBe(clave)
+  })
+
+  it('moving what has no key leaves the one of the destination alone', () => {
+    const intento = reabrirApp().crearIntento('venta')
+    const clave = intento.paraCuerpo('borrador:9')
+    intento.mover('carrito:1', 'borrador:9')
+    expect(intento.paraCuerpo('borrador:9')).toBe(clave)
+  })
+
+  it('without a session it moves in memory', () => {
+    mockUsuario = null
+    const intento = reabrirApp().crearIntento('venta')
+    const clave = intento.paraCuerpo('carrito:1')
+    intento.mover('carrito:1', 'borrador:9')
+    expect(intento.paraCuerpo('borrador:9')).toBe(clave)
+  })
+
+  it('`olvidar` drops a key whatever its name is by then, and only that one', () => {
+    const intento = reabrirApp().crearIntento('venta')
+    const clave = intento.paraCuerpo('carrito:1')
+    const otra = intento.paraCuerpo('borrador:5')
+    intento.mover('carrito:1', 'borrador:9')
+    intento.olvidar(clave)
+    expect(intento.paraCuerpo('borrador:9')).not.toBe(clave)
+    expect(intento.paraCuerpo('borrador:5')).toBe(otra)
+  })
+
+  it('an operation can keep its keys longer than 24 h', () => {
+    const intento = reabrirApp().crearIntento('venta', 7 * 24 * HORA)
+    const clave = intento.paraCuerpo('borrador:9', '', 0)
+    // Another key written in between does not drop it either.
+    intento.paraCuerpo('borrador:5', '', 100 * HORA)
+    expect(intento.paraCuerpo('borrador:9', '', 167 * HORA)).toBe(clave)
+    expect(intento.paraCuerpo('borrador:9', '', 168 * HORA)).not.toBe(clave)
   })
 })

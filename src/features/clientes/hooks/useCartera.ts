@@ -3,6 +3,7 @@ import { useDebouncedValue } from '@/core/hooks/useDebouncedValue'
 import { useInfiniteSocios, type SociosParams } from '@/libs/api-client/socios'
 import type { SocioListDto } from '@/libs/api-client/types'
 import type { FiltrosDeCartera } from '../components/FiltrosCartera'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 
 /** Espera entre la última tecla y el pedido al servidor. */
 export const ESPERA_BUSQUEDA_MS = 300
@@ -48,11 +49,14 @@ export function useCartera(
   const saldo = pages?.[0]?.saldoTotal
   const saldoTotal = typeof saldo === 'number' ? saldo : undefined
 
+  const sinConexion = useSinConexionSinDatos(query)
+
   return {
     clientes,
     totalCount,
     saldoTotal,
     isLoading: query.isLoading,
+    sinConexion,
     isRefetching: query.isRefetching,
     error: query.error,
     dataUpdatedAt: query.dataUpdatedAt,

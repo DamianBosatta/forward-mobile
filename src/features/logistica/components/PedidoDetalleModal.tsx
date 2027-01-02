@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X, Package, PackageCheck, AlertCircle } from 'lucide-react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown, useReducedMotion } from 'react-native-reanimated'
 import { useVenta } from '@/libs/api-client'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, esFallaDeRed, mensajeDeConsulta } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { OtraVentana, formatImporte, pesoSemibold } from '@/core/ui/fw'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 
@@ -24,7 +25,9 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const reducido = useReducedMotion()
-  const { data, isLoading, isError, error, dataUpdatedAt } = useVenta(ventaId ?? '')
+  const q = useVenta(ventaId ?? '')
+  const { data, isLoading, isError, error, dataUpdatedAt } = q
+  const sinConexionSinDatos = useSinConexionSinDatos(q)
   const guardado = conservaLoGuardado(error, !!data)
 
   const items = data?.detalles ?? []
@@ -69,10 +72,10 @@ export const PedidoDetalleModal = ({ ventaId, clienteNombre, isVisible, onClose 
             <View style={{ paddingVertical: 48, alignItems: 'center' }}>
               <ActivityIndicator color={colors.primary} />
             </View>
-          ) : isError && !guardado ? (
+          ) : (isError && !guardado) || sinConexionSinDatos ? (
             <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
               <AlertCircle size={36} color={colors.danger} />
-              <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: colors.textMuted }}>No se pudo cargar el pedido</Text>
+              <Text style={{ ...typeScale.secundario, ...pesoSemibold, color: colors.textMuted, textAlign: 'center' }}>{sinConexionSinDatos || esFallaDeRed(error) ? mensajeDeConsulta(q, 'No se pudo cargar el pedido') : 'No se pudo cargar el pedido'}</Text>
             </View>
           ) : items.length === 0 ? (
             <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>

@@ -8,6 +8,7 @@ import { mostrarNumero } from '@/core/utils/numero'
 import type { StockResumen } from '../hooks/useStockPorDeposito'
 import { useValorDelStockACosto } from '../hooks/useConsultasDeStock'
 import type { EstadoStock, FiltrosDeStock } from '../lib/stock-presentacion'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 export type VistaDeStock = 'tarjetas' | 'lista'
 
@@ -50,13 +51,13 @@ const CONTADORES: { label: string; estado: EstadoStock | null; clave: 'articulos
 
 /** "Valor del stock a costo" del depósito que se mira (web KpiValorCosto): cargando "…", con error "—". Sin respuesta, lo último guardado. */
 function ValorACosto({ depositoId, avisado }: { depositoId: string; avisado: boolean }) {
-  const { data, isError, error, dataUpdatedAt } = useValorDelStockACosto(depositoId, true)
+  const { data, isError, error, dataUpdatedAt, fetchStatus } = useValorDelStockACosto(depositoId, true)
   const guardado = conservaLoGuardado(error, !!data)
   const total = data?.total?.valorCosto
   return (
     <>
       {guardado && !avisado ? <AvisoGuardado guardadoA={dataUpdatedAt} /> : null}
-      <Total label="Valor del stock a costo" valor={isError && !guardado ? '—' : total == null ? '…' : formatImporte(total, { centavos: false })} />
+      <Total label="Valor del stock a costo" valor={(isError && !guardado) || enPausaSinDatos({ data, fetchStatus }) ? '—' : total == null ? '…' : formatImporte(total, { centavos: false })} />
     </>
   )
 }

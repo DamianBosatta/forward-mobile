@@ -217,8 +217,6 @@ export function useProveedorForm(id: string | undefined, alGuardar: (id: string,
     errorDeCarga: editando && !cargado && errorDeCarga ? mensajeDelServidor(errorDeCarga, 'No se pudo cargar el proveedor.') : null,
     reintentar: () => { void refetch() },
     guardando: crear.isPending || actualizar.isPending,
-    /** El guardado está en pausa: sale solo cuando vuelva la señal. */
-    enPausa: actualizar.isPaused,
     /** Al editar, sin señal y sin el detalle: no hay nada que mostrar. */
     sinConexion,
     guardado: editando ? actual : undefined,

@@ -9,6 +9,7 @@ import { AvisoPagadoAlChofer, Button, Field, FormContainer, Notice, PieFijo, Top
 import { usePermissions } from '@/core/auth/RequirePermission'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useDocumentosPendientes, useMediosDeCobro } from '../api/cobros'
@@ -210,7 +211,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
     return (
       <View style={{ flex: 1 }}>
         <TopBar title={t.titulo} leading={{ kind: 'atras', onPress: onVolver }} />
-        <View style={{ padding: space[4] }}><Notice tone="peligro">{mensajeDelServidor(socio.error, t.errorAlAbrir)}</Notice></View>
+        <View style={{ padding: space[4] }}><Notice tone="peligro">{mensajeDeConsulta(socio, t.errorAlAbrir)}</Notice></View>
       </View>
     )
   }
@@ -284,7 +285,7 @@ function CobroDelCliente({ socioId, medioInicial, contraparte, paso, onPaso, pri
       <MedioYMonto
         medios={operables}
         cargandoMedios={medios.isLoading}
-        errorMedios={medios.error}
+        errorMedios={medios.error || (!medios.data && medios.fetchStatus === 'paused') ? mensajeDeConsulta(medios, 'No se pudieron cargar los medios de pago.') : null}
         borrador={borrador}
         onCambio={b => setEditor(e => (e?.vez === vez ? { ...e, borrador: b } : e))}
         primera={esPrimeraLinea(f, indice)}

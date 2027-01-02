@@ -27,7 +27,7 @@ import { FiltroChip } from '@/core/ui/fw/FiltroChip'
 import { ORDEN_POR_SALDO, useEleccionPorSaldo } from '@/features/socios/hooks/useEleccionPorSaldo'
 import { MenuDeSocio } from '@/features/socios/components/MenuDeSocio'
 import { opcionesDeMenu } from '@/features/socios/lib/menuDeCartera'
-import { saldosEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosDelProveedor } from '@/features/socios/lib/saldo'
 import type { PasoDeEdicion } from '@/features/socios/lib/edicion'
 import type { SocioListDto } from '@/libs/api-client/types'
 
@@ -69,7 +69,7 @@ function ProveedoresScreen() {
   const saldoALaVista = canRead('MOD_CC') && listaEntera.saldoTotal !== undefined
   const soloConDeuda = useEleccionPorSaldo('proveedores.conDeuda', saldoALaVista)
   const porSaldo = useEleccionPorSaldo('proveedores.porSaldo', saldoALaVista)
-  const { proveedores, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda, {
+  const { proveedores, totalCount, saldoTotal, saldoAFavorTotal, isLoading, sinConexion, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useProveedores(busqueda, {
     ...(soloConDeuda?.activo ? { conDeuda: true } : {}),
     ...(porSaldo?.activo ? ORDEN_POR_SALDO : {}),
   })
@@ -98,7 +98,7 @@ function ProveedoresScreen() {
   }, [puedeEditar])
 
   const elegido = menuDe?.proveedor
-  const saldosDelElegido = elegido?.puedeVerSaldo && canRead('MOD_CC') ? saldosEnPalabras(elegido, 'proveedor') : null
+  const saldosDelElegido = elegido?.puedeVerSaldo && canRead('MOD_CC') ? saldosDelProveedor(elegido) : null
   const opciones = elegido
     ? opcionesDeMenu({
         lado: 'proveedor',
@@ -133,7 +133,7 @@ function ProveedoresScreen() {
           )}
         </View>
       ) : null}
-      {totalCount !== undefined ? <TotalDeCartera testID="pie-proveedores" lado="proveedor" saldoTotal={canRead('MOD_CC') ? saldoTotal : undefined} total={totalCount} /> : null}
+      {totalCount !== undefined ? <TotalDeCartera testID="pie-proveedores" lado="proveedor" saldoTotal={canRead('MOD_CC') ? saldoTotal : undefined} saldoAFavorTotal={canRead('MOD_CC') ? saldoAFavorTotal : undefined} total={totalCount} /> : null}
       <FlashList
         data={proveedores}
         keyExtractor={item => item.id}
@@ -147,8 +147,8 @@ function ProveedoresScreen() {
             <View style={{ paddingHorizontal: space[4] }}>
               <Esqueletos bloques={FILAS_CARGANDO} />
             </View>
-          ) : error ? (
-            sinRed ? (
+          ) : error || sinConexion ? (
+            sinRed || sinConexion ? (
               <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar los proveedores" accion={{ label: 'Reintentar', onPress: () => void refetch() }} />
             ) : undefined
           ) : (

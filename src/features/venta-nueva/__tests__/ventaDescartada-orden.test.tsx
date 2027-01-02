@@ -67,7 +67,7 @@ jest.setTimeout(30_000)
 const TODOS = { lunes: true, martes: true, miercoles: true, jueves: true, viernes: true, sabado: true, domingo: true }
 const DESCARTADO = 'Este borrador fue descartado y ya no se puede usar. Empezá una venta nueva.'
 const AVISO_ANTERIOR = 'El borrador anterior se descartó. Empezá una venta nueva.'
-const AVISO_REEMPLAZO = 'El borrador anterior se descartó. Lo cargado se guardó en uno nuevo.'
+const AVISO_REEMPLAZO = 'El borrador anterior se cerró: se descartó o ya es una venta. Lo cargado se guardó en uno nuevo. Fijate en Ventas antes de confirmarlo.'
 const OTRO_LADO = /se cambió desde otro lado/
 const SIN_GUARDAR = /La venta se puede seguir armando, pero no se guarda sola/
 const ESPERA = { timeout: 5000 }
@@ -365,8 +365,10 @@ describe('S6 · descartado en otro lado con la venta en pantalla', () => {
 
   it('m) confirmar un pedido con el borrador descartado y un cambio pendiente: una venta y ningún borrador vivo', async () => {
     nacidos = 20
-    enCurso(); pantalla(); await retomada()
-    servidor.b9.descartado = true
+    // Uno propio: el vendido queda marcado mientras la app esté abierta, y los tests de abajo siguen con `b9`.
+    servidor.bm = servidor.b9
+    enCurso('bm'); pantalla(); await retomada()
+    servidor.bm.descartado = true
     mockPost.mockImplementation((u: string) => (u === '/api/v1/Ventas' ? Promise.resolve({ ventaId: 'v1', version: 1, estado: 2, message: 'Pedido creado.' }) : responderPost(u)))
     await sumarPala()
     await tocar('Ver venta')

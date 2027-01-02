@@ -7,7 +7,7 @@ import { usePermissions } from '@/core/auth/RequirePermission'
 import type { SocioListDto } from '@/libs/api-client/types'
 import { direccionConLocalidad, inicialesDeDireccion } from '@/core/utils/cliente'
 import { FilaDeCartera } from '@/features/socios/components/FilaDeCartera'
-import { saldosEnPalabras } from '@/features/socios/lib/saldo'
+import { saldosDelProveedor } from '@/features/socios/lib/saldo'
 import { etiquetasDeSaldoDelProveedor, FALTAN_DATOS_DE_COMPRA } from '../lib/proveedor'
 
 interface ProveedorCardProps {
@@ -38,7 +38,7 @@ export function ProveedorCard({ proveedor, onPress, seleccionado = false, onMenu
   const verSaldo = proveedor.puedeVerSaldo && canRead('MOD_CC')
 
   if (onMenu) {
-    const [saldo, otroSaldo] = verSaldo ? saldosEnPalabras(proveedor, 'proveedor') : [null]
+    const [saldo, otroSaldo] = verSaldo ? saldosDelProveedor(proveedor) : [null]
     return (
       <FilaDeCartera
         titulo={proveedor.razonSocial ?? ''}

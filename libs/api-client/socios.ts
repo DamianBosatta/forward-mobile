@@ -116,6 +116,9 @@ export function useSocios(params: SociosParams = {}, opciones: { enabled?: boole
   })
 }
 
+/** `saldoAFavorTotal` viene solo en la lista de proveedores; ahí `saldoTotal` es lo que se debe. */
+type PaginaDeSocios = PagedResult<SocioComercial> & { saldoTotal?: number | null; saldoAFavorTotal?: number | null }
+
 /**
  * Hook para scroll infinito en lista de socios comerciales
  */
@@ -136,11 +139,11 @@ export function useInfiniteSocios(params: SociosParams = {}) {
       if (params.ordenarPor) sp.append('OrdenarPor', params.ordenarPor)
       if (params.desc) sp.append('Desc', 'true')
 
-      // `saldoTotal` (PR #882): la suma de todo el filtro, solo en la página 1; null si no se puede dar.
+      // Los totales son de todo el filtro, solo en la página 1; null si no se pueden dar.
       const url = `/api/v1/socios-comerciales?${sp}`
       return params.sinDepositoDeSesion
-        ? api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url, SIN_DEPOSITO_DE_SESION)
-        : api.get<PagedResult<SocioComercial> & { saldoTotal?: number | null }>(url)
+        ? api.get<PaginaDeSocios>(url, SIN_DEPOSITO_DE_SESION)
+        : api.get<PaginaDeSocios>(url)
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {

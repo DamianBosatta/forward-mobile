@@ -64,14 +64,14 @@ const RENGLONES = [
 ]
 
 /** El viaje se baja con señal (sin ella la consulta queda en pausa) y recién después se corta: así llega el chofer a un túnel. */
-async function pintar(hoja: Record<string, unknown> = HOJA, cortarSenal = true) {
+async function pintar(hoja: Record<string, unknown> = HOJA, cortarSenal = true, medios: unknown = MEDIOS) {
   useAuthStore.setState({
     user: { id: 'u1', username: 'c', nombre: 'Carlos', apellido: 'C', roles: [], permissions: [{ module: 'MOD_VIAJES', canRead: true, canUpdate: true }] },
   } as never)
   mockGet.mockImplementation((url: string) =>
     url.endsWith('/hojas-ruta/h1') ? Promise.resolve(hoja)
       : url.includes('hojas-ruta?') ? Promise.resolve([{ id: 'h1' }])
-      : url.endsWith('/medios-cobro') ? Promise.resolve(MEDIOS)
+      : url.endsWith('/medios-cobro') ? Promise.resolve(medios)
       : url.endsWith('/hojas-ruta/h1/paradas/p1/lineas') ? Promise.resolve(RENGLONES)
       : Promise.reject(new Error(`sin respuesta: ${url}`)),
   )
@@ -81,6 +81,14 @@ async function pintar(hoja: Record<string, unknown> = HOJA, cortarSenal = true) 
   await screen.findByLabelText('¡Llegué!')
   if (cortarSenal) act(() => onlineManager.setOnline(false))
   return vista
+}
+
+/** La hoja de otro chofer: se mira, no se reporta. */
+async function pintarAjena() {
+  useAuthStore.setState({ user: { id: 'u2', username: 'o', nombre: 'Oscar', apellido: 'O', roles: [], permissions: [{ module: 'MOD_VIAJES', canRead: true }] } } as never)
+  mockGet.mockImplementation((url: string) => (url.endsWith('/hojas-ruta/h1') ? Promise.resolve(HOJA) : Promise.resolve([])))
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConsolaChoferScreen /></QueryClientProvider>)
+  await screen.findAllByText('Tarantino 1898')
 }
 
 const ENTREGAR = '/api/v1/Logistica/hojas-ruta/h1/paradas/p1/entregar'
@@ -268,6 +276,29 @@ describe('Consola del chofer sin señal', () => {
     expect(cola[0].clave).toBe((llamadasA(ENTREGAR)[0][1] as { claveIdempotencia: string }).claveIdempotencia)
   })
 
+  it.each([502, 503, 504])('S11: a %i (the API is down) queues the delivery with the same stop key, like a timeout', async (estado) => {
+    mockPost.mockRejectedValueOnce(new ApiError(estado, 'El servidor no está disponible.'))
+    await pintar(HOJA, false)
+    await abrirEntrega()
+    await alResumen('Abel', false)
+    await confirmarEntrega()
+    await screen.findByLabelText('Entrega lista')
+    const cola = reportes()
+    expect(cola).toHaveLength(1)
+    expect(cola[0].clave).toBe((llamadasA(ENTREGAR)[0][1] as { claveIdempotencia: string }).claveIdempotencia)
+  })
+
+  it.each([502, 503, 504])('S11: a %i on "No pude entregar" queues the report too', async (estado) => {
+    await pintar(HOJA, false)
+    await userEvent.press(await screen.findByLabelText('¡Llegué!'))
+    await userEvent.press(await screen.findByLabelText('No pude entregar'))
+    await userEvent.press(screen.getByLabelText('Cerrado o sin nadie'))
+    mockPost.mockRejectedValue(new ApiError(estado, 'El servidor no está disponible.'))
+    await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
+    expect(await screen.findByText(/Guardado sin señal/)).toBeTruthy()
+    expect(reportes()).toEqual([expect.objectContaining({ tipo: 'noEntrega', paradaId: 'p1' })])
+  })
+
   it('no se puede finalizar el viaje mientras queden acciones sin mandar', async () => {
     await pintar({ ...HOJA, detalles: [HOJA.detalles[0]] }, false)
     await abrirEntrega()
@@ -351,5 +382,79 @@ describe('Consola del chofer sin señal', () => {
       expect(llamadasA(ENTREGAR)).toHaveLength(0)
       expect(reportes()).toEqual([expect.objectContaining({ paradaId: 'p1', fotoRemitoPendiente: expect.any(String) })])
     })
+  })
+})
+
+describe('Consola del chofer: sin señal y sin nada guardado', () => {
+  const AVISO = 'Sin conexión. Revisá tu red e intentá de nuevo.'
+
+  it('no dice que no hay viaje: dice que no lo pudo traer, y lo carga solo cuando vuelve la señal', async () => {
+    useHojaRutaGuardada.setState({ hoja: null, guardadaEl: null } as never)
+    useAuthStore.setState({
+      user: { id: 'u1', username: 'c', nombre: 'Carlos', apellido: 'C', roles: [], permissions: [{ module: 'MOD_VIAJES', canRead: true }] },
+    } as never)
+    mockGet.mockImplementation((url: string) =>
+      url.endsWith('/hojas-ruta/h1') ? Promise.resolve(HOJA)
+        : url.includes('hojas-ruta?') ? Promise.resolve([{ id: 'h1' }])
+        : Promise.reject(new Error(`sin respuesta: ${url}`)),
+    )
+    act(() => onlineManager.setOnline(false))
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConsolaChoferScreen /></QueryClientProvider>)
+    expect(await screen.findByText('No pudimos traer tu viaje')).toBeTruthy()
+    expect(screen.queryByText('Hoy no tenés viaje')).toBeNull()
+    expect(screen.getByText('Probar de nuevo')).toBeTruthy()
+    await act(async () => { onlineManager.setOnline(true) })
+    expect(await screen.findByLabelText('¡Llegué!')).toBeTruthy()
+  })
+
+  /** La app se reabre sin señal: el viaje sale de la copia guardada y los medios nunca se bajaron. */
+  async function abrirDeLaCopiaSinSenal() {
+    useAuthStore.setState({
+      user: { id: 'u1', username: 'c', nombre: 'Carlos', apellido: 'C', roles: [], permissions: [{ module: 'MOD_VIAJES', canRead: true, canUpdate: true }] },
+    } as never)
+    useLogisticaStore.getState().setActiveTripId('h1')
+    useHojaRutaGuardada.setState({ hoja: HOJA as never, guardadaEl: diaArgentina(Date.now()) })
+    mockGet.mockImplementation((url: string) => Promise.reject(new Error(`sin respuesta: ${url}`)))
+    act(() => onlineManager.setOnline(false))
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConsolaChoferScreen /></QueryClientProvider>)
+  }
+  const pidioMedios = () => mockGet.mock.calls.some(([u]) => String(u).endsWith('/medios-cobro'))
+
+  it('con el viaje abierto los medios de cobro se bajan antes de que haga falta', async () => {
+    await pintar(HOJA, false)
+    await waitFor(() => expect(pidioMedios()).toBe(true))
+  })
+
+  it('quien solo mira la hoja de otro no los baja', async () => {
+    useLogisticaStore.getState().setActiveTripId('h1')
+    await pintarAjena()
+    expect(pidioMedios()).toBe(false)
+  })
+
+  it('con los medios ya bajados, sin señal se ofrecen los tres', async () => {
+    await pintar(HOJA, true, [...MEDIOS, { id: 'm-tr', nombre: 'Transferencia', tipo: 'Transferencia' }, { id: 'm-ch', nombre: 'Cheque', tipo: 'Cheque' }])
+    await abrirEntrega()
+    for (const medio of ['Efectivo', 'Transferencia', 'Cheque']) expect(screen.getByLabelText(medio)).toBeTruthy()
+  })
+
+  it('el cobro sin medios guardados dice la causa junto a "No paga"', async () => {
+    await abrirDeLaCopiaSinSenal()
+    await abrirEntrega()
+    expect(await screen.findByText('Sin conexión. Los medios de cobro van a aparecer cuando vuelva la señal.')).toBeTruthy()
+    expect(screen.getByText('No paga')).toBeTruthy()
+  })
+
+  it('mientras los medios cargan lo dice y no deja solo "No paga"', async () => {
+    await pintar(HOJA, false, new Promise(() => {}))
+    await abrirEntrega()
+    expect(await screen.findByLabelText('Cargando los medios de cobro')).toBeTruthy()
+    expect(screen.queryByText('No paga')).toBeNull()
+  })
+
+  it('la devolución sin productos guardados dice la causa', async () => {
+    await abrirDeLaCopiaSinSenal()
+    await abrirEntrega(true)
+    await userEvent.press(screen.getByLabelText('Sí'))
+    expect(await screen.findByText(AVISO)).toBeTruthy()
   })
 })

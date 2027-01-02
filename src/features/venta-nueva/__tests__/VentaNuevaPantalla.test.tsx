@@ -597,23 +597,23 @@ describe('confirmar', () => {
       url === '/api/v1/Ventas' && respuestas.length > 0 ? respuestas.shift()!() : antes?.(url, ...resto))
   }
 
-  it('pedido: manda el alta como CreateVentaCommand con clave de idempotencia, descarta el borrador y va a la venta guardada', async () => {
+  it('pedido: manda el alta como CreateVentaCommand con clave de idempotencia y su borrador (lo cierra el servidor), y va a la venta guardada', async () => {
     await armar()
     await confirmar()
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(guardada('v9', 'Pedido creado y confirmado exitosamente. Stock reservado.')))
     expect(altas()[0][1]).toEqual({
       clienteId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, tipoOperacion: 2, descuentoGeneral: 0, metodoEntrega: 1, entregaInmediata: false,
       items: [{ productoId: 'p1', cantidad: 12, descuentoPorcentaje: 0 }], fechaEntrega: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      claveIdempotencia: expect.stringMatching(/^mobile-/),
+      claveIdempotencia: expect.stringMatching(/^mobile-/), borradorId: 'b1',
     })
-    expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/b1/descartar-borrador', { claveIdempotencia: expect.stringMatching(/^mobile-./) })
+    expect(mockPost).not.toHaveBeenCalledWith('/api/v1/Ventas/b1/descartar-borrador', expect.anything())
   })
 
   it('un reintento tras un corte reusa la misma clave de idempotencia (no duplica el pedido)', async () => {
     await armar()
-    alAlta(() => Promise.reject(new ApiError(504, 'Gateway Timeout')))
+    alAlta(() => Promise.reject(new ApiError(500, 'Error interno')))
     await confirmar()
-    expect(await screen.findByText('Gateway Timeout')).toBeTruthy()
+    expect(await screen.findByText('Error interno')).toBeTruthy()
     expect(mockReplace).not.toHaveBeenCalled()
     await confirmar()
     await waitFor(() => expect(mockReplace).toHaveBeenCalled())
@@ -644,6 +644,16 @@ describe('confirmar', () => {
       expect(screen.queryByText('Network request failed')).toBeNull()
     })
 
+    // S11: 502, 503 y 504 son la API caída; pudo haberse grabado igual, así que tiene que ir con la misma clave.
+    it.each([502, 503, 504])('un %i del intermediario cuenta como sin respuesta: queda en el teléfono con la clave que ya se mandó', async (estado) => {
+      await armar()
+      alAlta(() => Promise.reject(new ApiError(estado, 'Gateway Timeout')))
+      await confirmar()
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/ventas'))
+      expect(altas()).toHaveLength(1)
+      expect(leerCola('u').map((v) => v.clave)).toEqual([altas()[0][1].claveIdempotencia])
+    })
+
     it('un error del servidor (400) no se encola: se ve en la venta', async () => {
       await armar()
       alAlta(() => Promise.reject(new ApiError(400, 'Cliente inválido')))
@@ -656,7 +666,7 @@ describe('confirmar', () => {
 
   const REPETIDA = 'La venta ya había sido creada con esta clave de idempotencia (operación repetida).'
   // Tras un corte la clave se reusa siempre: un pedido duplicado es peor que perder ediciones.
-  const cortarYReintentar = async (editar: boolean, mensaje: string, corte: unknown = new ApiError(504, 'Gateway Timeout'), textoCorte = 'Gateway Timeout') => {
+  const cortarYReintentar = async (editar: boolean, mensaje: string, corte: unknown = new ApiError(500, 'Error interno'), textoCorte = 'Error interno') => {
     await armar()
     alAlta(() => Promise.reject(corte), () => Promise.resolve({ ventaId: 'v9', version: 1, message: mensaje }))
     await confirmar()
@@ -670,11 +680,6 @@ describe('confirmar', () => {
 
   it('servidor viejo (200 «ya había sido creada»): si tras el corte se cambió el pedido y ya se había grabado, avisa y lleva a esa venta para revisarla', async () => {
     await cortarYReintentar(true, REPETIDA)
-    expect(mockReplace).toHaveBeenCalledWith(guardada('v9', 'El pedido ya se había grabado con lo de antes. Revisalo y editalo si cambiaste algo.'))
-  })
-
-  it('un 504 del gateway cuenta como sin respuesta: si el pedido ya se había grabado, avisa', async () => {
-    await cortarYReintentar(true, REPETIDA, new ApiError(504, 'Gateway Timeout'), 'Gateway Timeout')
     expect(mockReplace).toHaveBeenCalledWith(guardada('v9', 'El pedido ya se había grabado con lo de antes. Revisalo y editalo si cambiaste algo.'))
   })
 
@@ -698,9 +703,9 @@ describe('confirmar', () => {
 
   it('servidor nuevo: si tras el corte se cambió el pedido, el 409 con la venta grabada lleva a ella con el aviso y descarta el borrador', async () => {
     await armar()
-    alAlta(() => Promise.reject(new ApiError(504, 'Gateway Timeout')), () => Promise.reject(otroCuerpo()))
+    alAlta(() => Promise.reject(new ApiError(500, 'Error interno')), () => Promise.reject(otroCuerpo()))
     await confirmar()
-    expect(await screen.findByText('Gateway Timeout')).toBeTruthy()
+    expect(await screen.findByText('Error interno')).toBeTruthy()
     act(() => useCarritoVenta.setState({ lineas: [{ productoId: 'p1', producto: pala, cantidad: 13, descuentoPct: 0 }] }))
     await confirmar()
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(guardada('v9', CON_LO_DE_ANTES)))

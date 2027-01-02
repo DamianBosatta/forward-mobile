@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEPOSITO_CENTRAL_ID } from '@/core/constants/depositos'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { ventasKeys } from '@/libs/api-client/ventas'
-import { VentaNuevaPantalla, type AbrirVenta } from '../components/VentaNuevaPantalla'
+import { guardarBorrador, leerBorrador } from '@/core/borradores/almacen'
+import { CLAVE_VENTA_EN_CURSO, VentaNuevaPantalla, type AbrirVenta } from '../components/VentaNuevaPantalla'
 import { AccionesVenta } from '../components/AccionesVenta'
 import { useCarritoVenta } from '../hooks/useCarritoVenta'
 import { producto } from '../__testing__/producto'
@@ -112,6 +113,16 @@ describe('editar y duplicar (PR 2.9b)', () => {
     expect(mockPost).not.toHaveBeenCalledWith('/api/v1/Ventas/borradores', expect.anything())
     expect(mockPost).not.toHaveBeenCalledWith('/api/v1/Ventas', expect.anything())
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/ventas/guardada', params: { id: 'v9', aviso: avisoCon('Venta actualizada.') } }))
+  })
+
+  it('guardar los cambios de una venta no toca la venta a medias que había', async () => {
+    guardarBorrador(CLAVE_VENTA_EN_CURSO, { ventaId: 'b7' })
+    abrir({ modo: 'editar', ventaId: 'v9' })
+    await screen.findByText('Editar pedido A00419')
+    await aEntrega()
+    await userEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(leerBorrador(CLAVE_VENTA_EN_CURSO)?.valor).toEqual({ ventaId: 'b7' })
   })
 
   it('editar con un caché viejo de la venta hidrata lo vigente del servidor (líneas y versión), no lo cacheado', async () => {

@@ -8,6 +8,7 @@ import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { FilaActualizacion } from '@/core/ui/FilaActualizacion'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 import { useBandejaAvisos } from '@/libs/api-client/notificaciones'
 import { HayEnOtrosDepositos } from '@/features/deposito-sesion'
@@ -82,6 +83,7 @@ export function BandejaAvisos() {
   const ocultos = expandida ? 0 : Math.max(0, avisos.length - AVISOS_VISIBLES)
   const filas = conEncabezadosDeDia(expandida ? avisos : avisos.slice(0, AVISOS_VISIBLES), ahora)
   const sinRed = q.isError && esFallaDeRed(q.error)
+  const sinConexion = useSinConexionSinDatos(q)
   // Sin conexión con avisos ya guardados: se siguen viendo, con un aviso; cualquier otro error los oculta como siempre.
   const guardado = conservaLoGuardado(q.error, avisos.length > 0)
   const verAvisos = !q.isError || guardado
@@ -90,7 +92,7 @@ export function BandejaAvisos() {
 
   const vacio = q.isLoading ? (
     <Esqueletos bloques={AVISOS_CARGANDO} />
-  ) : q.isError && sinRed ? (
+  ) : sinConexion || sinRed ? (
     <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar los avisos" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
   ) : q.isError ? (
     <View style={{ gap: space[3] }}>

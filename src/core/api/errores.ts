@@ -27,7 +27,7 @@ export function esFallaDeRed(e: unknown): boolean {
 
 /** Cómo empieza todo aviso de "no hay red": una sola redacción, la usan {@link mensajeDeError} y las pantallas que le suman contexto. */
 export const TEXTO_SIN_CONEXION = 'Sin conexión'
-const MENSAJE_SIN_CONEXION = `${TEXTO_SIN_CONEXION}. Revisá tu red e intentá de nuevo.`
+export const MENSAJE_SIN_CONEXION = `${TEXTO_SIN_CONEXION}. Revisá tu red e intentá de nuevo.`
 const MENSAJE_TIEMPO_AGOTADO = 'La conexión tardó demasiado. Intentá de nuevo.'
 
 /** True si `e` es el corte por plazo de `fetchWithTimeout` (`AbortController.abort()` → `AbortError`). */
@@ -36,13 +36,16 @@ export function esTiempoAgotado(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'AbortError'
 }
 
+/** Lo que contesta el intermediario (proxy, balanceador) cuando la API no está: un corte o un despliegue. Un 500 lo contesta la API. */
+const ESTADOS_SIN_SERVIDOR: readonly unknown[] = [502, 503, 504]
+
 /**
- * True when the request got no answer: it never arrived ({@link esFallaDeRed}) or it hit the time limit
- * ({@link esTiempoAgotado}). Either way the server may have stored it: anything with an idempotency key is kept on the
+ * True when the request got no answer from the API: it never arrived ({@link esFallaDeRed}), it hit the time limit
+ * ({@link esTiempoAgotado}) or the API was down (502, 503, 504). Either way the server may have stored it: anything with an idempotency key is kept on the
  * phone and resent with that same key, never a new one. One rule for every offline queue.
  */
 export function esSinRespuesta(e: unknown): boolean {
-  return esFallaDeRed(e) || esTiempoAgotado(e)
+  return esFallaDeRed(e) || esTiempoAgotado(e) || ESTADOS_SIN_SERVIDOR.includes((e as { status?: unknown } | null)?.status)
 }
 
 /**
@@ -93,4 +96,13 @@ export function mensajeDeError(e: unknown, porDefecto: string = FALLBACK_MESSAGE
   const lista = Array.isArray(detalles) ? detalles.filter((d): d is string => typeof d === 'string' && d.length > 0) : []
   const partes = [e.message, ...lista].filter((p) => p && p.trim().length > 0)
   return partes.length > 0 ? partes.join('\n') : porDefecto
+}
+
+/**
+ * Por qué una consulta no tiene qué mostrar: el texto de su error o, si no llegó a salir porque no hay red (React Query la deja
+ * en pausa, sin error), "Sin conexión". `porDefecto` queda para cuando no se sabe la causa.
+ */
+export function mensajeDeConsulta(q: { error: unknown; fetchStatus?: string }, porDefecto: string): string {
+  if (!q.error && q.fetchStatus === 'paused') return MENSAJE_SIN_CONEXION
+  return mensajeDeError(q.error, porDefecto)
 }

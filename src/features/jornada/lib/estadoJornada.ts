@@ -1,3 +1,4 @@
+import { registrarColaEnDisco } from '@/core/offline/colasEnDisco'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { storage } from '@/core/utils/storage'
 import type { JornadaActual, JornadaPropia, ResumenJornada } from '../contrato'
@@ -167,3 +168,10 @@ export const conInicioConfirmado = (op: Extract<Operacion, { tipo: 'iniciar' }>,
     pendientes: falta ? [...resto, { tipo: 'ubicacion', id: r.id, conUbicacion }] : resto,
   }
 }
+
+/** Lo hecho sin señal sale solo al volver. El "visto" no se cuenta: no es algo que la persona haya cargado. */
+registrarColaEnDisco({
+  nombre: 'jornada',
+  suscribir: suscribirJornada,
+  contar: (usuarioId) => ({ salenSolas: leerJornada(usuarioId).pendientes.filter((o) => o.tipo !== 'visto').length, paraRevisar: 0 }),
+})

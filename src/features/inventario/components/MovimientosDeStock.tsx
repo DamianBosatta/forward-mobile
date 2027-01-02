@@ -18,6 +18,7 @@ import { formatToLocalTime } from '@/core/utils/fecha'
 import type { MovimientoStockHistorialDto } from '@/libs/api-client/types'
 import { useMovimientosDeStock } from '../hooks/useConsultasDeStock'
 import { cantidadConSigno, estadoDeMovimiento } from '../lib/stock-presentacion'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** El documento del que salió el movimiento: solo la venta y la compra se abren (como la web, `CeldaOrigen`). */
 type Documento = 'Venta' | 'Compra'
@@ -99,8 +100,8 @@ export function MovimientosDeStock({ visible, onCerrar, productoId, producto }: 
         <TopBar title="Movimientos" subtitle={producto} leading={{ kind: 'atras', onPress: onCerrar }} />
         {q.isLoading ? (
           <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(5, 64)} /></View>
-        ) : q.isError && !guardado ? (
-          <ErrorDeConsulta error={q.error} titulo="No pudimos cargar el historial" onReintentar={() => { void q.refetch() }} />
+        ) : (q.isError && !guardado) || enPausaSinDatos(q) ? (
+          <ErrorDeConsulta error={q.error} sinConexion={q.fetchStatus === 'paused'} titulo="No pudimos cargar el historial" onReintentar={() => { void q.refetch() }} />
         ) : (
           <FlashList
             data={movimientos}

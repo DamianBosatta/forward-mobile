@@ -1,6 +1,7 @@
 import type { AjusteDeLinea } from '@/libs/api-client/autorizar-venta'
 import { calcularSubtotalConDescuento } from '@/features/ventas/lib/descuentos'
 import { sumarMontos } from '@/libs/reglas/dinero'
+import { leerDecimal } from '@/core/utils/numero'
 import { calcularTotalesVenta } from '@/features/ventas/lib/totalVenta'
 
 export interface LineaEditable {
@@ -69,10 +70,10 @@ export function leerAjustes(lineas: LineaEditable[], textos: Record<string, stri
   const cambios: CambioDeLinea[] = []
   const errores: Record<string, string> = {}
   for (const l of lineas) {
-    const limpio = (textos[l.id] ?? '').trim().replace(',', '.')
-    if (limpio === '') continue
-    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(limpio)) { errores[l.id] = 'Escribí un número, por ejemplo 9 o 2,5.'; continue }
-    const nueva = Number(limpio)
+    const texto = (textos[l.id] ?? '').trim()
+    if (texto === '') continue
+    const nueva = leerDecimal(texto)
+    if (nueva === null) { errores[l.id] = 'Escribí un número, por ejemplo 9 o 2,5.'; continue }
     if (nueva === l.cantidad) continue
     if (nueva > l.cantidad) { errores[l.id] = `Solo se puede bajar la cantidad (pedido: ${formatCantidad(l.cantidad)}).`; continue }
     ajustes.push({ ventaDetalleId: l.id, cantidadNueva: nueva })

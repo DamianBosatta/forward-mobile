@@ -1,3 +1,5 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { useSinSenalParaAbrir } from '@/core/network/sinConexion'
 import React, { useState } from 'react'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -57,6 +59,7 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
   const esAdmin = useAuthStore(s => s.isAdmin())
   const socio = useSocio(id)
   const { data: proveedor, isLoading, error } = socio
+  const sinSenal = useSinSenalParaAbrir(socio)
   const compras = useComprasDelProveedor(id, !!proveedor)
 
   const barraSimple = conBarra ? <TopBar title="Proveedor" leading={{ kind: 'atras', onPress: () => router.back() }} /> : null
@@ -67,6 +70,14 @@ export function FichaProveedor({ id, conBarra = false }: { id: string; conBarra?
         <View style={{ padding: space[4] }}>
           <Esqueletos bloques={FICHA_CARGANDO} />
         </View>
+      </View>
+    )
+  }
+  if (sinSenal) {
+    return (
+      <View style={{ flex: 1 }}>
+        {barraSimple}
+        <ErrorDeConsulta error={error} sinConexion titulo="No se pudo abrir el proveedor." onReintentar={() => { void socio.refetch() }} />
       </View>
     )
   }

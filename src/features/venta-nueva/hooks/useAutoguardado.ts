@@ -129,7 +129,7 @@ export function useAutoguardado<T>({ borradorId, versionInicial, valores, guarda
             setReintentable(ambiguo)
             setMotivo(conflicto
               ? 'Este borrador se cambió desde otro lado. Volvé a abrirlo para seguir.'
-              : mensajeDelServidor(e, 'No se pudo guardar por un error de conexión.'))
+              : mensajeDelServidor(e, 'No se pudo guardar el borrador.'))
           }
         }
       } finally {

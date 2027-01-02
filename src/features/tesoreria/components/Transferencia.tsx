@@ -1,3 +1,4 @@
+import { mensajeDeConsulta } from '@/core/api/errores'
 import React, { useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { ArrowDown } from 'lucide-react-native'
@@ -21,6 +22,7 @@ import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { ElegirCuenta } from './ElegirCuenta'
 import { MontoGrande } from './MontoGrande'
 import { Esqueletos } from '@/core/ui/estados/Esqueletos'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** Valor de "Hacia" cuando la plata sale del sistema (un retiro): el servidor no recibe destino. */
 export const SIN_DESTINO = 'sin-destino'
@@ -149,6 +151,8 @@ export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVo
   const propias: CuentaParaCobrar[] = cuentas.data ?? []
   const nombreOrigen = propias.find(k => k.id === origen)?.nombre
   const tarjeta = { borderRadius: radii.tarjetaGrande, backgroundColor: c.surface }
+  // Nothing saved and no network: one notice says so, and the account pickers do not claim there are none.
+  const sinSenal = [tipos, cuentas].find(enPausaSinDatos)
   return (
     <View style={{ flex: 1 }}>
       {barra}
@@ -157,6 +161,7 @@ export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVo
         <FormContainer style={{ gap: space[4] }}>
           {borradorLocal.retomado ? <AvisoDeBorrador que="la transferencia" cambios={cuentasQuitadas ? ['Sacamos una cuenta que ya no está disponible.'] : []} onDescartar={descartar} /> : null}
           {tipos.isLoading || cuentas.isLoading ? <Esqueletos bloques={[{ alto: 76 }]} /> : null}
+          {sinSenal ? <Notice tone="peligro">{mensajeDeConsulta(sinSenal, '')}</Notice> : null}
           {tipos.error ? <Notice tone="peligro">{mensajeDelServidor(tipos.error, 'No se pudieron cargar los tipos.')}</Notice> : null}
           {cuentas.error ? <Notice tone="peligro">{mensajeDelServidor(cuentas.error, 'No se pudieron cargar las cuentas.')}</Notice> : null}
 
@@ -179,7 +184,7 @@ export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVo
 
           {/* "Desde → Hacia" en una tarjeta conectada; elegida, "Desde" se pliega a una fila con "Cambiar" (frame 11). */}
           <View testID="tarjeta-cuentas" style={{ ...tarjeta, overflow: 'hidden' }}>
-            <ElegirCuenta plano titulo="Desde" cuentas={propias} cargando={cuentas.isLoading} valor={origen} onCambio={id => { setOrigen(id); if (id === destino) setDestino(null) }} />
+            <ElegirCuenta plano titulo="Desde" cuentas={propias} cargando={cuentas.isLoading || enPausaSinDatos(cuentas)} valor={origen} onCambio={id => { setOrigen(id); if (id === destino) setDestino(null) }} />
             <View style={{ height: 1, backgroundColor: c.surface2, justifyContent: 'center', alignItems: 'flex-end', paddingRight: space[6] }}>
               <View
                 importantForAccessibility="no-hide-descendants"
@@ -192,7 +197,7 @@ export function Transferencia({ onListo, onVolver }: { onListo: () => void; onVo
             <ElegirCuenta
               plano
               titulo="Hacia"
-              cargando={cuentas.isLoading}
+              cargando={cuentas.isLoading || enPausaSinDatos(cuentas)}
               cuentas={propias.filter(k => k.id !== origen)}
               valor={destino}
               onCambio={setDestino}

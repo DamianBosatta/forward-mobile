@@ -6,6 +6,8 @@ import { ElegirChip } from '@/features/cuentas/components/ElegirChip'
 import { leerNumero } from '@/core/utils/numero'
 import { mensajeDeEscala } from '@/libs/reglas/dinero'
 import { useDestinosTransferenciaEfectivo, useEnviarTransferenciaEfectivo, type CuentaDeEfectivo } from '../api/transferenciasEfectivo'
+import { mensajeDeConsulta } from '@/core/api/errores'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 import { CUENTAS_DE_EFECTIVO, mensajeDeTransferencia } from '../lib/mensajes'
 
 interface Props {
@@ -52,6 +54,7 @@ export function EnviarEfectivo({ cajaId, depositoOrigenId }: Props) {
   return (
     <View style={{ gap: space[3] }} accessibilityLabel="Enviar efectivo a otro depósito">
       {destinos.isError ? <Notice tone="peligro">No se pudieron cargar los depósitos. Tirá para actualizar e intentá de nuevo.</Notice> : null}
+      {enPausaSinDatos(destinos) ? <Notice tone="peligro">{mensajeDeConsulta(destinos, '')}</Notice> : null}
       <ElegirChip titulo="Depósito de destino" tituloVisible opciones={opciones} valor={destinoId} onCambio={setDestinoId} conTilde />
       <ElegirChip titulo="Cuenta de efectivo" tituloVisible opciones={CUENTAS_DE_EFECTIVO.map((x) => ({ id: x.valor, label: x.etiqueta }))} valor={cuenta} onCambio={(id) => setCuenta(id as CuentaDeEfectivo)} conTilde />
       <Field label="Monto" prefijo="$" alignRight keyboardType="decimal-pad" placeholder="0,00" value={monto} onChangeText={setMonto} />

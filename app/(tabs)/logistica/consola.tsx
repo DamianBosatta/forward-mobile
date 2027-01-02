@@ -3,7 +3,7 @@ import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { idDeRuta, useParametrosDeRuta } from '@/core/navigation/parametrosDeRuta'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEnLinea } from '@/core/network/sinConexion'
+import { useEnLinea, enPausaSinDatos } from '@/core/network/sinConexion'
 import { FileText, RefreshCw, Truck, WifiOff } from 'lucide-react-native'
 import { RequirePermission } from '@/core/ui'
 import { BottomSheet, Button, Notice, Progress, formatImporte, TopBar, useMenuLeading, type TopBarAction } from '@/core/ui/fw'
@@ -12,7 +12,7 @@ import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/lib
 import { safeHaptics } from '@/core/utils/haptics'
 import { logger } from '@/core/utils/logger'
 import { useFinalizarHojaRuta, useHojaRuta, useHojasDeRuta, useIniciarHojaRuta } from '@/libs/api-client'
-import { getManifiestoUrl } from '@/libs/api-client/logistica'
+import { getManifiestoUrl, useMediosCobroChofer } from '@/libs/api-client/logistica'
 import { getNotaEntregaUrl } from '@/libs/api-client/ventas'
 import { EstadoHojaRuta, type ParadaDto } from '@/libs/api-client/types'
 import { esEstadoHojaRuta } from '@/core/constants/estados'
@@ -159,6 +159,9 @@ export default function ConsolaChoferScreen() {
   const viaje = activeTrip && activeTrip.id === objetivo ? activeTrip : remota.data ?? null
   // The stops left "for later" on this phone (its own persistence, per trip): the order is local; the office only gets the visit.
   const ordenLocal = useParadasPospuestas((s) => (viaje ? s.porHoja[viaje.id] : undefined))
+  const soloLectura = !!viaje && !isSuperAdmin() && viaje.choferId !== user?.id
+  // Los medios de cobro se bajan mientras hay señal: quien entrega tiene que poder cobrar sin ella.
+  useMediosCobroChofer(!!viaje && !soloLectura && esEstadoHojaRuta(viaje.estado, 'EnCurso'))
   // El GPS es del viaje del chofer asignado: quien mira la hoja de otro no registra nada.
   // The fingerprint offer shows up at the same time after a login: the location sheet waits for its answer.
   const ofertaDeHuella = useOfertaDeHuella((st) => st.pendiente !== null)
@@ -215,7 +218,7 @@ export default function ConsolaChoferScreen() {
   }
 
   if (!viaje) {
-    const conError = remota.isError || rutas.isError || enCurso.isError
+    const conError = [remota, rutas, enCurso].some((q) => q.isError || enPausaSinDatos(q))
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <TopBar title={tituloDeBarra} leading={leading} actions={[accionAvisos]} />
@@ -263,7 +266,6 @@ export default function ConsolaChoferScreen() {
   // La oficina puede cancelar una hoja mientras no salió (#860): ya no se inicia ni se reporta.
   const cancelada = esEstadoHojaRuta(viaje.estado, 'Cancelada')
   // Solo el chofer asignado (o el administrador de sistemas) reporta; el servidor lo exige igual.
-  const soloLectura = !isSuperAdmin() && viaje.choferId !== user?.id
   const fecha = parseDateSafe(viaje.fechaSalida)
   const subtitulo = [fecha ? tituloDelDia(fecha) : null, viaje.vehiculoPatente].filter(Boolean).join(' · ')
   // El manifiesto existe desde que el viaje arranca; antes daría 404.

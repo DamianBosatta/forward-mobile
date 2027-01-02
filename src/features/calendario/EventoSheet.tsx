@@ -1,3 +1,4 @@
+import { mensajeDeConsulta } from '@/core/api/errores'
 import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
@@ -20,6 +21,7 @@ import { Cuerpo } from './Cuerpo'
 import { ReprogramarForm, type Movido } from './ReprogramarForm'
 import { diaEnPalabras, ocurrenciaDe, type ViajeDeLaTarea } from './reprogramar'
 import { MAX_DESCRIPCION, MAX_TITULO } from './presentacion'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 
 /** Límites del servidor (EventoCalendario.MaxTitulo / MaxDescripcion). */
 interface Props {
@@ -123,7 +125,7 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar, onReprogramar }: P
             <Button
               label="Cobrar"
               disabled={!socioId}
-              loading={detalle.isPending}
+              loading={detalle.isPending && detalle.fetchStatus !== 'paused'}
               onPress={() => { onCerrar(); onCobrar!(socioId!) }}
             />
           ) : null}
@@ -156,6 +158,7 @@ function DetalleTarea({ evento, cabecera, onCerrar, onCobrar, onReprogramar }: P
         ))}
       </View>
       {errorEstado ? <Notice tone="peligro">{errorEstado}</Notice> : null}
+      {enPausaSinDatos(detalle) ? <Notice tone="peligro">{mensajeDeConsulta(detalle, '')}</Notice> : null}
     </Cuerpo>
   )
 }
@@ -176,10 +179,10 @@ function Edicion({ evento, cabecera, ...props }: PropsEdicion) {
   const [d, setD] = useState<EventoDetalle | null>(null)
   // `isSuccess`: si el refetch falla, react-query conserva el dato viejo con el error.
   if (!d && detalle.isSuccess && !detalle.isFetching) setD(detalle.data)
-  if (!d && detalle.isError) {
+  if (!d && (detalle.isError || enPausaSinDatos(detalle))) {
     return (
       <Cuerpo cabecera={cabecera}>
-        <Notice tone="peligro">{mensajeDelServidor(detalle.error, 'No se pudo cargar el evento.')}</Notice>
+        <Notice tone="peligro">{mensajeDeConsulta(detalle, 'No se pudo cargar el evento.')}</Notice>
         <Button label="Cerrar" variant="secundario" onPress={props.onCerrar} />
       </Cuerpo>
     )

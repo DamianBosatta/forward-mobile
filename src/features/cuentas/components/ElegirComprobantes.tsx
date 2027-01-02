@@ -5,7 +5,7 @@ import { Esqueletos } from '@/core/ui/estados/Esqueletos'
 
 import { GROSOR_CONTORNO, marcaDeContorno, importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Field, MarcaDeCasilla, Notice, formatImporte } from '@/core/ui/fw'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { mostrarNumero } from '@/core/utils/numero'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { useDocumentosPendientes, type DocumentoPendiente } from '../api/cobros'
@@ -30,7 +30,7 @@ export function ElegirComprobantes({ socioId, valor, onCambio, sinPendientes = '
   const pendientes = useDocumentosPendientes(socioId, true)
 
   if (pendientes.isLoading) return <Esqueletos bloques={esqueletoDeFilas(2, 64)} />
-  if (pendientes.error) return <Notice tone="peligro">{mensajeDelServidor(pendientes.error, 'No se pudieron cargar los comprobantes pendientes.')}</Notice>
+  if (pendientes.error || (!pendientes.data && pendientes.fetchStatus === 'paused')) return <Notice tone="peligro">{mensajeDeConsulta(pendientes, 'No se pudieron cargar los comprobantes pendientes.')}</Notice>
   const documentos = pendientes.data ?? []
   if (documentos.length === 0) return <Notice tone="info">{sinPendientes}</Notice>
 

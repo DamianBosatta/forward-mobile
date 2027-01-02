@@ -1,3 +1,5 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
+import { useSinSenalParaAbrir } from '@/core/network/sinConexion'
 import React, { useState } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -60,11 +62,14 @@ export function FichaProducto({
 
   // The chip answers for one unit, same as the card. The server also tells whether the minimum sale (a box) fits.
   const depositoId = useDepositoDeConsulta()
-  const { data: p, isLoading, isError, error, dataUpdatedAt } = useFichaCatalogo(productoId, depositoId)
+  const ficha = useFichaCatalogo(productoId, depositoId)
+  const { data: p, isLoading, isError, error, dataUpdatedAt } = ficha
+  const sinSenal = useSinSenalParaAbrir(ficha)
   const variantes = p?.variantes ?? []
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: space[8] }} color={c.brandInk} />
   const guardado = conservaLoGuardado(error, !!p)
+  if (sinSenal) return <ErrorDeConsulta error={error} sinConexion titulo="No se pudo cargar el producto." onReintentar={() => { void ficha.refetch() }} />
   if ((isError && !guardado) || !p) return <View style={{ padding: space[4] }}><Notice tone="peligro">No se pudo cargar el producto.</Notice></View>
 
   const ventaMinima = p.ventaMinimaUnidades

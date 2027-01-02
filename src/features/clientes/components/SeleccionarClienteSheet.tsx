@@ -1,3 +1,4 @@
+import { ErrorDeConsulta } from '@/core/ui/estados'
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import type { SocioListDto } from '@/libs/api-client/types'
@@ -86,7 +87,7 @@ export function SeleccionarClienteSheet({ visible, onClose, onSelect, onNuevoCli
   const usuarioId = useAuthStore(s => s.user?.id)
   const [tipo, setTipo] = useState<TipoDocumento>(tipoInicial)
   const [busqueda, setBusqueda] = useState('')
-  const { clientes, isLoading, error, cargarMas } = useCartera(busqueda)
+  const { clientes, isLoading, error, sinConexion, refetch, cargarMas } = useCartera(busqueda)
   const buscando = busqueda.trim().length > 0
   const qc = useQueryClient()
   // Los recientes se leen una vez por apertura, no en cada render.
@@ -175,7 +176,9 @@ export function SeleccionarClienteSheet({ visible, onClose, onSelect, onNuevoCli
         }
         renderItem={renderCliente}
         ListEmptyComponent={
-          isLoading ? <ActivityIndicator color={c.brandInk} /> : error ? undefined : (
+          isLoading ? <ActivityIndicator color={c.brandInk} /> : sinConexion ? (
+            <ErrorDeConsulta error={error} sinConexion titulo="No pudimos cargar la cartera" onReintentar={() => { void refetch() }} />
+          ) : error ? undefined : (
             <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>
               {buscando ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes en tu cartera.'}
             </Text>

@@ -167,14 +167,15 @@ describe.each(['cliente', 'proveedor'] as const)('hoja corta de %s: otra persona
     expect(servidor).toMatchObject({ ...ajeno, telefono: '222' })
   })
 
-  it('un guardado que esperaba señal con la hoja cerrada avisa que no se guardó', async () => {
+  it('un guardado que termina con la hoja ya cerrada avisa que no se guardó', async () => {
     const vista = await abrir()
-    await senal(false)
+    let contestar: () => void = () => undefined
+    get.mockImplementationOnce(() => new Promise(r => { contestar = () => r(JSON.parse(JSON.stringify(servidor))) }))
     tocar('Guardar')
-    await screen.findByText(/espera señal/)
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     vista.rerender(<QueryClientProvider client={qc}>{null}</QueryClientProvider>)
     servidor = { ...servidor, telefono: '333' }
-    await senal(true)
+    await act(async () => { contestar() })
     await waitFor(() => expect(mockShow).toHaveBeenCalledWith(expect.stringMatching(/^No se guardó: otra persona cambió lo mismo/), 'error'))
     expect(put).not.toHaveBeenCalled()
   })

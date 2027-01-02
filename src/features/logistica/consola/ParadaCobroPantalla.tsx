@@ -6,6 +6,7 @@ import { Button, Notice, OptionCard, PieFijo, TopBar, formatImporte, useColumnaD
 import { MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
 import { useMediosCobroChofer } from '@/libs/api-client/logistica'
 import { MOTIVOS_NO_COBRO, type MotivoNoCobro, type ParadaCobro } from '@/features/cobros/paradaCobro'
+import { enPausaSinDatos } from '@/core/network/sinConexion'
 import { CobroEnEntrega } from './CobroEnEntrega'
 import { LlegasteA } from './LlegasteA'
 import { armarLinea, type LineaCobroForm } from './entrega'
@@ -117,6 +118,8 @@ export function ParadaCobroPantalla({ parada, numero, total, enviando, error, re
           <CobroEnEntrega
             medios={medios.data}
             mediosError={medios.isError}
+            mediosSinSenal={enPausaSinDatos(medios)}
+            mediosCargando={medios.isLoading}
             lineas={lineas}
             onLineas={cambiarLineas}
             onSubiendo={alSubir}

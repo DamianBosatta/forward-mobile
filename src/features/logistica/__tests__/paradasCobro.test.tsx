@@ -215,13 +215,25 @@ describe.each(TEMAS)('paradas de solo cobro en la consola del chofer (%s)', (tem
     ])
   })
 
+  it.each([502, 503, 504])('S11: a %i (the API is down) queues the collection with the same key, like a timeout', async (estado) => {
+    mockPost.mockRejectedValueOnce(rechazo(estado, 'Servicio no disponible'))
+    pintar([cobro()])
+    await userEvent.press(screen.getByLabelText('Cobrar en Av. Rivadavia 4500'))
+    await userEvent.press(await screen.findByText('Efectivo'))
+    await userEvent.press(screen.getByRole('button', { name: 'Registrar cobro' }))
+    expect(await screen.findByText('Cobro guardado.')).toBeTruthy()
+    expect(leerCola(USUARIO)).toEqual([
+      expect.objectContaining({ tipo: 'cobroParada', clave: 'clave-1', cuerpo: expect.objectContaining({ claveIdempotencia: 'clave-1' }) }),
+    ])
+  })
+
   it('RED-08: the collection key survives closing the app: after a rejection, the reopened console sends the SAME key', async () => {
-    mockPost.mockRejectedValueOnce(rechazo(503, 'Servicio no disponible')).mockResolvedValue({ paradaCobroId: 'pc1', pagoId: 'pg1', montoCobrado: 85000, repetida: false })
+    mockPost.mockRejectedValueOnce(rechazo(500, 'Error interno')).mockResolvedValue({ paradaCobroId: 'pc1', pagoId: 'pg1', montoCobrado: 85000, repetida: false })
     const primera = pintar([cobro()])
     await userEvent.press(screen.getByLabelText('Cobrar en Av. Rivadavia 4500'))
     await userEvent.press(await screen.findByText('Efectivo'))
     await userEvent.press(screen.getByRole('button', { name: 'Registrar cobro' }))
-    expect(await screen.findByText('Servicio no disponible')).toBeTruthy()
+    expect(await screen.findByText('Error interno')).toBeTruthy()
     primera.unmount()
     pintar([cobro()])
     await userEvent.press(screen.getByLabelText('Cobrar en Av. Rivadavia 4500'))

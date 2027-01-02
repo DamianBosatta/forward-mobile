@@ -131,6 +131,7 @@ function CatalogoConsulta() {
       {/* Sin red: con lo guardado sigue la lista y un aviso; sin nada, la pantalla entera. Otro error: la pantalla entera. */}
       <EstadoDeConsulta
         cargando={cat.isLoading}
+        sinConexion={cat.sinConexion}
         error={cat.isError && !catGuardado ? cat.error : undefined}
         tituloError="No pudimos cargar el catálogo"
         textoError="No se pudo cargar el catálogo. Revisá la conexión y volvé a intentar."

@@ -1,17 +1,21 @@
 import React, { useState } from 'react'
-import { Text, View } from 'react-native'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { importe, maxFontScale, radii, space, typeScale, useColors } from '@/libs/theme'
 import { AvisoPagadoAlChofer, Button, formatImporte, Field, Notice, OptionCard } from '@/core/ui/fw'
 import { PressableFx } from '@/core/ui/fw/PressableFx'
 import type { MedioCobroChofer } from '@/libs/api-client/logistica'
 import { FotoEntrega } from './FotoEntrega'
+import { TEXTO_SIN_CONEXION } from '@/core/api/errores'
 import { mediosDelChofer, montoValidoDeLinea, nombreDelMedio, type LineaCobroForm } from './entrega'
 import { redondear2 } from '@/libs/reglas/dinero'
 
 interface Props {
   medios: MedioCobroChofer[] | undefined
   mediosError: boolean
+  /** Los medios no llegaron a pedirse: no hay red y no están guardados. */
+  mediosSinSenal?: boolean
+  mediosCargando?: boolean
   lineas: LineaCobroForm[]
   onLineas: (lineas: LineaCobroForm[]) => void
   onSubiendo: (subiendo: boolean) => void
@@ -45,7 +49,7 @@ const DETALLE_MEDIO: Partial<Record<string, string>> = { Transferencia: 'Bancari
  * lleva un solo monto, sin "Te dio" ni vuelto. Pagos ya cargados con su X de 44 px; sumar otro lo pregunta "¿Sumar otro cobro?" al continuar. El servidor
  * imputa y valida.
  */
-export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubiendo, aCobrar, codigoFactura, faltaACuenta, aviso, deudaAnterior, pagadoSinRendir, onNoPaga, elegirAlEntrar = false }: Props) {
+export function CobroEnEntrega({ medios, mediosError, mediosSinSenal, mediosCargando, lineas, onLineas, onSubiendo, aCobrar, codigoFactura, faltaACuenta, aviso, deudaAnterior, pagadoSinRendir, onNoPaga, elegirAlEntrar = false }: Props) {
   const c = useColors()
   const [agregando, setAgregando] = useState(elegirAlEntrar)
   const cambiar = (i: number, cambio: Partial<LineaCobroForm>) => onLineas(lineas.map((l, j) => (j === i ? { ...l, ...cambio } : l)))
@@ -61,6 +65,7 @@ export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubien
       <CuentaDelCliente deudaAnterior={deudaAnterior} factura={aCobrar} codigoFactura={codigoFactura} />
       <AvisoPagadoAlChofer monto={pagadoSinRendir} testID="aviso-pagado-al-chofer" />
       {mediosError ? <Notice tone="peligro">No se pudieron cargar los medios de cobro.</Notice> : null}
+      {mediosSinSenal ? <Notice tone="peligro">{`${TEXTO_SIN_CONEXION}. Los medios de cobro van a aparecer cuando vuelva la señal.`}</Notice> : null}
       {hayPagos ? <Text accessibilityRole="header" style={{ ...typeScale.seccion, color: c.text }}>Pagos de hoy</Text> : null}
       {lineas.map((l, i) => {
         const n = i + 1
@@ -98,10 +103,11 @@ export function CobroEnEntrega({ medios, mediosError, lineas, onLineas, onSubien
       {elegirMedio ? (
         <View accessibilityLabel={hayPagos ? 'Sumar otro pago' : '¿Cómo paga?'} style={{ gap: space[2] }}>
           <Text accessibilityRole="header" style={{ ...typeScale.tituloGrande, color: c.text }}>{hayPagos ? 'Sumar otro pago' : '¿Cómo paga?'}</Text>
+          {mediosCargando ? <ActivityIndicator color={c.brand} accessibilityLabel="Cargando los medios de cobro" /> : null}
           {mediosDelChofer(medios).map((m) => (
             <OptionCard key={m.id} label={nombreDelMedio(m)} detail={DETALLE_MEDIO[m.tipo]} onPress={() => agregar(m)} />
           ))}
-          {onNoPaga && !hayPagos ? <OpcionNoPaga onPress={onNoPaga} /> : null}
+          {onNoPaga && !hayPagos && !mediosCargando ? <OpcionNoPaga onPress={onNoPaga} /> : null}
           {hayPagos ? <Button label="No sumo otro" variant="secundario" onPress={() => setAgregando(false)} /> : null}
         </View>
       ) : null}

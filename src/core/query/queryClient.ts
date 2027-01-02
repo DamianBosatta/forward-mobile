@@ -72,11 +72,19 @@ export function crearQueryClient(consultas: DefaultOptions['queries'] = {}): Que
     }),
     defaultOptions: {
       queries: { staleTime: STALE_TIME_DEFAULT, gcTime: 24 * 60 * 60_000, retry: 1, ...consultas },
-      // RED-02: una sola política para todas las mutaciones: sin red quedan en pausa y salen al volver.
-      // Los que necesitan fallar en el acto lo piden por mutación (`networkMode: 'always'`).
-      mutations: { networkMode: 'online' },
+      // S10: una sola política para todas las mutaciones: sin red fallan en el acto con "Sin conexión" y el formulario queda
+      // para reintentar. En pausa vivirían solo en memoria y se perderían al cerrar la app. Lo que sí trabaja sin señal
+      // no pasa por acá: se guarda en su cola del disco (`core/offline/colasEnDisco`).
+      mutations: { networkMode: 'always' },
     },
   })
+  // Una mutación que pasa `networkMode: undefined` pisa el valor de arriba y React Query lo toma como 'online': quedaría en
+  // pausa en memoria, y se perdería al salir de la cuenta (`clear`) o al cerrar la app. Sin valor, vale la política de la app.
+  const conDefaults = queryClient.defaultMutationOptions.bind(queryClient)
+  queryClient.defaultMutationOptions = (opciones) => {
+    const completas = conDefaults(opciones)
+    return completas.networkMode ? completas : { ...completas, networkMode: 'always' }
+  }
   // MP-05: el catálogo guardado entra a este cliente después del arranque (persistConfig).
   registrarClienteParaRestaurar(queryClient)
   return queryClient
@@ -106,8 +114,8 @@ export function debePersistir(query: Query): boolean {
 }
 
 /**
- * Mutaciones que se guardan: ninguna, ni las que quedaron en pausa sin red. No hay cola offline
- * (decisión M1 abierta): ninguna mutación registra `mutationKey` ni `setMutationDefaults`, así que una
+ * Mutaciones que se guardan: ninguna. Lo que se hace sin señal va en las colas del disco
+ * (`core/offline/colasEnDisco`), no acá: ninguna mutación registra `mutationKey` ni `setMutationDefaults`, así que una
  * guardada no se puede reanudar al reiniciar la app ("No mutationFn found") y solo dejaría en el
  * disco datos del negocio, o secretos (el cambio de contraseña lleva la actual y la nueva).
  */
