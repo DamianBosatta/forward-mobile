@@ -314,6 +314,7 @@ export const AccionMasivaProductoSchema = z.enum([
 export const AplicarAccionMasivaProductosCommandSchema = z.object({
   accion: AccionMasivaProductoSchema.optional(),
   aumentoCostoPorcentaje: z.number().nullable().optional(),
+  claveIdempotencia: z.string().nullable().optional(),
   markupPorcentaje: z.number().nullable().optional(),
   productoIds: z.array(z.string()).optional(),
 })
@@ -1136,6 +1137,7 @@ export const CreateVentaCommandItemDtoSchema = z.object({
 export const MetodoEntregaSchema = z.enum(['LogisticaPropia', 'RetiroEnLocal', 'Expreso'])
 
 export const CreateVentaCommandSchema = z.object({
+  borradorId: z.string().nullable().optional(),
   cargoFlete: z.number().min(0).optional(),
   claveIdempotencia: z.string().max(200).nullable().optional(),
   clienteId: z.string().optional(),
