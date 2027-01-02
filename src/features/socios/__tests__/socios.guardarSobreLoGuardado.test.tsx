@@ -103,27 +103,32 @@ describe.each(['cliente', 'proveedor'] as const)('hoja corta de %s: guarda sobre
     expect(pisados(ajeno)).toEqual([])
   })
 
-  it('un guardado que esperaba señal sale sobre lo que hay cuando vuelve', async () => {
+  it('sin señal falla en el acto; al guardar de nuevo sale sobre lo que hay entonces', async () => {
     await abrirYCambiarTelefono()
     await senal(false)
+    get.mockRejectedValueOnce(new TypeError('Network request failed'))
     tocar('Guardar')
-    await screen.findByText(/espera señal/)
+    expect(await screen.findByText(/sin conexión/i)).toBeTruthy()
+    expect(screen.getByLabelText('Teléfono').props.value).toBe('221')
     servidor = { ...servidor, ...ajeno }
     await senal(true)
+    expect(put).not.toHaveBeenCalled()
+    tocar('Guardar')
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(servidor.telefono).toBe('221')
     expect(pisados(ajeno)).toEqual([])
   })
 
-  it('mientras espera señal los campos no cambian', async () => {
+  it('mientras guarda los campos no cambian', async () => {
     await abrirYCambiarTelefono()
-    await senal(false)
+    let contestar: () => void = () => undefined
+    get.mockImplementationOnce(() => new Promise(r => { contestar = () => r(JSON.parse(JSON.stringify(servidor))) }))
     tocar('Guardar')
-    await screen.findByText(/espera señal/)
+    await esperar()
     fireEvent.changeText(screen.getByLabelText('Teléfono'), '333')
     await esperar()
     expect(screen.getByLabelText('Teléfono').props.value).toBe('221')
-    await senal(true)
+    await act(async () => { contestar() })
     await waitFor(() => expect(servidor.telefono).toBe('221'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })

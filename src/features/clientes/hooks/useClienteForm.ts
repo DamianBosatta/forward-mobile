@@ -243,8 +243,6 @@ export function useClienteForm(id: string | undefined, alGuardar: (id: string, d
     errorDeCarga: editando && !cargado && errorDeCarga ? mensajeDelServidor(errorDeCarga, 'No se pudo cargar el cliente.') : null,
     reintentar: () => { void refetch() },
     guardando: crear.isPending || actualizar.isPending,
-    /** El guardado está en pausa: sale solo cuando vuelva la señal. */
-    enPausa: actualizar.isPaused,
     /** Al editar, sin señal y sin el detalle: no hay nada que mostrar. */
     sinConexion,
     /** El detalle tal como está guardado: de ahí sale qué campos sensibles ya tienen valor (y se bloquean). */

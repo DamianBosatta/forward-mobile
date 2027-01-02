@@ -59,7 +59,7 @@ function ClientesScreen() {
   const carteraEntera = useCartera('', undefined, { ordenarPor: 'Direccion' })
   const porSaldo = useEleccionPorSaldo('socios.porSaldo', carteraEntera.saldoTotal !== undefined)
   const ordenadaPorSaldo = !!porSaldo?.activo
-  const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(busqueda, filtros, ordenadaPorSaldo ? ORDEN_POR_SALDO : { ordenarPor: 'Direccion' })
+  const { clientes, totalCount, saldoTotal, isLoading, sinConexion, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(busqueda, filtros, ordenadaPorSaldo ? ORDEN_POR_SALDO : { ordenarPor: 'Direccion' })
   // Por saldo manda el orden del servidor: los sin dirección no se mandan al final.
   const filas = useMemo(() => (ordenadaPorSaldo ? clientes : enOrdenDeCartera(clientes)), [clientes, ordenadaPorSaldo])
   const sinRed = esFallaDeRed(error)
@@ -170,6 +170,7 @@ function ClientesScreen() {
             cargando={isLoading}
             esqueleto={FILAS_CARGANDO}
             error={error && sinRed ? error : undefined}
+            sinConexion={sinConexion}
             tituloError="No pudimos cargar los clientes"
             onReintentar={() => void refetch()}
             vacio={!error}

@@ -5,6 +5,7 @@ import { Button, FormContainer, MontoProtagonista, Notice, TopBar, formatImporte
 import { AvisoSoloWeb } from '@/core/ui/AvisoSoloWeb'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { esFallaDeRed } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { formatToLocalTime } from '@/core/utils/fecha'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { usePago } from '../api/pagos'
@@ -21,6 +22,7 @@ export function DetalleDePago({ id, onVolver }: { id: string; onVolver: () => vo
   const puedeVer = usePuedeVerPagos()
   const q = usePago(id, puedeVer)
   const p = q.data
+  const sinConexion = useSinConexionSinDatos(q)
   const secundario = { ...typeScale.secundario, color: c.textSecondary }
   // Tarjetas sin sombra; la principal es neutra, con línea fina y el monto en grande (dirección C).
   const tarjeta = { gap: space[2], backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[5] }
@@ -42,7 +44,7 @@ export function DetalleDePago({ id, onVolver }: { id: string; onVolver: () => vo
   if (!puedeVer) cuerpo = <EstadoDePantalla tipo="sinPermiso" titulo="No podés ver los pagos" />
   else if (q.isLoading) cuerpo = <ActivityIndicator style={{ marginTop: space[8] }} color={c.brandInk} />
   else if (!p) {
-    cuerpo = esFallaDeRed(q.error) ? (
+    cuerpo = sinConexion || esFallaDeRed(q.error) ? (
       <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar el pago" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
     ) : (
       <View style={{ padding: space[4], gap: space[2] }}>

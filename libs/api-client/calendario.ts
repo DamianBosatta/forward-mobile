@@ -26,8 +26,8 @@ export function useCalendario(desde: string, hasta: string) {
 const intentoCrearEvento = crearIntento()
 
 /**
- * POST /Calendario/eventos: devuelve el id del evento nuevo. `networkMode: 'always'` es para quien tiene que fallar en
- * el acto sin red (no quedar en pausa hasta que vuelva); sin él, la mutación espera la red como las demás.
+ * POST /Calendario/eventos: devuelve el id del evento nuevo. Sin red falla en el acto, como toda mutación (`crearQueryClient`):
+ * `networkMode` queda para quien lo quiera dejar explícito.
  */
 export function useCrearEvento({ networkMode }: { networkMode?: NetworkMode } = {}) {
   const qc = useQueryClient()

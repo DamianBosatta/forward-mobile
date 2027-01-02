@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-/** Falso cuando la hoja ya se cerró: un guardado que esperaba señal termina después. */
+/** Falso cuando la hoja ya se cerró: un guardado en curso puede terminar después. */
 export function useSigueAbierta() {
   const abierta = useRef(true)
   useEffect(() => {

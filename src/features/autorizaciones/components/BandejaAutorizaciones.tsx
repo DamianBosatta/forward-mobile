@@ -12,6 +12,7 @@ import { formatRelativeTime } from '@/core/utils/fecha'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { filtrosConConteo, motivosDe, pideRazon, tieneMotivo, type ClaveMotivo } from '../lib/motivos'
 import { DecisionSheet, type Decision } from './DecisionSheet'
@@ -130,10 +131,11 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
   const lista = q.data ?? []
   const sinRed = q.isError && esFallaDeRed(q.error)
   const guardado = conservaLoGuardado(q.error, lista.length > 0)
+  const sinConexion = useSinConexionSinDatos(q) && puede
   const visibles = lista.filter((v) => tieneMotivo(v.motivoPendienteAutorizacion, filtro))
   const hero = heroDeBandeja(visibles)
   // Con la bandeja cargada y vacía no hay nada que elegir: el panel derecho no lo pide.
-  const sinVentas = lista.length === 0 && !q.isLoading && !q.isError
+  const sinVentas = lista.length === 0 && !q.isLoading && !q.isError && !sinConexion
   const veTodos = usePuedeElegirDeposito()
   const enOtros = usePendientesEnOtrosDepositos(useDepositoSesionEfectivo(), puede && veTodos && sinVentas && !q.isFetching)
   const secundario = useMemo(() => [typeScale.secundario, { color: c.textSecondary }], [c.textSecondary])
@@ -204,7 +206,7 @@ export function BandejaAutorizaciones({ detalle, rutaDetalle }: Props) {
       onRefresh={() => { setAviso(null); void q.refetch() }}
       ListEmptyComponent={
         q.isLoading ? <Esqueletos bloques={BANDEJA_CARGANDO} />
-          : q.isError && sinRed && lista.length === 0 ? <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar las autorizaciones" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
+          : sinConexion || (q.isError && sinRed && lista.length === 0) ? <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar las autorizaciones" accion={{ label: 'Reintentar', onPress: () => void q.refetch() }} />
           : q.isError && !sinRed && !guardado ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar la bandeja. Deslizá hacia abajo para reintentar.')}</Notice>
           : (
             <View style={{ gap: space[3] }}>

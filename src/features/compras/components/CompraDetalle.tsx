@@ -18,6 +18,7 @@ import { hoyTexto } from '@/core/utils/fecha'
 import { pesoSemibold } from '@/core/ui/fw/tipografia'
 import { useResponsive } from '@/libs/useResponsive'
 import { mostrarNumero } from '@/core/utils/numero'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { ddmmaaaa } from '@/core/utils/fecha'
 import { diaDeCompraTexto, fechaHoraTexto, franjaTexto } from '@/features/compras/lib/fecha'
@@ -99,7 +100,7 @@ export function CompraDetalle({ id, onVolver, aviso: avisoInicial }: { id: strin
         <TopBar title="Compra" leading={{ kind: 'atras', onPress: volver }} />
         <View style={{ padding: space[4], gap: space[3] }}>
           {aviso ? <Notice tone={aviso.tono}>{aviso.texto}</Notice> : null}
-          {q.isError ? <Notice tone="peligro">{mensajeDelServidor(q.error, 'No se pudo cargar la compra.')}</Notice> : <ActivityIndicator color={c.brand} />}
+          {q.isError || q.fetchStatus === 'paused' ? <Notice tone="peligro">{mensajeDeConsulta(q, 'No se pudo cargar la compra.')}</Notice> : <ActivityIndicator color={c.brand} />}
         </View>
       </View>
     )

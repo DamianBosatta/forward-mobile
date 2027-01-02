@@ -59,7 +59,7 @@ function CuentasCorrientesScreen() {
   const resumenDeudas = useDeudasResumen(puedeVerDeudas)
   // "Me deben" lista solo los clientes activos con deuda (el servidor filtra antes de paginar). Al cargar un
   // cheque se elige de toda la cartera: un cliente sin deuda también puede dejar un cheque a cuenta.
-  const { clientes, totalCount, saldoTotal, isLoading, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(
+  const { clientes, totalCount, saldoTotal, isLoading, sinConexion, isRefetching, error, dataUpdatedAt, refetch, cargarMas } = useCartera(
     busqueda,
     { conDeudaVencida: soloVencidas, conDeuda: !cargandoCheque },
   )
@@ -118,6 +118,7 @@ function CuentasCorrientesScreen() {
             cargando={isLoading}
             esqueleto={FILAS_CARGANDO}
             error={error}
+            sinConexion={sinConexion}
             tituloError="No pudimos cargar los clientes"
             textoError={mensajeDelServidor(error, 'No se pudo cargar la cartera.')}
             onReintentar={() => void refetch()}

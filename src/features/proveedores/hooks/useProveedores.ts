@@ -5,6 +5,7 @@ import { useInfiniteSocios, type SociosParams } from '@/libs/api-client/socios'
 import { comprasKeys } from '@/libs/api-client/compras'
 import type { CompraDtoList, PagedResult, SocioListDto } from '@/libs/api-client/types'
 import { useValorDiferido } from '@/features/clientes/hooks/useCartera'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 
 /**
  * Proveedores activos, paginados y buscados EN EL SERVIDOR (nombre o CUIT): el mismo endpoint de
@@ -19,12 +20,17 @@ export function useProveedores(busqueda: string, opciones?: Pick<SociosParams, '
   const ultima = pages?.[pages.length - 1]
   // Lo que se les debe a todos: el servidor lo manda en la primera página y solo a quien puede verlo.
   const saldo = pages?.[0]?.saldoTotal
+  const aFavor = pages?.[0]?.saldoAFavorTotal
+
+  const sinConexion = useSinConexionSinDatos(query)
 
   return {
     proveedores,
     totalCount: typeof ultima?.totalCount === 'number' ? ultima.totalCount : undefined,
     saldoTotal: typeof saldo === 'number' ? saldo : undefined,
+    saldoAFavorTotal: typeof aFavor === 'number' ? aFavor : undefined,
     isLoading: query.isLoading,
+    sinConexion,
     isRefetching: query.isRefetching,
     error: query.error,
     dataUpdatedAt: query.dataUpdatedAt,
