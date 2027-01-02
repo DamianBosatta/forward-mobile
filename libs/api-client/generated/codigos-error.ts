@@ -20,6 +20,7 @@ export const CATALOGO_DE_ERRORES = {
   AumentoSuperaElTopeDeDescuento: { status: 400, mensaje: "No se pueden sumar unidades: el descuento del pedido supera el tope de descuento del vendedor." },
   BonificacionNoSeAnula: { status: 409, mensaje: "La bonificación no se puede anular." },
   BonificacionNoSeVincula: { status: 409, mensaje: "La nota de crédito por descuento no se puede atar a su bonificación." },
+  BorradorYaConvertido: { status: 409, mensaje: "Este borrador ya se convirtió en una venta. Buscala en Ventas antes de cargarla de nuevo." },
   CajaCerrada: { status: 409, mensaje: "La caja está cerrada." },
   CajaDepositoInactivo: { status: 409, mensaje: "El depósito está desactivado: no se puede abrir una caja ahí hasta que se vuelva a activar." },
   CajaMotivoDiferenciaRequerido: { status: 400, mensaje: "El efectivo contado no coincide con el esperado: escribí el motivo para cerrar la caja igual." },
