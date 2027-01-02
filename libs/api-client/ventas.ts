@@ -334,8 +334,13 @@ const intentoAnularVenta = crearIntento()
 /**
  * Borrador con autoguardado (el de la web): sin líneas; el vendedor sale del token. `tipoOperacion`
  * (forward-system #883) dice qué se arma: un servidor viejo lo ignora y el borrador nace Presupuesto.
+ *
+ * Única excepción a "sin red, falla en el acto" (`core/query/queryClient`): nadie la tocó, sale sola al elegir el cliente.
+ * Sin señal espera y el borrador nace al volver. Si la app se cierra antes no se pierde nada: el carrito ya está en el
+ * teléfono (`guardarCarritoSinBorrador`).
  */
 export const useIniciarBorradorVenta = () => useMutation({
+  networkMode: 'online',
   mutationFn: (data: { clienteId: string; depositoId: string; tipoOperacion?: 'Pedido' | 'Presupuesto' }) =>
     conClave(intentoBorradorVenta, data, (cuerpo) => api.post<VentaActionResponseDto>('/api/v1/Ventas/borradores', cuerpo)),
 })

@@ -268,6 +268,29 @@ describe('Consola del chofer sin señal', () => {
     expect(cola[0].clave).toBe((llamadasA(ENTREGAR)[0][1] as { claveIdempotencia: string }).claveIdempotencia)
   })
 
+  it.each([502, 503, 504])('S11: a %i (the API is down) queues the delivery with the same stop key, like a timeout', async (estado) => {
+    mockPost.mockRejectedValueOnce(new ApiError(estado, 'El servidor no está disponible.'))
+    await pintar(HOJA, false)
+    await abrirEntrega()
+    await alResumen('Abel', false)
+    await confirmarEntrega()
+    await screen.findByLabelText('Entrega lista')
+    const cola = reportes()
+    expect(cola).toHaveLength(1)
+    expect(cola[0].clave).toBe((llamadasA(ENTREGAR)[0][1] as { claveIdempotencia: string }).claveIdempotencia)
+  })
+
+  it.each([502, 503, 504])('S11: a %i on "No pude entregar" queues the report too', async (estado) => {
+    await pintar(HOJA, false)
+    await userEvent.press(await screen.findByLabelText('¡Llegué!'))
+    await userEvent.press(await screen.findByLabelText('No pude entregar'))
+    await userEvent.press(screen.getByLabelText('Cerrado o sin nadie'))
+    mockPost.mockRejectedValue(new ApiError(estado, 'El servidor no está disponible.'))
+    await userEvent.press(screen.getByLabelText('Avisar a Ventas'))
+    expect(await screen.findByText(/Guardado sin señal/)).toBeTruthy()
+    expect(reportes()).toEqual([expect.objectContaining({ tipo: 'noEntrega', paradaId: 'p1' })])
+  })
+
   it('no se puede finalizar el viaje mientras queden acciones sin mandar', async () => {
     await pintar({ ...HOJA, detalles: [HOJA.detalles[0]] }, false)
     await abrirEntrega()

@@ -104,13 +104,6 @@ describe('cobro de una parada de solo cobro sin señal', () => {
     expect(mockPost).toHaveBeenCalledTimes(1)
     expect(leerCola(USUARIO)[0].estado).toEqual({ tipo: 'esperando', intentos: 1, fallosDelTope: 1 })
   })
-
-  it('sigue valiendo: una entrega con 409 ya registrada se da por enviada', async () => {
-    mockPost.mockRejectedValue(rechazo(409, 'La parada ya fue reportada.', 'ParadaYaReportada'))
-    encolarAccion(USUARIO, entrega(), 1000)
-    await enviarPendientesConsola(USUARIO)
-    expect(leerCola(USUARIO)).toEqual([])
-  })
 })
 
 describe('a queued report whose key the server already holds with another body (RED-08)', () => {

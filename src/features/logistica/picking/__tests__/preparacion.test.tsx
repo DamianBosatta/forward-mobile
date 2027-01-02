@@ -1,6 +1,6 @@
 import React from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, userEvent, within } from '@testing-library/react-native'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, userEvent, within } from '@testing-library/react-native'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { themeColors, useThemeStore } from '@/libs/theme'
 import { estilo } from '@/core/ui/fw/__testing__/tema'
@@ -358,6 +358,17 @@ describe.each(['light', 'dark'] as const)('Preparación de pedidos (%s)', (esque
     mockAncho.mockReturnValue(390)
     pintar()
     expect(screen.queryAllByTestId('esqueleto-columna')).toHaveLength(0)
+  })
+
+  it('S11: sin red y sin nada guardado dice que no hay señal, no un tablero en blanco', () => {
+    onlineManager.setOnline(false)
+    try {
+      pintar()
+      expect(screen.getByText('No pudimos cargar el tablero')).toBeTruthy()
+      expect(screen.getByText(/^Parece que no hay señal/)).toBeTruthy()
+    } finally {
+      act(() => { onlineManager.setOnline(true) })
+    }
   })
 
   it('cargando, error con Reintentar, sin pedidos con Ver todo y Limpiar filtros, y columna vacía', async () => {

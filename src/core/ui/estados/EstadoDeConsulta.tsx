@@ -2,6 +2,7 @@ import React, { type ReactNode } from 'react'
 import { View } from 'react-native'
 import { esFallaDeRed, esTiempoAgotado } from '@/core/api/errores'
 import { useSenalDebil } from '@/core/network/senalDebil'
+import { useEnLinea } from '@/core/network/sinConexion'
 import { space } from '@/libs/theme'
 import { Esqueletos } from './Esqueletos'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
@@ -28,12 +29,14 @@ interface ErrorProps {
 
 /**
  * Falla de una consulta: "sin conexión" si el pedido no llegó, "error" si llegó y falló; en ambos, Reintentar.
+ * Sin red y sin error, la consulta quedó en pausa: también es "sin conexión", aunque la pantalla no lo diga.
  * Un pedido cortado por tiempo cuenta como "no llegó" solo con señal débil: con buena señal, el lento es el servidor.
  */
 export function ErrorDeConsulta({ error, titulo, guardadoA, onReintentar, texto, sinConexion }: ErrorProps) {
   const accion = onReintentar ? { label: 'Reintentar', onPress: onReintentar } : undefined
   const senalDebil = useSenalDebil()
-  const sinRed = sinConexion || esFallaDeRed(error) || (senalDebil && esTiempoAgotado(error))
+  const enLinea = useEnLinea()
+  const sinRed = sinConexion || (!error && !enLinea) || esFallaDeRed(error) || (senalDebil && esTiempoAgotado(error))
   return <EstadoDePantalla tipo={sinRed ? 'sinConexion' : 'error'} titulo={titulo} texto={sinRed ? undefined : texto} guardadoA={guardadoA} accion={accion} />
 }
 

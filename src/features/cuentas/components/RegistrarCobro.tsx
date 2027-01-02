@@ -8,6 +8,7 @@ import { leerNumero, mostrarNumero } from '@/core/utils/numero'
 import { AvisoPagadoAlChofer, Button, Field, FormContainer, Notice, PieFijo, Progress, TopBar, TotalsRow, formatImporte, formatPorcentaje } from '@/core/ui/fw'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import { direccionDeEntrega, nombreDelCliente } from '@/core/utils/cliente'
 import { useEstadoCuentaSocio } from '../api/queries'
 import { useCuentasDeDestino, useMediosDeCobro } from '../api/cobros'
@@ -114,7 +115,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
   const cheque = (campo: keyof FormCobro['cheque']) => (v: string) => setF(p => ({ ...p, cheque: { ...p.cheque, [campo]: v } }))
 
   if (!cliente && socio.isLoading) return <View style={{ padding: space[4] }}><Esqueletos bloques={esqueletoDeFilas(3, 96)} /></View>
-  if (!cliente) return <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir el cliente.')}</Notice>
+  if (!cliente) return <Notice tone="peligro">{mensajeDeConsulta(socio, 'No se pudo abrir el cliente.')}</Notice>
   const medio = medios.data?.find(m => m.id === f.medioPagoId)
   const monto = leerNumero(f.monto)
   // Solo informativo: lo que se manda al servidor es el monto cargado, no el neto.
@@ -228,7 +229,7 @@ export function RegistrarCobro({ socioId, onVolver, conBarra = false, medioInici
           }}
         />
         {conCaja ? <CajaDelCobroInline caja={cajaDelCobro} /> : null}
-        {medios.error ? <Notice tone="peligro">{mensajeDelServidor(medios.error, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
+        {medios.error || (!medios.data && medios.fetchStatus === 'paused') ? <Notice tone="peligro">{mensajeDeConsulta(medios, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
         {condiciones ? (
           <View
             accessible

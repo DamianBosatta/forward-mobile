@@ -3,7 +3,7 @@ import { ActivityIndicator, Text } from 'react-native'
 import { typeScale, useColors } from '@/libs/theme'
 import { Button, Notice } from '@/core/ui/fw'
 import { AvisoSoloWeb } from '@/core/ui/AvisoSoloWeb'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
+import { mensajeDeConsulta } from '@/core/api/errores'
 import type { CajaDelCobro } from '../api/cobros'
 
 /**
@@ -13,10 +13,10 @@ import type { CajaDelCobro } from '../api/cobros'
 export function CajaDelCobroInline({ caja: { nombre, caja } }: { caja: CajaDelCobro }) {
   const c = useColors()
   if (caja.isLoading) return <ActivityIndicator color={c.brandInk} />
-  if (caja.error) {
+  if (caja.error || (!caja.data && caja.fetchStatus === 'paused')) {
     return (
       <>
-        <Notice tone="peligro">{mensajeDelServidor(caja.error, 'No se pudo saber si la caja está abierta.')}</Notice>
+        <Notice tone="peligro">{mensajeDeConsulta(caja, 'No se pudo saber si la caja está abierta.')}</Notice>
         <Button label="Reintentar" variant="secundario" onPress={() => { void caja.refetch() }} />
       </>
     )

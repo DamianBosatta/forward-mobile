@@ -17,7 +17,7 @@ const TOCABLE = 48
  * para toda la app: sin señal y fuera de las pantallas con aviso propio. Fuera de él, nunca.
  */
 export const AvisoSinConexionContext = createContext(false)
-/** Cuántas acciones pausadas por falta de señal esperan para enviarse (RED-02). Lo decide OfflineBanner. */
+/** Cuántas acciones guardadas en el disco del teléfono esperan señal para enviarse (RED-02, S10). Lo decide OfflineBanner. */
 export const AccionesEnEsperaContext = createContext(0)
 /** Con señal débil, qué hace Reintentar; sin ella (o sin red), null. Lo decide OfflineBanner. */
 export const AvisoSenalDebilContext = createContext<(() => void) | null>(null)
@@ -266,7 +266,7 @@ function InsigniaDeAviso({ valor }: { valor: number }) {
   )
 }
 
-/** Frase del aviso de acciones pausadas sin señal: cuántas son y que se mandan solas al volver. */
+/** Frase del aviso de acciones guardadas en el teléfono sin señal: cuántas son y que se mandan solas al volver. */
 export function textoAccionesEnEspera(n: number): string {
   return n === 1
     ? '1 acción espera señal. Se envía sola cuando vuelva la conexión.'

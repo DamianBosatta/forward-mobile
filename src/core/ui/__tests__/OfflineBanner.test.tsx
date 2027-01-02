@@ -1,7 +1,9 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
-import { act, render, screen, waitFor } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import { MutationObserver, QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { registrarColaEnDisco } from '@/core/offline/colasEnDisco'
 import { OfflineBanner } from '../OfflineBanner'
 import { TopBar } from '../fw'
 
@@ -120,52 +122,79 @@ describe('OfflineBanner debajo de la barra (propuesta de Inicio, frame 10)', () 
   })
 })
 
-describe('OfflineBanner: acciones pausadas sin señal (RED-02)', () => {
+describe('OfflineBanner: acciones que esperan señal guardadas en el teléfono (S10)', () => {
   const TEXTO_ESPERA = /esperan? señal/
-  const pausar = (n: number) => {
-    onlineManager.setOnline(false)
-    for (let i = 0; i < n; i++) void new MutationObserver(qc, { mutationFn: async () => 'ok' }).mutate()
+  /** Una cola de mentira, con la forma que registran las de verdad. */
+  const crearCola = (nombre: string, rutaConAvisoPropio?: string) => {
+    let cuantas: Record<string, number> = {}
+    const oyentes = new Set<() => void>()
+    registrarColaEnDisco({
+      nombre, rutaConAvisoPropio,
+      suscribir: (o) => { oyentes.add(o); return () => { oyentes.delete(o) } },
+      contar: (usuarioId) => ({ salenSolas: cuantas[usuarioId] ?? 0, paraRevisar: 7 }),
+    })
+    return (n: number, usuarioId = 'u1') => { cuantas = { ...cuantas, [usuarioId]: n }; oyentes.forEach((o) => o()) }
   }
-  beforeEach(() => { qc = new QueryClient(); mockConectado = false; mockRuta = '/inventario/stock'; onlineManager.setOnline(true) })
+  let ventas: ReturnType<typeof crearCola>
+  let consola: ReturnType<typeof crearCola>
+  beforeEach(() => {
+    qc = new QueryClient(); mockConectado = false; mockRuta = '/inventario/stock'
+    useAuthStore.setState({ user: { id: 'u1' } } as never)
+    ventas = crearCola('ventas'); consola = crearCola('consola', '/logistica/consola')
+  })
   afterEach(() => { onlineManager.setOnline(true) })
 
-  it('sin acciones en espera no se muestra el aviso', () => {
+  it('sin nada guardado no se muestra el aviso', () => {
     pintar()
     expect(screen.queryByTestId('aviso-acciones-en-espera')).toBeNull()
   })
 
-  it('con 3 acciones pausadas dice cuántas esperan señal y que se mandan solas al volver', async () => {
+  it('no cuenta lo que no está en el disco: una mutación en pausa en memoria se pierde al cerrar la app', async () => {
+    onlineManager.setOnline(false)
     pintar()
-    await act(async () => { pausar(3) })
-    expect(await screen.findByText('3 acciones esperan señal. Se envían solas cuando vuelva la conexión.')).toBeTruthy()
+    await act(async () => { void new MutationObserver(qc, { mutationFn: async () => 'ok' }).mutate() })
+    expect(qc.getMutationCache().getAll()[0].state.isPaused).toBe(true)
+    expect(screen.queryByText(TEXTO_ESPERA)).toBeNull()
   })
 
-  it('con una sola lo dice en singular', async () => {
+  it('suma lo que espera en cada cola del usuario, sin lo que quedó para revisar ni lo de otro usuario del mismo teléfono', () => {
     pintar()
-    await act(async () => { pausar(1) })
-    expect(await screen.findByText('1 acción espera señal. Se envía sola cuando vuelva la conexión.')).toBeTruthy()
+    act(() => { ventas(1); consola(2); consola(5, 'otro') })
+    expect(screen.getByText('3 acciones esperan señal. Se envían solas cuando vuelva la conexión.')).toBeTruthy()
   })
 
-  it('es un aviso accesible: región viva educada', async () => {
+  it('con una sola lo dice en singular y es una región viva educada', () => {
     pintar()
-    await act(async () => { pausar(2) })
-    expect((await screen.findByTestId('aviso-acciones-en-espera')).props.accessibilityLiveRegion).toBe('polite')
+    act(() => { ventas(1) })
+    expect(screen.getByText('1 acción espera señal. Se envía sola cuando vuelva la conexión.')).toBeTruthy()
+    expect(screen.getByTestId('aviso-acciones-en-espera').props.accessibilityLiveRegion).toBe('polite')
   })
 
-  it('se muestra también donde el aviso de modo lectura se oculta (venta nueva)', async () => {
+  it('se muestra también donde el aviso de modo lectura se oculta (venta nueva)', () => {
     mockRuta = '/ventas/nueva'
     pintar()
-    await act(async () => { pausar(2) })
-    expect(await screen.findByText(TEXTO_ESPERA)).toBeTruthy()
+    act(() => { ventas(2) })
+    expect(screen.getByText(TEXTO_ESPERA)).toBeTruthy()
     expect(screen.queryByText(TEXTO)).toBeNull()
   })
 
-  it('desaparece cuando vuelve la señal y se envían', async () => {
-    mockConectado = true
+  it('en la consola del chofer no repite lo que ya dice su propia píldora', () => {
+    mockRuta = '/logistica/consola'
     pintar()
-    await act(async () => { pausar(2) })
-    expect(await screen.findByText(TEXTO_ESPERA)).toBeTruthy()
-    await act(async () => { onlineManager.setOnline(true); await qc.resumePausedMutations() })
-    await waitFor(() => expect(screen.queryByText(TEXTO_ESPERA)).toBeNull())
+    act(() => { consola(2) })
+    expect(screen.queryByText(TEXTO_ESPERA)).toBeNull()
+  })
+
+  it('con señal no dice que espera señal, y desaparece cuando sale todo', () => {
+    mockConectado = true
+    const { unmount } = pintar()
+    act(() => { ventas(2) })
+    expect(screen.queryByText(TEXTO_ESPERA)).toBeNull()
+    unmount()
+    mockConectado = false
+    pintar()
+    expect(screen.getByText(TEXTO_ESPERA)).toBeTruthy()
+    act(() => { ventas(0) })
+    expect(screen.queryByText(TEXTO_ESPERA)).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { Banknote, FileText, HandCoins } from 'lucide-react-native'
 import { importe, radii, space, typeScale, useColors } from '@/libs/theme'
 import { FiltroChip } from '@/core/ui/fw/FiltroChip'
-import { conservaLoGuardado, guardadoMasViejo } from '@/core/api/errores'
+import { conservaLoGuardado, guardadoMasViejo, mensajeDeConsulta } from '@/core/api/errores'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { AvisoPagadoAlChofer, Button, FormContainer, Notice, Segmented, TopBar, TotalsRow, formatImporte, useInsetInferior } from '@/core/ui/fw'
 import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/MotivoDeshabilitado'
@@ -168,7 +168,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       <View style={{ flex: 1 }}>
         {barraSimple}
         <View style={{ padding: space[4] }}>
-          <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir la cuenta.')}</Notice>
+          <Notice tone="peligro">{mensajeDeConsulta(socio, 'No se pudo abrir la cuenta.')}</Notice>
         </View>
       </View>
     )
@@ -219,7 +219,7 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
       {verCuenta ? (
         <>
           {estado.isLoading ? <Esqueletos bloques={[{ alto: 180, radio: radii.hoja, testID: 'esqueleto-hero' }]} /> : null}
-          {estado.error && !conservaLoGuardado(estado.error, !!e) ? <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice> : null}
+          {(estado.error && !conservaLoGuardado(estado.error, !!e)) || (!e && estado.fetchStatus === 'paused') ? <Notice tone="peligro">{mensajeDeConsulta(estado, 'No se pudo cargar la cuenta.')}</Notice> : null}
           {e && esProveedor ? (
             <>
               <HeroSaldo {...heroDeProveedor({ saldoAmount: e.saldoActual, saldoTstAmount: e.saldoTst, saldoNormalAmount: e.saldoNormal })} vencido={null} tope={null} disponible={null} />
@@ -276,8 +276,8 @@ export function CuentaCorrienteCliente({ socioId, onRegistrarCobro, conBarra = f
           </View>
           {/* TODO API: "Saldo al 01/10" inicial. */}
           {movs.cargando ? <Esqueletos bloques={FILAS_CARGANDO} /> : null}
-          {movs.error && movs.guardadoA == null ? <Notice tone="peligro">{mensajeDelServidor(movs.error, 'No se pudieron cargar los movimientos.')}</Notice> : null}
-          {!movs.cargando && (!movs.error || movs.guardadoA != null) && movs.movimientos.length === 0 ? (
+          {(movs.error && movs.guardadoA == null) || movs.enPausa ? <Notice tone="peligro">{mensajeDeConsulta({ error: movs.error, fetchStatus: movs.enPausa ? 'paused' : undefined }, 'No se pudieron cargar los movimientos.')}</Notice> : null}
+          {!movs.cargando && !movs.enPausa && (!movs.error || movs.guardadoA != null) && movs.movimientos.length === 0 ? (
             <Tarjeta>
               <Text style={{ ...typeScale.secundario, color: c.textSecondary }}>{periodo ? 'No hay movimientos en este período.' : 'No hay movimientos en esta cuenta.'}</Text>
             </Tarjeta>

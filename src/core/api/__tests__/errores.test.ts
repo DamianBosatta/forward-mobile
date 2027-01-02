@@ -1,6 +1,6 @@
 import { ApiError, leerError } from '@/core/api/client'
 import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
-import { conservaLoGuardado, esError, esFallaDeRed, guardadoMasViejo, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
+import { conservaLoGuardado, esError, esFallaDeRed, esSinRespuesta, guardadoMasViejo, mensajeDeError, totalCambiadoDe } from '@/core/api/errores'
 
 jest.mock('@/core/query/persistConfig', () => ({ mmkvPersister: { removeClient: jest.fn() } }))
 
@@ -115,6 +115,18 @@ describe('totalCambiadoDe: el 409 TotalCambiado de POST /Ventas', () => {
   })
 })
 
+describe('esSinRespuesta: qué se guarda en el teléfono y se vuelve a mandar', () => {
+  it.each([502, 503, 504])('S11: %s es el servidor que no está (corte o despliegue): igual que no tener respuesta', (status) => {
+    expect(esSinRespuesta(new ApiError(status, 'x'))).toBe(true)
+    // El texto no culpa a la red del teléfono.
+    expect(mensajeDeError(leerError(null, status))).not.toMatch(/Sin conexión|inesperado/)
+  })
+
+  it.each([400, 401, 403, 404, 408, 409, 429, 500, 501])('%s lo contestó el servidor: no es falta de respuesta', (status) => {
+    expect(esSinRespuesta(new ApiError(status, 'x'))).toBe(false)
+  })
+})
+
 describe('conservaLoGuardado', () => {
   const vencido = Object.assign(new Error('Aborted'), { name: 'AbortError' })
   const sinRed = new TypeError('Network request failed')
@@ -124,6 +136,7 @@ describe('conservaLoGuardado', () => {
     ['el servidor no autoriza', new ApiError(403, 'no'), false],
     ['el servidor no lo encuentra', new ApiError(404, 'no'), false],
     ['el servidor falló', new ApiError(500, 'no'), false],
+    ['el servidor no está (502)', new ApiError(502, 'no'), true],
     ['sin error', null, false],
   ])('%s: con datos → %s', (_, error, conDatos) => {
     expect(conservaLoGuardado(error, true)).toBe(conDatos)

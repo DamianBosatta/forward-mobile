@@ -130,7 +130,7 @@ describe('remito photo queued for upload (MR-05)', () => {
     expect(await existeFotoPendiente(foto)).toBe(true)
   })
 
-  it('"already recorded" counts as sent and the photo leaves the phone', async () => {
+  it('S9: a stop somebody else already reported stays for review with its photo, until the driver discards it', async () => {
     const foto = await entregaConFotoEnCola()
     mockPost.mockImplementation(async (url: string) => {
       if (url === SUBIR) return { url: URL_SUBIDA }
@@ -139,8 +139,8 @@ describe('remito photo queued for upload (MR-05)', () => {
 
     expect(await enviarPendientesConsola(USUARIO)).toBe('completa')
 
-    expect(leerCola(USUARIO)).toEqual([])
-    expect(await existeFotoPendiente(foto)).toBe(false)
+    expect(leerCola(USUARIO)[0].estado.tipo).toBe('revisar')
+    expect(await existeFotoPendiente(foto)).toBe(true)
   })
 
   it('Descartar a delivery left for review removes its photo from the phone', async () => {

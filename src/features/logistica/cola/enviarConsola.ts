@@ -184,6 +184,10 @@ async function conFotoSubida(usuarioId: string, deps: Dependencias, a: AccionEnC
   return { ...a, cuerpo: { ...a.cuerpo, evidenciaUrl: url } }
 }
 
+/** S9: lo que dice una entrega (o un "No pude entregar") guardada sin señal cuando la parada ya tenía otro resultado. */
+export const PARADA_CON_OTRO_RESULTADO =
+  'Esta parada ya tenía un resultado cargado y lo que guardaste en el teléfono no se mandó. Mirá en el viaje cómo quedó: si falta algo, avisale a la oficina. Después tocá Descartar.'
+
 /** Manda una acción y guarda cómo quedó. `false`: se cortó (sigue esperando) y la ronda termina. */
 async function despachar(usuarioId: string, deps: Dependencias, pendiente: AccionEnCola): Promise<boolean> {
   const a = await conFotoSubida(usuarioId, deps, pendiente)
@@ -193,14 +197,9 @@ async function despachar(usuarioId: string, deps: Dependencias, pendiente: Accio
     respuesta = await mandar(a)
   } catch (e) {
     if (esTransitoria(e)) return fallaTransitoria(usuarioId, deps, a, e)
-    // Ya estaba registrada (un intento anterior llegó, quizás sin que se viera la respuesta): cuenta como enviada.
-    // Un aviso con clave que el servidor ya tiene con otro cuerpo no es "enviado": se muestra para revisar.
-    // Una parada de solo cobro nunca se da por enviada por un 409: el cobro no se pierde, queda para revisar.
-    const esDeCobro = a.tipo === 'cobroParada' || a.tipo === 'noCobroParada'
-    const otroCuerpo = esDeCobro || a.tipo === 'noEntrega' && (e as { codigo?: string }).codigo === 'ClaveIdempotenciaConOtroCuerpo'
     // Un "Volver más tarde" rechazado (la parada ya se reportó, el viaje ya no está en curso, el servidor todavía no
     // tiene la ruta) ya no le sirve a nadie: se descarta sin molestar al chofer y se vuelve a pedir la hoja.
-    if (!resuelveParada(a) || (!otroCuerpo && clasificarFalloEntrega(e).tipo === 'yaRegistrada')) {
+    if (!resuelveParada(a)) {
       quitarDeCola(usuarioId, a.clave)
       deps.alEnviar?.(a.hojaDeRutaId)
       return true
@@ -211,7 +210,11 @@ async function despachar(usuarioId: string, deps: Dependencias, pendiente: Accio
     const codigo = (e as { codigo?: string } | null)?.codigo
     const uso = usoDeAccion(a)
     if (uso && (codigo === 'ClaveIdempotenciaConOtroCuerpo' || codigo === 'Duplicado')) olvidarClaveDeParada(usuarioId, uso, a.clave)
-    return paraRevisar(usuarioId, deps, a, mensajeDelServidor(e, 'El servidor rechazó el reporte.'))
+    // S9: un 409 nunca cuenta como enviada. Una repetición de verdad (misma clave, mismo cuerpo) el servidor la contesta
+    // con éxito: acá la parada la resolvió otro reporte y lo que cargó el chofer no está. Queda para revisar, nunca se borra.
+    const conOtroResultado = (a.tipo === 'entrega' || a.tipo === 'noEntrega') && clasificarFalloEntrega(e).tipo === 'yaRegistrada'
+    if (conOtroResultado) deps.alEnviar?.(a.hojaDeRutaId)
+    return paraRevisar(usuarioId, deps, a, conOtroResultado ? PARADA_CON_OTRO_RESULTADO : mensajeDelServidor(e, 'El servidor rechazó el reporte.'))
   }
   guardarLlegadas(a, respuesta)
   quitarDeCola(usuarioId, a.clave)

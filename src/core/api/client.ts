@@ -351,6 +351,7 @@ const SAFE_ERROR_MESSAGES: Record<number, string> = {
   500: 'Error interno del servidor. Intentá más tarde.',
   502: 'El servidor no está disponible.',
   503: 'Servicio temporalmente no disponible.',
+  504: 'El servidor no está disponible.',
 }
 
 function sanitizeErrorMessage(status: number, serverMessage?: string): string {

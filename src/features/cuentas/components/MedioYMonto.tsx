@@ -3,7 +3,6 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { Plus, Trash2 } from 'lucide-react-native'
 import { space, typeScale, useColors } from '@/libs/theme'
 import { Button, Field, FormContainer, Notice, PieFijo, TopBar, formatImporte, formatPorcentaje } from '@/core/ui/fw'
-import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { leerNumero } from '@/core/utils/numero'
 import type { CajaDelCobro, MedioDePago } from '../api/cobros'
 import { subirFotoCheque } from '../api/fotos'
@@ -20,7 +19,8 @@ import { FotoDelCobro } from './FotoDelCobro'
 interface Props {
   medios: MedioDePago[]
   cargandoMedios: boolean
-  errorMedios: unknown
+  /** Por qué no se pudieron cargar los medios, listo para mostrar; `null` si están. */
+  errorMedios: string | null
   borrador: BorradorMedio
   onCambio: (b: BorradorMedio) => void
   /** La primera línea del cobro: la única con datos del cheque (la cuenta y el comprobante van en todas). */
@@ -68,7 +68,7 @@ export function MedioYMonto(p: Props) {
       <ScrollView contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
         <FormContainer style={{ gap: space[4] }}>
           {p.cargandoMedios ? <ActivityIndicator color={c.brandInk} /> : null}
-          {p.errorMedios ? <Notice tone="peligro">{mensajeDelServidor(p.errorMedios, 'No se pudieron cargar los medios de pago.')}</Notice> : null}
+          {p.errorMedios ? <Notice tone="peligro">{p.errorMedios}</Notice> : null}
           <ElegirChip titulo="Medio" tituloVisible opciones={p.medios.filter(m => m.activo && m.id).map(m => ({ id: m.id!, label: m.nombre ?? '' }))} valor={b.medioPagoId} onCambio={elegir} />
           {b.esCheque ? <Notice tone="info">{textosDe(p.contraparte ?? 'cliente').chequeVaSolo}</Notice> : null}
           <Field label="Monto" value={b.monto} onChangeText={v => onCambio({ ...b, monto: v })} keyboardType="decimal-pad" alignRight />

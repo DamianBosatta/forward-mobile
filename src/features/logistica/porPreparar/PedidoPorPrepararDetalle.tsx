@@ -7,6 +7,7 @@ import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { ApiError } from '@/core/api/client'
 import { conservaLoGuardado } from '@/core/api/errores'
+import { useSinConexionSinDatos } from '@/core/network/sinConexion'
 import { Notice, StatusChip, chipForEstado } from '@/core/ui/fw'
 import { useVenta } from '@/libs/api-client'
 import { useAuthStore } from '@/core/auth/store/auth.store'
@@ -45,6 +46,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
   const puedeLeerVenta = useAuthStore((s) => s.canDo('MOD_VENTAS', 'read'))
   const q = useVenta(pedido.id, { activo: puedeLeerVenta })
   const guardado = conservaLoGuardado(q.error, !!q.data)
+  const sinConexionSinDatos = useSinConexionSinDatos(q)
   const chip = chipForEstado('venta', pedido.estado)
   const entrega = parseDateSafe(pedido.fechaEntrega)
   const lineas = q.data?.detalles ?? []
@@ -79,7 +81,7 @@ export function PedidoPorPrepararDetalle({ pedido }: { pedido: VentaPreparacion 
         <Notice tone="info">Solo para ver cómo va. Los productos se ven en la web, y ahí también se prepara y se arma la ruta.</Notice>
       ) : q.isLoading ? (
         <ActivityIndicator color={c.brand} accessibilityLabel="Cargando las líneas" />
-      ) : q.isError && !guardado ? (
+      ) : (q.isError && !guardado) || sinConexionSinDatos ? (
         // A 403 will not succeed on retry: explain it instead (by status, never by the server's text).
         q.error instanceof ApiError && q.error.status === 403 ? (
           <EstadoDePantalla tipo="sinPermiso" titulo="No tenés acceso a las líneas de este pedido" />

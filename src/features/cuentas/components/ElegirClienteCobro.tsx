@@ -9,7 +9,7 @@ import { MOTIVO_SIN_PERMISO_DE_COBRO, MotivoDeshabilitado } from '@/core/ui/fw/M
 import { ErrorDeConsulta, esqueletoDeFilas } from '@/core/ui/estados'
 import { Esqueletos, FILAS_CARGANDO } from '@/core/ui/estados/Esqueletos'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
-import { conservaLoGuardado } from '@/core/api/errores'
+import { conservaLoGuardado, mensajeDeConsulta } from '@/core/api/errores'
 import { useEnLinea } from '@/core/network/sinConexion'
 import { useSocio } from '@/libs/api-client/socios'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
@@ -34,9 +34,9 @@ function SaldoDelCliente({ socioId }: { socioId: string }) {
   const verCuenta = !!socio.data?.puedeVerCuentaCorriente
   const estado = useEstadoCuentaSocio(socioId, verCuenta)
   if (socio.isLoading || (verCuenta && estado.isLoading)) return <Esqueletos bloques={[{ alto: 120 }]} />
-  if (!socio.data) return <Notice tone="peligro">{mensajeDelServidor(socio.error, 'No se pudo abrir el cliente.')}</Notice>
+  if (!socio.data) return <Notice tone="peligro">{mensajeDeConsulta(socio, 'No se pudo abrir el cliente.')}</Notice>
   if (!verCuenta) return <Notice tone="peligro">{SIN_ACCESO_A_LA_CUENTA}</Notice>
-  if (!estado.data) return <Notice tone="peligro">{mensajeDelServidor(estado.error, 'No se pudo cargar la cuenta.')}</Notice>
+  if (!estado.data) return <Notice tone="peligro">{mensajeDeConsulta(estado, 'No se pudo cargar la cuenta.')}</Notice>
   const tope = socio.data.topeCredito
   return (
     <View style={{ gap: space[2], backgroundColor: c.surface, borderRadius: radii.tarjetaGrande, padding: space[4] }}>

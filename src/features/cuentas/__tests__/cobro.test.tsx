@@ -1,5 +1,5 @@
 import React from 'react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { RegistrarCobro, AVISO_IMPUTACION } from '../components/RegistrarCobro'
 import { COBRO_CON_LO_DE_ANTES, COBRO_YA_ESTABA, SIN_CUENTA_CONFIRMADA } from '../components/CobroListo'
@@ -119,6 +119,30 @@ describe('idempotencia del cobro (forward-system: claveIdempotencia)', () => {
     expect(await screen.findByText('Saldo nuevo', {}, ESPERA)).toBeTruthy()
     expect(post).toHaveBeenCalledTimes(2)
     expect(clavesEnviadas()[1]).toBe(clavesEnviadas()[0])
+  })
+
+  it('S10: sin señal falla en el acto con "Sin conexión" y deja el cobro cargado; no sale solo al volver, y el reintento usa la misma clave', async () => {
+    // Con el cliente de la app: la regla es la de sus mutaciones, no la de react-query.
+    render(<QueryClientProvider client={crearQueryClient({ retry: false })}><RegistrarCobro socioId="c1" onVolver={jest.fn()} /></QueryClientProvider>)
+    await cargarMontoYMedio('86.400', 'Transferencia')
+    post.mockRejectedValueOnce(new TypeError('Network request failed'))
+    try {
+      act(() => onlineManager.setOnline(false))
+      await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
+
+      expect(await screen.findByText(/^Sin conexión\. Revisá tu red/, {}, ESPERA)).toBeTruthy()
+      expect(post).toHaveBeenCalledTimes(1)
+      expect(screen.getByLabelText('Monto').props.value).toBe('86.400')
+      expect(screen.getByRole('radio', { name: 'Transferencia' })).toBeChecked()
+    } finally {
+      await act(async () => { onlineManager.setOnline(true) })
+    }
+    expect(post).toHaveBeenCalledTimes(1)
+
+    await userEvent.press(screen.getByRole('button', { name: /^Registrar cobro de/ }))
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2), ESPERA)
+    const [primera, segunda] = clavesEnviadas()
+    expect(segunda).toBe(primera)
   })
 
   it('un reintento tras un rechazo del servidor también reusa la clave (no se grabó nada con ella)', async () => {

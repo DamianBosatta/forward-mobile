@@ -9,6 +9,7 @@ import { PressableFx } from '@/core/ui/fw/PressableFx'
 import { AvisoGuardado } from '@/core/ui/fw/AvisoGuardado'
 import { EstadoDePantalla } from '@/core/ui/fw/EstadoDePantalla'
 import { conservaLoGuardado, esFallaDeRed, guardadoMasViejo } from '@/core/api/errores'
+import { useEnLinea } from '@/core/network/sinConexion'
 import { useResponsive } from '@/libs/useResponsive'
 import { useConteosPreparacion, useTableroPreparacion } from '@/libs/api-client/logistica'
 import { useDepositos } from '@/libs/api-client/depositos'
@@ -111,6 +112,7 @@ function Tablero() {
     depositoId: depositoParaServidor,
   }
   const q = useTableroPreparacion(params, { activa, mantenerAlFiltrar: true })
+  const enLinea = useEnLinea()
   const conteosQ = useConteosPreparacion(params, { activa })
   const conteos = conteosQ.isError && !conservaLoGuardado(conteosQ.error, !!conteosQ.data) ? null : conteosDeColumnas(conteosQ.data)
   const columnas = q.columnas
@@ -128,7 +130,8 @@ function Tablero() {
     )
   }
 
-  const sinRed = q.isError && esFallaDeRed(q.error)
+  // Sin red la consulta queda en pausa, sin error: sin nada guardado es "sin conexión", no un tablero en blanco.
+  const sinRed = q.isError ? esFallaDeRed(q.error) : !enLinea
   const hayDatos = q.hayDatos
   // Los conteos de las pestañas salen de otra consulta: la marca lleva la hora de lo más viejo que se ve.
   const guardadoA = hayDatos ? guardadoMasViejo({ error: q.error, data: hayDatos, dataUpdatedAt: q.dataUpdatedAt }, conteosQ) : undefined
@@ -164,7 +167,7 @@ function Tablero() {
   const abrir = (v: VentaTablero) => setPedido(v)
   let cuerpo: React.ReactNode
   if (q.isLoading) cuerpo = <TableroEsqueleto columnas={isTabletLandscape ? COLUMNAS.length : 1} />
-  else if (q.isError && !hayDatos) {
+  else if ((q.isError || sinRed) && !hayDatos) {
     cuerpo = sinRed
       ? <EstadoDePantalla tipo="sinConexion" titulo="No pudimos cargar el tablero" accion={{ label: 'Reintentar', onPress: () => { void q.refetch(); void conteosQ.refetch() } }} />
       : <ErrorTablero onReintentar={() => { void q.refetch(); void conteosQ.refetch() }} />

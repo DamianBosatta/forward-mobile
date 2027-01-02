@@ -47,6 +47,8 @@ export function useMovimientosDeCliente(socioId: string, cuentas: CuentasDelClie
       movimientos: [...vistos.values()],
       hayMas: !!nuevo.hasNextPage,
       cargando: nuevo.isLoading,
+      /** Sin red y sin nada guardado: no se sabe qué movimientos hay (no es una cuenta vacía). */
+      enPausa: !nuevo.data && nuevo.fetchStatus === 'paused',
       cargandoMas: nuevo.isFetchingNextPage,
       error: falloPaginaSiguiente ? null : nuevo.error ?? null,
       /** Cuándo se guardó lo que se muestra si el último pedido no tuvo respuesta; `undefined` si no es dato guardado. */
@@ -79,6 +81,7 @@ export function useMovimientosDeCliente(socioId: string, cuentas: CuentasDelClie
     movimientos: unirMovimientos(fuentes),
     hayMas: fuentes.some(f => f.hayMas),
     cargando: activas.some(f => f.q.isLoading),
+    enPausa: activas.some(f => !f.q.data && f.q.fetchStatus === 'paused'),
     cargandoMas: activas.some(f => f.q.isFetchingNextPage),
     error: activas.find(f => f.q.error)?.q.error ?? null,
     guardadoA: algunRechazo ? undefined : guardadoMasViejo(...activas.map(f => f.q)),

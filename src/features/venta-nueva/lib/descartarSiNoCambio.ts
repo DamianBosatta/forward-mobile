@@ -56,7 +56,7 @@ export async function descartarSiNoCambio(ventaId: string, { descartar, conocido
       if (srv.version !== version) return
     }
     if (soloVacio && srv.valores.items.length > 0) return
-    // Sin señal el descarte quedaría en pausa y saldría mucho después, sin volver a mirar.
+    // Sin señal el descarte fallaría: se deja para más adelante, y ahí se vuelve a mirar.
     ocupado = !libre() || !onlineManager.isOnline()
     if (!ocupado) await descartar(id)
   }, ventaId)

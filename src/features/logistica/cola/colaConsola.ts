@@ -1,3 +1,4 @@
+import { registrarColaEnDisco } from '@/core/offline/colasEnDisco'
 import { storage } from '@/core/utils/storage'
 import { respaldarLoRoto } from '@/core/storage/respaldarLoRoto'
 import type { components } from '@/libs/api-client/generated/schema'
@@ -136,6 +137,18 @@ export function suscribirCola(oyente: () => void): () => void {
   oyentes.add(oyente)
   return () => { oyentes.delete(oyente) }
 }
+
+/** El aviso general cuenta las que esperan, salvo en la consola: su píldora ya lo dice. */
+registrarColaEnDisco({
+  nombre: 'consola',
+  rutaConAvisoPropio: '/logistica/consola',
+  suscribir: suscribirCola,
+  contar: (usuarioId) => {
+    const acciones = leerCola(usuarioId)
+    const salenSolas = acciones.filter((a) => a.estado.tipo === 'esperando').length
+    return { salenSolas, paraRevisar: acciones.length - salenSolas }
+  },
+})
 
 /**
  * An entrega and its aviso resolve the same stop; a cobro and a "No cobré" resolve the same collection stop. A
