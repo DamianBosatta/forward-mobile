@@ -220,6 +220,11 @@ describe('S2: un borrador que termina de crearse después de que la venta termin
 })
 
 describe('S3: al confirmar con señal el borrador se borra sin demorar la venta', () => {
+  // La que ya había grabado un intento anterior: el borrador no lo cerró este pedido y lo descarta la app. Recién grabada lo cierra
+  // el servidor (`ventaConBorrador.test.tsx`).
+  beforeEach(() => {
+    alta = async () => ({ ventaId: 'v9', version: 1, message: 'La venta ya había sido creada con esta clave de idempotencia (operación repetida).', estado: 2 })
+  })
   const listo = async () => {
     abrir()
     await armar()

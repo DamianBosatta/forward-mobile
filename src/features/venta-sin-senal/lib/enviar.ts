@@ -10,7 +10,8 @@ import type { AltaVenta, AutoguardadoVenta } from '@/features/venta-nueva/lib/pa
 import { numeroDeVenta } from '@/features/venta-nueva/lib/ventaGuardada'
 import { useAuthStore } from '@/core/auth/store/auth.store'
 import { TOLERANCIA_RELOJ_MS } from '@/core/utils/fecha'
-import { cambiarEstado, leerCola, llevaIva, type FaseEnvio, type VentaEnCola } from './cola'
+import { ventaDelConflicto, yaExistia } from '@/features/venta-nueva/lib/ventaExistente'
+import { cambiarEstado, esElBorrador, leerCola, llevaIva, olvidarBorrador, type FaseEnvio, type VentaEnCola } from './cola'
 
 type VistaPreviaLineaDto = components['schemas']['VistaPreviaLineaDto']
 
@@ -37,13 +38,6 @@ const enSesion = (usuarioId: string) => useAuthStore.getState().user?.id === usu
 
 /** Cortó porque cambió el usuario: la venta queda como estaba, sin contar un intento. */
 class SesionCambiada extends Error {}
-
-/** La clave ya grabó una venta (409 con la venta en `data`, forward-system #867): cuenta como enviada. */
-function ventaYaGrabada(e: unknown): VentaActionResponseDto | null {
-  if (!esError(e, 'ClaveIdempotenciaConOtroCuerpo')) return null
-  const v = e.data as Partial<VentaActionResponseDto> | undefined
-  return typeof v?.ventaId === 'string' && v.ventaId ? (v as VentaActionResponseDto) : null
-}
 
 /** ¿Algún precio del servidor no es el que vio el vendedor? Un producto sin precio visto también cuenta. */
 export function cambioElPrecio(precios: Record<string, number>, lineas: VistaPreviaLineaDto[]): boolean {
@@ -156,9 +150,13 @@ class Envio {
     let r: VentaActionResponseDto
     this.exigirSesion()
     // Lo guardado manda: con factura el total se agregó a la venta recién antes de este POST.
-    const { alta } = this.actual() ?? this.venta
+    const { alta, borradorId } = this.actual() ?? this.venta
+    let cerroElBorrador = false
     try {
       r = await api.post<VentaActionResponseDto>('/api/v1/Ventas', alta)
+      // Recién grabada con su borrador: el servidor lo cerró en la misma operación. La de un intento anterior, o la que guardó una
+      // versión anterior de la app sin él, no lo prueba: se descarta después, como siempre.
+      cerroElBorrador = !yaExistia(r) && !!alta.borradorId && esElBorrador(alta.borradorId)(borradorId)
     } catch (e) {
       const cambiado = totalCambiadoDe(e)
       if (cambiado) {
@@ -175,7 +173,16 @@ class Envio {
         await this.crearBorrador(desde, cambiado.total, false)
         return
       }
-      const grabada = ventaYaGrabada(e)
+      if (esError(e, 'BorradorYaConvertido')) {
+        // Ese borrador ya se vendió con otra clave: esta no se graba ni se reintenta. La persona mira aquella y decide si falta algo.
+        cambiarEstado(this.usuarioId, this.venta.clave, {
+          tipo: 'revisar', mensaje: `${mensajeDeError(e, POR_DEFECTO)} Lo que cargaste acá no se mandó.`,
+          ventaId: ventaDelConflicto(e, 'BorradorYaConvertido')?.ventaId ?? null,
+        })
+        return
+      }
+      // La clave ya grabó una venta: cuenta como enviada.
+      const grabada = ventaDelConflicto(e, 'ClaveIdempotenciaConOtroCuerpo')
       if (!grabada) throw e
       r = grabada
     }
@@ -184,6 +191,8 @@ class Envio {
       ? await api.get<VentaDetalleDto>(`/api/v1/Ventas/${r.ventaId}`).catch(() => null)
       : null
     const estado = resolverEstadoVenta(r.estado ?? detalle?.venta?.estado)?.nombre ?? null
+    // Antes de quedar enviada: quien descarta los borradores de las enviadas no llega a verlo.
+    if (cerroElBorrador) olvidarBorrador(this.usuarioId, this.venta.clave)
     cambiarEstado(this.usuarioId, this.venta.clave, {
       tipo: 'enviada', ventaId: r.ventaId, codigo: detalle?.venta ? numeroDeVenta(detalle.venta) : null, estado,
       ...(llevaIva(alta) && typeof alta.totalEsperado === 'number' ? { total: alta.totalEsperado } : {}),

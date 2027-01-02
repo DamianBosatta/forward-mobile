@@ -101,6 +101,20 @@ it('no muestra las ventas de otro usuario', () => {
   expect(montar().toJSON()).toBeNull()
 })
 
+it('tocar una que ya era otra venta abre esa venta; una rechazada no va a ningún lado', () => {
+  const visto = { total: 600, precios: { p1: 100 } }
+  encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto })
+  cambiarEstado('u1', 'mobile-p1', { tipo: 'revisar', mensaje: 'Este borrador ya se convirtió en la venta A00419.', ventaId: 'v9' })
+  encolarVenta('u1', { alta: { ...alta, claveIdempotencia: 'mobile-p2' }, cliente: { razonSocial: 'Kiosco Beto' } as never, visto })
+  cambiarEstado('u1', 'mobile-p2', { tipo: 'revisar', mensaje: 'Sin stock.' })
+  montar()
+  expect(screen.getByText('Este borrador ya se convirtió en la venta A00419.')).toBeTruthy()
+  fireEvent.press(screen.getByText(/Kiosco/))
+  expect(mockPush).not.toHaveBeenCalled()
+  fireEvent.press(screen.getByText(/Almac/))
+  expect(mockPush).toHaveBeenCalledWith('/(tabs)/ventas/v9')
+})
+
 it('tocar una venta ya enviada abre su detalle', () => {
   encolarVenta('u1', { alta, cliente: { razonSocial: 'Almacén Luis' } as never, visto: { total: 600, precios: { p1: 100 } } })
   cambiarEstado('u1', 'mobile-p1', { tipo: 'enviada', ventaId: 'v9', codigo: 'A1', estado: null })

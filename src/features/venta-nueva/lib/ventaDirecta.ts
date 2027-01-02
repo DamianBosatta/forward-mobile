@@ -22,7 +22,8 @@ export const TEXTO_VENTA_DIRECTA = {
   cesionNoPermitida: 'En una venta directa no se puede ceder comisión: la cesión necesita autorización antes de entregar.',
 } as const
 
-export const SIN_SENAL_DIRECTA = 'Necesita conexión: la venta directa no se guarda sin señal y no queda en Pendientes. Revisá tu red y tocá Confirmar de nuevo: no se duplica.'
+/** Sin red o con el servidor caído (502/503/504): en los dos casos no hubo respuesta y no se sabe si se grabó. */
+export const SIN_SENAL_DIRECTA = 'El servidor no respondió: la venta directa no se guarda en el teléfono ni queda en Pendientes. Tocá Confirmar de nuevo: no se duplica.'
 
 const SIN_STOCK = 'No hay stock suficiente para llevarse esto ahora. Sacá los productos sin stock o bajá la cantidad y confirmá de nuevo.'
 const DEBAJO_DEL_MINIMO = 'Hay un precio por debajo del mínimo rentable: en una venta directa no se puede vender así. Revisá los descuentos y confirmá de nuevo.'

@@ -51,11 +51,13 @@ import { useStockVivoVenta } from '../hooks/useStockVivoVenta'
 import { conStockFresco } from '../lib/avisoStockVivo'
 import { useVentaCargada } from '../hooks/useVentaCargada'
 import type { VentaCargada } from '../lib/hidratar'
-import { CLAVE_VENTA_EN_CURSO, olvidarVentaEnCurso, suscribirDescarte, type VentaEnCurso } from '../lib/ventaEnCurso'
+import { tieneClaveDeVenta, ventaDelBorrador } from '../lib/claveDeVenta'
+import { CLAVE_VENTA_EN_CURSO, olvidarVentaEnCurso, pudoVenderse, suscribirDescarte, type VentaEnCurso } from '../lib/ventaEnCurso'
 import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
 
 export { CLAVE_VENTA_EN_CURSO }
 export const RUTA_VENTA_NUEVA = '/(tabs)/ventas/nueva'
+const PUEDE_SER_VENTA = 'Este borrador se cerró y puede que ya sea una venta. Buscala en Ventas antes de cargarla de nuevo.'
 
 export type AbrirVenta =
   /** Un borrador de la pestaña Borradores: sigue autoguardándose como pedido o presupuesto. */
@@ -313,13 +315,16 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
     setDescuentoValido(d.descuentoGeneral)
     cab.hidratar(cabecera, proponerFecha, conFacturaDeLaVenta)
   }
-  // Retomar un borrador que ya no está activo (descartado desde otro lado o por la limpieza de 48 h): no se abre, se olvida
-  // y arranca una venta vacía. Si lo abrió el vendedor, se le dice; si volvía solo, únicamente cuando tenía productos.
+  // Retomar un borrador que ya no está activo (descartado desde otro lado, por la limpieza de 48 h o porque ya es una venta): no se
+  // abre, se olvida y arranca una venta vacía. Si lo abrió el vendedor, se le dice; si volvía solo, únicamente cuando tenía productos.
+  // Si se llegó a confirmar y no se supo cómo terminó, se dice siempre y se lo manda a buscarla. La clave no se suelta: es de ese
+  // borrador, que no se puede volver a confirmar, así que el aviso sigue igual si lo abre otra vez, y vence sola a los 7 días.
   const descartada = abrirEf?.modo === 'retomar' && !abierta ? cargada.inactiva : null
   useEffect(() => {
     if (!descartada || !abrirEf) return
     olvidarVentaEnCurso(abrirEf.ventaId)
-    alSoltar(abrir ? CATALOGO_DE_ERRORES.VentaBorradorDescartado.mensaje
+    const pudoGrabarse = pudoVenderse(abrirEf.ventaId) || tieneClaveDeVenta(ventaDelBorrador(abrirEf.ventaId))
+    alSoltar(pudoGrabarse ? PUEDE_SER_VENTA : abrir ? CATALOGO_DE_ERRORES.VentaBorradorDescartado.mensaje
       : descartada.conProductos ? 'El borrador anterior se descartó. Empezá una venta nueva.' : undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot: `alSoltar` replaces this screen
   }, [descartada])
@@ -458,7 +463,7 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
     </View>
   ) : b.reemplazado ? (
     <View style={{ padding: space[4], paddingBottom: 0 }}>
-      <Notice tone="info">El borrador anterior se descartó. Lo cargado se guardó en uno nuevo.</Notice>
+      <Notice tone="info">El borrador anterior se cerró: se descartó o ya es una venta. Lo cargado se guardó en uno nuevo. Fijate en Ventas antes de confirmarlo.</Notice>
     </View>
   ) : null
 

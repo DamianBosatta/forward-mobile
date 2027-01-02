@@ -20,8 +20,8 @@ const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace }) }))
 jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn(), getItemAsync: jest.fn() }))
 
-const TITULO = 'Sin señal'
-const MENSAJE = 'La venta queda en el teléfono y se manda sola cuando vuelva la señal. La ves en Pendientes.'
+const TITULO = 'Sin respuesta del servidor'
+const MENSAJE = 'La venta queda en el teléfono y se manda sola apenas se pueda. La ves en Pendientes.'
 const borrador = { borrador: null, cerrar: jest.fn(), descartar: jest.fn(), descartarSinEsperar: jest.fn(), paraLaCola: () => ({}), flush: jest.fn() }
 const alGuardar = jest.fn()
 

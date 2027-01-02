@@ -22,6 +22,11 @@ export const ventaDelCarrito = (carritoId: string) => `carrito:${carritoId}`
 
 /** La clave de esa venta; la primera vez se crea y queda guardada antes de devolverla. */
 export const claveDeVenta = (venta: string): string => intento.paraCuerpo(venta)
+/**
+ * Quedó una clave de esa venta en el teléfono: se tocó Confirmar y nunca se supo que haya quedado grabada (ni se descartó).
+ * Solo mira, no la crea.
+ */
+export const tieneClaveDeVenta = (venta: string): boolean => intento.tiene(venta)
 /** La misma venta pasó a llamarse de otra forma (nació su borrador, o nació otro en lugar del descartado). */
 export const moverClaveDeVenta = (de: string, a: string): void => intento.mover(de, a)
 /** La venta quedó grabada o en la cola: su clave no se usa más, se llame como se llame ahora. */

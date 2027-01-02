@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDepositoDeVenta } from './useDepositoDeVenta'
 import { useQueryClient } from '@tanstack/react-query'
 import { guardarBorradorVenta, servidorGuardaElTipo, useDescartarBorradorVenta, useIniciarBorradorVenta, ventasKeys } from '@/libs/api-client/ventas'
+import { ApiError } from '@/core/api/client'
 import { esError } from '@/core/api/errores'
+import { CATALOGO_DE_ERRORES } from '@/libs/api-client/generated/codigos-error'
 import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { useAutoguardado } from './useAutoguardado'
 import type { VentaCargada } from '../lib/hidratar'
@@ -17,7 +19,7 @@ import { claveCanonica } from '../lib/comparar'
 import { descartarConReintento } from '../lib/descartarConReintento'
 import { descartarSiNoCambio, releerBorrador } from '../lib/descartarSiNoCambio'
 import {
-  anotarCreacion, borradorEnUso, descartarAPedido, hayCreacionVigente, olvidarVentaEnCurso, seEstaDescartando, seUsoElBorrador, usarBorrador,
+  anotarCreacion, borradorEnUso, descartarAPedido, hayCreacionVigente, marcarConvertido, olvidarVentaEnCurso, pudoVenderse, seEstaDescartando, seUsoElBorrador, usarBorrador,
 } from '../lib/ventaEnCurso'
 import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
 import { descartarClaveDeVenta, moverClaveDeVenta, ventaDelBorrador, ventaDelCarrito } from '../lib/claveDeVenta'
@@ -174,6 +176,11 @@ export function useBorradorVenta(
         void marcarVieja(qc, ventasKeys.detail(borrador!.id))
         return r.version
       } catch (e) {
+        // Ya es una venta: no es "se cambió desde otro lado" ni nace otro en su lugar. Se dice en cuál terminó.
+        if (e instanceof ApiError && esError(e, 'BorradorYaConvertido')) {
+          marcarConvertido(borrador!.id)
+          throw new ApiError(400, mensajeDelServidor(e, CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje), undefined, 'BorradorYaConvertido', e.data)
+        }
         const nuevo = esError(e, 'VentaBorradorDescartado') ? await reemplazar.current(borrador!.id, v) : null
         if (!nuevo) throw e
         return nuevo.version
@@ -310,10 +317,12 @@ export function useBorradorVenta(
   /**
    * El borrador se descartó con la venta en pantalla: se suelta y nace otro con lo cargado. Se intenta una vez por borrador
    * descartado (al soltarlo ya no es el vigente); si no se puede, la venta sigue como cualquiera que no pudo crear el suyo.
-   * No se reemplaza el que el vendedor está descartando, ni el de una venta que ya se cerró.
+   * No se reemplaza el que el vendedor está descartando, ni el de una venta que ya se cerró. Tampoco el que ya es una venta (o pudo
+   * venderlo la cola): con otro borrador el servidor no sabría que es lo mismo y se grabaría dos veces. Se dice y queda en pantalla.
    */
   reemplazar.current = async (id, contenido = aGuardar) => {
     if (!venta || vigente.current?.id !== id || turno.current !== turnoDelBorrador.current || seEstaDescartando(id)) return null
+    if (pudoVenderse(id)) throw new ApiError(400, CATALOGO_DE_ERRORES.BorradorYaConvertido.mensaje, undefined, 'BorradorYaConvertido')
     olvidarVentaEnCurso(id)
     // Es la misma venta: si un intento quedó sin respuesta, el reintento tiene que ir con la misma clave.
     moverClaveDeVenta(ventaDelBorrador(id), ventaDelCarrito(carritoId.current))
@@ -331,14 +340,15 @@ export function useBorradorVenta(
   const idVigente = () => vigente.current?.id
   /**
    * Suelta el borrador ya y lo borra en el servidor en segundo plano, cuando termina el autoguardado en vuelo. Solo para
-   * cuando la venta ya está grabada (sus productos están en ella): no demora, no falla y no avisa.
+   * cuando la venta ya está grabada (sus productos están en ella): no demora, no falla y no avisa. `yaDescartado`: el que el
+   * servidor ya cerró al grabarla; si es el de ahora, no hay nada que pedirle.
    */
-  const descartarSinEsperar = () => {
+  const descartarSinEsperar = (yaDescartado?: string) => {
     const id = vigente.current?.id
     autoguardado.cerrar()
     const enVuelo = id ? autoguardado.esperarEnVuelo() : null
     soltar()
-    if (id) void enVuelo?.then(() => descartarConReintento(descartarMut.mutateAsync, id))
+    if (id && id.toLowerCase() !== yaDescartado?.toLowerCase()) void enVuelo?.then(() => descartarConReintento(descartarMut.mutateAsync, id))
   }
   /**
    * Se sale sin productos (S5): no queda un borrador en 0, salvo que sea de una venta de la cola. Si el borrador todavía no

@@ -59,9 +59,9 @@ function Bloque({ items }: { items: VentaEnCola[] }) {
   const { esperando, paraRevisar } = agrupar(items)
   const porEnviar = esperando.length + paraRevisar.length
 
-  // Enviada o en Borradores: la venta ya existe en el servidor. Las rechazadas no tienen a dónde ir.
+  // Enviada, en Borradores, o su borrador ya era otra venta: existe en el servidor. Las rechazadas no tienen a dónde ir.
   const abrir = (v: VentaEnCola) => {
-    if (v.estado.tipo === 'enviada' || v.estado.tipo === 'enBorradores') router.push(`/(tabs)/ventas/${v.estado.ventaId}` as never)
+    if (v.estado.tipo !== 'esperando' && v.estado.ventaId) router.push(`/(tabs)/ventas/${v.estado.ventaId}` as never)
   }
   return (
     // Sin margen propio: va en el encabezado de la lista, que ya pone los costados y la separación con los filtros.

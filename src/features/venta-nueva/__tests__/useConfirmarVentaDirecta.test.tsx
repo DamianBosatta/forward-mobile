@@ -59,7 +59,7 @@ describe('useConfirmarVenta: venta directa', () => {
     mockPost.mockRejectedValue(new TypeError('Network request failed'))
     const { result } = hook(directa)
     await act(async () => { await result.current.confirmar() })
-    expect(result.current.error).toMatch(/necesita conexión/i)
+    expect(result.current.error).toMatch(/^El servidor no respondió.*no se duplica/)
     expect(leerCola('u-directa')).toHaveLength(0)
     expect(Alert.alert).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()

@@ -61,7 +61,7 @@ jest.setTimeout(30_000)
 const TODOS = { lunes: true, martes: true, miercoles: true, jueves: true, viernes: true, sabado: true, domingo: true }
 const DESCARTADO = 'Este borrador fue descartado y ya no se puede usar. Empezá una venta nueva.'
 const AVISO_ANTERIOR = 'El borrador anterior se descartó. Empezá una venta nueva.'
-const AVISO_REEMPLAZO = 'El borrador anterior se descartó. Lo cargado se guardó en uno nuevo.'
+const AVISO_REEMPLAZO = 'El borrador anterior se cerró: se descartó o ya es una venta. Lo cargado se guardó en uno nuevo. Fijate en Ventas antes de confirmarlo.'
 const OTRO_LADO = /se cambió desde otro lado/
 const SIN_GUARDAR = /La venta se puede seguir armando, pero no se guarda sola/
 const ESPERA = { timeout: 5000 }

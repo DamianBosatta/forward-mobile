@@ -7,7 +7,7 @@ import type { TotalConIva } from '../lib/totalConIva'
 export const MOTIVO_CALCULANDO_IVA = 'Esperá a que se calcule el total con IVA.'
 /** Sin señal: la venta con factura se puede guardar en el teléfono, pero el total que se ve todavía no lleva IVA. */
 export const SIN_SENAL = 'El total no incluye el IVA: se calcula cuando se envía la venta.'
-export const ERROR_IVA = 'No pudimos calcular el IVA de la venta. Revisá la conexión y reintentá.'
+export const ERROR_IVA = 'No pudimos calcular el IVA de la venta. Reintentá.'
 
 /** Neto e IVA por alícuota de una venta con factura, tal cual los calculó el servidor; avisos si todavía no hay cálculo. */
 export function FilasDeIva({ total, onReintentar }: { total: TotalConIva | undefined; onReintentar?: () => void }) {

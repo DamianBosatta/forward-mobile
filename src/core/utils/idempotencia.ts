@@ -112,6 +112,14 @@ export function crearIntento(nombre?: string, vigenciaMs = VIGENCIA_INTENTO_MS) 
       for (const clave of [enMemoria.get(h), lista ? leerClavesGuardadas(lista)[h]?.clave : undefined]) if (clave) olvidar(clave)
     },
     olvidar,
+    /** Hay una clave vigente de `cuerpo`: se mandó (o se iba a mandar) y nadie la terminó. Solo mira, no la crea. */
+    tiene(cuerpo: unknown, ruta = '', ahora = Date.now()): boolean {
+      const h = huella(cuerpo, ruta)
+      const lista = listaEnDisco()
+      if (!lista) return enMemoria.has(h)
+      const ya = leerClavesGuardadas(lista)[h]
+      return !!ya && ahora - ya.en < vigenciaMs
+    },
     /** La clave de `de` pasa a `a` (y pisa la que `a` tuviera); si `de` no tiene, no cambia nada. */
     mover(de: unknown, a: unknown) {
       const [hDe, hA] = [huella(de, ''), huella(a, '')]

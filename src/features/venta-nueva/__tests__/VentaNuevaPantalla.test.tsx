@@ -597,16 +597,16 @@ describe('confirmar', () => {
       url === '/api/v1/Ventas' && respuestas.length > 0 ? respuestas.shift()!() : antes?.(url, ...resto))
   }
 
-  it('pedido: manda el alta como CreateVentaCommand con clave de idempotencia, descarta el borrador y va a la venta guardada', async () => {
+  it('pedido: manda el alta como CreateVentaCommand con clave de idempotencia y su borrador (lo cierra el servidor), y va a la venta guardada', async () => {
     await armar()
     await confirmar()
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(guardada('v9', 'Pedido creado y confirmado exitosamente. Stock reservado.')))
     expect(altas()[0][1]).toEqual({
       clienteId: 'c1', depositoId: DEPOSITO_CENTRAL_ID, tipoOperacion: 2, descuentoGeneral: 0, metodoEntrega: 1, entregaInmediata: false,
       items: [{ productoId: 'p1', cantidad: 12, descuentoPorcentaje: 0 }], fechaEntrega: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      claveIdempotencia: expect.stringMatching(/^mobile-/),
+      claveIdempotencia: expect.stringMatching(/^mobile-/), borradorId: 'b1',
     })
-    expect(mockPost).toHaveBeenCalledWith('/api/v1/Ventas/b1/descartar-borrador', { claveIdempotencia: expect.stringMatching(/^mobile-./) })
+    expect(mockPost).not.toHaveBeenCalledWith('/api/v1/Ventas/b1/descartar-borrador', expect.anything())
   })
 
   it('un reintento tras un corte reusa la misma clave de idempotencia (no duplica el pedido)', async () => {

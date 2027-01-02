@@ -1,6 +1,8 @@
 import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { seEditaAca } from '@/core/realtime/ventaEnEdicion'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
+import { useAuthStore } from '@/core/auth/store/auth.store'
+import { colaPudoVenderBorrador, leerCola } from '@/features/venta-sin-senal/lib/cola'
 import { descartarClaveDeVenta, ventaDelBorrador } from './claveDeVenta'
 
 /** Puntero al borrador de la venta que quedó a medias en el servidor (por usuario): al volver a la pantalla se retoma. */
@@ -52,6 +54,13 @@ export async function descartarAPedido(ventaId: string, descartar: (ventaId: str
     descartandose.delete(id)
   }
 }
+
+const convertidos = new Set<string>()
+/** El servidor dijo que la venta de este borrador existe: nada de lo cargado en él se puede vender de nuevo en otro borrador. */
+export const marcarConvertido = (ventaId: string): void => { convertidos.add(ventaId.toLowerCase()) }
+/** Este borrador ya es una venta, o la cola de este teléfono pudo haberlo vendido. */
+export const pudoVenderse = (ventaId: string): boolean =>
+  convertidos.has(ventaId.toLowerCase()) || colaPudoVenderBorrador(leerCola(useAuthStore.getState().user?.id), ventaId)
 
 const oyentesDelDescarte = new Set<(ventaId: string) => void>()
 /** Avisa cuando se descartó un borrador desde la lista (el id, en minúsculas); devuelve cómo dejar de escuchar. */
