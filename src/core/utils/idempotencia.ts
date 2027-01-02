@@ -47,9 +47,12 @@ export function escribirClavesGuardadas(lista: string, guardadas: ClavesGuardada
  * Con `nombre` (las operaciones de plata: cobro, gasto, movimiento interno, compras, abrir caja; MF-01) las claves se
  * guardan en el MMKV cifrado, una lista por usuario y operación (`idempotencia:<usuario>:<nombre>`): si la app se cierra
  * después de un POST que llegó pero cuya respuesta se perdió, el reintento al volver sale con la misma clave y el servidor
- * no lo graba dos veces. Lo que nadie terminó vence a las 24 h. Sin nombre o sin sesión, la clave vive en memoria como antes.
+ * no lo graba dos veces. Lo que nadie terminó vence a las 24 h (`vigenciaMs`). Sin nombre o sin sesión, la clave vive en memoria como antes.
+ *
+ * `mover` y `olvidar` son para la clave que no depende del cuerpo sino de algo que cambia de nombre (la
+ * venta y su borrador, `venta-nueva/lib/claveDeVenta.ts`): ahí el «cuerpo» es ese nombre.
  */
-export function crearIntento(nombre?: string) {
+export function crearIntento(nombre?: string, vigenciaMs = VIGENCIA_INTENTO_MS) {
   const enMemoria = new Map<string, string>()
   const huella = (cuerpo: unknown, ruta: string) => JSON.stringify([ruta, cuerpo])
   /** La lista del usuario de AHORA: se lee en cada llamada porque el intento se crea al cargar el módulo, antes del login. */
@@ -65,10 +68,19 @@ export function crearIntento(nombre?: string) {
   /** Guarda `h → entrada` con las vigentes, las más nuevas primero, dejando lugar para la nueva. */
   const guardarEnDisco = (lista: string, guardadas: ClavesGuardadas, h: string, entrada: ClavesGuardadas[string], ahora: number) => {
     const vigentes = Object.entries(guardadas)
-      .filter(([uso, g]) => uso !== h && ahora - g.en < VIGENCIA_INTENTO_MS)
+      .filter(([uso, g]) => uso !== h && ahora - g.en < vigenciaMs)
       .sort(([, a], [, b]) => b.en - a.en)
       .slice(0, MAX_INTENTOS - 1)
     escribirClavesGuardadas(lista, { ...Object.fromEntries(vigentes), [h]: entrada })
+  }
+  /** Saca la clave de todas las huellas que la tengan, en memoria y en el teléfono. */
+  const olvidar = (clave: string) => {
+    for (const [uso, c] of enMemoria) if (c === clave) enMemoria.delete(uso)
+    const lista = listaEnDisco()
+    if (!lista) return
+    const guardadas = Object.entries(leerClavesGuardadas(lista))
+    const quedan = guardadas.filter(([, g]) => g.clave !== clave)
+    if (quedan.length < guardadas.length) escribirClavesGuardadas(lista, Object.fromEntries(quedan))
   }
   return {
     paraCuerpo(cuerpo: unknown, ruta = '', ahora = Date.now()): string {
@@ -83,7 +95,7 @@ export function crearIntento(nombre?: string) {
       }
       const guardadas = leerClavesGuardadas(lista)
       const ya = guardadas[h]
-      if (ya && ahora - ya.en < VIGENCIA_INTENTO_MS) return ya.clave
+      if (ya && ahora - ya.en < vigenciaMs) return ya.clave
       const nueva = nuevaClaveIdempotencia()
       // Se guarda ANTES de devolverla: si la app muere con el POST en vuelo, la clave ya está en el teléfono.
       guardarEnDisco(lista, guardadas, h, { clave: nueva, en: ahora }, ahora)
@@ -96,14 +108,19 @@ export function crearIntento(nombre?: string) {
      */
     terminar(cuerpo: unknown, ruta = '') {
       const h = huella(cuerpo, ruta)
-      const enMem = enMemoria.get(h)
-      if (enMem) for (const [uso, clave] of enMemoria) if (clave === enMem) enMemoria.delete(uso)
       const lista = listaEnDisco()
-      if (!lista) return
-      const guardadas = leerClavesGuardadas(lista)
-      const confirmada = guardadas[h]?.clave
-      if (!confirmada) return
-      escribirClavesGuardadas(lista, Object.fromEntries(Object.entries(guardadas).filter(([, g]) => g.clave !== confirmada)))
+      for (const clave of [enMemoria.get(h), lista ? leerClavesGuardadas(lista)[h]?.clave : undefined]) if (clave) olvidar(clave)
+    },
+    olvidar,
+    /** La clave de `de` pasa a `a` (y pisa la que `a` tuviera); si `de` no tiene, no cambia nada. */
+    mover(de: unknown, a: unknown) {
+      const [hDe, hA] = [huella(de, ''), huella(a, '')]
+      if (hDe === hA) return
+      const enMem = enMemoria.get(hDe)
+      if (enMem) { enMemoria.delete(hDe); enMemoria.set(hA, enMem) }
+      const lista = listaEnDisco()
+      const { [hDe]: entrada, ...resto } = lista ? leerClavesGuardadas(lista) : {}
+      if (lista && entrada) escribirClavesGuardadas(lista, { ...resto, [hA]: entrada })
     },
   }
 }

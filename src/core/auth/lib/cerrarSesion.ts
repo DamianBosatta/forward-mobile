@@ -25,8 +25,9 @@ import { darPorTerminadaLaSesion } from './numeroDeSesion'
  *
  * What is NOT cleared on purpose: the per-user offline queues (`features/venta-sin-senal/lib/cola.ts`,
  * `features/logistica/cola/colaConsola.ts`) and the per-user stop idempotency keys (`consola-claves:{usuarioId}`,
- * `features/logistica/cola/clavesDeParada.ts`). They hold sales and deliveries not yet sent, and the keys those
- * retries must reuse; they are keyed by user, so another user of the phone neither sees nor sends them. The same goes for
+ * `features/logistica/cola/clavesDeParada.ts`), nor the money ones (`idempotencia:{usuarioId}:*`,
+ * `core/utils/idempotencia.ts`; the sale's is in `features/venta-nueva/lib/claveDeVenta.ts`). They hold sales and
+ * deliveries not yet sent, and the keys those retries must reuse; they are keyed by user, so another user of the phone neither sees nor sends them. The same goes for
  * the ids of fingerprint permissions still to be revoked (`permisoDeHuella.ts`).
  */
 

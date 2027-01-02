@@ -13,6 +13,7 @@ import { mensajeDelServidor } from '@/features/compras/lib/mensaje-error'
 import { aAlta, aAutoguardado, errorDeAltaVenta, type Cabecera } from '../lib/payload'
 import { exigirJornada } from '@/features/jornada/lib/exigirJornada'
 import { conClave, crearIntento, nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
+import { claveDeVenta, soltarClaveDeVenta, ventaDelCarrito } from '../lib/claveDeVenta'
 import { motivosAutorizacion } from '../lib/motivosAutorizacion'
 import { esEstadoVenta } from '@/core/constants/estados'
 import type { LineaCarrito } from '../lib/carrito'
@@ -77,7 +78,9 @@ const CLAVE_EN_CURSO = 'Este pedido ya se estaba grabando. Tocá Confirmar de nu
  * Confirmar (plan 9 §2.1, igual que la web). Presupuesto: el borrador autoguardado YA es el
  * presupuesto → POST /Ventas/{id}/guardar-presupuesto. Pedido: POST /Ventas con una clave de
  * idempotencia por alta (un doble toque o un reintento sin señal no duplica el pedido) y después
- * se descarta el borrador. La clave se reusa en la pantalla mientras el borrador no se confirme (y se renueva al grabar o encolar): un pedido duplicado es peor
+ * se descarta el borrador. La clave es de la venta y queda en el teléfono (`lib/claveDeVenta.ts`, S8): se reusa aunque se edite
+ * o se cierre la app, hasta que la venta se graba o pasa a la cola. Un rechazo (4xx) no la suelta: el servidor no guarda los
+ * fallos, así que repetirla es seguro, y un intento anterior sin respuesta pudo haberse grabado. Un pedido duplicado es peor
  * que perder ediciones. Con la misma clave el servidor devuelve la venta que ya existe; si el pedido
  * cambió desde un intento sin respuesta, se avisa y se lleva a esa venta para revisarla. El servidor
  * nuevo lo dice con un 409 con código y la venta en `data`; el viejo (o los campos que no compara)
@@ -87,19 +90,18 @@ export function useConfirmarVenta(d: Datos) {
   const router = useRouter()
   const qc = useQueryClient()
   const usuarioId = useAuthStore((s) => s.user?.id)
-  // La clave es del borrador: se reusa en cada reintento de lo mismo y se renueva al terminar la venta (grabada o en la cola).
-  const claveRef = useRef(nuevaClaveIdempotencia())
-  // Cuerpos (sin la clave) de los intentos de alta que quedaron sin respuesta: alguno pudo grabarse.
   const depositoId = useDepositoDeVenta()
-  const sinRespuesta = useRef(new Set<string>())
+  // Por clave mandada desde esta pantalla, los cuerpos (sin la clave) que quedaron sin respuesta: alguno pudo grabarse.
+  const mandadas = useRef(new Map<string, Set<string>>())
+  // Qué venta es si `borrador` no lo dice.
+  const otraVenta = useRef('')
   const [enviando, setEnviando] = useState(false)
   // El estado no alcanza como guardia: dos toques antes del re-render leen el mismo `enviando`.
   const enVuelo = useRef(false)
   const [error, setError] = useState<string | null>(null)
   async function enviar() {
     const { borrador: b } = d
-    const clave = claveRef.current
-    const renovarClave = () => { claveRef.current = nuevaClaveIdempotencia(); sinRespuesta.current.clear() }
+    let claveDelAlta: string | null = null
     let r: VentaActionResponseDto
     let conLoDeAntes = false
     if (d.edicion) {
@@ -127,6 +129,10 @@ export function useConfirmarVenta(d: Datos) {
         r = await guardar(nuevo.id, nuevo.version)
       }
     } else {
+      otraVenta.current ||= ventaDelCarrito(nuevaClaveIdempotencia())
+      // Queda guardada en el teléfono antes de mandar nada.
+      const clave = claveDeVenta(b.ventaDeAhora?.() ?? otraVenta.current)
+      claveDelAlta = clave
       const cuerpo = (claveIdempotencia: string) => aAlta(d.lineas, d.descuentoGeneral, d.cabecera, {
         clienteId: d.clienteId, depositoId, esPedido: d.esPedido, claveIdempotencia,
         porcentajeComisionCedido: d.porcentajeCedido,
@@ -142,10 +148,14 @@ export function useConfirmarVenta(d: Datos) {
       const visto = loQueVio(d.lineas, d.descuentoGeneral, d.cabecera.flete)
       const totalEsperado = t?.estado === 'listo' && t.total !== null ? { totalEsperado: t.total }
         : llevaIva(d.cabecera) ? { totalEsperado: totalVisto(visto) } : {}
+      const deAntes = mandadas.current.get(clave)
+      const sinRespuesta = deAntes ?? new Set<string>()
+      mandadas.current.set(clave, sinRespuesta)
       try {
         r = await api.post<VentaActionResponseDto>('/api/v1/Ventas', { ...cuerpo(clave), ...totalEsperado })
         // Grabada por un intento anterior con otro cuerpo: las ediciones de después no están en la venta.
-        conLoDeAntes = yaExistia(r) && [...sinRespuesta.current].some((f) => f !== firma)
+        // Si no salió de esta pantalla (se cerró la app en el medio) no se sabe qué llevaba: se avisa igual.
+        conLoDeAntes = yaExistia(r) && (!deAntes || [...sinRespuesta].some((f) => f !== firma))
       } catch (e) {
         const cambio = totalCambiadoDe(e)
         if (cambio) {
@@ -157,13 +167,14 @@ export function useConfirmarVenta(d: Datos) {
         const grabada = ventaConOtroCuerpo(e)
         if (!grabada) {
           // Sin respuesta: no llegó (red) o un gateway cortó (5xx); el alta pudo haberse grabado igual.
-          if (!(e instanceof ApiError) || e.status >= 500) sinRespuesta.current.add(firma)
+          if (!(e instanceof ApiError) || e.status >= 500) sinRespuesta.add(firma)
           // Sin señal (V9): la venta queda en el teléfono con esta misma clave y se manda sola al volver la red.
           const enCola = encolarSiFaltaSenal(usuarioId, e, { alta: { ...cuerpo(clave), ...totalEsperado }, cliente: d.cliente ?? {}, visto, ...b.paraLaCola() })
           if (enCola) {
-            renovarClave()
             b.cerrar()
             d.alGuardar()
+            // Recién acá: la cola ya la tiene guardada con la venta.
+            soltarClaveDeVenta(clave)
             avisar('Sin señal', 'La venta queda en el teléfono y se manda sola cuando vuelva la señal. La ves en Pendientes.')
             router.replace('/(tabs)/ventas' as never)
             return
@@ -197,9 +208,10 @@ export function useConfirmarVenta(d: Datos) {
     void invalidarPorCambioDeVenta(qc)
     // No es una mutación de react-query: la regla central también refresca Inicio.
     // La venta ya está guardada: vaciar el carrito no puede disparar un PUT con items=[] al borrador.
-    renovarClave()
     b.cerrar()
     d.alGuardar()
+    // Al final: si la app se cierra antes de llegar acá, el borrador vuelve con su clave.
+    if (claveDelAlta) soltarClaveDeVenta(claveDelAlta)
     // Lámina Guardada: el resumen, lo que dijo el servidor y las acciones (compartir, convertir, agendar, anular).
     router.replace({ pathname: '/(tabs)/ventas/guardada', params: { id: r.ventaId, aviso: mensaje ? dejarMensajeDeVenta(r.ventaId, mensaje) : undefined } } as never)
   }

@@ -19,6 +19,8 @@ import { descartarSiNoCambio, releerBorrador } from '../lib/descartarSiNoCambio'
 import {
   anotarCreacion, borradorEnUso, descartarAPedido, hayCreacionVigente, olvidarVentaEnCurso, seEstaDescartando, seUsoElBorrador, usarBorrador,
 } from '../lib/ventaEnCurso'
+import { nuevaClaveIdempotencia } from '@/core/utils/idempotencia'
+import { descartarClaveDeVenta, moverClaveDeVenta, ventaDelBorrador, ventaDelCarrito } from '../lib/claveDeVenta'
 
 type TipoOperacion = 'Pedido' | 'Presupuesto'
 
@@ -33,6 +35,8 @@ export interface CarritoSinBorrador {
    * ella en vez de sacarse. Opcional: lo guardado antes de este campo no la tiene.
    */
   productos?: CatalogoStockItem[]
+  /** Qué venta es (`ventaDelCarrito`): con esto, al volver, encuentra su clave de idempotencia. Lo guardado antes no lo tiene. */
+  carritoId?: string
   /** Cuándo se guardó, en ms. */
   en: number
 }
@@ -148,6 +152,9 @@ export function useBorradorVenta(
   const qc = useQueryClient()
   // El borrador que se está creando (desde `crear` hasta que existe): mientras tanto, el carrito se guarda en el teléfono.
   const sinBorrador = useRef<{ clienteId: string; tipoOperacion: TipoOperacion } | null>(null)
+  // Qué venta es la de la pantalla mientras no tiene borrador: una por venta, y viaja con el carrito guardado en el teléfono.
+  const carritoId = useRef('')
+  if (!carritoId.current) carritoId.current = nuevaClaveIdempotencia()
   // El de ahora mismo: `useConfirmarVenta` sigue con el objeto del render en que se tocó Confirmar, y mientras tanto pudo nacer.
   const vigente = useRef(borrador)
   vigente.current = borrador
@@ -193,7 +200,7 @@ export function useBorradorVenta(
     const p = sinBorrador.current
     if (borrador || !p) return
     guardarCarritoSinBorrador({
-      ...p, depositoId, valores: JSON.parse(claveValores) as AutoguardadoVenta, productos: productosDe(lineasActuales.current), en: Date.now(),
+      ...p, carritoId: carritoId.current, depositoId, valores: JSON.parse(claveValores) as AutoguardadoVenta, productos: productosDe(lineasActuales.current), en: Date.now(),
     })
   }, [borrador, claveValores, depositoId])
   // Sin borrador no hay nada que recortar (mientras nace el que reemplaza a uno descartado, lo que se manda no cambia).
@@ -224,18 +231,21 @@ export function useBorradorVenta(
   /**
    * `contenido`: lo que el borrador tiene que traer cargado (el que reemplaza a uno descartado). Se guarda antes de tomarlo:
    * si no se puede, la venta no queda con un borrador vacío. Devuelve el borrador tomado; `null` si no se pudo o ya no se espera.
+   * `deCarrito`: la venta ya venía de antes (el carrito que vuelve, o el borrador que se reemplaza) y sigue con su clave; sin
+   * él es otra venta.
    */
-  const crear = async (clienteId: string, tipoOperacion: TipoOperacion, contenido?: AutoguardadoVenta): Promise<{ id: string; version: number } | null> => {
+  const crear = async (clienteId: string, tipoOperacion: TipoOperacion, contenido?: AutoguardadoVenta, deCarrito?: string): Promise<{ id: string; version: number } | null> => {
     const mio = ++turno.current
     const sigueEsperando = () => turno.current === mio
     const claveDeCreacion = [clienteId, depositoId, tipoOperacion].join('|')
     const termino = anotarCreacion(claveDeCreacion, sigueEsperando)
     setErrorAlCrear(null)
     sinBorrador.current = { clienteId, tipoOperacion }
+    carritoId.current = deCarrito ?? nuevaClaveIdempotencia()
     // Una venta duplicada ya trae el carrito lleno: se guarda ya, sin esperar el próximo cambio. Una que arranca vacía no
     // pisa lo guardado de antes (sin señal y sin catálogo, empezar otra venta no borra la que no se pudo restaurar).
     if (valores.items.length > 0) {
-      guardarCarritoSinBorrador({ clienteId, tipoOperacion, depositoId, valores, productos: productosDe(lineasActuales.current), en: Date.now() })
+      guardarCarritoSinBorrador({ clienteId, tipoOperacion, carritoId: carritoId.current, depositoId, valores, productos: productosDe(lineasActuales.current), en: Date.now() })
     }
     let nacido: { ventaId: string; version: number } | null = null
     try {
@@ -252,6 +262,7 @@ export function useBorradorVenta(
       intentos.current = 1
       valoresDelFallo.current = guardaTipo === null ? JSON.stringify(valores) : null
       sinBorrador.current = null
+      moverClaveDeVenta(ventaDelCarrito(carritoId.current), ventaDelBorrador(r.ventaId))
       borrarCarritoSinBorrador()
       const nuevo = { id: r.ventaId, version: nacido.version, base: contenido ?? aAutoguardado([]), guardaTipo }
       turnoDelBorrador.current = mio
@@ -273,13 +284,18 @@ export function useBorradorVenta(
     turno.current += 1
     turnoDelBorrador.current = turno.current
     sinBorrador.current = null
+    carritoId.current = nuevaClaveIdempotencia()
     borrarCarritoSinBorrador()
     intentos.current = 0
     valoresDelFallo.current = null
     setBorrador({ id, version })
   }
+  /** Qué venta es la de ahora mismo, para su clave de idempotencia (`claveDeVenta`). */
+  const ventaDeAhora = () => (vigente.current ? ventaDelBorrador(vigente.current.id) : ventaDelCarrito(carritoId.current))
   const descartar = async () => {
+    const descartada = ventaDeAhora()
     if (vigente.current) await descartarAPedido(vigente.current.id, descartarMut.mutateAsync)
+    descartarClaveDeVenta(descartada)
     soltar()
   }
   /** La pantalla deja de tener borrador: ni el que tenía ni el que esté por nacer. */
@@ -299,8 +315,10 @@ export function useBorradorVenta(
   reemplazar.current = async (id, contenido = aGuardar) => {
     if (!venta || vigente.current?.id !== id || turno.current !== turnoDelBorrador.current || seEstaDescartando(id)) return null
     olvidarVentaEnCurso(id)
+    // Es la misma venta: si un intento quedó sin respuesta, el reintento tiene que ir con la misma clave.
+    moverClaveDeVenta(ventaDelBorrador(id), ventaDelCarrito(carritoId.current))
     soltar()
-    const nuevo = await crear(venta.clienteId, venta.tipoOperacion, contenido)
+    const nuevo = await crear(venta.clienteId, venta.tipoOperacion, contenido, carritoId.current)
     if (nuevo) setReemplazado(true)
     return nuevo
   }
@@ -341,7 +359,11 @@ export function useBorradorVenta(
     autoguardado.cerrar()
     soltar()
     if (!conocido || loReservaLaCola(id)) return
-    const opciones = { descartar: descartarMut.mutateAsync, conocido, libre: libre(id), soloVacio: { vaciado: aGuardar } }
+    const descartarConSuClave = async (ventaId: string) => {
+      await descartarMut.mutateAsync(ventaId)
+      descartarClaveDeVenta(ventaDelBorrador(ventaId))
+    }
+    const opciones = { descartar: descartarConSuClave, conocido, libre: libre(id), soloVacio: { vaciado: aGuardar } }
     // La pantalla lo deja de usar recién al volver a pintarse (`usarBorrador`, `useVentaEnEdicion`): se mira después de eso.
     void enVuelo.then(() => new Promise((r) => setTimeout(r, 0))).then(() => descartarSiNoCambio(id, opciones))
   }
@@ -370,7 +392,7 @@ export function useBorradorVenta(
     : autoguardado.estado === 'error' || autoguardado.estado === 'conflicto' ? 'Sin guardar' : 'Borrador guardado'
 
   return {
-    borrador, errorAlCrear, reemplazado, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, paraLaCola, reemplazoDe, idVigente, etiqueta,
+    borrador, errorAlCrear, reemplazado, retenido, crear, retomar, descartar, descartarSinEsperar, soltarVacio, paraLaCola, reemplazoDe, idVigente, ventaDeAhora, etiqueta,
     ...autoguardado, cerrar,
   }
 }

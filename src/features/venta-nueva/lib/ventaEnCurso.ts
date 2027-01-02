@@ -1,6 +1,7 @@
 import { borrarBorrador, leerBorrador } from '@/core/borradores/almacen'
 import { seEditaAca } from '@/core/realtime/ventaEnEdicion'
 import type { TipoDocumento } from '@/features/clientes/components/SeleccionarClienteSheet'
+import { descartarClaveDeVenta, ventaDelBorrador } from './claveDeVenta'
 
 /** Puntero al borrador de la venta que quedó a medias en el servidor (por usuario): al volver a la pantalla se retoma. */
 export const CLAVE_VENTA_EN_CURSO = 'venta:en-curso'
@@ -60,12 +61,13 @@ export function suscribirDescarte(oyente: (ventaId: string) => void): () => void
 }
 
 /**
- * Descartar desde la lista de Borradores: recién cuando el servidor lo descartó, se olvida como venta en curso y lo
+ * Descartar desde la lista de Borradores: recién cuando el servidor lo descartó, se olvida como venta en curso (y su clave) y lo
  * suelta la «Nueva venta» que haya quedado montada con él. Si falla, todo queda como estaba.
  */
 export async function descartarDeLaLista(ventaId: string, descartar: (ventaId: string) => Promise<unknown>): Promise<void> {
   await descartarAPedido(ventaId, descartar)
   olvidarVentaEnCurso(ventaId)
+  descartarClaveDeVenta(ventaDelBorrador(ventaId))
   for (const oyente of [...oyentesDelDescarte]) oyente(ventaId.toLowerCase())
 }
 

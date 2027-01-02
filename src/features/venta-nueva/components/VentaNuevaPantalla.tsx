@@ -160,7 +160,7 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
     : leerRecientes(user?.id).find((r) => r.id === aRestaurar.clienteId) ?? (elegidoAMano?.id === aRestaurar.clienteId ? elegidoAMano : null)
   // Cuántos productos se sacaron al restaurar (null: no se restauró nada); se avisa en el carrito.
   const [restaurada, setRestaurada] = useState<{ faltan: number } | null>(null)
-  const [crearRestaurada, setCrearRestaurada] = useState(false)
+  const [crearRestaurada, setCrearRestaurada] = useState<{ carritoId?: string } | null>(null)
   const cab = useCabeceraVenta(tipo, abrir?.modo !== 'editar', cliente?.id, abrir?.modo !== 'editar')
   const tope = user?.maxDescuentoPorcentaje ?? 0
   const exento = hasCapability(user?.permissions, 'CAP_EXENTO_TOPE_DESCUENTO')
@@ -378,13 +378,13 @@ function VentaEnPantalla({ abrir, clienteId, alTerminar, activa = true, desdeCer
     setCliente(clienteGuardado)
     setVista('carrito')
     setRestaurada({ faltan: r.faltan })
-    setCrearRestaurada(true)
+    setCrearRestaurada({ carritoId: g.carritoId })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot, guarded by `aRestaurar`
   }, [aRestaurar, cliente, clienteGuardado?.id, catalogoCargado, catalogoVenta, catalogoTruncado])
   useEffect(() => {
     if (!crearRestaurada || !cliente) return
-    setCrearRestaurada(false)
-    void b.crear(cliente.id, tipo)
+    setCrearRestaurada(null)
+    void b.crear(cliente.id, tipo, undefined, crearRestaurada.carritoId)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot after the restored cart is on screen
   }, [crearRestaurada, cliente])
 
